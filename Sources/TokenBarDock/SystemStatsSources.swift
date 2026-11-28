@@ -43,26 +43,37 @@ enum NetworkCounterSource {
         var sent: UInt64
     }
 
-    static func read() -> Counters? {
-        self.interfaces().map(Self.total(of:))
+    static func read() -> [InterfaceCounters]? {
+        self.interfaces()
     }
 
-    /// Combines per-interface counters into one total per direction.
+    /// Bytes moved between two readings, per direction.
     ///
     /// Traffic through a VPN shows up twice: once on the tunnel (`utun*`) and once, encrypted, on the
-    /// physical interface (`en*`). Taking the larger group per direction avoids double counting, and
-    /// still gives a figure on systems whose Wi-Fi driver reports no received bytes.
-    static func total(of interfaces: [InterfaceCounters]) -> Counters {
-        func sum(prefix: String) -> Counters {
-            interfaces.filter { $0.name.hasPrefix(prefix) }.reduce(Counters(received: 0, sent: 0)) { total, item in
-                Counters(received: total.received &+ item.received, sent: total.sent &+ item.sent)
+    /// physical interface (`en*`). Each group's traffic in the interval is worked out first, then the
+    /// larger group wins per direction. That avoids double counting, still gives a figure on systems
+    /// whose Wi-Fi driver reports no received bytes, and never compares one group's lifetime total
+    /// with another's. An interface that is new since the previous reading has no baseline and counts
+    /// as zero; a counter that went backwards (interface reset) counts as zero.
+    static func transferred(from previous: [InterfaceCounters], to current: [InterfaceCounters]) -> Counters {
+        let before = Dictionary(previous.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        func delta(prefix: String) -> Counters {
+            current.filter { $0.name.hasPrefix(prefix) }.reduce(Counters(received: 0, sent: 0)) { total, item in
+                guard let old = before[item.name] else { return total }
+                return Counters(
+                    received: total.received &+ Self.increase(from: old.received, to: item.received),
+                    sent: total.sent &+ Self.increase(from: old.sent, to: item.sent))
             }
         }
-        let physical = sum(prefix: "en")
-        let tunnels = sum(prefix: "utun")
+        let physical = delta(prefix: "en")
+        let tunnels = delta(prefix: "utun")
         return Counters(
             received: max(physical.received, tunnels.received),
             sent: max(physical.sent, tunnels.sent))
+    }
+
+    private static func increase(from previous: UInt64, to current: UInt64) -> UInt64 {
+        current >= previous ? current - previous : 0
     }
 
     static func interfaces() -> [InterfaceCounters]? {
@@ -96,10 +107,10 @@ enum NetworkCounterSource {
         return result
     }
 
-    /// Bytes per second between two readings. A counter that went backwards (interface reset) reads as zero.
-    static func rate(from previous: UInt64, to current: UInt64, interval: TimeInterval) -> Double? {
+    /// Bytes per second for `bytes` moved over `interval` seconds.
+    static func rate(bytes: UInt64, interval: TimeInterval) -> Double? {
         guard interval > 0 else { return nil }
-        return current >= previous ? Double(current - previous) / interval : 0
+        return Double(bytes) / interval
     }
 }
 

@@ -58,7 +58,7 @@ public final class SystemStatsMonitor {
 final class SystemStatsReader: @unchecked Sendable {
     private var previousTicks: CPUTicks?
     private let thermalSensors = ThermalSensors()
-    private var previousNetwork: (counters: NetworkCounterSource.Counters, time: TimeInterval)?
+    private var previousNetwork: (interfaces: [NetworkCounterSource.InterfaceCounters], time: TimeInterval)?
     private var disk: (total: UInt64, available: UInt64)?
     private var sampleCount = 0
 
@@ -102,15 +102,14 @@ final class SystemStatsReader: @unchecked Sendable {
         snapshot.gpuUsage = GPUUsageSource.read()
         let now = ProcessInfo.processInfo.systemUptime
         snapshot.uptime = now
-        if let counters = NetworkCounterSource.read() {
+        if let interfaces = NetworkCounterSource.read() {
             if let previous = self.previousNetwork {
                 let interval = now - previous.time
-                snapshot.networkDownRate = NetworkCounterSource.rate(
-                    from: previous.counters.received, to: counters.received, interval: interval)
-                snapshot.networkUpRate = NetworkCounterSource.rate(
-                    from: previous.counters.sent, to: counters.sent, interval: interval)
+                let moved = NetworkCounterSource.transferred(from: previous.interfaces, to: interfaces)
+                snapshot.networkDownRate = NetworkCounterSource.rate(bytes: moved.received, interval: interval)
+                snapshot.networkUpRate = NetworkCounterSource.rate(bytes: moved.sent, interval: interval)
             }
-            self.previousNetwork = (counters, now)
+            self.previousNetwork = (interfaces, now)
         }
         snapshot.battery = BatterySource.read()
         if self.sampleCount % Self.diskRefreshEverySamples == 0 {
