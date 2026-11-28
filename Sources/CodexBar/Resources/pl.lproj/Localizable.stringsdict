@@ -57,5 +57,25 @@
       <string>Limit tygodniowy może wyczerpać się ≈%d okien wcześniej</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%ld ikona Docka</string>
+      <key>few</key>
+      <string>%ld ikony Docka</string>
+      <key>many</key>
+      <string>%ld ikon Docka</string>
+      <key>other</key>
+      <string>%ld ikony Docka</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

@@ -45,5 +45,21 @@
       <string>Le quota hebdomadaire peut être épuisé ≈%d fenêtres plus tôt</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%ld icône du Dock</string>
+      <key>other</key>
+      <string>%ld icônes du Dock</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

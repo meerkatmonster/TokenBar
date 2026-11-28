@@ -57,5 +57,25 @@
       <string>Тижневий ліміт може вичерпатися на ≈%d вікон раніше</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%ld значок Dock</string>
+      <key>few</key>
+      <string>%ld значки Dock</string>
+      <key>many</key>
+      <string>%ld значків Dock</string>
+      <key>other</key>
+      <string>%ld значка Dock</string>
+    </dict>
+  </dict>
 </dict>
 </plist>
