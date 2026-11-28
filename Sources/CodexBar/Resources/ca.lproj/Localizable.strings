@@ -2888,6 +2888,17 @@
 "dock_capacity_verdict_comfortable" = "Folgat";
 "dock_capacity_verdict_tight" = "Just";
 "dock_capacity_verdict_upgrade" = "Es recomana ampliar";
+"dock_capacity_record_title" = "Registra l’historial de memòria i disc";
+"dock_capacity_record_subtitle" = "Mesura un cop per minut l’ús de memòria, la pressió de memòria, l’intercanvi (swap) i l’espai en disc, i desa totals per hora en aquest Mac durant 90 dies com a màxim. Si ho desactives, es conserva el que ja s’ha desat.";
+"dock_capacity_off_no_advice" = "El registre està desactivat. Activa’l per rebre recomanacions sobre aquest Mac.";
+"dock_capacity_off_stale" = "El registre està desactivat, així que aquesta recomanació només fa servir l’historial registrat abans i no s’actualitza.";
+"dock_capacity_verdict_off" = "Desactivat";
+"dock_capacity_days_stored" = "%ld dies d’historial desats";
+"dock_capacity_no_history_stored" = "No hi ha cap historial desat";
+"dock_capacity_clear_button" = "Esborra l’historial…";
+"dock_capacity_clear_confirm_title" = "Vols esborrar l’historial de memòria i disc?";
+"dock_capacity_clear_confirm_button" = "Esborra l’historial";
+"dock_capacity_clear_confirm_message" = "S’eliminaran totes les lectures de memòria i disc que Token Bar ha desat en aquest Mac i les recomanacions tornaran a començar. Aquesta acció no es pot desfer.";
 "dock_show_usage_title" = "Mostra l’ús al costat del Dock";
 "dock_show_usage_subtitle" = "Quota de sessió i setmanal dels vostres proveïdors. Feu-hi clic per obrir el menú d’ús complet.";
 "dock_usage_width" = "Amplada";

@@ -59,5 +59,19 @@
       <string>%ld 個 Dock 圖像</string>
     </dict>
   </dict>
+  <key>dock_capacity_days_stored</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@days@</string>
+    <key>days</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已儲存 %ld 天的歷史</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

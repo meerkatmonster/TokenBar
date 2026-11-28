@@ -2886,6 +2886,17 @@
 "dock_capacity_verdict_comfortable" = "Folgado";
 "dock_capacity_verdict_tight" = "Apertado";
 "dock_capacity_verdict_upgrade" = "Upgrade recomendado";
+"dock_capacity_record_title" = "Registrar histórico de memória e disco";
+"dock_capacity_record_subtitle" = "Mede uma vez por minuto o uso de memória, a pressão de memória, o swap e o espaço em disco, e mantém totais por hora neste Mac por até 90 dias. Ao desativar, o que já foi armazenado é mantido.";
+"dock_capacity_off_no_advice" = "O registro está desativado. Ative-o para receber recomendações sobre este Mac.";
+"dock_capacity_off_stale" = "O registro está desativado, então esta recomendação usa apenas o histórico registrado antes e não está sendo atualizada.";
+"dock_capacity_verdict_off" = "Desativado";
+"dock_capacity_days_stored" = "%ld dias de histórico armazenados";
+"dock_capacity_no_history_stored" = "Nenhum histórico armazenado";
+"dock_capacity_clear_button" = "Limpar Histórico…";
+"dock_capacity_clear_confirm_title" = "Limpar o histórico de memória e disco?";
+"dock_capacity_clear_confirm_button" = "Limpar Histórico";
+"dock_capacity_clear_confirm_message" = "Isso apaga todas as leituras de memória e disco que o Token Bar armazenou neste Mac, e as recomendações recomeçam do zero. Não é possível desfazer.";
 "dock_show_usage_title" = "Mostrar uso ao lado do Dock";
 "dock_show_usage_subtitle" = "Cota da sessão e semanal dos seus provedores. Clique para abrir o menu de uso completo.";
 "dock_usage_width" = "Largura";

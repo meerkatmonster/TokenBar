@@ -2854,6 +2854,17 @@
 "dock_capacity_verdict_comfortable" = "여유 있음";
 "dock_capacity_verdict_tight" = "빠듯함";
 "dock_capacity_verdict_upgrade" = "업그레이드 권장";
+"dock_capacity_record_title" = "메모리 및 디스크 기록 저장";
+"dock_capacity_record_subtitle" = "메모리 사용량, 메모리 압력, 스왑, 디스크 공간을 1분마다 측정하고 시간별 합계를 이 Mac에 최대 90일 동안 보관합니다. 끄더라도 이미 저장된 기록은 유지됩니다.";
+"dock_capacity_off_no_advice" = "기록이 꺼져 있습니다. 이 Mac에 대한 조언을 받으려면 켜세요.";
+"dock_capacity_off_stale" = "기록이 꺼져 있으므로 이 조언은 이전에 기록된 내역만 사용하며 업데이트되지 않습니다.";
+"dock_capacity_verdict_off" = "끔";
+"dock_capacity_days_stored" = "%ld일 분량의 기록 저장됨";
+"dock_capacity_no_history_stored" = "저장된 기록 없음";
+"dock_capacity_clear_button" = "기록 지우기…";
+"dock_capacity_clear_confirm_title" = "메모리 및 디스크 기록을 지우시겠습니까?";
+"dock_capacity_clear_confirm_button" = "기록 지우기";
+"dock_capacity_clear_confirm_message" = "Token Bar가 이 Mac에 저장한 모든 메모리 및 디스크 측정값이 삭제되고 조언이 처음부터 다시 시작됩니다. 이 작업은 실행 취소할 수 없습니다.";
 "dock_show_usage_title" = "Dock 옆에 사용량 표시";
 "dock_show_usage_subtitle" = "공급자의 세션 및 주간 할당량입니다. 클릭하면 전체 사용량 메뉴가 열립니다.";
 "dock_usage_width" = "너비";

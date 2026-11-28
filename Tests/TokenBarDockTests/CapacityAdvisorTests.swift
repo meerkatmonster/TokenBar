@@ -452,3 +452,178 @@ struct CapacityRecorderTests {
         #expect(saved.buckets.reduce(0) { $0 + $1.sampleCount } == 3)
     }
 }
+
+extension CapacityAdvisorTests {
+    @Test
+    func `with recording off and too little history the advice says recording is off`() {
+        let advice = CapacityAdvisor.advise(
+            history: Self.history(days: 3, hoursPerDay: 1),
+            isRecording: false,
+            now: Self.now,
+            calendar: Self.calendar)
+        #expect(advice.memory.verdict == .off)
+        #expect(advice.disk.verdict == .off)
+        #expect(advice.hasNoAdviceWhileOff)
+        #expect(advice.summary.contains("Recording is off"))
+        #expect(!advice.summary.contains("Still learning"))
+        #expect(advice.daysStored == 3)
+    }
+
+    @Test
+    func `with recording off a stored week still gives findings but says it is not updated`() {
+        let advice = CapacityAdvisor.advise(
+            history: Self.history(days: 14),
+            isRecording: false,
+            now: Self.now,
+            calendar: Self.calendar)
+        #expect(advice.memory.verdict == .comfortable)
+        #expect(advice.disk.verdict == .comfortable)
+        #expect(!advice.hasNoAdviceWhileOff)
+        #expect(advice.summary.contains("Recording is off"))
+        #expect(advice.summary.contains("not being updated"))
+    }
+
+    @Test
+    func `days stored counts the whole history, not just the analysis window`() {
+        let advice = Self.advise(Self.history(days: 45, hoursPerDay: 1))
+        #expect(advice.daysObserved <= 31)
+        #expect(advice.daysStored == 45)
+        #expect(advice.isRecording)
+    }
+
+    @MainActor
+    @Test
+    func `the menu says recording is off and points to the switch`() {
+        let advice = CapacityAdvisor.advise(
+            history: CapacityHistory(),
+            isRecording: false,
+            now: Self.now,
+            calendar: Self.calendar)
+        let menu = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            advice: advice,
+            showCapacityDetails: {})
+        let text = menu.items.map(\.title).joined(separator: "\n").replacingOccurrences(of: "\n", with: " ")
+        #expect(text.contains("Is This Mac Enough?"))
+        #expect(text.contains("Recording is off"))
+        #expect(!text.contains("Still learning"))
+        #expect(!text.contains("days recorded so far"))
+        #expect(text.contains("Turn On Recording in Settings…"))
+    }
+}
+
+extension CapacityRecorderTests {
+    private static let sample = CapacitySample(
+        memoryUsed: 4 * 1_073_741_824,
+        memoryTotal: 24 * 1_073_741_824,
+        diskUsed: 100_000_000_000,
+        diskTotal: 500_000_000_000)
+
+    /// Eight days of readings ending just now: enough for real advice.
+    private static func weekOfHistory() -> CapacityHistory {
+        var history = CapacityHistory()
+        let now = Date()
+        for age in stride(from: 8 * 24, through: 1, by: -6) {
+            history.record(Self.sample, at: now.addingTimeInterval(-Double(age) * 3600))
+        }
+        return history
+    }
+
+    @MainActor
+    @Test
+    func `with recording off nothing is sampled or written`() throws {
+        let url = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let recorder = CapacityRecorder(fileURL: url)
+        recorder.start()
+        #expect(recorder.isRecording)
+        recorder.record(Self.sample)
+        recorder.stop()
+        #expect(!recorder.isRecording)
+        let kept = recorder.history
+        #expect(CapacityRecorder.load(from: url) == kept)
+
+        // Readings that still arrive, from the timer or anywhere else, are ignored and nothing is written.
+        try FileManager.default.removeItem(at: url)
+        for _ in 0..<25 {
+            recorder.record(Self.sample)
+        }
+        recorder.save()
+        recorder.stop()
+        recorder.queue.sync {}
+        #expect(recorder.history == kept)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(recorder.advice.isRecording == false)
+        #expect(recorder.advice.summary.contains("Recording is off"))
+    }
+
+    @MainActor
+    @Test
+    func `a reading from a timer that has been replaced is dropped`() {
+        let recorder = CapacityRecorder(fileURL: nil)
+        recorder.start()
+        defer { recorder.stop() }
+        recorder.record(Self.sample, generation: -1)
+        #expect(recorder.history.buckets.isEmpty)
+        recorder.record(Self.sample)
+        #expect(recorder.history.buckets.count == 1)
+    }
+
+    @MainActor
+    @Test(arguments: [true, false])
+    func `clearing removes the file and returns the advice to its starting state`(recording: Bool) throws {
+        let url = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        #expect(CapacityRecorder.write(Self.weekOfHistory(), to: url))
+        let recorder = CapacityRecorder(fileURL: url)
+        #expect(recorder.advice.memory.verdict == .comfortable)
+        #expect(recorder.advice.daysStored >= 8)
+        if recording {
+            recorder.start()
+        }
+        defer { recorder.stop() }
+        var updates = 0
+        recorder.onUpdate = { updates += 1 }
+
+        recorder.clear()
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(recorder.history == CapacityHistory())
+        #expect(recorder.advice == CapacityAdvisor.advise(history: CapacityHistory(), isRecording: recording))
+        #expect(recorder.advice.daysStored == 0)
+        #expect(recorder.isRecording == recording)
+        #expect(updates == 1)
+        // Only the history file goes; the folder is left for the next save.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path).isEmpty)
+    }
+
+    @MainActor
+    @Test
+    func `a save queued before clearing cannot bring the history back`() throws {
+        let url = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let recorder = CapacityRecorder(fileURL: url)
+        recorder.start()
+        defer { recorder.stop() }
+        for _ in 0..<3 {
+            recorder.record(Self.sample)
+        }
+
+        // Hold the writer so the save is still waiting when the clear starts.
+        let release = DispatchSemaphore(value: 0)
+        recorder.queue.async { release.wait() }
+        recorder.save()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { release.signal() }
+        recorder.clear()
+
+        recorder.queue.sync {}
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(recorder.history == CapacityHistory())
+
+        // Stopping with nothing recorded since the clear writes nothing either.
+        recorder.stop()
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+}

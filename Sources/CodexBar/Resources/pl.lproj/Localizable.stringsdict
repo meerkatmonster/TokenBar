@@ -77,5 +77,25 @@
       <string>%ld ikony Docka</string>
     </dict>
   </dict>
+  <key>dock_capacity_days_stored</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@days@</string>
+    <key>days</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Zapisana historia: %ld dzień</string>
+      <key>few</key>
+      <string>Zapisana historia: %ld dni</string>
+      <key>many</key>
+      <string>Zapisana historia: %ld dni</string>
+      <key>other</key>
+      <string>Zapisana historia: %ld dnia</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

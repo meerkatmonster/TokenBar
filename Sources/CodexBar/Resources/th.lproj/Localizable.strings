@@ -2888,6 +2888,17 @@
 "dock_capacity_verdict_comfortable" = "เหลือเฟือ";
 "dock_capacity_verdict_tight" = "ตึงตัว";
 "dock_capacity_verdict_upgrade" = "แนะนำให้อัปเกรด";
+"dock_capacity_record_title" = "บันทึกประวัติหน่วยความจำและดิสก์";
+"dock_capacity_record_subtitle" = "วัดการใช้หน่วยความจำ แรงกดดันหน่วยความจำ swap และพื้นที่ดิสก์ทุกนาที และเก็บยอดรวมรายชั่วโมงไว้บน Mac เครื่องนี้นานสูงสุด 90 วัน การปิดจะยังคงเก็บข้อมูลที่บันทึกไว้แล้ว";
+"dock_capacity_off_no_advice" = "การบันทึกปิดอยู่ เปิดเพื่อรับคำแนะนำเกี่ยวกับ Mac เครื่องนี้";
+"dock_capacity_off_stale" = "การบันทึกปิดอยู่ คำแนะนำนี้จึงอิงเฉพาะประวัติที่บันทึกไว้ก่อนหน้าและไม่ได้รับการอัปเดต";
+"dock_capacity_verdict_off" = "ปิด";
+"dock_capacity_days_stored" = "เก็บประวัติไว้ %ld วัน";
+"dock_capacity_no_history_stored" = "ไม่มีประวัติที่เก็บไว้";
+"dock_capacity_clear_button" = "ล้างประวัติ…";
+"dock_capacity_clear_confirm_title" = "ล้างประวัติหน่วยความจำและดิสก์หรือไม่";
+"dock_capacity_clear_confirm_button" = "ล้างประวัติ";
+"dock_capacity_clear_confirm_message" = "การดำเนินการนี้จะลบค่าที่วัดได้ของหน่วยความจำและดิสก์ทั้งหมดที่ Token Bar เก็บไว้บน Mac เครื่องนี้ และคำแนะนำจะเริ่มต้นใหม่ ไม่สามารถเลิกทำได้";
 "dock_show_usage_title" = "แสดงการใช้งานข้าง Dock";
 "dock_show_usage_subtitle" = "โควต้าเซสชันและรายสัปดาห์ของผู้ให้บริการของคุณ คลิกเพื่อเปิดเมนูการใช้งานแบบเต็ม";
 "dock_usage_width" = "ความกว้าง";

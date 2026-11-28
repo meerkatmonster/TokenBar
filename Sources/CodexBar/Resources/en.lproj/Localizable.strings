@@ -2891,6 +2891,17 @@
 "dock_capacity_verdict_comfortable" = "Comfortable";
 "dock_capacity_verdict_tight" = "Tight";
 "dock_capacity_verdict_upgrade" = "Upgrade suggested";
+"dock_capacity_record_title" = "Record memory and disk history";
+"dock_capacity_record_subtitle" = "Samples memory use, memory pressure, swap, and disk space once a minute and keeps hourly totals on this Mac for up to 90 days. Turning this off keeps what is already stored.";
+"dock_capacity_off_no_advice" = "Recording is off. Turn it on to get advice about this Mac.";
+"dock_capacity_off_stale" = "Recording is off, so this advice uses only history recorded earlier and is not being updated.";
+"dock_capacity_verdict_off" = "Off";
+"dock_capacity_days_stored" = "%ld days of history stored";
+"dock_capacity_no_history_stored" = "No history stored";
+"dock_capacity_clear_button" = "Clear History…";
+"dock_capacity_clear_confirm_title" = "Clear memory and disk history?";
+"dock_capacity_clear_confirm_button" = "Clear History";
+"dock_capacity_clear_confirm_message" = "This deletes every memory and disk reading Token Bar has stored on this Mac, and the advice starts over. This cannot be undone.";
 "dock_show_usage_title" = "Show usage beside the Dock";
 "dock_show_usage_subtitle" = "Session and weekly quota for your providers. Click it for the full usage menu.";
 "dock_usage_width" = "Width";

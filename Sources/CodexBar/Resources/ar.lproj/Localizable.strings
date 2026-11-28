@@ -2890,6 +2890,17 @@
 "dock_capacity_verdict_comfortable" = "مريح";
 "dock_capacity_verdict_tight" = "ضيّق";
 "dock_capacity_verdict_upgrade" = "يُقترح الترقية";
+"dock_capacity_record_title" = "تسجيل سجل الذاكرة والقرص";
+"dock_capacity_record_subtitle" = "يقيس استخدام الذاكرة وضغط الذاكرة والتبديل (swap) ومساحة القرص مرة كل دقيقة، ويحتفظ بإجماليات كل ساعة على جهاز Mac هذا لمدة تصل إلى 90 يومًا. إيقافه يُبقي على ما خُزّن بالفعل.";
+"dock_capacity_off_no_advice" = "التسجيل متوقف. شغّله للحصول على نصائح حول جهاز Mac هذا.";
+"dock_capacity_off_stale" = "التسجيل متوقف، لذا تعتمد هذه النصيحة فقط على السجل المسجَّل سابقًا ولا يتم تحديثها.";
+"dock_capacity_verdict_off" = "متوقف";
+"dock_capacity_days_stored" = "الأيام المخزّنة في السجل: %ld";
+"dock_capacity_no_history_stored" = "لا يوجد سجل مخزّن";
+"dock_capacity_clear_button" = "مسح السجل…";
+"dock_capacity_clear_confirm_title" = "هل تريد مسح سجل الذاكرة والقرص؟";
+"dock_capacity_clear_confirm_button" = "مسح السجل";
+"dock_capacity_clear_confirm_message" = "سيؤدي هذا إلى حذف كل قراءات الذاكرة والقرص التي خزّنها Token Bar على جهاز Mac هذا، وستبدأ النصائح من جديد. لا يمكن التراجع عن ذلك.";
 "dock_show_usage_title" = "عرض الاستخدام بجانب Dock";
 "dock_show_usage_subtitle" = "حصة الجلسة والحصة الأسبوعية لمزوّديك. انقر عليه لفتح قائمة الاستخدام الكاملة.";
 "dock_usage_width" = "العرض";

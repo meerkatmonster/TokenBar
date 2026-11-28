@@ -2878,6 +2878,17 @@
 "dock_capacity_verdict_comfortable" = "宽裕";
 "dock_capacity_verdict_tight" = "紧张";
 "dock_capacity_verdict_upgrade" = "建议升级";
+"dock_capacity_record_title" = "记录内存和磁盘历史";
+"dock_capacity_record_subtitle" = "每分钟测量一次内存使用、内存压力、交换空间和磁盘空间，并在这台 Mac 上保留每小时汇总，最多 90 天。关闭后，已存储的记录会保留。";
+"dock_capacity_off_no_advice" = "记录已关闭。打开后可获得关于这台 Mac 的建议。";
+"dock_capacity_off_stale" = "记录已关闭，因此此建议仅基于之前记录的历史，不会更新。";
+"dock_capacity_verdict_off" = "关闭";
+"dock_capacity_days_stored" = "已存储 %ld 天的历史";
+"dock_capacity_no_history_stored" = "未存储历史";
+"dock_capacity_clear_button" = "清除历史…";
+"dock_capacity_clear_confirm_title" = "清除内存和磁盘历史？";
+"dock_capacity_clear_confirm_button" = "清除历史";
+"dock_capacity_clear_confirm_message" = "这会删除 Token Bar 在这台 Mac 上存储的所有内存和磁盘读数，建议将从头开始。此操作无法撤销。";
 "dock_show_usage_title" = "在程序坞旁显示用量";
 "dock_show_usage_subtitle" = "你的提供商的会话和每周配额。点按可打开完整的用量菜单。";
 "dock_usage_width" = "宽度";

@@ -2890,6 +2890,17 @@
 "dock_capacity_verdict_comfortable" = "راحت";
 "dock_capacity_verdict_tight" = "تنگ";
 "dock_capacity_verdict_upgrade" = "ارتقا پیشنهاد می‌شود";
+"dock_capacity_record_title" = "ثبت تاریخچهٔ حافظه و دیسک";
+"dock_capacity_record_subtitle" = "هر دقیقه یک بار مصرف حافظه، فشار حافظه، swap و فضای دیسک را اندازه می‌گیرد و مجموع‌های ساعتی را تا 90 روز روی این Mac نگه می‌دارد. با خاموش کردن آن، آنچه قبلاً ذخیره شده حفظ می‌شود.";
+"dock_capacity_off_no_advice" = "ثبت خاموش است. برای دریافت توصیه دربارهٔ این Mac آن را روشن کنید.";
+"dock_capacity_off_stale" = "ثبت خاموش است، بنابراین این توصیه فقط بر تاریخچهٔ ثبت‌شدهٔ قبلی تکیه دارد و به‌روز نمی‌شود.";
+"dock_capacity_verdict_off" = "خاموش";
+"dock_capacity_days_stored" = "%ld روز تاریخچه ذخیره شده";
+"dock_capacity_no_history_stored" = "هیچ تاریخچه‌ای ذخیره نشده";
+"dock_capacity_clear_button" = "پاک کردن تاریخچه…";
+"dock_capacity_clear_confirm_title" = "تاریخچهٔ حافظه و دیسک پاک شود؟";
+"dock_capacity_clear_confirm_button" = "پاک کردن تاریخچه";
+"dock_capacity_clear_confirm_message" = "همهٔ اندازه‌گیری‌های حافظه و دیسک که Token Bar روی این Mac ذخیره کرده حذف می‌شود و توصیه‌ها از نو شروع می‌شوند. این کار برگشت‌پذیر نیست.";
 "dock_show_usage_title" = "نمایش مصرف کنار Dock";
 "dock_show_usage_subtitle" = "سهمیهٔ جلسه و هفتگی ارائه‌دهندگان شما. برای باز کردن منوی کامل مصرف روی آن کلیک کنید.";
 "dock_usage_width" = "عرض";

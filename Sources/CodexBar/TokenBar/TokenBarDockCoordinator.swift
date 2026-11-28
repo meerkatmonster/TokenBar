@@ -25,7 +25,8 @@ final class TokenBarDockCoordinator {
     private let statsPanel: DockPanelController
     private let statsMonitor = SystemStatsMonitor()
     private let calendarMonitor = DockCalendarMonitor()
-    /// Records memory and disk history for upgrade advice, whether or not any panel is showing.
+    /// Records memory and disk history for upgrade advice, whether or not any panel is showing, unless the user
+    /// has switched recording off.
     private let capacityRecorder = CapacityRecorder()
     private var widgetVisibilityTimer: Timer?
     private var usageRefreshScheduled = false
@@ -91,8 +92,10 @@ final class TokenBarDockCoordinator {
         self.capacityRecorder.onUpdate = { [weak self] in
             self?.publishCapacityAdvice()
         }
-        self.capacityRecorder.start()
-        self.publishCapacityAdvice()
+        self.dockSettings.clearCapacityHistoryHandler = { [weak self] in
+            self?.capacityRecorder.clear()
+        }
+        // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
         self.refreshUsage()
         self.observePreferences()
@@ -105,6 +108,7 @@ final class TokenBarDockCoordinator {
         self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
+        self.dockSettings.clearCapacityHistoryHandler = nil
         self.capacityRecorder.stop()
         self.usagePanel.hide()
         self.statsPanel.hide()
@@ -138,30 +142,22 @@ final class TokenBarDockCoordinator {
             self.dockSettings.visibleWidgets = visible
         }
 
-        if !visible.isEmpty || self.needsInitialBatterySample() {
+        if !visible.isEmpty || self.needsInitialBatterySample(visible: visible) {
             self.statsMonitor.start()
         } else {
             self.statsMonitor.stop()
         }
     }
 
-    /// The panel cannot display a battery widget until the first reading identifies a battery.
-    private func needsInitialBatterySample() -> Bool {
-        self.statsPanel.isVisible && self.statsMonitor.snapshot.uptime == 0 && Self.batteryWidgetFits(
-            configuration: self.statsPanel.configuration,
-            geometry: self.statsPanel.geometry)
-    }
-
-    private static func batteryWidgetFits(configuration: DockPanelConfiguration, geometry: DockGeometry?) -> Bool {
-        guard let geometry, configuration.widgetKinds.contains(.battery) else { return false }
-        if case .free = configuration.placement { return true }
-        let metrics = geometry.metrics
-        let available = DockPanelPlacementResolver.availableLength(
-            placement: configuration.placement,
-            geometry: geometry)
-            ?? metrics.length(tiles: 3)
-        return DockWidgetLayout.visible(configuration.widgetKinds, availableLength: available, metrics: metrics)
-            .contains(.battery)
+    /// The panel cannot lay out a battery widget until the first reading identifies a battery, so it is missing
+    /// from `visible` until then. The strip drops widgets from the end of the priority list, so the battery is in
+    /// line for a place only when every enabled widget ranked above it made it onto the strip; the panel's own
+    /// layout, including any cap on its length, has already decided that.
+    private func needsInitialBatterySample(visible: [DockWidgetKind]) -> Bool {
+        guard self.statsPanel.isVisible, self.statsMonitor.snapshot.uptime == 0 else { return false }
+        let kinds = self.statsPanel.configuration.widgetKinds
+        guard let rank = kinds.firstIndex(of: .battery) else { return false }
+        return kinds[..<rank].allSatisfy(visible.contains)
     }
 
     /// Checks the panel's cached layout even while sensor sampling is paused, so it can resume when the Dock shrinks.
@@ -199,6 +195,17 @@ final class TokenBarDockCoordinator {
         self.trackWidgetVisibility(showsWidgets)
         self.updateCalendarMonitor()
         self.updateWidgetSampling()
+        self.updateCapacityRecording()
+    }
+
+    /// Turning recording off stops sampling and keeps the stored history; only "Clear History…" removes it.
+    private func updateCapacityRecording() {
+        if self.preferences.recordsCapacityHistory {
+            self.capacityRecorder.start()
+        } else if self.capacityRecorder.isRecording {
+            self.capacityRecorder.stop()
+        }
+        self.publishCapacityAdvice()
     }
 
     /// The calendar is only read while its widget is switched on. Turning it on is what asks for

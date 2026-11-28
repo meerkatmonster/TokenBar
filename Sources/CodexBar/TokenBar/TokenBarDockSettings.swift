@@ -22,11 +22,23 @@ final class TokenBarDockSettings {
     /// Upgrade advice from recorded memory and disk history. Nil until the recorder has started.
     var capacityAdvice: CapacityAdvice?
 
+    /// Deletes the recorded capacity history. Set by the coordinator that owns the recorder.
+    @ObservationIgnored var clearCapacityHistoryHandler: (@MainActor () -> Void)?
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.preferences = DockPanelPreferences.load(from: defaults)
+    }
+
+    /// Whether the clear action has anything to act on: a recorder to clear.
+    var canClearCapacityHistory: Bool {
+        self.clearCapacityHistoryHandler != nil
+    }
+
+    func clearCapacityHistory() {
+        self.clearCapacityHistoryHandler?()
     }
 
     func isEnabled(_ kind: DockWidgetKind) -> Bool {

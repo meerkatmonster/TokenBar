@@ -9,9 +9,13 @@ public final class CapacityRecorder {
     public var onUpdate: (() -> Void)?
 
     private let fileURL: URL?
-    private let queue = DispatchQueue(label: "TokenBarDock.CapacityRecorder", qos: .utility)
+    /// Serial: every write and the clear's delete run here in the order they were asked for.
+    let queue = DispatchQueue(label: "TokenBarDock.CapacityRecorder", qos: .utility)
     private var timer: DispatchSourceTimer?
     private var samplesSinceSave = 0
+    /// Bumped by `stop()` and `clear()`, so a reading taken by an earlier timer and still on its way to the main
+    /// actor is dropped instead of landing in a history it was not taken for.
+    private var generation = 0
 
     /// Memory moves minute to minute; that is as fine as hourly buckets need.
     private static let sampleInterval: TimeInterval = 60
@@ -22,38 +26,70 @@ public final class CapacityRecorder {
         self.history = fileURL.flatMap { Self.load(from: $0) } ?? CapacityHistory()
     }
 
+    /// Whether the recorder is sampling. While it is not, nothing new is read or written.
+    public var isRecording: Bool {
+        self.timer != nil
+    }
+
     public var advice: CapacityAdvice {
-        CapacityAdvisor.advise(history: self.history)
+        CapacityAdvisor.advise(history: self.history, isRecording: self.isRecording)
     }
 
     public func start() {
         guard self.timer == nil else { return }
+        let generation = self.generation
         let timer = DispatchSource.makeTimerSource(queue: self.queue)
         timer.schedule(deadline: .now() + 5, repeating: Self.sampleInterval, leeway: .seconds(5))
         timer.setEventHandler(handler: Self.makeSampler { [weak self] sample in
             Task { @MainActor [weak self] in
-                self?.record(sample)
+                self?.record(sample, generation: generation)
             }
         })
         timer.resume()
         self.timer = timer
     }
 
-    /// Stops sampling and writes the history before returning, so quitting right after loses nothing.
+    /// Stops sampling. Readings not yet saved are written before returning, so quitting right after loses
+    /// nothing; with none, nothing is written.
     public func stop() {
         self.timer?.cancel()
         self.timer = nil
+        self.generation += 1
+        let hasUnsavedSamples = self.samplesSinceSave > 0
         self.samplesSinceSave = 0
         guard let fileURL else { return }
         let history = self.history
-        // The queue is serial, so this write lands after any save still pending on it.
+        // The queue is serial, so this waits for any save still pending on it, and its own write lands last.
         self.queue.sync {
-            _ = Self.write(history, to: fileURL)
+            if hasUnsavedSamples {
+                _ = Self.write(history, to: fileURL)
+            }
         }
     }
 
-    func record(_ sample: CapacitySample) {
-        guard self.timer != nil else { return }
+    /// Forgets every reading, in memory and on disk, whether or not the recorder is sampling. Returns once the
+    /// file is gone. A save queued before the clear runs first and is deleted with the rest, so it cannot bring
+    /// the history back.
+    public func clear() {
+        self.history = CapacityHistory()
+        self.samplesSinceSave = 0
+        self.generation += 1
+        if self.timer != nil {
+            // A fresh timer, so readings from the old one (tagged with the old generation) are dropped.
+            self.timer?.cancel()
+            self.timer = nil
+            self.start()
+        }
+        if let fileURL {
+            self.queue.sync {
+                Self.remove(fileURL)
+            }
+        }
+        self.onUpdate?()
+    }
+
+    func record(_ sample: CapacitySample, generation: Int? = nil) {
+        guard self.timer != nil, generation.map({ $0 == self.generation }) ?? true else { return }
         self.history.record(sample)
         self.samplesSinceSave += 1
         if self.samplesSinceSave >= Self.saveEverySamples {
@@ -62,7 +98,9 @@ public final class CapacityRecorder {
         self.onUpdate?()
     }
 
+    /// Queues a write of readings not yet saved. With none (recording off, or just cleared) nothing is written.
     public func save() {
+        guard self.samplesSinceSave > 0 else { return }
         self.samplesSinceSave = 0
         guard let fileURL else { return }
         let history = self.history
@@ -126,6 +164,18 @@ public final class CapacityRecorder {
         decoder.dateDecodingStrategy = .secondsSince1970
         guard let history = try? decoder.decode(CapacityHistory.self, from: data) else { return nil }
         return history.validated(now: now)
+    }
+
+    /// Deletes the history file and any temporary file a failed write left beside it. A symbolic link in the
+    /// file's place is removed, never followed.
+    nonisolated static func remove(_ url: URL) {
+        unlink(url.path)
+        let directory = url.deletingLastPathComponent()
+        let prefix = ".\(url.lastPathComponent)."
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in leftovers where name.hasPrefix(prefix) && name.hasSuffix(".tmp") {
+            unlink(directory.appendingPathComponent(name).path)
+        }
     }
 
     /// Writes the history readable by its owner only: the folder is 0700 and the file 0600, including

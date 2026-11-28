@@ -349,6 +349,26 @@ struct DockPanelPreferencesTests {
     }
 
     @Test
+    func `capacity recording is on by default and its setting round trips`() throws {
+        let (defaults, suiteName) = try Self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        #expect(DockPanelPreferences().recordsCapacityHistory)
+        #expect(DockPanelPreferences.load(from: defaults).recordsCapacityHistory)
+
+        var preferences = DockPanelPreferences.load(from: defaults)
+        preferences.recordsCapacityHistory = false
+        preferences.save(to: defaults)
+        #expect(defaults.object(forKey: "tokenBarDockRecordsCapacityHistory") as? Bool == false)
+        #expect(DockPanelPreferences.load(from: defaults) == preferences)
+        #expect(!DockPanelPreferences.load(from: defaults).recordsCapacityHistory)
+
+        preferences.recordsCapacityHistory = true
+        preferences.save(to: defaults)
+        #expect(DockPanelPreferences.load(from: defaults).recordsCapacityHistory)
+    }
+
+    @Test
     func `out of range and unreadable stored values fall back safely`() throws {
         let (defaults, suiteName) = try Self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }

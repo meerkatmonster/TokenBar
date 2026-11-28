@@ -2888,6 +2888,17 @@
 "dock_capacity_verdict_comfortable" = "Lega";
 "dock_capacity_verdict_tight" = "Pas-pasan";
 "dock_capacity_verdict_upgrade" = "Disarankan upgrade";
+"dock_capacity_record_title" = "Rekam riwayat memori dan disk";
+"dock_capacity_record_subtitle" = "Mengukur penggunaan memori, tekanan memori, swap, dan ruang disk sekali per menit, lalu menyimpan total per jam di Mac ini hingga 90 hari. Mematikannya tetap menyimpan data yang sudah ada.";
+"dock_capacity_off_no_advice" = "Perekaman nonaktif. Aktifkan untuk mendapatkan saran tentang Mac ini.";
+"dock_capacity_off_stale" = "Perekaman nonaktif, jadi saran ini hanya memakai riwayat yang direkam sebelumnya dan tidak diperbarui.";
+"dock_capacity_verdict_off" = "Nonaktif";
+"dock_capacity_days_stored" = "%ld hari riwayat tersimpan";
+"dock_capacity_no_history_stored" = "Tidak ada riwayat tersimpan";
+"dock_capacity_clear_button" = "Hapus Riwayat…";
+"dock_capacity_clear_confirm_title" = "Hapus riwayat memori dan disk?";
+"dock_capacity_clear_confirm_button" = "Hapus Riwayat";
+"dock_capacity_clear_confirm_message" = "Ini menghapus semua pembacaan memori dan disk yang disimpan Token Bar di Mac ini, dan saran dimulai dari awal. Tindakan ini tidak dapat diurungkan.";
 "dock_show_usage_title" = "Tampilkan penggunaan di samping Dock";
 "dock_show_usage_subtitle" = "Kuota sesi dan mingguan penyedia Anda. Klik untuk membuka menu penggunaan lengkap.";
 "dock_usage_width" = "Lebar";
