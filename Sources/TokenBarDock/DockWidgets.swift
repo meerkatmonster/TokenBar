@@ -13,11 +13,16 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
     case clock
     case disk
     case volume
+    case worldClock
 
     /// Priority order for a fresh install: the first entries are kept longest when space runs out.
     public static let defaultOrder: [DockWidgetKind] = [
-        .cpu, .memory, .temperature, .network, .battery, .calendar, .clock, .gpu, .disk, .volume,
+        .cpu, .memory, .temperature, .network, .battery, .calendar, .clock, .gpu, .disk, .volume, .worldClock,
     ]
+
+    /// Widgets that stay off until the user turns them on, for new installs and upgrades alike.
+    /// The world clock needs a zone chosen first; nobody should get a UTC clock they did not ask for.
+    public static let hiddenByDefault: Set<DockWidgetKind> = [.worldClock]
 
     public var title: String {
         switch self {
@@ -31,6 +36,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .clock: "Clock"
         case .disk: "Disk"
         case .volume: "Volume"
+        case .worldClock: "World Clock"
         }
     }
 
@@ -47,6 +53,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .clock: "Time and date"
         case .disk: "Startup disk space in use"
         case .volume: "Output volume"
+        case .worldClock: "Time in another time zone"
         }
     }
 
@@ -63,6 +70,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .clock: "clock"
         case .disk: "internaldrive"
         case .volume: "speaker.wave.2"
+        case .worldClock: "globe"
         }
     }
 
@@ -77,7 +85,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .volume: "VOL"
         case .network: "NET"
         case .battery: "BATT"
-        case .calendar, .clock: ""
+        case .calendar, .clock, .worldClock: ""
         }
     }
 
@@ -89,6 +97,8 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .battery: 58
         case .calendar: 132
         case .clock: 68
+        // A little wider than the clock: place names such as "Los Angeles" need the room.
+        case .worldClock: 76
         }
     }
 

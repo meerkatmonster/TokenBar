@@ -30,6 +30,8 @@ public struct DockPanelConfiguration: Equatable, Sendable {
     /// Widgets for a ``DockPanelContent/widgets`` panel, in priority order: when the Dock leaves
     /// too little room, widgets are dropped from the end first.
     public var widgetKinds: [DockWidgetKind]
+    /// The zone the world clock widget follows, as a `TimeZone` identifier.
+    public var worldClockTimeZoneIdentifier: String
 
     /// The Dock's default icon size: small enough to sit beside any Dock, large enough to read.
     public static let readableTileSize: CGFloat = 48
@@ -42,7 +44,8 @@ public struct DockPanelConfiguration: Equatable, Sendable {
         allowsAlternateEnd: Bool = true,
         shrinksWhenCrowded: Bool = true,
         minimumTileSize: CGFloat = DockPanelConfiguration.readableTileSize,
-        widgetKinds: [DockWidgetKind] = DockWidgetKind.defaultOrder)
+        widgetKinds: [DockWidgetKind] = DockWidgetKind.defaultOrder,
+        worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier)
     {
         self.widthInTiles = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, widthInTiles))
         self.placement = placement
@@ -52,6 +55,7 @@ public struct DockPanelConfiguration: Equatable, Sendable {
         self.shrinksWhenCrowded = shrinksWhenCrowded
         self.minimumTileSize = minimumTileSize
         self.widgetKinds = widgetKinds
+        self.worldClockTimeZoneIdentifier = worldClockTimeZoneIdentifier
     }
 }
 
@@ -75,6 +79,7 @@ public final class DockPanelController {
             if self.configuration.showsOverFullScreenApps != oldValue.showsOverFullScreenApps {
                 self.applyCollectionBehavior()
             }
+            self.applyWorldClockTimeZone()
             guard self.isVisible else { return }
             self.relayout(animated: true)
         }
@@ -181,6 +186,7 @@ public final class DockPanelController {
         self.configurePanel()
         self.installBackground()
         self.wireInteractions()
+        self.applyWorldClockTimeZone()
     }
 
     // MARK: - Lifecycle
@@ -327,6 +333,11 @@ public final class DockPanelController {
             background.layer?.cornerRadius = radius
             background.layer?.cornerCurve = .continuous
         }
+    }
+
+    private func applyWorldClockTimeZone() {
+        (self.contentView as? DockWidgetsContentView)?.worldClockTimeZone = DockWorldClock.timeZone(
+            for: self.configuration.worldClockTimeZoneIdentifier)
     }
 
     private func wireInteractions() {

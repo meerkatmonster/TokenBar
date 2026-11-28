@@ -18,6 +18,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
     public var shrinksWhenCrowded: Bool
     /// Follow the Dock's icon size exactly, even when the Dock is set very small.
     public var matchesDockSize: Bool
+    /// The zone the world clock widget follows, as a `TimeZone` identifier.
+    public var worldClockTimeZoneIdentifier: String
 
     public init(
         showsUsagePanel: Bool = true,
@@ -29,7 +31,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
         shrinksWhenCrowded: Bool = true,
         matchesDockSize: Bool = false,
         widgetOrder: [DockWidgetKind] = DockWidgetKind.defaultOrder,
-        hiddenWidgets: Set<DockWidgetKind> = [])
+        hiddenWidgets: Set<DockWidgetKind> = DockWidgetKind.hiddenByDefault,
+        worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier)
     {
         self.showsUsagePanel = showsUsagePanel
         self.showsSystemStatsPanel = showsSystemStatsPanel
@@ -41,6 +44,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         self.matchesDockSize = matchesDockSize
         self.widgetOrder = Self.completeOrder(widgetOrder)
         self.hiddenWidgets = hiddenWidgets
+        self.worldClockTimeZoneIdentifier = worldClockTimeZoneIdentifier
     }
 
     /// The switched-on widgets in priority order.
@@ -68,6 +72,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         static let matchesDockSize = "tokenBarDockMatchesDockSize"
         static let widgetOrder = "tokenBarDockWidgetOrder"
         static let hiddenWidgets = "tokenBarDockHiddenWidgets"
+        static let worldClockTimeZone = "tokenBarDockWorldClockTimeZone"
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> DockPanelPreferences {
@@ -98,11 +103,21 @@ public struct DockPanelPreferences: Equatable, Sendable {
         if let stored = defaults.string(forKey: Key.style), let style = DockPanelStyle(rawValue: stored) {
             preferences.style = style
         }
+        // Widgets the stored order already knew about. The rest are new since that order was saved.
+        var storedKinds = Set<DockWidgetKind>()
         if let stored = defaults.stringArray(forKey: Key.widgetOrder) {
-            preferences.widgetOrder = Self.completeOrder(stored.compactMap(DockWidgetKind.init(rawValue:)))
+            let kinds = stored.compactMap(DockWidgetKind.init(rawValue:))
+            storedKinds = Set(kinds)
+            preferences.widgetOrder = Self.completeOrder(kinds)
         }
         if let stored = defaults.stringArray(forKey: Key.hiddenWidgets) {
             preferences.hiddenWidgets = Set(stored.compactMap(DockWidgetKind.init(rawValue:)))
+        }
+        // A stored hidden list predates any widget it does not mention. Off-by-default widgets the
+        // user has never seen stay off until they turn them on.
+        preferences.hiddenWidgets.formUnion(DockWidgetKind.hiddenByDefault.subtracting(storedKinds))
+        if let stored = defaults.string(forKey: Key.worldClockTimeZone), DockWorldClock.isValid(stored) {
+            preferences.worldClockTimeZoneIdentifier = stored
         }
         return preferences
     }
@@ -118,6 +133,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         defaults.set(self.matchesDockSize, forKey: Key.matchesDockSize)
         defaults.set(self.widgetOrder.map(\.rawValue), forKey: Key.widgetOrder)
         defaults.set(self.hiddenWidgets.map(\.rawValue).sorted(), forKey: Key.hiddenWidgets)
+        defaults.set(self.worldClockTimeZoneIdentifier, forKey: Key.worldClockTimeZone)
     }
 
     /// The end of the Dock opposite the usage panel.
@@ -150,7 +166,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
             allowsAlternateEnd: false,
             shrinksWhenCrowded: self.shrinksWhenCrowded,
             minimumTileSize: self.minimumTileSize,
-            widgetKinds: self.enabledWidgets)
+            widgetKinds: self.enabledWidgets,
+            worldClockTimeZoneIdentifier: self.worldClockTimeZoneIdentifier)
     }
 }
 

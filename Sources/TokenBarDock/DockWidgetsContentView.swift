@@ -5,7 +5,8 @@ import AppKit
 final class DockWidgetsContentView: DockPanelContentView {
     /// The widgets that currently fit, in display order.
     var kinds: [DockWidgetKind] = [] {
-        didSet { if self.kinds != oldValue { self.needsDisplay = true } }
+        // The description mentions the world clock only while it is on screen.
+        didSet { if self.kinds != oldValue { self.refreshDescription() } }
     }
 
     var snapshot = SystemStatsSnapshot() {
@@ -24,6 +25,11 @@ final class DockWidgetsContentView: DockPanelContentView {
         didSet { if self.temperatureUnit != oldValue { self.refreshDescription() } }
     }
 
+    /// The zone the world clock widget follows.
+    var worldClockTimeZone = DockWorldClock.timeZone(for: DockWorldClock.defaultTimeZoneIdentifier) {
+        didSet { if self.worldClockTimeZone != oldValue { self.needsDisplay = true } }
+    }
+
     /// Injectable so tests and previews can pin the clock.
     var now: () -> Date = Date.init
 
@@ -32,7 +38,11 @@ final class DockWidgetsContentView: DockPanelContentView {
     }
 
     override var contentDescription: String {
-        SystemStatsFormatting.detailLines(for: self.snapshot, unit: self.temperatureUnit).joined(separator: "\n")
+        var lines = SystemStatsFormatting.detailLines(for: self.snapshot, unit: self.temperatureUnit)
+        if self.kinds.contains(.worldClock) {
+            lines.append(self.worldClockDescription(now: self.now()))
+        }
+        return lines.joined(separator: "\n")
     }
 
     // Series colours for the network trend, validated together for dark surfaces. Identity is also
@@ -94,6 +104,8 @@ final class DockWidgetsContentView: DockPanelContentView {
             self.drawCalendar(in: rect)
         case .clock:
             self.drawClock(in: rect)
+        case .worldClock:
+            self.drawWorldClock(in: rect)
         }
     }
 
@@ -503,4 +515,88 @@ final class DockWidgetsContentView: DockPanelContentView {
             x: rect.midX - min(rect.width, dateSize.width) / 2,
             y: baseline - gap - dateSize.height * 0.9))
     }
+
+    // MARK: - World clock
+
+    /// The time in the chosen zone, with its place name and a day marker when the date differs.
+    private func drawWorldClock(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let now = self.now()
+        let zone = self.worldClockTimeZone
+        let formatter = Self.worldTimeFormatter
+        formatter.timeZone = zone
+        let parts = Self.timeParts(formatter.string(from: now))
+        let suffix = NSAttributedString(string: parts.suffix, attributes: [
+            .font: NSFont.systemFont(ofSize: 7 * scale, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        let suffixWidth = parts.suffix.isEmpty ? 0 : suffix.size().width + 2 * scale
+        let time = self.valueText(
+            parts.time,
+            unit: "",
+            color: .labelColor,
+            preferredSize: 20 * scale,
+            fitting: rect.width - suffixWidth)
+
+        // Place name, then the day marker in a stronger colour so "+1" is not mistaken for part of the name.
+        let label = NSMutableAttributedString(
+            string: DockWorldClock.placeLabel(for: zone.identifier),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ])
+        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: .current, at: now)
+        let marker = DockWorldClock.dayMarker(forOffset: offset).map { marker in
+            NSAttributedString(string: marker, attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 8 * scale, weight: .bold),
+                .foregroundColor: NSColor.labelColor,
+            ])
+        }
+        let markerGap = 3 * scale
+        let markerWidth = marker.map { ceil($0.size().width) + markerGap } ?? 0
+        let labelSize = label.size()
+        // A long place name truncates; the marker always stays whole.
+        let labelWidth = min(ceil(labelSize.width), max(0, rect.width - markerWidth))
+
+        let timeSize = time.text.size()
+        let gap = 4 * scale
+        let blockHeight = time.font.capHeight + gap + labelSize.height * 0.8
+        let baseline = rect.midY + blockHeight / 2 - time.font.capHeight
+        let startX = rect.midX - (timeSize.width + suffixWidth) / 2
+        time.text.draw(at: CGPoint(x: startX, y: baseline + time.font.descender))
+        if !parts.suffix.isEmpty {
+            suffix.draw(at: CGPoint(x: startX + timeSize.width + 2 * scale, y: baseline - 1 * scale))
+        }
+
+        let lineY = baseline - gap - labelSize.height * 0.9
+        let lineStartX = rect.midX - (labelWidth + markerWidth) / 2
+        let truncating = NSMutableParagraphStyle()
+        truncating.lineBreakMode = .byTruncatingTail
+        label.addAttribute(.paragraphStyle, value: truncating, range: NSRange(location: 0, length: label.length))
+        label.draw(
+            with: CGRect(x: lineStartX, y: lineY, width: labelWidth, height: ceil(labelSize.height)),
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        marker?.draw(at: CGPoint(x: lineStartX + labelWidth + markerGap, y: lineY))
+    }
+
+    /// "Tokyo: 9:05 AM, tomorrow", for the tooltip and VoiceOver.
+    private func worldClockDescription(now: Date) -> String {
+        let zone = self.worldClockTimeZone
+        let formatter = Self.worldTimeFormatter
+        formatter.timeZone = zone
+        var text = "\(DockWorldClock.placeLabel(for: zone.identifier)): \(formatter.string(from: now))"
+        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: .current, at: now)
+        if let day = DockWorldClock.dayDescription(forOffset: offset) {
+            text += ", \(day)"
+        }
+        return text
+    }
+
+    /// Short time in whatever zone it is given; only drawing on the main actor touches it.
+    private static let worldTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
 }

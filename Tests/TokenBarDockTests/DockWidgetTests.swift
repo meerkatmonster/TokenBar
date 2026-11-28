@@ -107,8 +107,9 @@ struct DockWidgetPreferencesTests {
         // An order saved before the calendar widget existed.
         let saved: [DockWidgetKind] = [.clock, .cpu, .memory, .temperature, .network, .battery, .gpu, .disk, .volume]
         let completed = DockPanelPreferences.completeOrder(saved)
-        #expect(Array(completed.dropLast()) == saved)
-        #expect(completed.last == .calendar)
+        #expect(Array(completed.prefix(saved.count)) == saved)
+        // Missing widgets follow in their default order: the calendar, then the newer world clock.
+        #expect(Array(completed.dropFirst(saved.count)) == [.calendar, .worldClock])
     }
 
     @Test
@@ -147,7 +148,8 @@ struct DockWidgetPreferencesTests {
         defaults.set(["hologram", "gpu"], forKey: "tokenBarDockHiddenWidgets")
         let loaded = DockPanelPreferences.load(from: defaults)
         #expect(loaded.widgetOrder.first == .clock)
-        #expect(loaded.hiddenWidgets == [.gpu])
+        // The stored order never mentions the world clock, so it stays off as well.
+        #expect(loaded.hiddenWidgets == [.gpu, .worldClock])
     }
 }
 
