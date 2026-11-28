@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$ROOT/.build"
+
+python3 - "$ROOT" <<'PY'
+import os
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+repo = Path(sys.argv[1])
+
+with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".build") as temp:
+    root = Path(temp)
+    scripts = root / "Scripts"
+    scripts.mkdir()
+    for name in ("package_tokenbar.sh", "sparkle_signing_paths.sh"):
+        shutil.copy2(repo / "Scripts" / name, scripts / name)
+
+    source = root / "input/CodexBar.app"
+    contents = source / "Contents"
+    resources = contents / "Resources"
+    info_path = contents / "Info.plist"
+    locale = resources / "en.lproj"
+    version = contents / "Frameworks/Sparkle.framework/Versions/B"
+    for relative in (
+        "MacOS", "Helpers/CodexBar_CodexBarCore.bundle", "Resources/CodexBar_CodexBarCore.bundle",
+        "Resources/KeyboardShortcuts_KeyboardShortcuts.bundle/Contents/Resources/en.lproj", "Resources/en.lproj",
+        "PlugIns", "Frameworks/Sparkle.framework/Versions/B/Updater.app/Contents/MacOS",
+        "Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc/Contents/MacOS",
+        "Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc/Contents/MacOS",
+    ):
+        (contents / relative).mkdir(parents=True, exist_ok=True)
+    (version.parent / "Current").symlink_to("B")
+    executables = [
+        contents / "MacOS/CodexBar",
+        contents / "Helpers/CodexBarCLI",
+        contents / "Helpers/CodexBarClaudeWatchdog",
+        version / "Autoupdate",
+        version / "Sparkle",
+        version / "Updater.app/Contents/MacOS/Updater",
+        version / "XPCServices/Downloader.xpc/Contents/MacOS/Downloader",
+        version / "XPCServices/Installer.xpc/Contents/MacOS/Installer",
+    ]
+    for path in executables:
+        path.write_text("test Mach-O marker")
+        path.chmod(0o755)
+    original_info = {
+        "CFBundlePackageType": "APPL",
+        "CFBundleExecutable": "CodexBar",
+        "CFBundleIdentifier": "com.steipete.codexbar",
+        "SUFeedURL": "https://example.invalid",
+        "SUEnableAutomaticChecks": "yes",
+        "SUAutomaticallyUpdate": True,
+    }
+    info_path.write_bytes(plistlib.dumps(original_info))
+    original_strings = '"CodexBar key" = "CodexBar and CodexBarCLI";\n'
+    strings = locale / "Localizable.strings"
+    strings.write_text(original_strings)
+    (locale / "Localizable.strings.bak").write_text("invalid plist; must be ignored")
+    dictionary = {
+        "CodexBar key": {
+            "NSStringLocalizedFormatKey": "%#@events@ in CodexBar",
+            "events": {
+                "NSStringFormatSpecTypeKey": "NSStringPluralRuleType",
+                "NSStringFormatValueTypeKey": "d",
+                "other": "%d events in CodexBar",
+            },
+        },
+    }
+    (locale / "Localizable.stringsdict").write_bytes(plistlib.dumps(dictionary))
+    keyboard = "KeyboardShortcuts_KeyboardShortcuts.bundle/Contents/Resources/en.lproj/Localizable.strings"
+    (resources / keyboard).write_text(original_strings)
+    outside = root / "outside"
+    outside.mkdir()
+    (outside / "Localizable.strings").write_text(original_strings)
+    (resources / "linked.lproj").symlink_to(outside)
+    (resources / "fr.lproj").mkdir()
+    (resources / "fr.lproj/Localizable.strings").symlink_to("../en.lproj/Localizable.strings")
+
+    # Keep signature and identity operations entirely synthetic. Real plist
+    # parsing, bundle copying, staging, and publication run against the fixture.
+    mock_bin = root / "bin"
+    mock_bin.mkdir()
+    mock = mock_bin / "mock-tool"
+    mock.write_text("""#!/usr/bin/env python3
+import os
+import plistlib
+import sys
+from pathlib import Path
+
+tool = Path(sys.argv[0]).name
+args = sys.argv[1:]
+target = Path(args[-1])
+failure = os.environ.get("MOCK_FAILURE", "")
+fingerprint = "A" * 40
+if tool == "security":
+    assert args == ["find-identity", "-p", "codesigning"]
+    print(f'  1) {fingerprint} "Token Bar Dev" (CSSMERR_TP_NOT_TRUSTED)')
+    if failure == "ambiguous":
+        print('  2) ' + "B" * 40 + ' "Token Bar Dev"')
+    print('  Valid identities only')
+elif tool == "otool":
+    if target.read_text() == "test Mach-O marker":
+        print("MH_MAGIC_64 ARM64 ALL 0x00", "DYLIB" if target.name == "Sparkle" else "EXECUTE")
+elif "--force" in args:
+    assert args[args.index("--sign") + 1] == os.environ["MOCK_EXPECTED_ID"], args
+    assert "--options" not in args
+    if "--entitlements" in args:
+        shutil_path = Path(args[args.index("--entitlements") + 1])
+        (target.parent / "mock-entitlements").write_bytes(shutil_path.read_bytes())
+        if failure == "sign":
+            sys.exit("mock signing failure")
+elif "--verify" in args:
+    if "-R" in args:
+        assert args[args.index("-R") + 1].startswith('=identifier "')
+    elif "--verbose=1" in args:
+        if failure == "verify":
+            sys.exit("mock signature verification failure")
+        if failure.startswith("plist:"):
+            key = failure.removeprefix("plist:")
+            path = target / "Contents/Info.plist"
+            info = plistlib.loads(path.read_bytes())
+            info[key] = 0 if key.startswith("SU") else "unexpected"
+            path.write_bytes(plistlib.dumps(info))
+    elif failure == "source-seal":
+        sys.exit("mock input signature verification failure")
+elif "-dv" in args:
+    team = os.environ.get("MOCK_TEAM", "not set")
+    if failure == "team" and target.suffix == ".app":
+        team = "OTHERTEAM0"
+    print(f"TeamIdentifier={team}", file=sys.stderr)
+elif "--entitlements" in args:
+    data = (target.parent / "mock-entitlements").read_bytes()
+    sys.stdout.buffer.write(plistlib.dumps({}) if failure == "entitlements" else data)
+else:
+    sys.exit(f"Unexpected {tool} invocation: {args}")
+""")
+    mock.chmod(0o755)
+    for name in ("codesign", "security", "otool"):
+        (mock_bin / name).symlink_to(mock.name)
+
+    environment = {key: value for key, value in os.environ.items() if not key.startswith(("TOKENBAR_", "MOCK_"))}
+    environment.update(PATH=f"{mock_bin}{os.pathsep}{os.environ['PATH']}", TOKENBAR_SKIP_BUILD="1",
+                       TOKENBAR_INPUT_APP=str(source), MOCK_EXPECTED_ID="A" * 40)
+    output = root / "Token Bar.app"
+
+    def run(expected, **overrides):
+        result = subprocess.run([str(scripts / "package_tokenbar.sh")],
+                                env=dict(environment, **overrides), capture_output=True, text=True)
+        if expected is None:
+            assert result.returncode == 0, result.stdout + result.stderr
+        else:
+            assert result.returncode != 0 and expected in result.stderr, result.stdout + result.stderr
+        assert not list(root.glob(".build/tokenbar-package.*")), "Stage left behind"
+        return result.stdout
+
+    output.mkdir()
+    marker = output / "last-good"
+    marker.write_text("last good package")
+    output_inode = output.stat().st_ino
+
+    def verify_previous_output():
+        assert output.stat().st_ino == output_inode and marker.read_text() == "last good package"
+        assert info_path.read_bytes() == plistlib.dumps(original_info)
+        assert strings.read_text() == original_strings
+        assert (outside / "Localizable.strings").read_text() == original_strings
+
+    for key, invalid in (
+        ("TOKENBAR_BUNDLE_ID", "dev..bar"), ("TOKENBAR_BUNDLE_ID", 'dev.bar"'),
+        ("TOKENBAR_BUNDLE_ID", ""), ("TOKENBAR_GROUP_PREFIX", "short"),
+        ("TOKENBAR_GROUP_PREFIX", "TOKENBAR<1"), ("TOKENBAR_VERSION", "1.2-beta"),
+        ("TOKENBAR_VERSION", "1.2.3.4"), ("TOKENBAR_BUILD", "1\n2"),
+    ):
+        run(f"Invalid {key}", **{key: invalid})
+        verify_previous_output()
+    run("Ambiguous code-signing identity", MOCK_FAILURE="ambiguous")
+    run("Code-signing identity not found", TOKENBAR_IDENTITY="Token Bar")
+    run("mock input signature verification failure", MOCK_FAILURE="source-seal")
+    verify_previous_output()
+
+    executables[2].unlink()
+    run("Expected a Mach-O EXECUTE")
+    executables[2].write_text("not a Mach-O")
+    executables[2].chmod(0o755)
+    run("Expected a Mach-O EXECUTE")
+    executables[2].write_text("test Mach-O marker")
+    strings.write_bytes(plistlib.dumps({"key": 1}))
+    run("Invalid localization table")
+    strings.write_text(original_strings)
+    verify_previous_output()
+
+    for key in (
+        "CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "CodexBarDefaultsDomain",
+        "NSCalendarsFullAccessUsageDescription", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUFeedURL",
+    ):
+        run(key, MOCK_FAILURE=f"plist:{key}")
+        verify_previous_output()
+    for failure, expected in (
+        ("sign", "mock signing failure"), ("verify", "mock signature verification failure"),
+        ("team", "App signature team differs"), ("entitlements", "Signed entitlements disagree"),
+    ):
+        run(expected, MOCK_FAILURE=failure)
+        verify_previous_output()
+
+    log = run(None, TOKENBAR_IDENTITY="a" * 40, MOCK_FAILURE="ambiguous",
+              TOKENBAR_BUNDLE_ID="dev.tokenbar.debugVariant", TOKENBAR_VERSION="2.3.4", TOKENBAR_BUILD="16",
+              TOKENBAR_GROUP_PREFIX="FALLBACK01", MOCK_TEAM="SIGNTEAM01")
+    assert "Verified signed app group: SIGNTEAM01.com.steipete.codexbar.debug" in log
+    assert not marker.exists()
+    info = plistlib.loads((output / "Contents/Info.plist").read_bytes())
+    assert info["CFBundleIdentifier"] == info["CodexBarDefaultsDomain"] == "dev.tokenbar.debugVariant"
+    assert info["CodexBarTeamID"] == "FALLBACK01"
+    assert info["CFBundleShortVersionString"] == "2.3.4" and info["CFBundleVersion"] == "16"
+    assert info["NSCalendarsFullAccessUsageDescription"] == "Token Bar shows your next calendar event beside the Dock."
+    assert "SUFeedURL" not in info
+    assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
+    new_resources = output / "Contents/Resources"
+    new_locale = new_resources / "en.lproj"
+    assert plistlib.loads((new_locale / strings.name).read_bytes()) == {
+        "CodexBar key": "Token Bar and CodexBarCLI",
+    }
+    entry = plistlib.loads((new_locale / "Localizable.stringsdict").read_bytes())["CodexBar key"]
+    assert entry["NSStringLocalizedFormatKey"] == "%#@events@ in Token Bar"
+    assert entry["events"]["other"] == "%d events in Token Bar"
+    assert (new_locale / "Localizable.strings.bak").read_text() == "invalid plist; must be ignored"
+    assert (new_resources / keyboard).read_text() == original_strings
+    assert (new_resources / "linked.lproj").is_symlink()
+    assert (new_resources / "fr.lproj/Localizable.strings").is_symlink()
+    assert (outside / "Localizable.strings").read_text() == original_strings
+    assert not (output / "Contents/PlugIns").exists()
+    assert info_path.read_bytes() == plistlib.dumps(original_info)
+    assert strings.read_text() == original_strings
+
+    shutil.rmtree(output)
+    # Missing updater keys are added as booleans and an absent feed stays absent.
+    for key in ("SUFeedURL", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate"):
+        original_info.pop(key)
+    info_path.write_bytes(plistlib.dumps(original_info))
+    log = run(None, TOKENBAR_IDENTITY="-", MOCK_EXPECTED_ID="-")
+    assert "Verified signed app group: TOKENBAR01.com.steipete.codexbar" in log
+    info = plistlib.loads((output / "Contents/Info.plist").read_bytes())
+    assert "SUFeedURL" not in info
+    assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
+
+print("Token Bar packaging tests passed.")
+PY
