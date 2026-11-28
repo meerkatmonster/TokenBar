@@ -345,3 +345,29 @@ struct MachHostPortTests {
         #expect(Self.sendRights(MachHost.port) == before)
     }
 }
+
+struct ThermalSensorTests {
+    @Test
+    func `private IOKit symbols resolve only from the IOKit image`() {
+        // Both exist in IOKit on every supported macOS; a public one checks the image test itself.
+        #expect(IOKitSymbols.resolve("IOServiceGetMatchingServices") != nil)
+        #expect(IOKitSymbols.resolve("IOHIDEventGetTypeID") != nil)
+        // Reachable through IOKit's dependencies, but defined elsewhere.
+        #expect(IOKitSymbols.resolve("CFRetain") == nil)
+        #expect(IOKitSymbols.resolve("malloc") == nil)
+        #expect(IOKitSymbols.resolve("TokenBarNoSuchFunction") == nil)
+    }
+
+    @Test
+    func `sensor readings are believable or absent`() {
+        let sensors = ThermalSensors()
+        _ = sensors.read()
+        let reading = sensors.read()
+        for value in [reading.hottestDie, reading.averageDie, reading.battery].compactMap(\.self) {
+            #expect(ThermalSensors.isPlausible(value))
+        }
+        if let hottest = reading.hottestDie, let average = reading.averageDie {
+            #expect(average <= hottest)
+        }
+    }
+}
