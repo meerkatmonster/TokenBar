@@ -91,8 +91,9 @@ public enum ClaudeOAuthCredentialsStore {
     private static let directKeychainReadConsentRevocationMarkerKey =
         "ClaudeOAuthDirectKeychainReadConsentRevocationMarkerV1"
     private static var sharedDefaults: UserDefaults {
-        // Follows the app's own domain for rebranded builds; upstream builds resolve to the same value as before.
-        ClaudeOAuthApplicationDefaults.resolve(domain: ClaudeOAuthKeychainPromptPreference.applicationDefaultsDomain)
+        // Every build shares the persistent cache service, so every build shares the revocation marker guarding it,
+        // whatever its own bundle identifier.
+        ClaudeOAuthApplicationDefaults.resolveForCurrentProcess(domain: "com.steipete.codexbar")
     }
 
     private static let pendingCodexBarOAuthKeychainCacheClearStore: ClaudeOAuthPendingCacheClearStore =
@@ -2817,7 +2818,9 @@ public enum ClaudeOAuthCredentialsStore {
         if let store = self.taskDirectKeychainReadConsentRevocationMarkerStoreOverride {
             return store.marker
         }
-        if KeychainTestSafety.shouldIsolateUserStateUnderTests() {
+        if ClaudeOAuthApplicationDefaults.taskProcessIdentityOverride == nil,
+           KeychainTestSafety.shouldIsolateUserStateUnderTests()
+        {
             return nil
         }
         #endif
@@ -2831,7 +2834,9 @@ public enum ClaudeOAuthCredentialsStore {
             store.advance()
             return
         }
-        if KeychainTestSafety.shouldIsolateUserStateUnderTests() {
+        if ClaudeOAuthApplicationDefaults.taskProcessIdentityOverride == nil,
+           KeychainTestSafety.shouldIsolateUserStateUnderTests()
+        {
             return
         }
         #endif

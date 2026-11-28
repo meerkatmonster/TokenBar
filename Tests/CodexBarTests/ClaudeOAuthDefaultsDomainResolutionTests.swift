@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import CodexBarCore
 
-/// Which defaults domain holds the Claude direct-read consent and prompt policy for each kind of build.
+/// Which defaults domain holds the Claude direct-read consent and prompt policy for each kind of build, and where
+/// the revocation marker guarding the shared OAuth cache lives.
 @Suite(.serialized)
 struct ClaudeOAuthDefaultsDomainResolutionTests {
     private static let forkIdentifier = "dev.tokenbar.TokenBar"
@@ -11,6 +12,34 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         let appURL: URL
         let mainExecutableURL: URL
         let helperURL: URL
+    }
+
+    private final class DomainRegistry: @unchecked Sendable {
+        private let lock = NSLock()
+        private let prefix = "ClaudeOAuthDefaultsDomainResolutionTests.\(UUID().uuidString)."
+        private var suites: [String: UserDefaults] = [:]
+
+        func defaults(forDomain domain: String) -> UserDefaults {
+            self.lock.withLock {
+                if let existing = self.suites[domain] { return existing }
+                let suite = UserDefaults(suiteName: self.prefix + domain)!
+                self.suites[domain] = suite
+                return suite
+            }
+        }
+
+        var openedDomains: Set<String> {
+            self.lock.withLock { Set(self.suites.keys) }
+        }
+
+        func removeAll() {
+            self.lock.withLock {
+                for (domain, suite) in self.suites {
+                    suite.removePersistentDomain(forName: self.prefix + domain)
+                }
+                self.suites.removeAll()
+            }
+        }
     }
 
     private func makeTemporaryDirectory() throws -> URL {
@@ -242,5 +271,123 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
             executableURL: app.helperURL,
             invocationURL: app.helperURL)
         #expect(domain == ClaudeOAuthKeychainPromptPreference.releaseApplicationDefaultsDomain)
+    }
+
+    // MARK: - Revocation marker shared with the cache
+
+    enum Reader: String, CaseIterable {
+        case upstreamDebug
+        case forkApp
+        case forkHelper
+    }
+
+    private func makeIdentity(
+        _ reader: Reader,
+        fork: AppFixture,
+        registry: DomainRegistry) -> ClaudeOAuthApplicationDefaults.ProcessIdentity
+    {
+        let defaultsForDomain: (String) -> UserDefaults = { registry.defaults(forDomain: $0) }
+        switch reader {
+        case .upstreamDebug:
+            return .init(
+                bundleIdentifier: ClaudeOAuthKeychainPromptPreference.debugApplicationDefaultsDomain,
+                defaultsForDomain: defaultsForDomain)
+        case .forkApp:
+            return .init(
+                bundleIdentifier: Self.forkIdentifier,
+                bundleURL: fork.appURL,
+                executableURL: fork.mainExecutableURL,
+                invocationURL: fork.mainExecutableURL,
+                defaultsForDomain: defaultsForDomain)
+        case .forkHelper:
+            return .init(
+                bundleIdentifier: nil,
+                bundleURL: fork.helperURL.deletingLastPathComponent(),
+                executableURL: fork.helperURL,
+                invocationURL: fork.helperURL,
+                defaultsForDomain: defaultsForDomain)
+        }
+    }
+
+    @Test(arguments: Reader.allCases)
+    func `a revocation by one build retires shared cache entries for every other build`(reader: Reader) throws {
+        let directory = try self.makeTemporaryDirectory()
+        let registry = DomainRegistry()
+        defer {
+            registry.removeAll()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let fork = try self.makeApp(
+            in: directory,
+            name: "Token Bar",
+            bundleIdentifier: Self.forkIdentifier,
+            declaredDomain: Self.forkIdentifier)
+        let release = ClaudeOAuthKeychainPromptPreference.releaseApplicationDefaultsDomain
+        let writer = ClaudeOAuthApplicationDefaults.ProcessIdentity(
+            bundleIdentifier: release,
+            defaultsForDomain: { registry.defaults(forDomain: $0) })
+        let readerIdentity = self.makeIdentity(reader, fork: fork, registry: registry)
+
+        let service = "com.steipete.codexbar.cache.domain-tests.\(UUID().uuidString)"
+        let pendingStore = ClaudeOAuthCredentialsStore.PendingCacheClearMemoryStore()
+        let profileRoot = directory.appendingPathComponent("profiles", isDirectory: true)
+        let retiredEnvironment = ["CLAUDE_CONFIG_DIR": profileRoot.appendingPathComponent("retired").path]
+        let activeEnvironment = ["CLAUDE_CONFIG_DIR": profileRoot.appendingPathComponent("active").path]
+        let expiresAt = Int(Date(timeIntervalSinceNow: 3600).timeIntervalSince1970 * 1000)
+        let credentials = Data("""
+        {"claudeAiOauth": {"accessToken": "retired-profile-token", "expiresAt": \(expiresAt),
+        "scopes": ["user:profile"]}}
+        """.utf8)
+
+        try KeychainCacheStore.withServiceOverrideForTesting(service) {
+            KeychainCacheStore.setTestStoreForTesting(true)
+            defer { KeychainCacheStore.setTestStoreForTesting(false) }
+            try ClaudeOAuthCredentialsStore.withKeychainAccessOverrideForTesting(true) {
+                try ClaudeOAuthCredentialsStore.withPendingCacheClearStoreOverrideForTesting(pendingStore) {
+                    try ClaudeOAuthCredentialsStore.withEnvironmentCredentialsURLForTesting {
+                        try ClaudeOAuthCredentialsStore.withIsolatedMemoryCacheForTesting {
+                            let retiredProfile = ClaudeOAuthCredentialsStore.credentialsProfileIdentifier(
+                                environment: retiredEnvironment)
+                            let retiredKey = ClaudeOAuthCredentialsStore.cacheKeyForTesting(
+                                profileIdentifier: retiredProfile)
+                            // The writer cached a Claude CLI-owned credential for a profile it no longer uses,
+                            // then revoked consent while another profile was active.
+                            ClaudeOAuthApplicationDefaults.withProcessIdentityForTesting(writer) {
+                                KeychainCacheStore.store(
+                                    key: retiredKey,
+                                    entry: ClaudeOAuthCredentialsStore.CacheEntry(
+                                        data: credentials,
+                                        storedAt: Date(),
+                                        owner: .claudeCLI,
+                                        profileIdentifier: retiredProfile))
+                                #expect(ClaudeOAuthCredentialsStore.hasCachedCredentials(
+                                    environment: retiredEnvironment))
+                                ClaudeOAuthCredentialsStore.revokeDirectKeychainReadConsent(
+                                    environment: activeEnvironment)
+                            }
+
+                            // Only the revocation marker stands between that entry and another reader.
+                            guard case .found = KeychainCacheStore.load(
+                                key: retiredKey,
+                                as: ClaudeOAuthCredentialsStore.CacheEntry.self)
+                            else {
+                                Issue.record("Expected the retired profile's entry to remain in the shared cache")
+                                return
+                            }
+                            let markerKey = "ClaudeOAuthDirectKeychainReadConsentRevocationMarkerV1"
+                            #expect(registry.defaults(forDomain: release).string(forKey: markerKey) != nil)
+
+                            let readerSeesEntry = ClaudeOAuthApplicationDefaults
+                                .withProcessIdentityForTesting(readerIdentity) {
+                                    ClaudeOAuthCredentialsStore.hasCachedCredentials(
+                                        environment: retiredEnvironment)
+                                }
+                            #expect(!readerSeesEntry)
+                            #expect(registry.openedDomains == [release])
+                        }
+                    }
+                }
+            }
+        }
     }
 }
