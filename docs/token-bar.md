@@ -67,9 +67,40 @@ This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Tok
 root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0, its own app-group prefix, no widget extension, and
 user-facing "CodexBar" text renamed. Technical names such as `CodexBarCLI` and repository URLs are left alone.
 
-The app is signed with a local self-signed certificate named **Token Bar Dev** in the login keychain. A stable
-signature is what lets Keychain and Accessibility grants survive rebuilds; set `TOKENBAR_IDENTITY=-` to sign
-ad-hoc instead. `TOKENBAR_SKIP_BUILD=1` rebrands an existing `CodexBar.app` without rebuilding.
+The rebrand and signing happen in a staging directory under `.build`. Only after the staged bundle passes every
+check does it replace `Token Bar.app` in a single atomic swap, so a failed or interrupted run leaves the previous
+package untouched. The checks are: a strict deep signature verification, the designated requirement (bundle
+identifier and certificate fingerprint), the Info.plist postconditions (bundle identifier, version, build,
+`CodexBarDefaultsDomain`, the Calendar usage description, no `SUFeedURL`, automatic update checks and updates
+off), and the signed app-group entitlement. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
+own resource bundles are renamed; symlinks and paths that resolve elsewhere are skipped, each table is validated
+after parsing, and each file is replaced atomically.
+
+The default signer is the local self-signed **Token Bar Dev** identity in the login keychain. Set
+`TOKENBAR_IDENTITY` to an exact certificate name or its 40-character SHA-1 fingerprint; a name must match exactly
+one fingerprint, and the script stops if two certificates share it. A stable signature lets Keychain and
+Accessibility grants survive rebuilds. `TOKENBAR_IDENTITY=-` selects ad-hoc signing.
+
+Hardened Runtime is off for the local package. The Token Bar Dev certificate has no Team ID, and with
+`--options runtime` library validation makes dyld refuse the embedded Sparkle framework before the app reaches
+`main` ("mapping process and mapped file (non-platform) have different Team IDs"). Turning library validation off
+with an entitlement lets it start, but the runtime would then also need the calendars and Apple Events
+entitlements, and that startup path has no isolated check. Enable it with a signing identity that has a Team ID.
+
+`TOKENBAR_SKIP_BUILD=1` reuses the repository's `CodexBar.app`, or a bundle at `TOKENBAR_INPUT_APP`. Before
+re-signing, the script verifies the input's existing code seal, its CodexBar bundle metadata, and that the app,
+helpers, and Sparkle executables are Mach-O files of the expected type. An ad-hoc seal proves integrity, not
+origin, so use a build you made.
+
+`TOKENBAR_BUNDLE_ID` accepts dot-separated ASCII letters, digits, and hyphens. `TOKENBAR_VERSION` and
+`TOKENBAR_BUILD` accept one to three dot-separated decimal components. `TOKENBAR_GROUP_PREFIX` accepts ten
+uppercase ASCII letters or digits. The script signs exactly the app group the runtime (`AppGroupSupport`) derives
+for the packaged bundle: the signature's Team ID, or `TOKENBAR_GROUP_PREFIX` for a teamless signature, then
+`.com.steipete.codexbar`, plus `.debug` when the bundle identifier contains `.debug`. Whether macOS grants a
+teamless signature that group container is not verified.
+
+`Scripts/test_package_tokenbar.sh` exercises the checks against a synthetic bundle with stubbed `codesign`,
+`security`, and `otool`, so it needs no certificate and makes no Keychain access.
 
 Install by replacing `/Applications/Token Bar.app` with the built bundle and relaunching.
 

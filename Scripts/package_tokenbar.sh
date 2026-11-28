@@ -4,147 +4,386 @@
 # Builds with the upstream packaging script, then rebrands the result so it can live beside an
 # official CodexBar install: its own bundle identifier, its own app-group prefix, no widget
 # extension, and a stable local signature so Keychain and Accessibility grants survive rebuilds.
+# Everything happens in a stage under .build; the previous output is replaced only after the
+# staged bundle passes signature, Info.plist, and entitlement checks.
 #
 #   Scripts/package_tokenbar.sh [debug|release]
 #
 # Environment:
-#   TOKENBAR_IDENTITY       code-signing identity (default: "Token Bar Dev"; "-" for ad-hoc)
-#   TOKENBAR_BUNDLE_ID      bundle identifier (default: dev.tokenbar.TokenBar)
-#   TOKENBAR_GROUP_PREFIX   app-group prefix used in place of a team ID (default: TOKENBAR01)
-#   TOKENBAR_VERSION        marketing version shown in the app (default: 1.0)
-#   TOKENBAR_BUILD          build number (default: 1)
-#   TOKENBAR_SKIP_BUILD=1   rebrand the existing CodexBar.app without rebuilding
+#   TOKENBAR_IDENTITY        exact name or SHA-1 fingerprint (default: "Token Bar Dev"; "-" for ad-hoc)
+#   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar)
+#   TOKENBAR_GROUP_PREFIX    app-group fallback prefix for teamless signatures (default: TOKENBAR01)
+#   TOKENBAR_VERSION         marketing version shown in the app (default: 1.0)
+#   TOKENBAR_BUILD           build number (default: 1)
+#   TOKENBAR_SKIP_BUILD=1    reuse an existing CodexBar.app
+#   TOKENBAR_INPUT_APP       path to the existing bundle when skipping the build
 set -euo pipefail
+export LC_ALL=C
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 CONF="${1:-release}"
-IDENTITY="${TOKENBAR_IDENTITY:-Token Bar Dev}"
-BUNDLE_ID="${TOKENBAR_BUNDLE_ID:-dev.tokenbar.TokenBar}"
-GROUP_PREFIX="${TOKENBAR_GROUP_PREFIX:-TOKENBAR01}"
-VERSION="${TOKENBAR_VERSION:-1.0}"
-BUILD="${TOKENBAR_BUILD:-1}"
-SOURCE_APP="$ROOT/CodexBar.app"
-APP="$ROOT/Token Bar.app"
-PLIST_BUDDY=/usr/libexec/PlistBuddy
+IDENTITY="${TOKENBAR_IDENTITY-Token Bar Dev}"
+BUNDLE_ID="${TOKENBAR_BUNDLE_ID-dev.tokenbar.TokenBar}"
+GROUP_PREFIX="${TOKENBAR_GROUP_PREFIX-TOKENBAR01}"
+VERSION="${TOKENBAR_VERSION-1.0}"
+BUILD="${TOKENBAR_BUILD-1}"
+SKIP_BUILD="${TOKENBAR_SKIP_BUILD:-0}"
+SOURCE_APP="${TOKENBAR_INPUT_APP-$ROOT/CodexBar.app}"
+OUTPUT="$ROOT/Token Bar.app"
 
-if [[ "$IDENTITY" != "-" ]] && ! security find-identity -p codesigning | grep -Fq "\"$IDENTITY\""; then
-  echo "ERROR: Code-signing identity not found: $IDENTITY" >&2
-  echo "Create it, or set TOKENBAR_IDENTITY=- to sign ad-hoc (Keychain grants then reset on every build)." >&2
-  exit 1
-fi
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-if [[ "${TOKENBAR_SKIP_BUILD:-0}" != "1" ]]; then
+bundle_pattern='^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'
+prefix_pattern='^[A-Z0-9]{10}$'
+version_pattern='^[0-9]+(\.[0-9]+){0,2}$'
+[[ "$BUNDLE_ID" =~ $bundle_pattern ]] || die "Invalid TOKENBAR_BUNDLE_ID (expected dot-separated ASCII letters, digits, or hyphens)."
+[[ "$GROUP_PREFIX" =~ $prefix_pattern ]] || die "Invalid TOKENBAR_GROUP_PREFIX (expected 10 uppercase ASCII letters or digits)."
+[[ "$VERSION" =~ $version_pattern ]] || die "Invalid TOKENBAR_VERSION (expected 1 to 3 dot-separated decimal components)."
+[[ "$BUILD" =~ $version_pattern ]] || die "Invalid TOKENBAR_BUILD (expected 1 to 3 dot-separated decimal components)."
+[[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
+
+resolve_identity() {
+  if [[ "$IDENTITY" == "-" ]]; then
+    printf '%s\n' -
+    return
+  fi
+
+  local identities line fingerprint name selected=""
+  local fingerprint_pattern='^[[:xdigit:]]{40}$'
+  local identity_pattern='^[[:space:]]*[0-9]+\)[[:space:]]+([[:xdigit:]]{40})[[:space:]]+"([^"]+)"([[:space:]]+\(CSSMERR_TP_NOT_TRUSTED\))?[[:space:]]*$'
+  local requested_hash
+  requested_hash=$(printf '%s' "$IDENTITY" | tr '[:lower:]' '[:upper:]')
+  # A local self-signed certificate can appear only under Matching identities.
+  identities=$(security find-identity -p codesigning) || die "Unable to list code-signing identities."
+  while IFS= read -r line; do
+    [[ "$line" != *"Valid identities only"* ]] || break
+    [[ "$line" =~ $identity_pattern ]] || continue
+    fingerprint="${BASH_REMATCH[1]}"
+    name="${BASH_REMATCH[2]}"
+    if [[ "$IDENTITY" =~ $fingerprint_pattern ]]; then
+      [[ "$fingerprint" == "$requested_hash" ]] || continue
+    else
+      [[ "$name" == "$IDENTITY" ]] || continue
+    fi
+    [[ -z "$selected" || "$selected" == "$fingerprint" ]] ||
+      die "Ambiguous code-signing identity '$IDENTITY'; use a SHA-1 fingerprint."
+    selected="$fingerprint"
+  done <<<"$identities"
+  [[ -n "$selected" ]] || die "Code-signing identity not found: '$IDENTITY'."
+  printf '%s\n' "$selected"
+}
+
+CODESIGN_ID=$(resolve_identity)
+if [[ "$SKIP_BUILD" != "1" ]]; then
   CODEXBAR_SIGNING=adhoc APP_TEAM_ID="$GROUP_PREFIX" "$ROOT/Scripts/package_app.sh" "$CONF"
 fi
-if [[ ! -d "$SOURCE_APP" ]]; then
-  echo "ERROR: Missing $SOURCE_APP; run without TOKENBAR_SKIP_BUILD=1 first." >&2
-  exit 1
-fi
+while [[ "$SOURCE_APP" == */ && "$SOURCE_APP" != / ]]; do
+  SOURCE_APP="${SOURCE_APP%/}"
+done
+[[ -d "$SOURCE_APP" && ! -L "$SOURCE_APP" ]] || die "Expected a real CodexBar.app directory at '$SOURCE_APP'."
+[[ "$SOURCE_APP" == /* ]] || SOURCE_APP="$PWD/$SOURCE_APP"
 
-rm -rf "$APP"
+# Stage on the output's volume (inside the ignored .build) so publication is a rename.
+mkdir -p "$ROOT/.build"
+STAGE=$(mktemp -d "$ROOT/.build/tokenbar-package.XXXXXX")
+trap 'rm -rf "$STAGE"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+APP="$STAGE/CodexBar.app"
+ENTITLEMENTS="$STAGE/TokenBar.entitlements"
 ditto "$SOURCE_APP" "$APP"
 
-INFO="$APP/Contents/Info.plist"
-set_plist() {
-  "$PLIST_BUDDY" -c "Set :$1 $2" "$INFO" 2>/dev/null || "$PLIST_BUDDY" -c "Add :$1 string $2" "$INFO"
-}
-set_plist CFBundleIdentifier "$BUNDLE_ID"
-set_plist CFBundleName "Token Bar"
-set_plist CFBundleDisplayName "Token Bar"
-# Token Bar versions on its own; upstream's version stays in version.env for merges.
-set_plist CFBundleShortVersionString "$VERSION"
-set_plist CFBundleVersion "$BUILD"
-set_plist NSHumanReadableCopyright "Token Bar is a fork of CodexBar. © 2026 Peter Steinberger. MIT License."
-# The app derives its app-group container from this, keeping it apart from CodexBar's.
-set_plist CodexBarTeamID "$GROUP_PREFIX"
-# Shared Claude sign-in preferences are read from this domain; it must be the one Settings writes to.
-set_plist CodexBarDefaultsDomain "$BUNDLE_ID"
-# The calendar widget asks for calendar access; macOS requires a reason to show in its prompt.
-set_plist NSCalendarsFullAccessUsageDescription "Token Bar shows your next calendar event beside the Dock."
-# The fork never updates from upstream's feed.
-"$PLIST_BUDDY" -c "Delete :SUFeedURL" "$INFO" 2>/dev/null || true
-"$PLIST_BUDDY" -c "Set :SUEnableAutomaticChecks false" "$INFO" 2>/dev/null || true
-"$PLIST_BUDDY" -c "Set :SUAutomaticallyUpdate false" "$INFO" 2>/dev/null || true
+# Check the copied input before altering its signature. An ad-hoc seal detects damage
+# and substitutions after signing, but only a trusted source can establish provenance.
+codesign --verify --deep --strict "$APP" || die "The input bundle's code seal does not verify."
+printf 'Verified the input bundle seal.\n'
 
-# The widget extension is tied to upstream's bundle identifier and team; the Dock panels replace it.
-rm -rf "$APP/Contents/PlugIns"
-
-# Rename the app in its user-facing text. Only the translated values change; lookup keys, and
-# technical names such as CodexBarCLI, CODEXBAR_* variables, and repository URLs, stay as they are.
+# Confirm these paths are real directories and the app identifies itself as CodexBar.
 python3 - "$APP" <<'PY'
-import pathlib
+import plistlib
+import sys
+from pathlib import Path
+
+app = Path(sys.argv[1])
+for relative in (
+    "Contents", "Contents/MacOS", "Contents/Helpers", "Contents/Resources",
+    "Contents/Frameworks", "Contents/Helpers/CodexBar_CodexBarCore.bundle",
+    "Contents/Resources/CodexBar_CodexBarCore.bundle",
+    "Contents/Resources/KeyboardShortcuts_KeyboardShortcuts.bundle",
+):
+    path = app / relative
+    if path.is_symlink() or not path.is_dir():
+        sys.exit(f"ERROR: Expected a real directory at {path}")
+info_path = app / "Contents/Info.plist"
+if info_path.is_symlink() or not info_path.is_file():
+    sys.exit(f"ERROR: Expected a regular Info.plist at {info_path}")
+with info_path.open("rb") as handle:
+    info = plistlib.load(handle)
+if (not isinstance(info, dict) or info.get("CFBundlePackageType") != "APPL"
+        or info.get("CFBundleExecutable") != "CodexBar"
+        or info.get("CFBundleIdentifier") not in ("com.steipete.codexbar", "com.steipete.codexbar.debug")):
+    sys.exit("ERROR: Expected CodexBar bundle metadata in the input Info.plist.")
+PY
+
+require_macho() {
+  local binary="$1" expected="$2"
+  if [[ -L "$binary" || ! -f "$binary" || ! -x "$binary" ]] ||
+    ! otool -arch all -hv "$binary" | awk -v expected="$expected" '
+      $1 ~ /^MH_(MAGIC|CIGAM)/ { found = 1; if ($5 != expected) exit 1 }
+      END { if (!found) exit 1 }
+    '; then
+    die "Expected a Mach-O $expected at $binary."
+  fi
+}
+
+require_macho "$APP/Contents/MacOS/CodexBar" EXECUTE
+require_macho "$APP/Contents/Helpers/CodexBarCLI" EXECUTE
+require_macho "$APP/Contents/Helpers/CodexBarClaudeWatchdog" EXECUTE
+
+source "$ROOT/Scripts/sparkle_signing_paths.sh"
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+SPARKLE_TARGETS=$(codexbar_sparkle_signing_targets "$SPARKLE")
+while IFS= read -r target; do
+  case "$target" in
+    */Autoupdate|*/Updater|*/Downloader|*/Installer) require_macho "$target" EXECUTE ;;
+    */Sparkle) require_macho "$target" DYLIB ;;
+  esac
+done <<<"$SPARKLE_TARGETS"
+printf 'Verified CodexBar, helpers, and Sparkle bundle layout.\n'
+
+chmod -R -P u+w "$APP"
+xattr -crs "$APP"
+find "$APP" -name '._*' -delete
+
+# The upstream widget and provisioning profile belong to the original bundle identity.
+rm -rf "$APP/Contents/PlugIns"
+rm -f "$APP/Contents/embedded.provisionprofile"
+
+package_plists() {
+  python3 - "$1" "$APP" "$BUNDLE_ID" "$GROUP_PREFIX" "$VERSION" "$BUILD" <<'PY'
+import os
 import plistlib
 import re
+import stat
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
-app = pathlib.Path(sys.argv[1])
-# "CodexBar" as a word: not part of an identifier, a path, a URL, or "CodexBar.app".
+mode, bundle, bundle_id, group_prefix, version, build = sys.argv[1:]
+app = Path(bundle).resolve(strict=True)
+info_path = app / "Contents/Info.plist"
+expected = {
+    "CFBundleIdentifier": bundle_id,
+    "CFBundleName": "Token Bar",
+    "CFBundleDisplayName": "Token Bar",
+    "CFBundleShortVersionString": version,
+    "CFBundleVersion": build,
+    "NSHumanReadableCopyright": "Token Bar is a fork of CodexBar. © 2026 Peter Steinberger. MIT License.",
+    "CodexBarTeamID": group_prefix,
+    "CodexBarDefaultsDomain": bundle_id,
+    "NSCalendarsFullAccessUsageDescription": "Token Bar shows your next calendar event beside the Dock.",
+    "SUEnableAutomaticChecks": False,
+    "SUAutomaticallyUpdate": False,
+}
+
+
+def load_plist(path):
+    with path.open("rb") as handle:
+        return plistlib.load(handle)
+
+
+def replace_plist(path, value, fmt):
+    permissions = stat.S_IMODE(path.stat().st_mode)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".tokenbar-", delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            plistlib.dump(value, handle, fmt=fmt)
+            handle.close()
+            temporary.chmod(permissions)
+            os.replace(temporary, path)
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+
+
+# Match app-owned localization tables, including SwiftPM copies. Preserve lookup keys
+# and technical identifiers, paths, and URLs in translated values.
 name = re.compile(r"(?<![\w/.\\-])CodexBar(?![\w/]|\.app|-)")
 
 
 def rename(value):
     if isinstance(value, str):
         return name.sub("Token Bar", value)
-    if isinstance(value, dict):
-        return {key: rename(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [rename(item) for item in value]
-    return value
+    return {key: rename(item) for key, item in value.items()}
 
 
-changed = 0
-for path in sorted(app.rglob("*.lproj/Localizable.strings*")):
-    if "KeyboardShortcuts" in str(path):
-        continue
-    # plutil reads both the text and the binary form of a strings file.
-    converted = subprocess.run(
-        ["plutil", "-convert", "xml1", "-o", "-", str(path)], capture_output=True, check=True)
-    table = plistlib.loads(converted.stdout)
-    renamed = rename(table)
-    if renamed != table:
-        with path.open("wb") as handle:
-            plistlib.dump(renamed, handle, fmt=plistlib.FMT_BINARY)
-        changed += 1
-print(f"Renamed the app in {changed} localization files")
+def validate_table(table, path):
+    error = f"ERROR: Invalid localization table at {path}"
+    if not isinstance(table, dict):
+        sys.exit(error)
+    for entry in table.values():
+        if path.suffix == ".strings":
+            if not isinstance(entry, str):
+                sys.exit(error)
+            continue
+        if not isinstance(entry, dict) or not isinstance(entry.get("NSStringLocalizedFormatKey"), str):
+            sys.exit(error)
+        for key, rule in entry.items():
+            if key == "NSStringLocalizedFormatKey":
+                continue
+            if (not isinstance(rule, dict)
+                    or not isinstance(rule.get("NSStringFormatSpecTypeKey"), str)
+                    or not all(isinstance(value, str) for value in rule.values())):
+                sys.exit(error)
+
+
+if mode == "rewrite":
+    info = load_plist(info_path)
+    info.update(expected)
+    info.pop("SUFeedURL", None)
+    replace_plist(info_path, info, plistlib.FMT_XML)
+
+    changed = 0
+    resources = app / "Contents/Resources"
+    for root in (
+        resources,
+        resources / "CodexBar_CodexBar.bundle/Contents/Resources",
+        resources / "CodexBar_CodexBarCore.bundle/Contents/Resources",
+        resources / "CodexBar_CodexBarWidget.bundle/Contents/Resources",
+        app / "Contents/Helpers/CodexBar_CodexBarCore.bundle/Contents/Resources",
+    ):
+        if not root.is_dir() or root.resolve() != root:
+            continue
+        for directory in sorted(root.glob("*.lproj")):
+            if directory.is_symlink() or not directory.is_dir():
+                continue
+            for filename in ("Localizable.strings", "Localizable.stringsdict"):
+                path = directory / filename
+                if path.is_symlink() or path.resolve() != path or not path.exists():
+                    continue
+                if not path.is_file():
+                    sys.exit(f"ERROR: Expected a regular localization file at {path}")
+                # plutil reads legacy text strings as well as XML and binary plists.
+                converted = subprocess.check_output(["plutil", "-convert", "xml1", "-o", "-", str(path)])
+                table = plistlib.loads(converted)
+                validate_table(table, path)
+                renamed = rename(table)
+                if renamed != table:
+                    replace_plist(path, renamed, plistlib.FMT_BINARY)
+                    changed += 1
+    print(f"Renamed the app in {changed} localization files")
+
+info = load_plist(info_path)
+if info.get("CFBundlePackageType") != "APPL" or info.get("CFBundleExecutable") != "CodexBar":
+    sys.exit("ERROR: Unexpected app type or executable in staged Info.plist")
+for key, value in expected.items():
+    actual = info.get(key)
+    if type(actual) is not type(value) or actual != value:
+        sys.exit(f"ERROR: Unexpected {key} in staged Info.plist")
+if "SUFeedURL" in info:
+    sys.exit("ERROR: SUFeedURL is present in staged Info.plist")
+if mode == "verify":
+    print(f"Verified Info.plist for {bundle_id} version {version} (build {build}): "
+          "defaults domain, Calendar purpose, no update feed, and automatic updates off.")
 PY
+}
 
-ENTITLEMENTS="$ROOT/.build/entitlements/TokenBar.entitlements"
-mkdir -p "$(dirname "$ENTITLEMENTS")"
-cat > "$ENTITLEMENTS" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>com.apple.security.application-groups</key>
-    <array>
-        <string>${GROUP_PREFIX}.com.steipete.codexbar</string>
-    </array>
-</dict>
-</plist>
-PLIST
+package_plists rewrite
 
-chmod -R u+w "$APP"
-xattr -cr "$APP"
-find "$APP" -name '._*' -delete
+# Hardened Runtime stays off for this local package. The self-signed Token Bar Dev
+# certificate has no Team ID, so with `--options runtime` library validation makes dyld
+# refuse the embedded Sparkle framework before main ("mapping process and mapped file
+# (non-platform) have different Team IDs"). Adding com.apple.security.cs.disable-library-validation
+# lets the process start, but the runtime would then also need the calendars
+# (personal-information) and Apple Events entitlements for the calendar widget and
+# Terminal launching, and no isolated check covers that startup path. Enable it with a
+# signing identity that carries a Team ID.
+sign() { codesign --force --timestamp=none --sign "$CODESIGN_ID" "$@"; }
 
-sign() { codesign --force --sign "$IDENTITY" "$@"; }
+signature_team() {
+  local description team
+  description=$(codesign -dv "$1" 2>&1) || die "Unable to inspect the signature of $1."
+  team=$(sed -n 's/^TeamIdentifier=//p' <<<"$description")
+  if [[ "$team" == "not set" ]]; then
+    printf '%s\n' "$GROUP_PREFIX"
+  elif [[ "$team" =~ $prefix_pattern ]]; then
+    printf '%s\n' "$team"
+  else
+    die "Unexpected signature TeamIdentifier on $1."
+  fi
+}
 
 # Sign from the inside out: Sparkle's nested code, the helpers, then the app itself.
-source "$ROOT/Scripts/sparkle_signing_paths.sh"
-SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
-if [[ -d "$SPARKLE" ]]; then
-  while IFS= read -r target; do
-    sign "$target"
-  done <<<"$(codexbar_sparkle_signing_targets "$SPARKLE")"
-fi
+while IFS= read -r target; do
+  sign "$target"
+done <<<"$SPARKLE_TARGETS"
 for helper in CodexBarCLI CodexBar_CodexBarCore.bundle CodexBarClaudeWatchdog; do
-  if [[ -e "$APP/Contents/Helpers/$helper" ]]; then
-    sign "$APP/Contents/Helpers/$helper"
-  fi
+  sign "$APP/Contents/Helpers/$helper"
 done
+
+# AppGroupSupport prefers the signature's team. The CLI is already signed by the
+# chosen identity, so use its team to derive the pending app signature's group.
+TEAM=$(signature_team "$APP/Contents/Helpers/CodexBarCLI")
+GROUP_ID="$TEAM.com.steipete.codexbar"
+if [[ "$BUNDLE_ID" == *".debug"* ]]; then
+  GROUP_ID="$GROUP_ID.debug"
+fi
+python3 - "$ENTITLEMENTS" "$GROUP_ID" <<'PY'
+import plistlib
+import sys
+
+with open(sys.argv[1], "wb") as handle:
+    plistlib.dump({"com.apple.security.application-groups": [sys.argv[2]]}, handle)
+PY
 sign --entitlements "$ENTITLEMENTS" "$APP"
 
-codesign --verify --deep --strict "$APP"
-echo "Created $APP"
-codesign -dvv "$APP" 2>&1 | grep -E "^(Identifier|Authority)=" || true
+requirement="identifier \"$BUNDLE_ID\""
+if [[ "$CODESIGN_ID" != "-" ]]; then
+  requirement+=" and certificate leaf = H\"$CODESIGN_ID\""
+fi
+codesign --verify --deep --strict --verbose=1 "$APP"
+codesign --verify --strict -R "=$requirement" "$APP"
+printf 'Verified the app signing requirement.\n'
+package_plists verify
+[[ "$(signature_team "$APP")" == "$TEAM" ]] || die "App signature team differs from the signed helper's team."
+codesign --display --entitlements - --xml "$APP" > "$STAGE/signed-entitlements.plist" 2>"$STAGE/codesign.err" ||
+  die "Unable to read the signed entitlements: $(cat "$STAGE/codesign.err")"
+python3 - "$STAGE/signed-entitlements.plist" "$GROUP_ID" <<'PY'
+import plistlib
+import sys
+
+path, group = sys.argv[1:]
+with open(path, "rb") as handle:
+    entitlements = plistlib.load(handle)
+if entitlements != {"com.apple.security.application-groups": [group]}:
+    sys.exit(f"ERROR: Signed entitlements disagree with AppGroupSupport (expected {group}).")
+print(f"Verified signed app group: {group}")
+PY
+
+# macOS can exchange two directories on the same filesystem atomically. On failure
+# the old output stays put. After an exchange the stage cleanup removes the old copy.
+python3 - "$APP" "$OUTPUT" <<'PY'
+import ctypes
+import errno
+import os
+import sys
+from pathlib import Path
+
+stage, output = map(Path, sys.argv[1:])
+rename = ctypes.CDLL(None, use_errno=True).renamex_np
+rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+rename.restype = ctypes.c_int
+RENAME_SWAP = 0x02
+RENAME_EXCL = 0x04
+paths = (os.fsencode(stage), os.fsencode(output))
+if rename(*paths, RENAME_EXCL) != 0:
+    error = ctypes.get_errno()
+    if error != errno.EEXIST:
+        sys.exit(f"ERROR: Cannot publish {output}: {os.strerror(error)}")
+    if output.is_symlink() or not output.is_dir():
+        sys.exit(f"ERROR: Expected a real output directory at {output}")
+    if rename(*paths, RENAME_SWAP) != 0:
+        sys.exit(f"ERROR: Cannot replace {output}: {os.strerror(ctypes.get_errno())}")
+PY
+printf 'Created %s\n' "$OUTPUT"
