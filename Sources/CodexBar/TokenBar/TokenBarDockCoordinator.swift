@@ -142,30 +142,22 @@ final class TokenBarDockCoordinator {
             self.dockSettings.visibleWidgets = visible
         }
 
-        if !visible.isEmpty || self.needsInitialBatterySample() {
+        if !visible.isEmpty || self.needsInitialBatterySample(visible: visible) {
             self.statsMonitor.start()
         } else {
             self.statsMonitor.stop()
         }
     }
 
-    /// The panel cannot display a battery widget until the first reading identifies a battery.
-    private func needsInitialBatterySample() -> Bool {
-        self.statsPanel.isVisible && self.statsMonitor.snapshot.uptime == 0 && Self.batteryWidgetFits(
-            configuration: self.statsPanel.configuration,
-            geometry: self.statsPanel.geometry)
-    }
-
-    private static func batteryWidgetFits(configuration: DockPanelConfiguration, geometry: DockGeometry?) -> Bool {
-        guard let geometry, configuration.widgetKinds.contains(.battery) else { return false }
-        if case .free = configuration.placement { return true }
-        let metrics = geometry.metrics
-        let available = DockPanelPlacementResolver.availableLength(
-            placement: configuration.placement,
-            geometry: geometry)
-            ?? metrics.length(tiles: 3)
-        return DockWidgetLayout.visible(configuration.widgetKinds, availableLength: available, metrics: metrics)
-            .contains(.battery)
+    /// The panel cannot lay out a battery widget until the first reading identifies a battery, so it is missing
+    /// from `visible` until then. The strip drops widgets from the end of the priority list, so the battery is in
+    /// line for a place only when every enabled widget ranked above it made it onto the strip; the panel's own
+    /// layout, including any cap on its length, has already decided that.
+    private func needsInitialBatterySample(visible: [DockWidgetKind]) -> Bool {
+        guard self.statsPanel.isVisible, self.statsMonitor.snapshot.uptime == 0 else { return false }
+        let kinds = self.statsPanel.configuration.widgetKinds
+        guard let rank = kinds.firstIndex(of: .battery) else { return false }
+        return kinds[..<rank].allSatisfy(visible.contains)
     }
 
     /// Checks the panel's cached layout even while sensor sampling is paused, so it can resume when the Dock shrinks.
