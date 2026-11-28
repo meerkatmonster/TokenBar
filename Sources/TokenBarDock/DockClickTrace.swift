@@ -23,6 +23,27 @@ public enum DockClickTrace {
     public nonisolated static func milliseconds(_ seconds: TimeInterval) -> String {
         String(format: "%.1f", seconds * 1000)
     }
+
+    /// The functions on the call stack above the caller, innermost first, for trace lines that need
+    /// to say which code did something. Symbol names only; no addresses or arguments.
+    public nonisolated static func callers(
+        skipping: Int = 2,
+        count: Int = 4,
+        stack: [String] = Thread.callStackSymbols) -> String
+    {
+        stack.dropFirst(skipping).prefix(count).map(self.symbolName(fromStackLine:)).joined(separator: " < ")
+    }
+
+    /// The symbol in one `Thread.callStackSymbols` line: `index  image  address  symbol + offset`.
+    nonisolated static func symbolName(fromStackLine line: String) -> String {
+        let fields = line.split(separator: " ", omittingEmptySubsequences: true)
+        guard fields.count > 3 else { return line }
+        var symbol = fields.dropFirst(3)
+        if let plus = symbol.lastIndex(of: "+") {
+            symbol = symbol[..<plus]
+        }
+        return symbol.joined(separator: " ")
+    }
 }
 
 /// A small plain-text log that keeps only its most recent lines. Writes happen on a background queue.

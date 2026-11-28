@@ -45,6 +45,13 @@ extension StatusItemController {
                 + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - start))")
     }
 
+    /// Reports, while the Dock panel shows `menu`, any code that cancels the menu's tracking. Pass nil
+    /// once the menu has closed. Upstream cancels tracking only to close a menu on purpose (Settings,
+    /// Quit, a card's action, the menu shortcut, app shutdown), so such a close must not be undone.
+    func observeDockPanelMenuCancellation(_ menu: NSMenu, _ handler: (() -> Void)?) {
+        (menu as? StatusItemMenu)?.onCancelTracking = handler
+    }
+
     /// Opens the usage menu from its menu bar icon, for when the Dock panel has no menu it can show.
     /// Returns false when that icon is not on screen, so a click on it would show nothing useful.
     func openMenuBarMenuForDockPanel() -> Bool {
