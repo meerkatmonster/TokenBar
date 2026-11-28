@@ -19,6 +19,19 @@ final class StatusItemMenu: NSMenu {
     weak var persistentActionDelegate: StatusItemMenuPersistentActionDelegate?
     var menuInteractionGeneration: Int?
     var switcherShortcuts: () -> [String: String] = { ProviderSwitcherShortcuts.defaults }
+    /// Token Bar hook: called when code ends this menu's tracking, so a menu the Dock panel opened
+    /// can tell a deliberate close from one nobody asked for. Nil unless the Dock panel is showing it.
+    var onCancelTracking: (() -> Void)?
+
+    override func cancelTracking() {
+        self.onCancelTracking?()
+        super.cancelTracking()
+    }
+
+    override func cancelTrackingWithoutAnimation() {
+        self.onCancelTracking?()
+        super.cancelTrackingWithoutAnimation()
+    }
 
     func requestPersistentRefreshAction() {
         guard let menuInteractionGeneration else { return }

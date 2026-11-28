@@ -232,8 +232,10 @@ public final class DockPanelController {
         self.geometryMonitor.refresh()
     }
 
-    /// Opens a menu just above the panel (or beside it for a side Dock), like a Dock menu.
-    public func popUp(menu: NSMenu) {
+    /// Opens a menu just above the panel (or beside it for a side Dock), like a Dock menu, and
+    /// reports what happened while it was open. Blocks until the menu closes.
+    @discardableResult
+    public func popUp(menu: NSMenu) -> DockMenuPopUpResult {
         let frame = self.panel.frame
         let start = ProcessInfo.processInfo.systemUptime
         DockClickTrace.log("popUp.update begin panel=\(self.content) items=\(menu.numberOfItems)")
@@ -242,6 +244,12 @@ public final class DockPanelController {
         DockClickTrace.log(
             "popUp.update done items=\(menu.numberOfItems) "
                 + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - start))")
+        // An empty menu measures 16 x 10, so it would be placed far from the panel and then grow
+        // in the wrong place if a delegate filled it on open. The host fills menus before this call.
+        guard menu.numberOfItems > 0 else {
+            DockClickTrace.log("popUp.skipped reason=empty")
+            return .notShown
+        }
         let size = menu.size
         let screen = self.panel.screen?.frame ?? self.geometry?.screenFrame ?? frame
         let gap: CGFloat = 6
@@ -260,12 +268,21 @@ public final class DockPanelController {
             "popUp.size w=\(Int(size.width)) h=\(Int(size.height)) "
                 + "panelVisible=\(self.panel.isVisible) panelOnScreen=\(self.panel.screen != nil)")
         DockClickTrace.log("popUp.call x=\(Int(topLeft.x)) y=\(Int(topLeft.y))")
+        let itemChanges = DockMenuItemChangeCounter(menu: menu)
+        let inputBefore = DockInputCounters.current()
         let callStart = ProcessInfo.processInfo.systemUptime
-        let shown = menu.popUp(positioning: nil, at: topLeft, in: nil)
+        let choseItem = menu.popUp(positioning: nil, at: topLeft, in: nil)
         // popUp blocks while the menu tracks, so this measures how long it stayed open.
+        let result = DockMenuPopUpResult(
+            shown: true,
+            choseItem: choseItem,
+            inputEvents: DockInputCounters.current().events(since: inputBefore),
+            itemChanges: itemChanges.finish(),
+            duration: ProcessInfo.processInfo.systemUptime - callStart)
         DockClickTrace.log(
-            "popUp.return result=\(shown) "
-                + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - callStart))")
+            "popUp.return result=\(choseItem) ms=\(DockClickTrace.milliseconds(result.duration)) "
+                + "input=\(result.inputEvents) itemChanges=\(result.itemChanges)")
+        return result
     }
 
     // MARK: - Setup
@@ -596,5 +613,105 @@ final class DockPanelWindow: NSPanel {
 
     override var canBecomeMain: Bool {
         false
+    }
+}
+
+// MARK: - Menu tracking outcome
+
+/// What happened while a menu the panel popped up was open, so the host can tell a menu the user
+/// dismissed from one that closed on its own.
+public struct DockMenuPopUpResult: Equatable, Sendable {
+    /// False when the panel did not show the menu at all, because it was empty.
+    public var shown: Bool
+    /// The user chose an item.
+    public var choseItem: Bool
+    /// Clicks and key presses anywhere in the login session while the menu was open. Any of them
+    /// can dismiss a menu; mouse moves and scrolling cannot, so they are not counted.
+    public var inputEvents: Int
+    /// Items added to or removed from the menu while it was open. Non-zero means its owner rebuilt it in place.
+    public var itemChanges: Int
+    public var duration: TimeInterval
+
+    public init(shown: Bool, choseItem: Bool, inputEvents: Int, itemChanges: Int, duration: TimeInterval) {
+        self.shown = shown
+        self.choseItem = choseItem
+        self.inputEvents = inputEvents
+        self.itemChanges = itemChanges
+        self.duration = duration
+    }
+
+    public static let notShown = DockMenuPopUpResult(
+        shown: false,
+        choseItem: false,
+        inputEvents: 0,
+        itemChanges: 0,
+        duration: 0)
+
+    /// True when the menu was rebuilt while open and then closed with nothing from the user to
+    /// explain it: no item chosen, no click or key press, and no code asking it to close.
+    ///
+    /// Such a menu should be shown again where it was. Anything the user did, and any deliberate
+    /// close (Settings, Quit, a card's action, app shutdown all cancel tracking), rules it out.
+    public func closedByRebuild(trackingCancelledByApp: Bool) -> Bool {
+        self.shown && !self.choseItem && self.inputEvents == 0 && self.itemChanges > 0
+            && !trackingCancelledByApp
+    }
+}
+
+/// Session-wide counts of the input events that can dismiss a menu. `NSMenu` tracking pulls events
+/// itself, so event monitors never see them; WindowServer's counters do, and reading them needs no
+/// permission.
+struct DockInputCounters: Equatable {
+    static let eventTypes: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]
+
+    var values: [UInt32]
+
+    static func current(
+        read: (CGEventType) -> UInt32 = { CGEventSource.counterForEventType(.combinedSessionState, eventType: $0) })
+        -> DockInputCounters
+    {
+        DockInputCounters(values: self.eventTypes.map(read))
+    }
+
+    /// Events counted since `earlier`, allowing for counters that wrap around.
+    func events(since earlier: DockInputCounters) -> Int {
+        zip(self.values, earlier.values).reduce(0) { total, pair in total + Int(pair.0 &- pair.1) }
+    }
+}
+
+/// Counts items added to or removed from one menu (not its submenus) until ``finish()``.
+@MainActor
+final class DockMenuItemChangeCounter {
+    /// Posted by `removeAllItems()`; AppKit does not export a constant for it.
+    static let didRemoveAllItems = Notification.Name("NSMenuDidRemoveAllItemsNotification")
+    static let names: [Notification.Name] = [
+        NSMenu.didAddItemNotification,
+        NSMenu.didRemoveItemNotification,
+        DockMenuItemChangeCounter.didRemoveAllItems,
+    ]
+
+    private let center: NotificationCenter
+    private var count = 0
+    private var observers: [NSObjectProtocol] = []
+
+    init(menu: NSMenu, center: NotificationCenter = .default) {
+        self.center = center
+        self.observers = Self.names.map { name in
+            // Menus post these synchronously on the main thread, from the code that changes them.
+            center.addObserver(forName: name, object: menu, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.count += 1
+                }
+            }
+        }
+    }
+
+    /// Stops counting and returns the total.
+    func finish() -> Int {
+        for observer in self.observers {
+            self.center.removeObserver(observer)
+        }
+        self.observers.removeAll()
+        return self.count
     }
 }
