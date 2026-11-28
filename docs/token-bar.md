@@ -37,6 +37,8 @@ Hooks in upstream files, to re-check after every upstream merge:
 - `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`.
 - `Sources/CodexBar/Settings/PreferencesView.swift`, `PreferencesSidebar.swift`, `PreferencesSelection.swift`: the
   `.dock` settings pane.
+- `Sources/CodexBar/StatusItem/StatusItemMenu.swift`: `onCancelTracking`, so a usage menu the Dock panel opened can
+  tell a deliberate close from one nobody asked for.
 - `PreferencesAboutPane.swift`, `ShareStatsCardView.swift`, `StatusItemController.swift`: `AppBrand.name` in place of
   the hard-coded app name.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
