@@ -181,19 +181,34 @@ struct SystemStatsTests {
 struct SystemProcessSamplerTests {
     @Test
     func `ps output parses into names, CPU, and memory`() {
-        let output = """
-         98.6 2328224 swift-frontend
-         30.7  96336 WindowServer
-          7.2 221664 Wispr Flow Helper (Renderer)
-          0,5   1024 localized
-        garbage line
-        """
+        // `ucomm` pads names to 16 characters and the kernel truncates longer ones.
+        let output = [
+            " 98.6 2328224 swift-frontend  ",
+            " 30.7  96336 WindowServer    ",
+            "  7.2 221664 Wispr Flow Helpe",
+            "  4.0 216832 Google Chrome   ",
+            "  0,5   1024 localized       ",
+            "garbage line",
+            "  1.0    100                 ",
+        ].joined(separator: "\n")
         #expect(SystemProcessSampler.parse(output) == [
             SystemProcessUsage(name: "swift-frontend", cpuPercent: 98.6, memoryBytes: 2_328_224 * 1024),
             SystemProcessUsage(name: "WindowServer", cpuPercent: 30.7, memoryBytes: 96336 * 1024),
-            SystemProcessUsage(name: "Wispr Flow Helper (Renderer)", cpuPercent: 7.2, memoryBytes: 221_664 * 1024),
+            SystemProcessUsage(name: "Wispr Flow Helpe", cpuPercent: 7.2, memoryBytes: 221_664 * 1024),
+            SystemProcessUsage(name: "Google Chrome", cpuPercent: 4.0, memoryBytes: 216_832 * 1024),
             SystemProcessUsage(name: "localized", cpuPercent: 0.5, memoryBytes: 1024 * 1024),
         ])
+    }
+
+    @Test
+    func `the live process list parses`() {
+        let processes = SystemProcessSampler.sample()
+        #expect(!processes.isEmpty)
+        for process in processes {
+            #expect(!process.name.isEmpty)
+            #expect(process.name.count <= 16)
+            #expect(process.name == process.name.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     @Test
