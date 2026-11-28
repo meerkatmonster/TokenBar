@@ -91,7 +91,8 @@ public enum ClaudeOAuthCredentialsStore {
     private static let directKeychainReadConsentRevocationMarkerKey =
         "ClaudeOAuthDirectKeychainReadConsentRevocationMarkerV1"
     private static var sharedDefaults: UserDefaults {
-        ClaudeOAuthApplicationDefaults.resolve(domain: "com.steipete.codexbar")
+        // Follows the app's own domain for rebranded builds; upstream builds resolve to the same value as before.
+        ClaudeOAuthApplicationDefaults.resolve(domain: ClaudeOAuthKeychainPromptPreference.applicationDefaultsDomain)
     }
 
     private static let pendingCodexBarOAuthKeychainCacheClearStore: ClaudeOAuthPendingCacheClearStore =

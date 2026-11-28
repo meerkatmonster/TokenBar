@@ -23,6 +23,10 @@ public enum ClaudeOAuthKeychainPromptMode: String, Sendable, Codable, CaseIterab
 public enum ClaudeOAuthKeychainPromptPreference {
     static let releaseApplicationDefaultsDomain = "com.steipete.codexbar"
     static let debugApplicationDefaultsDomain = "com.steipete.codexbar.debug"
+    /// Info.plist key a rebranded build (a fork with its own bundle identifier) sets to the defaults
+    /// domain its Settings write to. Without it, such a build would save these preferences in its own
+    /// domain but read them back from the upstream app's.
+    static let defaultsDomainInfoKey = "CodexBarDefaultsDomain"
     private static let userDefaultsKey = "claudeOAuthKeychainPromptMode"
 
     static var applicationDefaultsDomain: String {
@@ -123,7 +127,11 @@ public enum ClaudeOAuthKeychainPromptPreference {
         bundleURL: URL?,
         executableURL: URL?,
         invocationURL: URL?,
-        bundleIdentifierForApp: (URL) -> String? = { Bundle(url: $0)?.bundleIdentifier }) -> String
+        bundleIdentifierForApp: (URL) -> String? = { Bundle(url: $0)?.bundleIdentifier },
+        declaredDomainForApp: (URL) -> String? = { url in
+            Bundle(url: url)?.object(forInfoDictionaryKey: ClaudeOAuthKeychainPromptPreference.defaultsDomainInfoKey)
+                as? String
+        }) -> String
     {
         if let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifier) {
             return domain
@@ -135,11 +143,17 @@ public enum ClaudeOAuthKeychainPromptPreference {
             var current = candidate.standardizedFileURL.resolvingSymlinksInPath()
             let ancestorCount = current.pathComponents.count
             for _ in 0..<ancestorCount {
-                if current.pathExtension == "app",
-                   visitedPaths.insert(current.path).inserted,
-                   let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifierForApp(current))
-                {
-                    return domain
+                if current.pathExtension == "app", visitedPaths.insert(current.path).inserted {
+                    // A rebranded app names its own domain; its bundled helpers resolve the same one.
+                    if let declared = declaredDomainForApp(current)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines),
+                        !declared.isEmpty
+                    {
+                        return declared
+                    }
+                    if let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifierForApp(current)) {
+                        return domain
+                    }
                 }
                 current.deleteLastPathComponent()
             }
