@@ -1,0 +1,99 @@
+---
+summary: "Token Bar: the fork's Dock panels, how to build, test, package and verify them."
+read_when:
+  - Working on the Dock panels, widgets, or capacity advice
+  - Packaging or installing Token Bar
+  - Merging upstream CodexBar into the fork
+---
+
+# Token Bar
+
+Token Bar is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keeps everything CodexBar does and adds
+two floating panels beside the macOS Dock:
+
+- **Usage panel** (after the Dock by default): session quota on the left, weekly on the right, one row per
+  provider. Clicking it opens CodexBar's own usage menu above the panel.
+- **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk
+  and volume. Each is optional and ranked in **Settings → Dock**; when the Dock grows, the lowest-ranked widgets
+  hide first.
+
+It also records memory and disk history and, after a week, says whether more memory or storage would help
+("Is this Mac enough?").
+
+## Where the code lives
+
+The fork is kept additive so `upstream/main` stays mergeable.
+
+| Path | What it is |
+| --- | --- |
+| `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
+| `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
+| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name. |
+| `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
+
+Hooks in upstream files, to re-check after every upstream merge:
+
+- `Package.swift`: the `TokenBarDock` targets, and the app's dependency on the module.
+- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`.
+- `Sources/CodexBar/Settings/PreferencesView.swift`, `PreferencesSidebar.swift`, `PreferencesSelection.swift`: the
+  `.dock` settings pane.
+- `PreferencesAboutPane.swift`, `ShareStatsCardView.swift`, `StatusItemController.swift`: `AppBrand.name` in place of
+  the hard-coded app name.
+- `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
+  `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
+  (`CodexBarDefaultsDomain`). Without this the app saves Claude sign-in consent in its own domain but reads it
+  from CodexBar's.
+
+## Build and test
+
+Full Xcode is required for the app target (the SwiftUI macro plugins are not in Command Line Tools).
+
+```bash
+swift build --disable-sandbox --product CodexBar      # the app, debug
+Scripts/tokenbar_dock_test.sh                         # the module's tests; also works without Xcode
+swift run --disable-sandbox TokenBarDockDemo          # panels with sample usage; see the file header for flags
+```
+
+`swiftformat` and `swiftlint` are not installed on the original development Mac, so `make check` has not been run
+against the fork's code.
+
+## Package and install
+
+```bash
+Scripts/package_tokenbar.sh release
+```
+
+This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Token Bar.app` in the repository
+root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0, its own app-group prefix, no widget extension, and
+user-facing "CodexBar" text renamed. Technical names such as `CodexBarCLI` and repository URLs are left alone.
+
+The app is signed with a local self-signed certificate named **Token Bar Dev** in the login keychain. A stable
+signature is what lets Keychain and Accessibility grants survive rebuilds; set `TOKENBAR_IDENTITY=-` to sign
+ad-hoc instead. `TOKENBAR_SKIP_BUILD=1` rebrands an existing `CodexBar.app` without rebuilding.
+
+Install by replacing `/Applications/Token Bar.app` with the built bundle and relaunching.
+
+## Verify on a running app
+
+```bash
+Scripts/tokenbar_verify.sh wait-visible 300
+Scripts/tokenbar_verify.sh capture /tmp/dock.png
+Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png
+```
+
+The panels are borderless, non-activating windows. They do not appear in the accessibility tree and ignore events
+posted directly to the process, so the tool sends real clicks; the pointer jumps briefly and returns. The panels
+hide with the Dock in full-screen Spaces and on a locked screen, which is why `wait-visible` exits with code 2
+instead of guessing.
+
+## Things that will surprise you
+
+- **Shared state with CodexBar.** Token Bar reads the same provider config (`~/.config/codexbar/config.json`) and
+  history folder. Running both apps doubles the polling.
+- **Claude sign-in.** The OAuth source reads Claude Code's Keychain item. macOS asks the user to approve that
+  read, and only a manual refresh (right-click a panel → Refresh Now) raises the prompt.
+- **Temperature** comes from private IOKit sensor calls, looked up at runtime. If a future macOS removes them,
+  only that reading disappears.
+- **Network download** can read low: on some Macs the Wi-Fi interface reports no received bytes, so the widget
+  falls back to the tunnel interface's counters.
+- **Capacity history** is stored at `~/Library/Application Support/Token Bar/capacity-history.json`.
