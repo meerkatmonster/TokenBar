@@ -338,6 +338,10 @@ struct CapacityRecorderTests {
         return try #require(attributes[.posixPermissions] as? Int)
     }
 
+    static func readings(in history: CapacityHistory) -> Int {
+        history.buckets.reduce(0) { $0 + $1.sampleCount }
+    }
+
     private static func sampleHistory() -> CapacityHistory {
         var history = CapacityHistory()
         history.record(
@@ -444,12 +448,14 @@ struct CapacityRecorderTests {
         for _ in 0..<3 {
             recorder.record(sample)
         }
-        #expect(!FileManager.default.fileExists(atPath: url.path))
+        // Only the first reading after starting is saved straight away.
+        recorder.queue.sync {}
+        #expect(CapacityRecorder.load(from: url).map(Self.readings) == 1)
         recorder.stop()
 
         let saved = try #require(CapacityRecorder.load(from: url))
         #expect(saved == recorder.history)
-        #expect(saved.buckets.reduce(0) { $0 + $1.sampleCount } == 3)
+        #expect(Self.readings(in: saved) == 3)
     }
 }
 
