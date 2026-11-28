@@ -41,6 +41,8 @@ Hooks in upstream files, to re-check after every upstream merge:
   tell a deliberate close from one nobody asked for.
 - `PreferencesAboutPane.swift`, `ShareStatsCardView.swift`, `StatusItemController.swift`: `AppBrand.name` in place of
   the hard-coded app name.
+- `README.md`: the fork notice at the very top. Everything below it is upstream's README, unchanged.
+- `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
   `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
   (`CodexBarDefaultsDomain`). Without this the app saves Claude sign-in consent in its own domain but reads it
@@ -85,6 +87,21 @@ The default signer is the local self-signed **Token Bar Dev** identity in the lo
 `TOKENBAR_IDENTITY` to an exact certificate name or its 40-character SHA-1 fingerprint; a name must match exactly
 one fingerprint, and the script stops if two certificates share it. A stable signature lets Keychain and
 Accessibility grants survive rebuilds. `TOKENBAR_IDENTITY=-` selects ad-hoc signing.
+
+### Signing on your own Mac
+
+Token Bar has no prebuilt download, so each Mac that builds it signs it with its own identity. Two choices:
+
+- **A self-signed certificate (recommended).** In Keychain Access choose Keychain Access → Certificate Assistant →
+  Create a Certificate, name it `Token Bar Dev`, set Identity Type to Self-Signed Root and Certificate Type to
+  Code Signing, and create it in the login keychain. The packaging script then finds it by name. Because the
+  signature stays the same across rebuilds, the Accessibility and Keychain permissions you grant survive them.
+- **Ad-hoc signing.** `TOKENBAR_IDENTITY=- Scripts/package_tokenbar.sh release` needs no certificate, but macOS
+  treats every rebuild as a new app and asks for the permissions again.
+
+Either way the app only runs unchallenged on the Mac that built it. Giving other people a download that opens
+without a Gatekeeper warning needs an Apple Developer ID certificate and notarization, which this repository
+does not set up. Never commit an exported identity (`.p12`); `.gitignore` excludes them.
 
 Hardened Runtime is off for the local package. The Token Bar Dev certificate has no Team ID, and with
 `--options runtime` library validation makes dyld refuse the embedded Sparkle framework before the app reaches

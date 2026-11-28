@@ -48,3 +48,7 @@ docs/.astro/
 
 # Token Bar fork
 Token Bar.app/
+
+# Signing identities must never be committed.
+*.p12
+*.pfx
