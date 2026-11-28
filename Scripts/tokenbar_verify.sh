@@ -4,7 +4,7 @@
 #   Scripts/tokenbar_verify.sh dock
 #   Scripts/tokenbar_verify.sh wait-visible 300
 #   Scripts/tokenbar_verify.sh capture /tmp/dock.png
-#   Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png
+#   Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
 #   Scripts/tokenbar_verify.sh context-menu usage "Refresh"
 #
 # See Scripts/tokenbar_verify.swift for every command and its exit codes. `click` and `context-menu`
