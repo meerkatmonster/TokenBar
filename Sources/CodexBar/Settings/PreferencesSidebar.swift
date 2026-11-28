@@ -71,6 +71,7 @@ struct SettingsSidebarView: View {
         SettingsSidebarAppPane(pane: .notifications, systemImage: "bell.badge.fill", color: .red),
         SettingsSidebarAppPane(pane: .menuBar, systemImage: "menubar.rectangle", color: .blue),
         SettingsSidebarAppPane(pane: .menu, systemImage: "filemenu.and.selection", color: .teal),
+        SettingsSidebarAppPane(pane: .dock, systemImage: "dock.rectangle", color: .cyan),
         SettingsSidebarAppPane(pane: .advanced, systemImage: "slider.horizontal.3", color: .purple),
         SettingsSidebarAppPane(pane: .hooks, systemImage: "bolt.horizontal.circle.fill", color: .orange),
         SettingsSidebarAppPane(pane: .plugins, systemImage: "puzzlepiece.extension.fill", color: .indigo),

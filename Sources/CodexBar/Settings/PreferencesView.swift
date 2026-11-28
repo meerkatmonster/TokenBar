@@ -10,6 +10,8 @@ enum SettingsPane: Hashable {
     case notifications
     case menuBar
     case menu
+    /// Token Bar: the panels beside the Dock.
+    case dock
     case advanced
     case hooks
     case plugins
@@ -35,6 +37,7 @@ enum SettingsPane: Hashable {
         case .notifications: L("tab_notifications")
         case .menuBar: L("tab_menu_bar")
         case .menu: L("tab_menu")
+        case .dock: "Dock"
         case .advanced: L("tab_advanced")
         case .hooks: L("tab_hooks")
         case .plugins: L("Plugins")
@@ -255,6 +258,8 @@ struct PreferencesView: View {
             MenuBarPane(settings: self.settings, store: self.store)
         case .menu:
             MenuPane(settings: self.settings, store: self.store)
+        case .dock:
+            TokenBarDockPane(model: TokenBarDockSettings.shared)
         case .advanced:
             AdvancedPane(settings: self.settings, store: self.store)
         case .hooks:

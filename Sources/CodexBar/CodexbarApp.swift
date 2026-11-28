@@ -409,6 +409,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     })
 
     private var statusController: StatusItemControlling?
+    private var tokenBarDockCoordinator: TokenBarDockCoordinator?
     private var store: UsageStore?
     private var settings: SettingsStore?
     private var account: AccountInfo?
@@ -773,6 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let concreteStatusController = statusController as? StatusItemController {
                 concreteStatusController.cloudSyncState = self.cloudSyncState
                 MenuSwitchFlickerProbe.startIfRequested(controller: concreteStatusController)
+                self.startTokenBarDock(store: store, settings: settings, statusController: concreteStatusController)
             }
             return
         }
@@ -803,6 +805,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.openSettings(pane: pane)
         }
         self.statusController = statusController
+    }
+
+    /// Token Bar: the usage and system stats panels beside the Dock.
+    private func startTokenBarDock(
+        store: UsageStore,
+        settings: SettingsStore,
+        statusController: StatusItemController)
+    {
+        guard !SettingsStore.isRunningTests, self.tokenBarDockCoordinator == nil else { return }
+        let coordinator = TokenBarDockCoordinator(
+            store: store,
+            settings: settings,
+            statusController: statusController,
+            openSettings: { [weak self] in
+                self?.openSettings(pane: .dock)
+            })
+        coordinator.start()
+        self.tokenBarDockCoordinator = coordinator
     }
 
     private func trimRebuildableCachesForMemoryPressure() -> MemoryPressureCacheTrimSummary {

@@ -1,0 +1,377 @@
+import AppKit
+import CodexBarCore
+import Observation
+import TokenBarDock
+
+/// Runs Token Bar's Dock panels: feeds them live usage and system stats, and routes their clicks.
+///
+/// Everything Dock-specific lives in the `TokenBarDock` module; this is the only place that knows
+/// about both the panels and CodexBar's stores.
+@MainActor
+final class TokenBarDockCoordinator {
+    private let store: UsageStore
+    private let settings: SettingsStore
+    private weak var statusController: StatusItemController?
+    private let defaults: UserDefaults
+    private let dockSettings: TokenBarDockSettings
+    private let openSettings: @MainActor () -> Void
+
+    private var preferences: DockPanelPreferences {
+        self.dockSettings.preferences
+    }
+
+    private let usagePanel: DockPanelController
+    /// The widget strip at the Dock's other end.
+    private let statsPanel: DockPanelController
+    private let statsMonitor = SystemStatsMonitor()
+    private let calendarMonitor = DockCalendarMonitor()
+    /// Records memory and disk history for upgrade advice, whether or not any panel is showing.
+    private let capacityRecorder = CapacityRecorder()
+    private var usageRefreshScheduled = false
+    private var isStarted = false
+
+    private static let hasRequestedAccessibilityKey = "tokenBarDockHasRequestedAccessibility"
+
+    init(
+        store: UsageStore,
+        settings: SettingsStore,
+        statusController: StatusItemController,
+        defaults: UserDefaults = .standard,
+        dockSettings: TokenBarDockSettings = .shared,
+        openSettings: @escaping @MainActor () -> Void)
+    {
+        self.store = store
+        self.settings = settings
+        self.statusController = statusController
+        self.defaults = defaults
+        self.dockSettings = dockSettings
+        self.openSettings = openSettings
+        let preferences = dockSettings.preferences
+        self.usagePanel = DockPanelController(content: .usage, configuration: preferences.usageConfiguration)
+        self.statsPanel = DockPanelController(content: .widgets, configuration: preferences.widgetConfiguration)
+    }
+
+    func start() {
+        guard !self.isStarted else { return }
+        self.isStarted = true
+
+        self.usagePanel.onClick = { [weak self] in
+            self?.presentUsageMenu()
+        }
+        self.usagePanel.onPlacementChanged = { [weak self] placement in
+            self?.update { $0.usagePlacement = placement }
+        }
+        self.usagePanel.menuProvider = { [weak self] in
+            self?.makeContextMenu()
+        }
+
+        self.statsPanel.onClick = { [weak self] in
+            guard let self else { return }
+            self.statsPanel.popUp(menu: self.makeWidgetsMenu())
+        }
+        self.statsPanel.menuProvider = { [weak self] in
+            self?.makeContextMenu()
+        }
+        self.statsMonitor.onUpdate = { [weak self] snapshot in
+            guard let self else { return }
+            self.statsPanel.systemStatsHistory = self.statsMonitor.history
+            self.statsPanel.systemStats = snapshot
+            self.publishVisibleWidgets()
+        }
+
+        self.calendarMonitor.onUpdate = { [weak self] snapshot in
+            self?.statsPanel.calendar = snapshot
+        }
+
+        self.capacityRecorder.onUpdate = { [weak self] in
+            self?.publishCapacityAdvice()
+        }
+        self.capacityRecorder.start()
+        self.publishCapacityAdvice()
+
+        self.refreshUsage()
+        self.observePreferences()
+        self.requestDockTrackingAccessOnce()
+    }
+
+    func stop() {
+        self.isStarted = false
+        self.statsMonitor.stop()
+        self.calendarMonitor.stop()
+        self.capacityRecorder.stop()
+        self.usagePanel.hide()
+        self.statsPanel.hide()
+    }
+
+    // MARK: - Preferences
+
+    /// Changes made here, in Settings, or from the context menu all land in the shared settings
+    /// object; observing it applies them in one place.
+    private func update(_ change: (inout DockPanelPreferences) -> Void) {
+        var updated = self.preferences
+        change(&updated)
+        self.dockSettings.preferences = updated
+    }
+
+    private func observePreferences() {
+        withObservationTracking {
+            _ = self.dockSettings.preferences
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.isStarted else { return }
+                self.observePreferences()
+            }
+        }
+        self.applyPreferences()
+    }
+
+    /// Lets Settings mark enabled widgets that are waiting for room.
+    private func publishVisibleWidgets() {
+        let visible = self.preferences.showsSystemStatsPanel ? self.statsPanel.visibleWidgetKinds : []
+        if self.dockSettings.visibleWidgets != visible {
+            self.dockSettings.visibleWidgets = visible
+        }
+    }
+
+    private func applyPreferences() {
+        self.usagePanel.configuration = self.preferences.usageConfiguration
+        self.statsPanel.configuration = self.preferences.widgetConfiguration
+
+        if self.preferences.showsUsagePanel {
+            self.usagePanel.show()
+        } else {
+            self.usagePanel.hide()
+        }
+
+        if self.preferences.showsSystemStatsPanel {
+            self.statsMonitor.start()
+            self.statsPanel.show()
+        } else {
+            self.statsPanel.hide()
+            self.statsMonitor.stop()
+        }
+        self.updateCalendarMonitor()
+        self.publishVisibleWidgets()
+    }
+
+    /// The calendar is only read while its widget is switched on. Turning it on is what asks for
+    /// calendar access the first time.
+    private func updateCalendarMonitor() {
+        let wantsCalendar = self.preferences.showsSystemStatsPanel
+            && self.preferences.enabledWidgets.contains(.calendar)
+        guard wantsCalendar else {
+            self.calendarMonitor.stop()
+            return
+        }
+        self.calendarMonitor.start()
+        self.statsPanel.calendar = self.calendarMonitor.snapshot
+        if self.calendarMonitor.snapshot.access == .notDetermined {
+            self.calendarMonitor.requestAccess()
+        }
+    }
+
+    private func publishCapacityAdvice() {
+        let advice = self.capacityRecorder.advice
+        if self.dockSettings.capacityAdvice != advice {
+            self.dockSettings.capacityAdvice = advice
+        }
+    }
+
+    private func makeWidgetsMenu() -> NSMenu {
+        let showsCalendar = self.preferences.enabledWidgets.contains(.calendar)
+        return SystemStatsMenu.make(
+            snapshot: self.statsMonitor.snapshot,
+            calendar: showsCalendar ? self.calendarMonitor.snapshot : nil,
+            requestCalendarAccess: { [weak self] in
+                self?.calendarMonitor.requestAccess()
+            },
+            advice: self.capacityRecorder.advice,
+            showCapacityDetails: { [weak self] in
+                self?.openSettings()
+            })
+    }
+
+    /// Following the Dock's ends as it grows and shrinks needs Accessibility access. Ask once;
+    /// without it the panels park in the screen corners.
+    private func requestDockTrackingAccessOnce() {
+        guard !DockAccessibility.isTrusted, !self.defaults.bool(forKey: Self.hasRequestedAccessibilityKey) else {
+            return
+        }
+        self.defaults.set(true, forKey: Self.hasRequestedAccessibilityKey)
+        DockAccessibility.requestAccess()
+    }
+
+    // MARK: - Usage
+
+    private func refreshUsage() {
+        self.usageRefreshScheduled = false
+        let snapshot = withObservationTracking {
+            // The tokens cover store and settings changes the snapshot does not read directly.
+            _ = self.store.menuObservationToken
+            _ = self.store.iconObservationToken
+            _ = self.settings.menuObservationToken
+            return self.makeUsageSnapshot()
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.scheduleUsageRefresh()
+            }
+        }
+        self.usagePanel.snapshot = snapshot
+    }
+
+    /// Coalesces bursts of store changes (a refresh touches many properties) into one redraw.
+    private func scheduleUsageRefresh() {
+        guard self.isStarted, !self.usageRefreshScheduled else { return }
+        self.usageRefreshScheduled = true
+        Task { @MainActor [weak self] in
+            await Task.yield()
+            self?.refreshUsage()
+        }
+    }
+
+    private func makeUsageSnapshot() -> DockPanelSnapshot {
+        let providers = self.store.enabledProvidersForDisplay().compactMap { instanceID -> DockProviderUsage? in
+            // Plugin providers have no fixed session/weekly windows to map onto the panel's halves.
+            guard let provider = instanceID.firstPartyProvider else { return nil }
+            let snapshot = self.store.menuBarSnapshot(for: instanceID)
+            let color = ProviderDescriptorRegistry.descriptor(for: provider).branding.color
+            return DockProviderUsage(
+                id: instanceID.rawValue,
+                name: self.store.metadata(for: provider).displayName,
+                tint: NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1),
+                icon: ProviderBrandIcon.image(for: provider),
+                session: Self.window(from: snapshot?.primary),
+                weekly: Self.window(from: snapshot?.secondary),
+                isStale: self.store.isStale(provider: provider))
+        }
+        return DockPanelSnapshot(providers: providers, showsUsed: self.settings.usageBarsShowUsed)
+    }
+
+    private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
+        guard let measured = rateWindow?.measured else { return nil }
+        return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
+    }
+
+    /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
+    private func presentUsageMenu() {
+        guard let menu = self.statusController?.menuForDockPanel() else { return }
+        self.usagePanel.popUp(menu: menu)
+    }
+
+    // MARK: - Menus
+
+    private func makeContextMenu() -> NSMenu {
+        let menu = NSMenu()
+        let preferences = self.preferences
+
+        menu.addItem(DockMenuItem(title: "Refresh Now") { [weak self] in
+            self?.statusController?.refreshNow()
+        })
+        menu.addItem(DockMenuItem(title: "Settings…") { [weak self] in
+            self?.openSettings()
+        })
+        menu.addItem(.separator())
+
+        menu.addItem(DockMenuItem(title: "Show Widgets", isOn: preferences.showsSystemStatsPanel) { [weak self] in
+            self?.update { $0.showsSystemStatsPanel.toggle() }
+        })
+        let widgets = NSMenuItem(title: "Widgets", action: nil, keyEquivalent: "")
+        widgets.submenu = NSMenu()
+        for kind in preferences.widgetOrder {
+            widgets.submenu?.addItem(DockMenuItem(
+                title: kind.title,
+                isOn: !preferences.hiddenWidgets.contains(kind))
+            { [weak self] in
+                self?.dockSettings.setEnabled(preferences.hiddenWidgets.contains(kind), for: kind)
+            })
+        }
+        widgets.submenu?.addItem(.separator())
+        widgets.submenu?.addItem(DockMenuItem(title: "Reorder in Settings…") { [weak self] in
+            self?.openSettings()
+        })
+        menu.addItem(widgets)
+        menu.addItem(DockMenuItem(
+            title: "Show Over Full-Screen Apps",
+            isOn: preferences.showsOverFullScreenApps)
+        { [weak self] in
+            self?.update { $0.showsOverFullScreenApps.toggle() }
+        })
+
+        let width = NSMenuItem(title: "Usage Width", action: nil, keyEquivalent: "")
+        width.submenu = NSMenu()
+        for tiles in DockPanelConfiguration.widthRange {
+            width.submenu?.addItem(DockMenuItem(
+                title: "\(tiles) Dock Icons",
+                isOn: preferences.usageWidthInTiles == tiles)
+            { [weak self] in
+                self?.update { $0.usageWidthInTiles = tiles }
+            })
+        }
+        menu.addItem(width)
+
+        let side = NSMenuItem(title: "Usage Side", action: nil, keyEquivalent: "")
+        side.submenu = NSMenu()
+        side.submenu?.addItem(DockMenuItem(
+            title: "After the Dock",
+            isOn: preferences.usagePlacement == .dockTrailing)
+        { [weak self] in
+            self?.update { $0.usagePlacement = .dockTrailing }
+        })
+        side.submenu?.addItem(DockMenuItem(
+            title: "Before the Dock",
+            isOn: preferences.usagePlacement == .dockLeading)
+        { [weak self] in
+            self?.update { $0.usagePlacement = .dockLeading }
+        })
+        menu.addItem(side)
+
+        let crowded = NSMenuItem(title: "When the Dock Is Crowded", action: nil, keyEquivalent: "")
+        crowded.submenu = NSMenu()
+        crowded.submenu?.addItem(DockMenuItem(title: "Shrink to Fit", isOn: preferences.shrinksWhenCrowded) { [weak self] in
+            self?.update { $0.shrinksWhenCrowded = true }
+        })
+        crowded.submenu?.addItem(DockMenuItem(
+            title: "Keep Size and Float Above the Dock",
+            isOn: !preferences.shrinksWhenCrowded)
+        { [weak self] in
+            self?.update { $0.shrinksWhenCrowded = false }
+        })
+        menu.addItem(crowded)
+
+        let size = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
+        size.submenu = NSMenu()
+        size.submenu?.addItem(DockMenuItem(title: "Readable", isOn: !preferences.matchesDockSize) { [weak self] in
+            self?.update { $0.matchesDockSize = false }
+        })
+        size.submenu?.addItem(DockMenuItem(title: "Match Dock Size", isOn: preferences.matchesDockSize) { [weak self] in
+            self?.update { $0.matchesDockSize = true }
+        })
+        menu.addItem(size)
+
+        let style = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
+        style.submenu = NSMenu()
+        for option in DockPanelStyle.allCases {
+            let title = switch option {
+            case .glass: "Glass"
+            case .dark: "Solid Dark"
+            }
+            style.submenu?.addItem(DockMenuItem(title: title, isOn: preferences.style == option) { [weak self] in
+                self?.update { $0.style = option }
+            })
+        }
+        menu.addItem(style)
+
+        if !DockAccessibility.isTrusted {
+            menu.addItem(.separator())
+            menu.addItem(DockMenuItem(title: "Allow Following the Dock…") {
+                DockAccessibility.requestAccess()
+            })
+        }
+
+        menu.addItem(.separator())
+        menu.addItem(DockMenuItem(title: "Quit Token Bar") { [weak self] in
+            self?.statusController?.quit()
+        })
+        return menu
+    }
+}
