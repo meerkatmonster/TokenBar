@@ -20,7 +20,7 @@ public enum DockClickTrace {
         self.milliseconds(ProcessInfo.processInfo.systemUptime - timestamp)
     }
 
-    nonisolated static func milliseconds(_ seconds: TimeInterval) -> String {
+    public nonisolated static func milliseconds(_ seconds: TimeInterval) -> String {
         String(format: "%.1f", seconds * 1000)
     }
 }

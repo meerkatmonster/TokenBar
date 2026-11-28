@@ -332,8 +332,17 @@ final class TokenBarDockCoordinator {
     /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
     private func presentUsageMenu() {
         DockClickTrace.log("presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set")")
-        guard let menu = self.statusController?.menuForDockPanel() else {
+        guard let statusController = self.statusController,
+              let menu = statusController.menuForDockPanel()
+        else {
             DockClickTrace.log("presentUsageMenu no menu; nothing shown")
+            return
+        }
+        // Never pop up an empty menu: it is measured as a 16 x 10 sliver and placed far from the panel.
+        // The menu bar icon fills the menu through its own open callbacks, so fall back to it.
+        guard menu.numberOfItems > 0 else {
+            let opened = statusController.openMenuBarMenuForDockPanel()
+            DockClickTrace.log("presentUsageMenu empty menu; menuBarFallback=\(opened ? "opened" : "unavailable")")
             return
         }
         self.usagePanel.popUp(menu: menu)

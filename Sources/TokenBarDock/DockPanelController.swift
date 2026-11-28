@@ -242,6 +242,12 @@ public final class DockPanelController {
         DockClickTrace.log(
             "popUp.update done items=\(menu.numberOfItems) "
                 + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - start))")
+        // An empty menu measures 16 x 10, so it would be placed far from the panel and then grow
+        // in the wrong place if a delegate filled it on open. The host fills menus before this call.
+        guard menu.numberOfItems > 0 else {
+            DockClickTrace.log("popUp.skipped reason=empty")
+            return
+        }
         let size = menu.size
         let screen = self.panel.screen?.frame ?? self.geometry?.screenFrame ?? frame
         let gap: CGFloat = 6
