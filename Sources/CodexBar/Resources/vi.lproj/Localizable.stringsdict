@@ -45,5 +45,19 @@
       <string>Hạn mức tuần có thể hết sớm ≈%d cửa sổ</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%ld biểu tượng Dock</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

@@ -11,8 +11,8 @@ struct TokenBarDockPane: View {
             Section {
                 Toggle(isOn: self.$model.preferences.showsSystemStatsPanel) {
                     SettingsRowLabel(
-                        "Show widgets beside the Dock",
-                        subtitle: "A strip of system readouts at the end of the Dock opposite the usage panel.")
+                        L("dock_show_widgets_title"),
+                        subtitle: L("dock_show_widgets_subtitle"))
                 }
             }
 
@@ -24,12 +24,9 @@ struct TokenBarDockPane: View {
                     self.model.moveWidgets(fromOffsets: source, toOffset: destination)
                 }
             } header: {
-                Text("Widgets")
+                Text(L("dock_section_widgets"))
             } footer: {
-                Text(
-                    "Widgets appear in this order. When more apps open and the Dock gets crowded, "
-                        + "widgets at the bottom of the list are hidden first and return when there is room. "
-                        + "Drag a row, or use the arrows, to change its priority.")
+                Text(L("dock_widgets_footer"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -38,15 +35,18 @@ struct TokenBarDockPane: View {
             if let advice = self.model.capacityAdvice {
                 Section {
                     Text(advice.summary)
-                    TokenBarCapacityFindingRow(title: "Memory", symbolName: "memorychip", finding: advice.memory)
-                    TokenBarCapacityFindingRow(title: "Disk", symbolName: "internaldrive", finding: advice.disk)
+                    TokenBarCapacityFindingRow(
+                        title: L("dock_capacity_memory"),
+                        symbolName: "memorychip",
+                        finding: advice.memory)
+                    TokenBarCapacityFindingRow(
+                        title: L("dock_capacity_disk"),
+                        symbolName: "internaldrive",
+                        finding: advice.disk)
                 } header: {
-                    Text("Is this Mac enough?")
+                    Text(L("dock_section_capacity"))
                 } footer: {
-                    Text(
-                        "Token Bar records memory use, memory pressure, swap, and disk space while it runs, "
-                            + "and judges the last 30 days. It recommends more memory only when the Mac is "
-                            + "short on it consistently, not after one heavy day.")
+                    Text(L("dock_capacity_footer"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -55,49 +55,49 @@ struct TokenBarDockPane: View {
             Section {
                 Toggle(isOn: self.$model.preferences.showsUsagePanel) {
                     SettingsRowLabel(
-                        "Show usage beside the Dock",
-                        subtitle: "Session and weekly quota for your providers. Click it for the full usage menu.")
+                        L("dock_show_usage_title"),
+                        subtitle: L("dock_show_usage_subtitle"))
                 }
-                Picker("Width", selection: self.$model.preferences.usageWidthInTiles) {
+                Picker(L("dock_usage_width"), selection: self.$model.preferences.usageWidthInTiles) {
                     ForEach(Array(DockPanelConfiguration.widthRange), id: \.self) { tiles in
-                        Text("\(tiles) Dock icons").tag(tiles)
+                        Text(L("dock_usage_width_tiles", tiles)).tag(tiles)
                     }
                 }
                 .disabled(!self.model.preferences.showsUsagePanel)
-                Picker("Side", selection: self.usageSide) {
-                    Text("After the Dock").tag(true)
-                    Text("Before the Dock").tag(false)
+                Picker(L("dock_usage_side"), selection: self.usageSide) {
+                    Text(L("dock_usage_side_after")).tag(true)
+                    Text(L("dock_usage_side_before")).tag(false)
                 }
             } header: {
-                Text("Usage panel")
+                Text(L("dock_section_usage_panel"))
             } footer: {
-                Text("The widget strip takes the other end of the Dock.")
+                Text(L("dock_usage_panel_footer"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
             Section {
-                Picker("Size", selection: self.$model.preferences.matchesDockSize) {
-                    Text("Readable").tag(false)
-                    Text("Match Dock size").tag(true)
+                Picker(L("dock_size"), selection: self.$model.preferences.matchesDockSize) {
+                    Text(L("dock_size_readable")).tag(false)
+                    Text(L("dock_size_match_dock")).tag(true)
                 }
-                Picker("Style", selection: self.$model.preferences.style) {
-                    Text("Glass").tag(DockPanelStyle.glass)
-                    Text("Solid dark").tag(DockPanelStyle.dark)
+                Picker(L("dock_style"), selection: self.$model.preferences.style) {
+                    Text(L("dock_style_glass")).tag(DockPanelStyle.glass)
+                    Text(L("dock_style_solid_dark")).tag(DockPanelStyle.dark)
                 }
-                Picker("When the Dock is crowded", selection: self.$model.preferences.shrinksWhenCrowded) {
-                    Text("Shrink the usage panel").tag(true)
-                    Text("Keep its size and float above the Dock").tag(false)
+                Picker(L("dock_crowded"), selection: self.$model.preferences.shrinksWhenCrowded) {
+                    Text(L("dock_crowded_shrink")).tag(true)
+                    Text(L("dock_crowded_float")).tag(false)
                 }
                 Toggle(isOn: self.$model.preferences.showsOverFullScreenApps) {
                     SettingsRowLabel(
-                        "Show over full-screen apps",
-                        subtitle: "The Dock hides in full-screen Spaces, and so do the panels unless this is on.")
+                        L("dock_full_screen_title"),
+                        subtitle: L("dock_full_screen_subtitle"))
                 }
             } header: {
-                Text("Appearance")
+                Text(L("dock_section_appearance"))
             } footer: {
-                Text("Readable keeps the panels at standard Dock size even when the Dock itself is set smaller.")
+                Text(L("dock_appearance_footer"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -147,8 +147,8 @@ private struct TokenBarDockWidgetRow: View {
             {
                 Label {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(self.kind.title)
-                        Text(isWaitingForRoom ? "Hidden for now — the Dock has no room" : self.kind.summary)
+                        Text(self.kind.localizedTitle)
+                        Text(isWaitingForRoom ? L("dock_widget_hidden_no_room") : self.kind.localizedSummary)
                             .font(.footnote)
                             .foregroundStyle(isWaitingForRoom ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     }
@@ -167,8 +167,8 @@ private struct TokenBarDockWidgetRow: View {
                 Image(systemName: "chevron.up")
             }
             .disabled(order.first == self.kind)
-            .help("Higher priority")
-            .accessibilityLabel("Move \(self.kind.title) up")
+            .help(L("dock_widget_higher_priority"))
+            .accessibilityLabel(L("dock_widget_move_up", self.kind.localizedTitle))
 
             Button {
                 self.model.move(self.kind, by: 1)
@@ -176,8 +176,8 @@ private struct TokenBarDockWidgetRow: View {
                 Image(systemName: "chevron.down")
             }
             .disabled(order.last == self.kind)
-            .help("Lower priority")
-            .accessibilityLabel("Move \(self.kind.title) down")
+            .help(L("dock_widget_lower_priority"))
+            .accessibilityLabel(L("dock_widget_move_down", self.kind.localizedTitle))
         }
         .buttonStyle(.borderless)
     }
@@ -191,21 +191,21 @@ private struct TokenBarWorldClockZonePicker: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("Time zone")
+            Text(L("dock_world_clock_time_zone"))
                 .foregroundStyle(.secondary)
             Button {
                 self.query = ""
                 self.isPresented = true
             } label: {
                 HStack(spacing: 4) {
-                    Text("\(DockWorldClock.placeLabel(for: self.identifier)) (\(self.identifier))")
+                    Text(L("dock_world_clock_zone", DockWorldClock.placeLabel(for: self.identifier), self.identifier))
                     Image(systemName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .accessibilityLabel("World clock time zone, \(self.identifier)")
+            .accessibilityLabel(L("dock_world_clock_zone_accessibility", self.identifier))
             .popover(isPresented: self.$isPresented, arrowEdge: .bottom) {
                 self.list
             }
@@ -224,7 +224,7 @@ private struct TokenBarWorldClockZonePicker: View {
 
     private var list: some View {
         VStack(spacing: 8) {
-            TextField("Search time zones", text: self.$query)
+            TextField(L("dock_world_clock_search"), text: self.$query)
                 .textFieldStyle(.roundedBorder)
             List(self.matches, id: \.self) { zone in
                 Button {
@@ -236,7 +236,7 @@ private struct TokenBarWorldClockZonePicker: View {
                         Spacer()
                         if zone == self.identifier {
                             Image(systemName: "checkmark")
-                                .accessibilityLabel("Selected")
+                                .accessibilityLabel(L("dock_world_clock_selected"))
                         }
                     }
                     .contentShape(Rectangle())
@@ -246,7 +246,7 @@ private struct TokenBarWorldClockZonePicker: View {
             .listStyle(.plain)
             .overlay {
                 if self.matches.isEmpty {
-                    Text("No matching time zones")
+                    Text(L("dock_world_clock_no_matches"))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -290,10 +290,10 @@ private struct TokenBarCapacityFindingRow: View {
     /// The verdict in words, so the badge never relies on colour alone.
     private var verdictLabel: String {
         switch self.finding.verdict {
-        case .collecting: "Learning"
-        case .comfortable: "Comfortable"
-        case .tight: "Tight"
-        case .upgrade: "Upgrade suggested"
+        case .collecting: L("dock_capacity_verdict_learning")
+        case .comfortable: L("dock_capacity_verdict_comfortable")
+        case .tight: L("dock_capacity_verdict_tight")
+        case .upgrade: L("dock_capacity_verdict_upgrade")
         }
     }
 
@@ -304,5 +304,48 @@ private struct TokenBarCapacityFindingRow: View {
         case .tight: .orange
         case .upgrade: .red
         }
+    }
+}
+
+/// Widget names and descriptions come from TokenBarDock, which cannot reach the app's string tables, so the pane
+/// localizes them here. A missing entry falls back to the module's English text.
+extension DockWidgetKind {
+    fileprivate var localizedTitle: String {
+        let text = switch self {
+        case .cpu: L("dock_widget_cpu_title")
+        case .memory: L("dock_widget_memory_title")
+        case .gpu: L("dock_widget_gpu_title")
+        case .temperature: L("dock_widget_temperature_title")
+        case .network: L("dock_widget_network_title")
+        case .battery: L("dock_widget_battery_title")
+        case .calendar: L("dock_widget_calendar_title")
+        case .clock: L("dock_widget_clock_title")
+        case .disk: L("dock_widget_disk_title")
+        case .volume: L("dock_widget_volume_title")
+        case .worldClock: L("dock_widget_world_clock_title")
+        }
+        return Self.isMissingEntry(text) ? self.title : text
+    }
+
+    fileprivate var localizedSummary: String {
+        let text = switch self {
+        case .cpu: L("dock_widget_cpu_summary")
+        case .memory: L("dock_widget_memory_summary")
+        case .gpu: L("dock_widget_gpu_summary")
+        case .temperature: L("dock_widget_temperature_summary")
+        case .network: L("dock_widget_network_summary")
+        case .battery: L("dock_widget_battery_summary")
+        case .calendar: L("dock_widget_calendar_summary")
+        case .clock: L("dock_widget_clock_summary")
+        case .disk: L("dock_widget_disk_summary")
+        case .volume: L("dock_widget_volume_summary")
+        case .worldClock: L("dock_widget_world_clock_summary")
+        }
+        return Self.isMissingEntry(text) ? self.summary : text
+    }
+
+    /// `L` returns the key itself when no table has an entry for it.
+    private static func isMissingEntry(_ text: String) -> Bool {
+        text.hasPrefix("dock_widget_")
     }
 }

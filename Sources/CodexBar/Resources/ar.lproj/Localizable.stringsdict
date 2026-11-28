@@ -69,5 +69,29 @@
       <string>قد ينفد الحد الأسبوعي مبكرًا بنحو %d نافذة</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%ld أيقونة Dock</string>
+      <key>one</key>
+      <string>أيقونة Dock واحدة</string>
+      <key>two</key>
+      <string>أيقونتا Dock</string>
+      <key>few</key>
+      <string>%ld أيقونات Dock</string>
+      <key>many</key>
+      <string>%ld أيقونة Dock</string>
+      <key>other</key>
+      <string>%ld أيقونة Dock</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

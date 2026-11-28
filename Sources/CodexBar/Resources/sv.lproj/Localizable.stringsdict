@@ -45,5 +45,21 @@
       <string>Veckokvoten kan ta slut ≈%d fönster tidigare</string>
     </dict>
   </dict>
+  <key>dock_usage_width_tiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@icons@</string>
+    <key>icons</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%ld Dock-symbol</string>
+      <key>other</key>
+      <string>%ld Dock-symboler</string>
+    </dict>
+  </dict>
 </dict>
 </plist>
