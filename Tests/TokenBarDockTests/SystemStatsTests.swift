@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 @testable import TokenBarDock
@@ -319,5 +320,28 @@ struct DockPanelPreferencesTests {
 
         let flipped = DockPanelPreferences(usagePlacement: .dockLeading)
         #expect(flipped.widgetConfiguration.placement == .dockTrailing)
+    }
+}
+
+struct MachHostPortTests {
+    private static func sendRights(_ port: mach_port_t) -> mach_port_urefs_t {
+        var references: mach_port_urefs_t = 0
+        _ = mach_port_get_refs(mach_task_self_, port, MACH_PORT_RIGHT_SEND, &references)
+        return references
+    }
+
+    @Test
+    func `sampling does not take a new host port reference each time`() {
+        let reader = SystemStatsReader()
+        _ = reader.sample()
+        _ = SystemStatsReader.readMemory()
+        let before = Self.sendRights(MachHost.port)
+        #expect(before > 0)
+        for _ in 0..<20 {
+            _ = reader.sample()
+            _ = SystemStatsReader.readMemory()
+            _ = CapacityRecorder.sampleNow()
+        }
+        #expect(Self.sendRights(MachHost.port) == before)
     }
 }

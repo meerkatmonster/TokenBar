@@ -54,6 +54,15 @@ public final class SystemStatsMonitor {
     }
 }
 
+/// The host port, acquired once for the process.
+///
+/// Every `mach_host_self()` call adds a user reference to the host send right, and nothing here would
+/// release it; calling it per sample leaked a reference several times every two seconds. Readers use
+/// this one right instead, which lives as long as the process.
+enum MachHost {
+    static let port: mach_port_t = mach_host_self()
+}
+
 /// Reads the kernel counters and thermal sensors. Confined to the monitor's serial queue.
 final class SystemStatsReader: @unchecked Sendable {
     private var previousTicks: CPUTicks?
@@ -145,7 +154,7 @@ final class SystemStatsReader: @unchecked Sendable {
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+                host_statistics(MachHost.port, HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
         guard result == KERN_SUCCESS else { return nil }
@@ -165,12 +174,12 @@ final class SystemStatsReader: @unchecked Sendable {
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &statistics) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(MachHost.port, HOST_VM_INFO64, $0, &count)
             }
         }
         guard result == KERN_SUCCESS else { return nil }
         var pageSize: vm_size_t = 0
-        guard host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else { return nil }
+        guard host_page_size(MachHost.port, &pageSize) == KERN_SUCCESS else { return nil }
         let page = UInt64(pageSize)
         let internalPages = UInt64(statistics.internal_page_count)
         let purgeablePages = UInt64(statistics.purgeable_count)
