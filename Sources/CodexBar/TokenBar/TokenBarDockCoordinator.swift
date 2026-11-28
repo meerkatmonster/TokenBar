@@ -32,6 +32,9 @@ final class TokenBarDockCoordinator {
     private var isStarted = false
 
     private static let hasRequestedAccessibilityKey = "tokenBarDockHasRequestedAccessibility"
+    /// Off unless set: records each step of a panel click to `~/Library/Logs/Token Bar/dock-click-trace.log`.
+    private static let clickTracingKey = "tokenBarDockClickTracing"
+    private lazy var clickTraceLog = DockTraceLog()
 
     init(
         store: UsageStore,
@@ -55,6 +58,7 @@ final class TokenBarDockCoordinator {
     func start() {
         guard !self.isStarted else { return }
         self.isStarted = true
+        self.installClickTrace()
 
         self.usagePanel.onClick = { [weak self] in
             self?.presentUsageMenu()
@@ -97,6 +101,7 @@ final class TokenBarDockCoordinator {
 
     func stop() {
         self.isStarted = false
+        DockClickTrace.sink = nil
         self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
@@ -233,6 +238,15 @@ final class TokenBarDockCoordinator {
             })
     }
 
+    /// The setting is read on every step, so `defaults write … tokenBarDockClickTracing -bool true`
+    /// takes effect on the next click without a relaunch.
+    private func installClickTrace() {
+        DockClickTrace.sink = { [weak self] message in
+            guard let self, self.defaults.bool(forKey: Self.clickTracingKey) else { return }
+            self.clickTraceLog.append(message())
+        }
+    }
+
     /// Following the Dock's ends as it grows and shrinks needs Accessibility access. Ask once;
     /// without it the panels park in the screen corners.
     private func requestDockTrackingAccessOnce() {
@@ -310,7 +324,11 @@ final class TokenBarDockCoordinator {
 
     /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
     private func presentUsageMenu() {
-        guard let menu = self.statusController?.menuForDockPanel() else { return }
+        DockClickTrace.log("presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set")")
+        guard let menu = self.statusController?.menuForDockPanel() else {
+            DockClickTrace.log("presentUsageMenu no menu; nothing shown")
+            return
+        }
         self.usagePanel.popUp(menu: menu)
     }
 

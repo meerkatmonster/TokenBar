@@ -97,6 +97,21 @@ with code 7.
 `capture <out.png> [usage|widgets]` uses the usage panel's display by default and frames the Dock and panels on that
 display. Menu screenshots are also clamped to the clicked panel's display. Screenshot failures exit with code 5.
 
+### Tracing panel clicks
+
+To find out why a click on a panel opened no menu, turn on the click trace:
+
+```bash
+defaults write dev.tokenbar.TokenBar tokenBarDockClickTracing -bool true    # off: -bool false, or delete the key
+```
+
+The setting is checked on every click, so no relaunch is needed. Each step of the click path is appended to
+`~/Library/Logs/Token Bar/dock-click-trace.log` with a timestamp and the milliseconds since the previous step:
+mouse down and up (with how long each event waited), the click callback, the menu lookup (whether a menu came back
+and how many menus CodexBar believed were open), `menu.update()`, the measured menu size, and the `popUp` call and
+its result. The file keeps its last 300 lines and holds no usage figures, account names, or calendar text. The setting
+lives in the app's own defaults domain, so a build with another bundle identifier needs that identifier instead.
+
 ## Things that will surprise you
 
 - **Shared state with CodexBar.** Token Bar reads the same provider config (`~/.config/codexbar/config.json`) and

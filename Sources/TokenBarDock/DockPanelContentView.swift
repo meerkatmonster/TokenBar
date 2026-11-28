@@ -75,7 +75,14 @@ class DockPanelContentView: NSView {
     // MARK: - Mouse
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
-        true
+        let type = event.map { "\($0.type.rawValue)" } ?? "nil"
+        DockClickTrace.log("acceptsFirstMouse view=\(self.traceName) type=\(type)")
+        return true
+    }
+
+    /// Names the panel in trace lines without describing what it shows.
+    private var traceName: String {
+        String(describing: type(of: self))
     }
 
     override func updateTrackingAreas() {
@@ -101,6 +108,11 @@ class DockPanelContentView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        DockClickTrace.log(
+            "mouseDown view=\(self.traceName) clickCount=\(event.clickCount) "
+                + "eventAgeMs=\(DockClickTrace.ageMilliseconds(ofEventAt: event.timestamp)) "
+                + "windowVisible=\(self.window?.isVisible ?? false) appActive=\(NSApp?.isActive ?? false) "
+                + "previousStillDown=\(self.dragStartLocation != nil)")
         self.dragStartLocation = NSEvent.mouseLocation
         self.isDragging = false
         self.isPressed = true
@@ -115,12 +127,17 @@ class DockPanelContentView: NSView {
             guard distance >= Self.dragThreshold else { return }
             self.isDragging = true
             self.isPressed = false
+            DockClickTrace.log("dragBegan view=\(self.traceName) distance=\(String(format: "%.1f", distance))")
             self.onDragBegan?()
         }
         self.onDragMoved?(delta)
     }
 
     override func mouseUp(with event: NSEvent) {
+        DockClickTrace.log(
+            "mouseUp view=\(self.traceName) eventAgeMs=\(DockClickTrace.ageMilliseconds(ofEventAt: event.timestamp)) "
+                + "hadMouseDown=\(self.dragStartLocation != nil) wasDragging=\(self.isDragging) "
+                + "onClick=\(self.onClick == nil ? "nil" : "set")")
         let wasDragging = self.isDragging
         self.dragStartLocation = nil
         self.isDragging = false
@@ -133,7 +150,8 @@ class DockPanelContentView: NSView {
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        self.menuProvider?() ?? super.menu(for: event)
+        DockClickTrace.log("contextMenu view=\(self.traceName) type=\(event.type.rawValue)")
+        return self.menuProvider?() ?? super.menu(for: event)
     }
 
     // MARK: - Drawing

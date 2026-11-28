@@ -235,8 +235,13 @@ public final class DockPanelController {
     /// Opens a menu just above the panel (or beside it for a side Dock), like a Dock menu.
     public func popUp(menu: NSMenu) {
         let frame = self.panel.frame
+        let start = ProcessInfo.processInfo.systemUptime
+        DockClickTrace.log("popUp.update begin panel=\(self.content) items=\(menu.numberOfItems)")
         // Let the menu's delegate fill it in first, so it is measured at its real size.
         menu.update()
+        DockClickTrace.log(
+            "popUp.update done items=\(menu.numberOfItems) "
+                + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - start))")
         let size = menu.size
         let screen = self.panel.screen?.frame ?? self.geometry?.screenFrame ?? frame
         let gap: CGFloat = 6
@@ -251,7 +256,16 @@ public final class DockPanelController {
         }
         topLeft.x = min(screen.maxX - size.width - 4, max(screen.minX + 4, topLeft.x))
         topLeft.y = min(screen.maxY - 4, topLeft.y)
-        menu.popUp(positioning: nil, at: topLeft, in: nil)
+        DockClickTrace.log(
+            "popUp.size w=\(Int(size.width)) h=\(Int(size.height)) "
+                + "panelVisible=\(self.panel.isVisible) panelOnScreen=\(self.panel.screen != nil)")
+        DockClickTrace.log("popUp.call x=\(Int(topLeft.x)) y=\(Int(topLeft.y))")
+        let callStart = ProcessInfo.processInfo.systemUptime
+        let shown = menu.popUp(positioning: nil, at: topLeft, in: nil)
+        // popUp blocks while the menu tracks, so this measures how long it stayed open.
+        DockClickTrace.log(
+            "popUp.return result=\(shown) "
+                + "ms=\(DockClickTrace.milliseconds(ProcessInfo.processInfo.systemUptime - callStart))")
     }
 
     // MARK: - Setup
@@ -359,6 +373,8 @@ public final class DockPanelController {
 
     private func wireInteractions() {
         self.contentView.onClick = { [weak self] in
+            DockClickTrace.log("onClick panel=\(self.map { "\($0.content)" } ?? "gone") "
+                + "handler=\(self?.onClick == nil ? "nil" : "set")")
             self?.onClick?()
         }
         self.contentView.onDragBegan = { [weak self] in
