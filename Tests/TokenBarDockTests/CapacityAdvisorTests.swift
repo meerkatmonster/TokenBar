@@ -277,6 +277,26 @@ struct CapacityAdvisorTests {
     }
 
     @Test
+    func `advice survives stored counts too large to add up`() throws {
+        // Hand-built buckets bypass load validation; the advisor must still not trap on overflow.
+        let buckets = Self.history(days: 14).buckets.map { bucket in
+            var copy = bucket
+            copy.sampleCount = .max
+            copy.pressureElevatedSamples = .max
+            copy.pressureCriticalSamples = .max
+            return copy
+        }
+        var history = CapacityHistory(buckets: buckets)
+        let advice = Self.advise(history)
+        #expect(advice.memory.verdict == .upgrade)
+        #expect(advice.memory.details.contains("Memory pressure was elevated 100% of the time."))
+        history.record(
+            CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: 24 * Self.gigabyte, pressure: .critical),
+            at: try #require(history.buckets.last).hour.addingTimeInterval(60))
+        #expect(history.buckets.last?.sampleCount == .max)
+    }
+
+    @Test
     func `percentiles use the nearest rank`() {
         #expect(CapacityAdvisor.percentile(0.95, of: (1...100).map(Double.init)) == 95)
         #expect(CapacityAdvisor.percentile(0.5, of: [3, 1, 2]) == 2)
@@ -301,5 +321,134 @@ struct CapacityAdvisorTests {
         #expect(text.contains("Is This Mac Enough?"))
         #expect(text.contains("Memory: Consider 32 GB of memory"))
         #expect(SystemStatsMenu.wrapped("one two three four", width: 9) == "one two\nthree\nfour")
+    }
+}
+
+struct CapacityRecorderTests {
+    private static let gigabyte: UInt64 = 1_073_741_824
+
+    private static func temporaryFile() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("capacity-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("history.json")
+    }
+
+    private static func mode(of url: URL) throws -> Int {
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        return try #require(attributes[.posixPermissions] as? Int)
+    }
+
+    private static func sampleHistory() -> CapacityHistory {
+        var history = CapacityHistory()
+        history.record(
+            CapacitySample(memoryUsed: 9 * Self.gigabyte, memoryTotal: 24 * Self.gigabyte, diskUsed: 10, diskTotal: 20),
+            at: Date().addingTimeInterval(-3600))
+        return history
+    }
+
+    @Test
+    func `the history file and its folder are readable by the owner only`() throws {
+        let url = Self.temporaryFile()
+        let folder = url.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        #expect(CapacityRecorder.write(Self.sampleHistory(), to: url))
+        #expect(try Self.mode(of: folder) == 0o700)
+        #expect(try Self.mode(of: url) == 0o600)
+
+        // Wider permissions left by an earlier build are tightened, and the replacement keeps 0600.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        #expect(CapacityRecorder.write(Self.sampleHistory(), to: url))
+        #expect(try Self.mode(of: folder) == 0o700)
+        #expect(try Self.mode(of: url) == 0o600)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["history.json"])
+    }
+
+    @Test
+    func `loading refuses links, folders, and oversized files`() throws {
+        let url = Self.temporaryFile()
+        let folder = url.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(CapacityRecorder.write(Self.sampleHistory(), to: url))
+        #expect(CapacityRecorder.load(from: url) != nil)
+
+        let link = folder.appendingPathComponent("link.json")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: url)
+        #expect(CapacityRecorder.load(from: link) == nil)
+
+        let directory = folder.appendingPathComponent("directory.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        #expect(CapacityRecorder.load(from: directory) == nil)
+
+        let large = folder.appendingPathComponent("large.json")
+        var padded = try Data(contentsOf: url)
+        padded.append(Data(repeating: 0x20, count: CapacityRecorder.maximumFileSize))
+        try padded.write(to: large)
+        #expect(CapacityRecorder.load(from: large) == nil)
+    }
+
+    @Test
+    func `loading drops buckets with impossible values`() throws {
+        let url = Self.temporaryFile()
+        let folder = url.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let hour = 1_800_000_000 - 7200
+        let total = 24 * Self.gigabyte
+        func bucket(
+            hour: Int = hour,
+            count: String = "60",
+            used: UInt64 = 8 * 1_073_741_824,
+            elevated: Int = 0,
+            critical: Int = 0,
+            memoryTotal: String? = nil,
+            diskUsed: String = "100",
+            diskTotal: String = "200")
+            -> String
+        {
+            """
+            {"hour":\(hour),"sampleCount":\(count),"memoryUsedSum":\(Double(used) * 60),"memoryUsedPeak":\(used),
+            "memoryTotal":\(memoryTotal ?? String(total)),"pressureElevatedSamples":\(elevated),
+            "pressureCriticalSamples":\(critical),"swapUsedPeak":0,"diskUsed":\(diskUsed),"diskTotal":\(diskTotal)}
+            """
+        }
+        let buckets = [
+            bucket(),
+            bucket(hour: hour + 86400),  // in the future
+            bucket(hour: hour - 3600, used: 30 * Self.gigabyte),  // used more than the total
+            bucket(hour: hour - 7200, count: "9223372036854775807"),  // absurd count
+            bucket(hour: hour - 10800, count: "-5"),  // negative count
+            bucket(hour: hour - 14400, elevated: 61),  // more elevated readings than readings
+            bucket(hour: hour - 18000, elevated: 1, critical: 2),  // more critical than elevated
+            bucket(hour: hour - 21600, memoryTotal: "-1"),  // negative bytes: undecodable bucket
+            bucket(hour: hour - 25200, diskUsed: "300"),  // disk used more than the disk
+            bucket(hour: hour - 28800, elevated: 10, critical: 5),  // valid
+        ]
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{\"buckets\":[\(buckets.joined(separator: ","))]}".utf8).write(to: url)
+
+        let history = try #require(CapacityRecorder.load(from: url, now: now))
+        #expect(history.buckets.map(\.hour.timeIntervalSince1970) == [Double(hour - 28800), Double(hour)])
+        #expect(history.buckets.allSatisfy { $0.isValid(now: now) })
+    }
+
+    @MainActor
+    @Test
+    func `stopping writes the samples taken since the last save before returning`() throws {
+        let url = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let recorder = CapacityRecorder(fileURL: url)
+        recorder.start()
+        let sample = CapacitySample(memoryUsed: 4 * Self.gigabyte, memoryTotal: 24 * Self.gigabyte)
+        for _ in 0..<3 {
+            recorder.record(sample)
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        recorder.stop()
+
+        let saved = try #require(CapacityRecorder.load(from: url))
+        #expect(saved == recorder.history)
+        #expect(saved.buckets.reduce(0) { $0 + $1.sampleCount } == 3)
     }
 }
