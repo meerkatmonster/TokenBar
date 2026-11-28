@@ -2883,6 +2883,17 @@
 "dock_capacity_verdict_comfortable" = "Ruim voldoende";
 "dock_capacity_verdict_tight" = "Krap";
 "dock_capacity_verdict_upgrade" = "Upgrade aanbevolen";
+"dock_capacity_record_title" = "Geheugen- en schijfgeschiedenis vastleggen";
+"dock_capacity_record_subtitle" = "Meet elke minuut het geheugengebruik, de geheugendruk, swap en schijfruimte, en bewaart uurtotalen tot 90 dagen op deze Mac. Als je dit uitschakelt, blijft wat al is opgeslagen bewaard.";
+"dock_capacity_off_no_advice" = "Vastleggen staat uit. Schakel het in om advies over deze Mac te krijgen.";
+"dock_capacity_off_stale" = "Vastleggen staat uit, dus dit advies gebruikt alleen eerder vastgelegde geschiedenis en wordt niet bijgewerkt.";
+"dock_capacity_verdict_off" = "Uit";
+"dock_capacity_days_stored" = "%ld dagen geschiedenis opgeslagen";
+"dock_capacity_no_history_stored" = "Geen geschiedenis opgeslagen";
+"dock_capacity_clear_button" = "Wis geschiedenis…";
+"dock_capacity_clear_confirm_title" = "Geheugen- en schijfgeschiedenis wissen?";
+"dock_capacity_clear_confirm_button" = "Wis geschiedenis";
+"dock_capacity_clear_confirm_message" = "Hiermee worden alle geheugen- en schijfmetingen verwijderd die Token Bar op deze Mac heeft opgeslagen, en begint het advies opnieuw. Dit kan niet ongedaan worden gemaakt.";
 "dock_show_usage_title" = "Gebruik naast het Dock tonen";
 "dock_show_usage_subtitle" = "Sessie- en weekquota van je providers. Klik erop voor het volledige gebruiksmenu.";
 "dock_usage_width" = "Breedte";

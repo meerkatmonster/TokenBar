@@ -2884,6 +2884,17 @@
 "dock_capacity_verdict_comfortable" = "Ausreichend";
 "dock_capacity_verdict_tight" = "Knapp";
 "dock_capacity_verdict_upgrade" = "Upgrade empfohlen";
+"dock_capacity_record_title" = "Arbeitsspeicher- und Festplattenverlauf aufzeichnen";
+"dock_capacity_record_subtitle" = "Misst einmal pro Minute Arbeitsspeichernutzung, Speicherdruck, Swap und Festplattenplatz und speichert stündliche Werte bis zu 90 Tage lang auf diesem Mac. Beim Ausschalten bleibt das bereits Gespeicherte erhalten.";
+"dock_capacity_off_no_advice" = "Die Aufzeichnung ist aus. Schalten Sie sie ein, um Empfehlungen für diesen Mac zu erhalten.";
+"dock_capacity_off_stale" = "Die Aufzeichnung ist aus. Diese Empfehlung beruht nur auf früher aufgezeichnetem Verlauf und wird nicht aktualisiert.";
+"dock_capacity_verdict_off" = "Aus";
+"dock_capacity_days_stored" = "%ld Tage Verlauf gespeichert";
+"dock_capacity_no_history_stored" = "Kein Verlauf gespeichert";
+"dock_capacity_clear_button" = "Verlauf löschen…";
+"dock_capacity_clear_confirm_title" = "Arbeitsspeicher- und Festplattenverlauf löschen?";
+"dock_capacity_clear_confirm_button" = "Verlauf löschen";
+"dock_capacity_clear_confirm_message" = "Dadurch werden alle Arbeitsspeicher- und Festplattenmesswerte gelöscht, die Token Bar auf diesem Mac gespeichert hat, und die Empfehlung beginnt von vorn. Dies kann nicht rückgängig gemacht werden.";
 "dock_show_usage_title" = "Nutzung neben dem Dock anzeigen";
 "dock_show_usage_subtitle" = "Sitzungs- und Wochenkontingent Ihrer Anbieter. Klicken Sie darauf, um das vollständige Nutzungsmenü zu öffnen.";
 "dock_usage_width" = "Breite";

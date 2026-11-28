@@ -59,5 +59,19 @@
       <string>Dockアイコン%ld個分</string>
     </dict>
   </dict>
+  <key>dock_capacity_days_stored</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@days@</string>
+    <key>days</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%ld日分の履歴を保存済み</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

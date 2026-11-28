@@ -2890,6 +2890,17 @@
 "dock_capacity_verdict_comfortable" = "Adeguato";
 "dock_capacity_verdict_tight" = "Al limite";
 "dock_capacity_verdict_upgrade" = "Upgrade consigliato";
+"dock_capacity_record_title" = "Registra la cronologia di memoria e disco";
+"dock_capacity_record_subtitle" = "Misura una volta al minuto l’uso della memoria, la pressione della memoria, lo swap e lo spazio su disco, e conserva totali orari su questo Mac per un massimo di 90 giorni. Disattivandola, i dati già salvati vengono mantenuti.";
+"dock_capacity_off_no_advice" = "La registrazione è disattivata. Attivala per ricevere consigli su questo Mac.";
+"dock_capacity_off_stale" = "La registrazione è disattivata: questo consiglio si basa solo sulla cronologia registrata in precedenza e non viene aggiornato.";
+"dock_capacity_verdict_off" = "Disattivata";
+"dock_capacity_days_stored" = "%ld giorni di cronologia salvati";
+"dock_capacity_no_history_stored" = "Nessuna cronologia salvata";
+"dock_capacity_clear_button" = "Cancella cronologia…";
+"dock_capacity_clear_confirm_title" = "Cancellare la cronologia di memoria e disco?";
+"dock_capacity_clear_confirm_button" = "Cancella cronologia";
+"dock_capacity_clear_confirm_message" = "Verranno eliminate tutte le letture di memoria e disco salvate da Token Bar su questo Mac e i consigli ripartiranno da zero. L’operazione non può essere annullata.";
 "dock_show_usage_title" = "Mostra l’utilizzo accanto al Dock";
 "dock_show_usage_subtitle" = "Quota di sessione e settimanale dei tuoi provider. Fai clic per aprire il menu di utilizzo completo.";
 "dock_usage_width" = "Larghezza";

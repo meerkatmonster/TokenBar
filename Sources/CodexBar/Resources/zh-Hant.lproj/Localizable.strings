@@ -2864,6 +2864,17 @@
 "dock_capacity_verdict_comfortable" = "寬裕";
 "dock_capacity_verdict_tight" = "吃緊";
 "dock_capacity_verdict_upgrade" = "建議升級";
+"dock_capacity_record_title" = "記錄記憶體和磁碟歷史";
+"dock_capacity_record_subtitle" = "每分鐘測量一次記憶體使用量、記憶體壓力、交換空間和磁碟空間，並在這台 Mac 上保留每小時總計，最多 90 天。關閉後，已儲存的記錄會保留。";
+"dock_capacity_off_no_advice" = "記錄已關閉。開啟後即可取得關於這台 Mac 的建議。";
+"dock_capacity_off_stale" = "記錄已關閉，因此此建議僅根據先前記錄的歷史，且不會更新。";
+"dock_capacity_verdict_off" = "關閉";
+"dock_capacity_days_stored" = "已儲存 %ld 天的歷史";
+"dock_capacity_no_history_stored" = "未儲存歷史";
+"dock_capacity_clear_button" = "清除歷史…";
+"dock_capacity_clear_confirm_title" = "要清除記憶體和磁碟歷史嗎？";
+"dock_capacity_clear_confirm_button" = "清除歷史";
+"dock_capacity_clear_confirm_message" = "這會刪除 Token Bar 在這台 Mac 上儲存的所有記憶體和磁碟讀數，建議將從頭開始。此動作無法復原。";
 "dock_show_usage_title" = "在 Dock 旁顯示用量";
 "dock_show_usage_subtitle" = "你的提供者的工作階段與每週配額。按一下即可開啟完整的用量選單。";
 "dock_usage_width" = "寬度";

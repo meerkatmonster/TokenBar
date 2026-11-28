@@ -2889,6 +2889,17 @@
 "dock_capacity_verdict_comfortable" = "Rahat";
 "dock_capacity_verdict_tight" = "Sıkışık";
 "dock_capacity_verdict_upgrade" = "Yükseltme önerilir";
+"dock_capacity_record_title" = "Bellek ve disk geçmişini kaydet";
+"dock_capacity_record_subtitle" = "Bellek kullanımını, bellek baskısını, takas alanını ve disk alanını dakikada bir ölçer ve saatlik toplamları bu Mac’te en fazla 90 gün saklar. Kapatıldığında önceden saklananlar korunur.";
+"dock_capacity_off_no_advice" = "Kayıt kapalı. Bu Mac hakkında öneri almak için açın.";
+"dock_capacity_off_stale" = "Kayıt kapalı; bu öneri yalnızca daha önce kaydedilen geçmişe dayanır ve güncellenmez.";
+"dock_capacity_verdict_off" = "Kapalı";
+"dock_capacity_days_stored" = "%ld günlük geçmiş saklanıyor";
+"dock_capacity_no_history_stored" = "Saklanan geçmiş yok";
+"dock_capacity_clear_button" = "Geçmişi Temizle…";
+"dock_capacity_clear_confirm_title" = "Bellek ve disk geçmişi temizlensin mi?";
+"dock_capacity_clear_confirm_button" = "Geçmişi Temizle";
+"dock_capacity_clear_confirm_message" = "Token Bar’ın bu Mac’te sakladığı tüm bellek ve disk ölçümleri silinir ve öneriler baştan başlar. Bu işlem geri alınamaz.";
 "dock_show_usage_title" = "Kullanımı Dock’un yanında göster";
 "dock_show_usage_subtitle" = "Sağlayıcılarınızın oturum ve haftalık kotası. Tam kullanım menüsü için tıklayın.";
 "dock_usage_width" = "Genişlik";

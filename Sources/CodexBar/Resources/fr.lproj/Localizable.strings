@@ -2885,6 +2885,17 @@
 "dock_capacity_verdict_comfortable" = "Confortable";
 "dock_capacity_verdict_tight" = "Juste";
 "dock_capacity_verdict_upgrade" = "Mise à niveau conseillée";
+"dock_capacity_record_title" = "Enregistrer l’historique de la mémoire et du disque";
+"dock_capacity_record_subtitle" = "Mesure une fois par minute l’utilisation de la mémoire, la pression mémoire, le swap et l’espace disque, et conserve des totaux horaires sur ce Mac pendant 90 jours au maximum. Le désactiver conserve ce qui est déjà stocké.";
+"dock_capacity_off_no_advice" = "L’enregistrement est désactivé. Activez-le pour obtenir des conseils sur ce Mac.";
+"dock_capacity_off_stale" = "L’enregistrement est désactivé : ces conseils reposent uniquement sur l’historique enregistré auparavant et ne sont plus mis à jour.";
+"dock_capacity_verdict_off" = "Désactivé";
+"dock_capacity_days_stored" = "%ld jours d’historique stockés";
+"dock_capacity_no_history_stored" = "Aucun historique stocké";
+"dock_capacity_clear_button" = "Effacer l’historique…";
+"dock_capacity_clear_confirm_title" = "Effacer l’historique de la mémoire et du disque ?";
+"dock_capacity_clear_confirm_button" = "Effacer l’historique";
+"dock_capacity_clear_confirm_message" = "Toutes les mesures de mémoire et de disque stockées par Token Bar sur ce Mac seront supprimées, et les conseils repartiront de zéro. Cette action est irréversible.";
 "dock_show_usage_title" = "Afficher l’utilisation à côté du Dock";
 "dock_show_usage_subtitle" = "Quotas de session et hebdomadaires de vos fournisseurs. Cliquez dessus pour ouvrir le menu d’utilisation complet.";
 "dock_usage_width" = "Largeur";

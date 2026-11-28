@@ -2887,6 +2887,17 @@
 "dock_capacity_verdict_comfortable" = "Із запасом";
 "dock_capacity_verdict_tight" = "Впритул";
 "dock_capacity_verdict_upgrade" = "Варто збільшити";
+"dock_capacity_record_title" = "Записувати історію пам’яті та диска";
+"dock_capacity_record_subtitle" = "Щохвилини вимірює використання пам’яті, навантаження на пам’ять, своп і місце на диску та зберігає погодинні підсумки на цьому Mac до 90 днів. Після вимкнення вже збережені дані залишаються.";
+"dock_capacity_off_no_advice" = "Запис вимкнено. Увімкніть його, щоб отримувати поради щодо цього Mac.";
+"dock_capacity_off_stale" = "Запис вимкнено, тому ця порада ґрунтується лише на раніше записаній історії й не оновлюється.";
+"dock_capacity_verdict_off" = "Вимк.";
+"dock_capacity_days_stored" = "Збережено історію за %ld дн.";
+"dock_capacity_no_history_stored" = "Історію не збережено";
+"dock_capacity_clear_button" = "Очистити історію…";
+"dock_capacity_clear_confirm_title" = "Очистити історію пам’яті та диска?";
+"dock_capacity_clear_confirm_button" = "Очистити історію";
+"dock_capacity_clear_confirm_message" = "Буде видалено всі показники пам’яті та диска, які Token Bar зберіг на цьому Mac, і поради почнуться спочатку. Цю дію не можна скасувати.";
 "dock_show_usage_title" = "Показувати використання біля Dock";
 "dock_show_usage_subtitle" = "Квота сесії та тижнева квота ваших постачальників. Натисніть, щоб відкрити повне меню використання.";
 "dock_usage_width" = "Ширина";

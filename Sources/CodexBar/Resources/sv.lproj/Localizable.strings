@@ -2885,6 +2885,17 @@
 "dock_capacity_verdict_comfortable" = "Gott om";
 "dock_capacity_verdict_tight" = "Snålt";
 "dock_capacity_verdict_upgrade" = "Uppgradering föreslås";
+"dock_capacity_record_title" = "Registrera minnes- och diskhistorik";
+"dock_capacity_record_subtitle" = "Mäter minnesanvändning, minnestryck, växlingsutrymme och diskutrymme en gång i minuten och sparar timsummor på den här Macen i upp till 90 dagar. Om du stänger av det behålls det som redan har sparats.";
+"dock_capacity_off_no_advice" = "Registreringen är avstängd. Slå på den för att få råd om den här Macen.";
+"dock_capacity_off_stale" = "Registreringen är avstängd, så de här råden bygger bara på tidigare registrerad historik och uppdateras inte.";
+"dock_capacity_verdict_off" = "Av";
+"dock_capacity_days_stored" = "%ld dagar historik sparad";
+"dock_capacity_no_history_stored" = "Ingen historik sparad";
+"dock_capacity_clear_button" = "Rensa historik…";
+"dock_capacity_clear_confirm_title" = "Vill du rensa minnes- och diskhistoriken?";
+"dock_capacity_clear_confirm_button" = "Rensa historik";
+"dock_capacity_clear_confirm_message" = "Alla minnes- och diskmätningar som Token Bar har sparat på den här Macen raderas och råden börjar om från början. Det går inte att ångra.";
 "dock_show_usage_title" = "Visa användning bredvid Dock";
 "dock_show_usage_subtitle" = "Sessions- och veckokvot för dina leverantörer. Klicka för att öppna hela användningsmenyn.";
 "dock_usage_width" = "Bredd";

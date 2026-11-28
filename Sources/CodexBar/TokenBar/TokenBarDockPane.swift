@@ -32,25 +32,7 @@ struct TokenBarDockPane: View {
             }
             .disabled(!self.model.preferences.showsSystemStatsPanel)
 
-            if let advice = self.model.capacityAdvice {
-                Section {
-                    Text(advice.summary)
-                    TokenBarCapacityFindingRow(
-                        title: L("dock_capacity_memory"),
-                        symbolName: "memorychip",
-                        finding: advice.memory)
-                    TokenBarCapacityFindingRow(
-                        title: L("dock_capacity_disk"),
-                        symbolName: "internaldrive",
-                        finding: advice.disk)
-                } header: {
-                    Text(L("dock_section_capacity"))
-                } footer: {
-                    Text(L("dock_capacity_footer"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            TokenBarCapacitySection(model: self.model)
 
             Section {
                 Toggle(isOn: self.$model.preferences.showsUsagePanel) {
@@ -256,6 +238,77 @@ private struct TokenBarWorldClockZonePicker: View {
     }
 }
 
+/// "Is this Mac enough?": the advice, the switch that turns recording on and off, and the action that deletes the
+/// recorded history. Shown before any advice exists, so recording can be turned off before it collects anything.
+private struct TokenBarCapacitySection: View {
+    @Bindable var model: TokenBarDockSettings
+    @State private var isConfirmingClear = false
+
+    var body: some View {
+        Section {
+            Toggle(isOn: self.$model.preferences.recordsCapacityHistory) {
+                SettingsRowLabel(
+                    L("dock_capacity_record_title"),
+                    subtitle: L("dock_capacity_record_subtitle"))
+            }
+
+            if let advice = self.model.capacityAdvice {
+                Text(self.summary(advice))
+                if advice.memory.verdict != .off {
+                    TokenBarCapacityFindingRow(
+                        title: L("dock_capacity_memory"),
+                        symbolName: "memorychip",
+                        finding: advice.memory)
+                }
+                if advice.disk.verdict != .off {
+                    TokenBarCapacityFindingRow(
+                        title: L("dock_capacity_disk"),
+                        symbolName: "internaldrive",
+                        finding: advice.disk)
+                }
+            }
+
+            HStack {
+                if let advice = self.model.capacityAdvice {
+                    Text(advice.daysStored > 0
+                        ? L("dock_capacity_days_stored", advice.daysStored)
+                        : L("dock_capacity_no_history_stored"))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(L("dock_capacity_clear_button")) {
+                    self.isConfirmingClear = true
+                }
+                .disabled(!self.model.canClearCapacityHistory)
+            }
+        } header: {
+            Text(L("dock_section_capacity"))
+        } footer: {
+            Text(L("dock_capacity_footer"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .alert(
+            L("dock_capacity_clear_confirm_title"),
+            isPresented: self.$isConfirmingClear,
+            actions: {
+                Button(L("dock_capacity_clear_confirm_button"), role: .destructive) {
+                    self.model.clearCapacityHistory()
+                }
+                Button(L("cancel"), role: .cancel) {}
+            },
+            message: {
+                Text(L("dock_capacity_clear_confirm_message"))
+            })
+    }
+
+    /// The advisor's summary, except when recording is off: then the pane says so in the user's language.
+    private func summary(_ advice: CapacityAdvice) -> String {
+        if advice.isRecording { return advice.summary }
+        return advice.hasNoAdviceWhileOff ? L("dock_capacity_off_no_advice") : L("dock_capacity_off_stale")
+    }
+}
+
 /// One resource's verdict with the evidence behind it.
 private struct TokenBarCapacityFindingRow: View {
     let title: String
@@ -294,6 +347,7 @@ private struct TokenBarCapacityFindingRow: View {
         case .comfortable: L("dock_capacity_verdict_comfortable")
         case .tight: L("dock_capacity_verdict_tight")
         case .upgrade: L("dock_capacity_verdict_upgrade")
+        case .off: L("dock_capacity_verdict_off")
         }
     }
 
@@ -303,6 +357,7 @@ private struct TokenBarCapacityFindingRow: View {
         case .comfortable: .green
         case .tight: .orange
         case .upgrade: .red
+        case .off: .secondary
         }
     }
 }

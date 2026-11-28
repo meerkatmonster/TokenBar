@@ -25,7 +25,8 @@ final class TokenBarDockCoordinator {
     private let statsPanel: DockPanelController
     private let statsMonitor = SystemStatsMonitor()
     private let calendarMonitor = DockCalendarMonitor()
-    /// Records memory and disk history for upgrade advice, whether or not any panel is showing.
+    /// Records memory and disk history for upgrade advice, whether or not any panel is showing, unless the user
+    /// has switched recording off.
     private let capacityRecorder = CapacityRecorder()
     private var widgetVisibilityTimer: Timer?
     private var usageRefreshScheduled = false
@@ -91,8 +92,10 @@ final class TokenBarDockCoordinator {
         self.capacityRecorder.onUpdate = { [weak self] in
             self?.publishCapacityAdvice()
         }
-        self.capacityRecorder.start()
-        self.publishCapacityAdvice()
+        self.dockSettings.clearCapacityHistoryHandler = { [weak self] in
+            self?.capacityRecorder.clear()
+        }
+        // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
         self.refreshUsage()
         self.observePreferences()
@@ -105,6 +108,7 @@ final class TokenBarDockCoordinator {
         self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
+        self.dockSettings.clearCapacityHistoryHandler = nil
         self.capacityRecorder.stop()
         self.usagePanel.hide()
         self.statsPanel.hide()
@@ -199,6 +203,17 @@ final class TokenBarDockCoordinator {
         self.trackWidgetVisibility(showsWidgets)
         self.updateCalendarMonitor()
         self.updateWidgetSampling()
+        self.updateCapacityRecording()
+    }
+
+    /// Turning recording off stops sampling and keeps the stored history; only "Clear History…" removes it.
+    private func updateCapacityRecording() {
+        if self.preferences.recordsCapacityHistory {
+            self.capacityRecorder.start()
+        } else if self.capacityRecorder.isRecording {
+            self.capacityRecorder.stop()
+        }
+        self.publishCapacityAdvice()
     }
 
     /// The calendar is only read while its widget is switched on. Turning it on is what asks for

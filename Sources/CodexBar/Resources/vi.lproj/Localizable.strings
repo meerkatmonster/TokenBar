@@ -2887,6 +2887,17 @@
 "dock_capacity_verdict_comfortable" = "Thoải mái";
 "dock_capacity_verdict_tight" = "Eo hẹp";
 "dock_capacity_verdict_upgrade" = "Nên nâng cấp";
+"dock_capacity_record_title" = "Ghi lịch sử bộ nhớ và ổ đĩa";
+"dock_capacity_record_subtitle" = "Đo mức dùng bộ nhớ, áp lực bộ nhớ, swap và dung lượng ổ đĩa mỗi phút một lần, rồi lưu tổng theo giờ trên máy Mac này tối đa 90 ngày. Khi tắt, dữ liệu đã lưu vẫn được giữ lại.";
+"dock_capacity_off_no_advice" = "Đã tắt ghi. Hãy bật để nhận lời khuyên về máy Mac này.";
+"dock_capacity_off_stale" = "Đã tắt ghi, nên lời khuyên này chỉ dựa trên lịch sử đã ghi trước đó và không được cập nhật.";
+"dock_capacity_verdict_off" = "Tắt";
+"dock_capacity_days_stored" = "Đã lưu %ld ngày lịch sử";
+"dock_capacity_no_history_stored" = "Chưa lưu lịch sử nào";
+"dock_capacity_clear_button" = "Xóa lịch sử…";
+"dock_capacity_clear_confirm_title" = "Xóa lịch sử bộ nhớ và ổ đĩa?";
+"dock_capacity_clear_confirm_button" = "Xóa lịch sử";
+"dock_capacity_clear_confirm_message" = "Thao tác này xóa mọi số đo bộ nhớ và ổ đĩa mà Token Bar đã lưu trên máy Mac này, và lời khuyên sẽ bắt đầu lại từ đầu. Không thể hoàn tác.";
 "dock_show_usage_title" = "Hiển thị mức sử dụng bên cạnh Dock";
 "dock_show_usage_subtitle" = "Hạn mức phiên và hằng tuần của các nhà cung cấp của bạn. Nhấp vào để mở menu sử dụng đầy đủ.";
 "dock_usage_width" = "Độ rộng";

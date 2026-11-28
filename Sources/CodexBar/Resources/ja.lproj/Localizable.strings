@@ -2886,6 +2886,17 @@
 "dock_capacity_verdict_comfortable" = "余裕あり";
 "dock_capacity_verdict_tight" = "ぎりぎり";
 "dock_capacity_verdict_upgrade" = "アップグレードを推奨";
+"dock_capacity_record_title" = "メモリとディスクの履歴を記録";
+"dock_capacity_record_subtitle" = "メモリ使用量、メモリプレッシャー、スワップ、ディスク容量を1分ごとに測定し、1時間ごとの集計をこのMacに最大90日間保存します。オフにしても、保存済みのデータは残ります。";
+"dock_capacity_off_no_advice" = "記録はオフです。このMacについてのアドバイスを受け取るにはオンにしてください。";
+"dock_capacity_off_stale" = "記録はオフのため、このアドバイスは以前に記録された履歴のみに基づいており、更新されません。";
+"dock_capacity_verdict_off" = "オフ";
+"dock_capacity_days_stored" = "%ld日分の履歴を保存済み";
+"dock_capacity_no_history_stored" = "保存された履歴はありません";
+"dock_capacity_clear_button" = "履歴を消去…";
+"dock_capacity_clear_confirm_title" = "メモリとディスクの履歴を消去しますか？";
+"dock_capacity_clear_confirm_button" = "履歴を消去";
+"dock_capacity_clear_confirm_message" = "Token BarがこのMacに保存したメモリとディスクの測定値がすべて削除され、アドバイスは最初からやり直しになります。この操作は取り消せません。";
 "dock_show_usage_title" = "Dockの横に使用状況を表示";
 "dock_show_usage_subtitle" = "各プロバイダのセッションおよび週間クォータ。クリックすると使用状況メニュー全体が開きます。";
 "dock_usage_width" = "幅";

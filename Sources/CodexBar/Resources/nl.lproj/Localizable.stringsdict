@@ -61,5 +61,21 @@
       <string>%ld Dock-symbolen</string>
     </dict>
   </dict>
+  <key>dock_capacity_days_stored</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@days@</string>
+    <key>days</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%ld dag geschiedenis opgeslagen</string>
+      <key>other</key>
+      <string>%ld dagen geschiedenis opgeslagen</string>
+    </dict>
+  </dict>
 </dict>
 </plist>
