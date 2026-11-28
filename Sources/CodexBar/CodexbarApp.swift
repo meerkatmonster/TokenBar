@@ -566,6 +566,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         self.removeDebugMemoryPressureObserver()
         #endif
+        self.tokenBarDockCoordinator?.stop()
         self.statusController?.prepareForAppShutdown()
         self.confettiOverlayController.dismiss()
         self.dismissAppKitWindowsForShutdown()
