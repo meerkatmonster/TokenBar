@@ -230,21 +230,35 @@ final class TokenBarDockCoordinator {
     }
 
     private func makeUsageSnapshot() -> DockPanelSnapshot {
-        let providers = self.store.enabledProvidersForDisplay().compactMap { instanceID -> DockProviderUsage? in
-            // Plugin providers have no fixed session/weekly windows to map onto the panel's halves.
+        typealias LabeledRow = (usage: DockProviderUsage, primaryLabel: String, secondaryLabel: String)
+        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> LabeledRow? in
+            // Only first-party providers have window metadata in this panel.
             guard let provider = instanceID.firstPartyProvider else { return nil }
             let snapshot = self.store.menuBarSnapshot(for: instanceID)
-            let color = ProviderDescriptorRegistry.descriptor(for: provider).branding.color
-            return DockProviderUsage(
+            let descriptor = ProviderDescriptorRegistry.descriptor(for: provider)
+            let metadata = self.store.metadata(for: provider)
+            let labels = snapshot.map { descriptor.presentation.rateWindowLabels(metadata: metadata, snapshot: $0) }
+            let color = descriptor.branding.color
+            let usage = DockProviderUsage(
                 id: instanceID.rawValue,
-                name: self.store.metadata(for: provider).displayName,
+                name: metadata.displayName,
                 tint: NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1),
                 icon: ProviderBrandIcon.image(for: provider),
                 session: Self.window(from: snapshot?.primary),
                 weekly: Self.window(from: snapshot?.secondary),
                 isStale: self.store.isStale(provider: provider))
+            return (usage, labels?.primary ?? metadata.sessionLabel, labels?.secondary ?? metadata.weeklyLabel)
         }
-        return DockPanelSnapshot(providers: providers, showsUsed: self.settings.usageBarsShowUsed)
+        return DockPanelSnapshot(
+            providers: rows.map(\.usage),
+            showsUsed: self.settings.usageBarsShowUsed,
+            sessionTitle: Self.sharedWindowTitle(rows.map(\.primaryLabel), fallback: "Primary"),
+            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"))
+    }
+
+    private static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
+        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return fallback }
+        return first
     }
 
     private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
