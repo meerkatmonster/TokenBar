@@ -78,13 +78,24 @@ Install by replacing `/Applications/Token Bar.app` with the built bundle and rel
 ```bash
 Scripts/tokenbar_verify.sh wait-visible 300
 Scripts/tokenbar_verify.sh capture /tmp/dock.png
-Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png
+Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
 ```
 
 The panels are borderless, non-activating windows. They do not appear in the accessibility tree and ignore events
 posted directly to the process, so the tool sends real clicks; the pointer jumps briefly and returns. The panels
 hide with the Dock in full-screen Spaces and on a locked screen, which is why `wait-visible` exits with code 2
-instead of guessing.
+if they stay hidden. `click` and `context-menu` check the exact window ID, owner, and topmost window at the panel's
+center immediately before posting the click. If the original panel moved away from that point, is covered, or is
+off-display, the tool exits with code 4.
+
+Both commands wait up to 6 seconds for a new Token Bar menu window and print `timeToOpenMs`, measured from mouse-up
+to the first observation. `--timeout seconds` overrides the wait. A timeout exits with code 3. `click` sends Escape
+only while the newly opened menu is still verified as the current menu. `context-menu` invokes a unique, enabled,
+case-insensitive title-prefix match through Accessibility. If the menu or item cannot be verified, the tool exits
+with code 7.
+
+`capture <out.png> [usage|widgets]` uses the usage panel's display by default and frames the Dock and panels on that
+display. Menu screenshots are also clamped to the clicked panel's display. Screenshot failures exit with code 5.
 
 ## Things that will surprise you
 
