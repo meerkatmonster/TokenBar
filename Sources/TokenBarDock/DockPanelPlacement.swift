@@ -67,6 +67,14 @@ public enum DockPanelPlacementResolver {
         geometry: DockGeometry)
         -> Int
     {
+        // Never longer than the edge itself (on a side Dock, the span between the menu bar and the
+        // screen's bottom), whatever the placement or shrink setting.
+        var fitsEdge = max(1, requested)
+        while fitsEdge > 1, geometry.metrics.length(tiles: fitsEdge) > self.maximumLength(geometry: geometry) {
+            fitsEdge -= 1
+        }
+        let requested = min(requested, fitsEdge)
+        let minimum = min(minimum, requested)
         guard requested > minimum else { return requested }
         if case .free = placement { return requested }
         guard geometry.dockBarFrame != nil else { return minimum }
@@ -100,6 +108,24 @@ public enum DockPanelPlacementResolver {
         case .dockTrailing: return max(0, isHorizontal ? afterDock : beforeDock)
         case .free: return nil
         }
+    }
+
+    /// The longest a panel may be: the screen's width for a bottom Dock, and for a side Dock the
+    /// usable height between the menu bar and the bottom of the screen, less the corner margins.
+    public static func maximumLength(geometry: DockGeometry) -> CGFloat {
+        let span = geometry.preferences.edge.isHorizontal ? geometry.screenFrame.width : geometry.visibleFrame.height
+        return max(0, span - 2 * self.screenMargin)
+    }
+
+    /// Room for the widget strip, which drops its lowest-ranked widgets to fit: beside the Dock for the
+    /// Dock-end placements, the whole edge for a free one.
+    public static func availableWidgetLength(placement: DockPanelPlacement, geometry: DockGeometry) -> CGFloat {
+        if case .free = placement {
+            return self.maximumLength(geometry: geometry)
+        }
+        // Without the Dock's frame its length is unknown; budget for a short strip in the corner.
+        let fallback = min(geometry.metrics.length(tiles: 3), self.maximumLength(geometry: geometry))
+        return self.availableLength(placement: placement, geometry: geometry) ?? fallback
     }
 
     /// The panel's frame for a placement.
@@ -190,6 +216,7 @@ public enum DockPanelPlacementResolver {
     // MARK: - Axis math
 
     private static func size(length: CGFloat, geometry: DockGeometry) -> CGSize {
+        let length = min(length, self.maximumLength(geometry: geometry))
         let thickness = geometry.metrics.thickness
         return geometry.preferences.edge.isHorizontal
             ? CGSize(width: length, height: thickness)

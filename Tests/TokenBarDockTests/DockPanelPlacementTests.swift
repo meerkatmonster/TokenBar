@@ -272,6 +272,59 @@ struct DockPanelPlacementTests {
         #expect(top.maxY == CGFloat(1073 - 8))
     }
 
+    /// A left Dock on a short screen: 400pt usable between the bottom and the menu bar.
+    private static func shortSideGeometry(bar: CGRect? = nil) -> DockGeometry {
+        DockGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1000, height: 434),
+            visibleFrame: CGRect(x: 78, y: 0, width: 922, height: 400),
+            preferences: DockPreferences(tileSize: 52, edge: .left),
+            dockBarFrame: bar)
+    }
+
+    @Test
+    func `a side Dock panel is never longer than the span below the menu bar`() {
+        let geometry = Self.shortSideGeometry()
+        #expect(DockPanelPlacementResolver.maximumLength(geometry: geometry) == CGFloat(400 - 16))
+        for placement in [DockPanelPlacement.dockLeading, .dockTrailing, .free(fraction: 0), .free(fraction: 1)] {
+            let frame = DockPanelPlacementResolver.frame(length: 900, placement: placement, geometry: geometry)
+            #expect(frame.height == 384)
+            #expect(frame.maxY <= CGFloat(400 - 8))
+            #expect(frame.minY >= 8)
+        }
+    }
+
+    @Test
+    func `a side Dock caps the usage panel's width in icons, even when shrinking is off`() {
+        // Six icons are 352pt at this size; seven would be 408pt, past the 384pt span.
+        let geometry = Self.shortSideGeometry()
+        #expect(DockPanelPlacementResolver.fittingTiles(
+            requested: 8,
+            placement: .free(fraction: 0.5),
+            geometry: geometry) == 6)
+        #expect(DockPanelPlacementResolver.fittingTiles(
+            requested: 8,
+            minimum: 8,
+            placement: .dockLeading,
+            geometry: geometry) == 6)
+    }
+
+    @Test
+    func `a free widget strip on a side Dock drops its lowest ranked widgets to fit`() {
+        let geometry = Self.shortSideGeometry()
+        let metrics = geometry.metrics
+        let kinds = DockWidgetKind.defaultOrder
+        #expect(DockWidgetLayout.length(for: kinds, metrics: metrics) > 384)
+
+        let available = DockPanelPlacementResolver.availableWidgetLength(
+            placement: .free(fraction: 0.5),
+            geometry: geometry)
+        #expect(available == 384)
+        let visible = DockWidgetLayout.visible(kinds, availableLength: available, metrics: metrics)
+        #expect(!visible.isEmpty)
+        #expect(visible == Array(kinds.prefix(visible.count)))
+        #expect(DockWidgetLayout.length(for: visible, metrics: metrics) <= 384)
+    }
+
     @Test
     func `dropping the panel near a Dock end snaps onto it`() {
         let geometry = Self.geometry()

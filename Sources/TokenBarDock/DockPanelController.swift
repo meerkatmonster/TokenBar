@@ -395,7 +395,9 @@ public final class DockPanelController {
                 placement: self.configuration.placement,
                 allowsAlternateEnd: self.configuration.allowsAlternateEnd,
                 geometry: geometry)
-            self.currentLength = geometry.metrics.length(tiles: self.effectiveTiles)
+            self.currentLength = min(
+                geometry.metrics.length(tiles: self.effectiveTiles),
+                DockPanelPlacementResolver.maximumLength(geometry: geometry))
         case .widgets:
             guard self.layOutWidgets(geometry: geometry) else { return }
         }
@@ -421,16 +423,10 @@ public final class DockPanelController {
         let kinds = self.availableWidgetKinds
         self.laidOutWidgetKinds = kinds
 
-        let available: CGFloat
-        if case .free = self.configuration.placement {
-            // A freely placed strip has the whole edge to itself.
-            available = .greatestFiniteMagnitude
-        } else {
-            // Without the Dock's frame its length is unknown; budget for a short strip in the corner.
-            available = DockPanelPlacementResolver.availableLength(
-                placement: self.configuration.placement,
-                geometry: geometry) ?? metrics.length(tiles: 3)
-        }
+        // A freely placed strip has the whole edge to itself, up to the menu bar on a side Dock.
+        let available = DockPanelPlacementResolver.availableWidgetLength(
+            placement: self.configuration.placement,
+            geometry: geometry)
         let visible = DockWidgetLayout.visible(kinds, availableLength: available, metrics: metrics)
         (self.contentView as? DockWidgetsContentView)?.kinds = visible
 
