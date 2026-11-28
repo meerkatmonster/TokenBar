@@ -2922,6 +2922,9 @@
 "dock_widget_lower_priority" = "Niedrigere Priorität";
 "dock_widget_move_up" = "%@ nach oben verschieben";
 "dock_widget_move_down" = "%@ nach unten verschieben";
+"dock_widget_raise_priority_hint" = "Gibt %@ eine höhere Priorität";
+"dock_widget_lower_priority_hint" = "Gibt %@ eine niedrigere Priorität";
+"dock_widget_hidden_hint" = "%@. Vorerst ausgeblendet – im Dock ist kein Platz";
 "dock_world_clock_time_zone" = "Zeitzone";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Zeitzone der Weltuhr, %@";

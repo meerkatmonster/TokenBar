@@ -2923,6 +2923,9 @@
 "dock_widget_lower_priority" = "Lägre prioritet";
 "dock_widget_move_up" = "Flytta upp %@";
 "dock_widget_move_down" = "Flytta ned %@";
+"dock_widget_raise_priority_hint" = "Ger %@ högre prioritet";
+"dock_widget_lower_priority_hint" = "Ger %@ lägre prioritet";
+"dock_widget_hidden_hint" = "%@. Dold just nu – Dock har inget utrymme";
 "dock_world_clock_time_zone" = "Tidszon";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Världsklockans tidszon, %@";

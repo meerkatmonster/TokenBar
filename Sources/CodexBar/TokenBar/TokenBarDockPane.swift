@@ -14,6 +14,7 @@ struct TokenBarDockPane: View {
                         L("dock_show_widgets_title"),
                         subtitle: L("dock_show_widgets_subtitle"))
                 }
+                .tokenBarAccessibilityName(L("dock_show_widgets_title"), help: L("dock_show_widgets_subtitle"))
             }
 
             Section {
@@ -24,7 +25,7 @@ struct TokenBarDockPane: View {
                     self.model.moveWidgets(fromOffsets: source, toOffset: destination)
                 }
             } header: {
-                Text(L("dock_section_widgets"))
+                TokenBarSectionHeader(L("dock_section_widgets"))
             } footer: {
                 Text(L("dock_widgets_footer"))
                     .font(.footnote)
@@ -40,18 +41,21 @@ struct TokenBarDockPane: View {
                         L("dock_show_usage_title"),
                         subtitle: L("dock_show_usage_subtitle"))
                 }
+                .tokenBarAccessibilityName(L("dock_show_usage_title"), help: L("dock_show_usage_subtitle"))
                 Picker(L("dock_usage_width"), selection: self.$model.preferences.usageWidthInTiles) {
                     ForEach(Array(DockPanelConfiguration.widthRange), id: \.self) { tiles in
                         Text(L("dock_usage_width_tiles", tiles)).tag(tiles)
                     }
                 }
+                .accessibilityLabel(Text(L("dock_usage_width")))
                 .disabled(!self.model.preferences.showsUsagePanel)
                 Picker(L("dock_usage_side"), selection: self.usageSide) {
                     Text(L("dock_usage_side_after")).tag(true)
                     Text(L("dock_usage_side_before")).tag(false)
                 }
+                .accessibilityLabel(Text(L("dock_usage_side")))
             } header: {
-                Text(L("dock_section_usage_panel"))
+                TokenBarSectionHeader(L("dock_section_usage_panel"))
             } footer: {
                 Text(L("dock_usage_panel_footer"))
                     .font(.footnote)
@@ -63,21 +67,25 @@ struct TokenBarDockPane: View {
                     Text(L("dock_size_readable")).tag(false)
                     Text(L("dock_size_match_dock")).tag(true)
                 }
+                .accessibilityLabel(Text(L("dock_size")))
                 Picker(L("dock_style"), selection: self.$model.preferences.style) {
                     Text(L("dock_style_glass")).tag(DockPanelStyle.glass)
                     Text(L("dock_style_solid_dark")).tag(DockPanelStyle.dark)
                 }
+                .accessibilityLabel(Text(L("dock_style")))
                 Picker(L("dock_crowded"), selection: self.$model.preferences.shrinksWhenCrowded) {
                     Text(L("dock_crowded_shrink")).tag(true)
                     Text(L("dock_crowded_float")).tag(false)
                 }
+                .accessibilityLabel(Text(L("dock_crowded")))
                 Toggle(isOn: self.$model.preferences.showsOverFullScreenApps) {
                     SettingsRowLabel(
                         L("dock_full_screen_title"),
                         subtitle: L("dock_full_screen_subtitle"))
                 }
+                .tokenBarAccessibilityName(L("dock_full_screen_title"), help: L("dock_full_screen_subtitle"))
             } header: {
-                Text(L("dock_section_appearance"))
+                TokenBarSectionHeader(L("dock_section_appearance"))
             } footer: {
                 Text(L("dock_appearance_footer"))
                     .font(.footnote)
@@ -140,6 +148,11 @@ private struct TokenBarDockWidgetRow: View {
                 }
             }
             .toggleStyle(.checkbox)
+            .tokenBarAccessibilityName(
+                self.kind.localizedTitle,
+                help: isWaitingForRoom
+                    ? L("dock_widget_hidden_hint", self.kind.localizedSummary)
+                    : self.kind.localizedSummary)
 
             Spacer(minLength: 8)
 
@@ -150,7 +163,9 @@ private struct TokenBarDockWidgetRow: View {
             }
             .disabled(order.first == self.kind)
             .help(L("dock_widget_higher_priority"))
-            .accessibilityLabel(L("dock_widget_move_up", self.kind.localizedTitle))
+            .accessibilityLabel(Text(L("dock_widget_move_up", self.kind.localizedTitle)))
+            // Comes after `help`, so the accessibility help names the widget while the tooltip stays short.
+            .accessibilityHint(Text(L("dock_widget_raise_priority_hint", self.kind.localizedTitle)))
 
             Button {
                 self.model.move(self.kind, by: 1)
@@ -159,7 +174,8 @@ private struct TokenBarDockWidgetRow: View {
             }
             .disabled(order.last == self.kind)
             .help(L("dock_widget_lower_priority"))
-            .accessibilityLabel(L("dock_widget_move_down", self.kind.localizedTitle))
+            .accessibilityLabel(Text(L("dock_widget_move_down", self.kind.localizedTitle)))
+            .accessibilityHint(Text(L("dock_widget_lower_priority_hint", self.kind.localizedTitle)))
         }
         .buttonStyle(.borderless)
     }
@@ -251,6 +267,7 @@ private struct TokenBarCapacitySection: View {
                     L("dock_capacity_record_title"),
                     subtitle: L("dock_capacity_record_subtitle"))
             }
+            .tokenBarAccessibilityName(L("dock_capacity_record_title"), help: L("dock_capacity_record_subtitle"))
 
             if let advice = self.model.capacityAdvice {
                 Text(self.summary(advice))
@@ -280,9 +297,11 @@ private struct TokenBarCapacitySection: View {
                     self.isConfirmingClear = true
                 }
                 .disabled(!self.model.canClearCapacityHistory)
+                // Named explicitly, so the row's other text cannot be merged into or replace the button's name.
+                .accessibilityLabel(Text(L("dock_capacity_clear_button")))
             }
         } header: {
-            Text(L("dock_section_capacity"))
+            TokenBarSectionHeader(L("dock_section_capacity"))
         } footer: {
             Text(L("dock_capacity_footer"))
                 .font(.footnote)
@@ -359,6 +378,34 @@ private struct TokenBarCapacityFindingRow: View {
         case .upgrade: .red
         case .off: .secondary
         }
+    }
+}
+
+/// A section's heading. Marked as a heading and named explicitly, so its text reaches accessibility as the heading's
+/// name rather than depending on how the form lays out its header.
+private struct TokenBarSectionHeader: View {
+    let title: String
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(self.title)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityLabel(Text(self.title))
+    }
+}
+
+extension View {
+    /// Gives a toggle whose label is built from several views one accessibility element, named by its title with the
+    /// supporting line as help. Without it, VoiceOver gets the label's texts as loose siblings and an unnamed
+    /// checkbox, or one name that runs the title and the description together.
+    fileprivate func tokenBarAccessibilityName(_ title: String, help: String) -> some View {
+        self
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(title))
+            .accessibilityHint(Text(help))
     }
 }
 

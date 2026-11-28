@@ -2892,6 +2892,9 @@
 "dock_widget_lower_priority" = "우선순위 낮추기";
 "dock_widget_move_up" = "%@ 위로 이동";
 "dock_widget_move_down" = "%@ 아래로 이동";
+"dock_widget_raise_priority_hint" = "%@의 우선순위를 높입니다";
+"dock_widget_lower_priority_hint" = "%@의 우선순위를 낮춥니다";
+"dock_widget_hidden_hint" = "%@. 지금은 숨겨짐 — Dock에 공간이 없음";
 "dock_world_clock_time_zone" = "시간대";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "세계 시계 시간대, %@";

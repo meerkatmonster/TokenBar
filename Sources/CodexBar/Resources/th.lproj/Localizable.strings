@@ -2926,6 +2926,9 @@
 "dock_widget_lower_priority" = "ความสำคัญต่ำลง";
 "dock_widget_move_up" = "ย้าย %@ ขึ้น";
 "dock_widget_move_down" = "ย้าย %@ ลง";
+"dock_widget_raise_priority_hint" = "เพิ่มความสำคัญของ %@";
+"dock_widget_lower_priority_hint" = "ลดความสำคัญของ %@";
+"dock_widget_hidden_hint" = "%@ ซ่อนไว้ชั่วคราว — Dock ไม่มีพื้นที่";
 "dock_world_clock_time_zone" = "เขตเวลา";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "เขตเวลาของนาฬิกาโลก %@";

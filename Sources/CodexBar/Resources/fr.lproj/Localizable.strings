@@ -2923,6 +2923,9 @@
 "dock_widget_lower_priority" = "Priorité plus basse";
 "dock_widget_move_up" = "Monter %@";
 "dock_widget_move_down" = "Descendre %@";
+"dock_widget_raise_priority_hint" = "Donne une priorité plus élevée à %@";
+"dock_widget_lower_priority_hint" = "Donne une priorité plus basse à %@";
+"dock_widget_hidden_hint" = "%@. Masqué pour l’instant — le Dock manque de place";
 "dock_world_clock_time_zone" = "Fuseau horaire";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Fuseau horaire de l’horloge mondiale, %@";

@@ -2929,6 +2929,9 @@
 "dock_widget_lower_priority" = "Lower priority";
 "dock_widget_move_up" = "Move %@ up";
 "dock_widget_move_down" = "Move %@ down";
+"dock_widget_raise_priority_hint" = "Gives %@ a higher priority";
+"dock_widget_lower_priority_hint" = "Gives %@ a lower priority";
+"dock_widget_hidden_hint" = "%@. Hidden for now — the Dock has no room";
 "dock_world_clock_time_zone" = "Time zone";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "World clock time zone, %@";
