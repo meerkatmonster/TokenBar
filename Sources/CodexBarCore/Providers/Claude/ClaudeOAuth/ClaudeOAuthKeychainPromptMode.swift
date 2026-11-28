@@ -12,6 +12,53 @@ enum ClaudeOAuthApplicationDefaults {
         }
         return suiteFactory(domain) ?? .standard
     }
+
+    /// Resolves `domain` for the running process.
+    static func resolveForCurrentProcess(domain: String) -> UserDefaults {
+        #if DEBUG
+        if let identity = self.taskProcessIdentityOverride {
+            return identity.defaultsForDomain(domain)
+        }
+        #endif
+        return self.resolve(domain: domain)
+    }
+
+    #if DEBUG
+    /// Stands in for the running process in tests: the `Bundle.main` values the domain resolver reads, and the
+    /// persistent domains the process can open, so no test touches the developer's real defaults.
+    final class ProcessIdentity: @unchecked Sendable {
+        let bundleIdentifier: String?
+        let bundleURL: URL?
+        let executableURL: URL?
+        let invocationURL: URL?
+        let defaultsForDomain: (String) -> UserDefaults
+
+        init(
+            bundleIdentifier: String?,
+            bundleURL: URL? = nil,
+            executableURL: URL? = nil,
+            invocationURL: URL? = nil,
+            defaultsForDomain: @escaping (String) -> UserDefaults)
+        {
+            self.bundleIdentifier = bundleIdentifier
+            self.bundleURL = bundleURL
+            self.executableURL = executableURL
+            self.invocationURL = invocationURL
+            self.defaultsForDomain = defaultsForDomain
+        }
+    }
+
+    @TaskLocal static var taskProcessIdentityOverride: ProcessIdentity?
+
+    static func withProcessIdentityForTesting<T>(
+        _ identity: ProcessIdentity,
+        operation: () throws -> T) rethrows -> T
+    {
+        try self.$taskProcessIdentityOverride.withValue(identity) {
+            try operation()
+        }
+    }
+    #endif
 }
 
 public enum ClaudeOAuthKeychainPromptMode: String, Sendable, Codable, CaseIterable {
@@ -23,14 +70,23 @@ public enum ClaudeOAuthKeychainPromptMode: String, Sendable, Codable, CaseIterab
 public enum ClaudeOAuthKeychainPromptPreference {
     static let releaseApplicationDefaultsDomain = "com.steipete.codexbar"
     static let debugApplicationDefaultsDomain = "com.steipete.codexbar.debug"
-    /// Info.plist key a rebranded build (a fork with its own bundle identifier) sets to the defaults
-    /// domain its Settings write to. Without it, such a build would save these preferences in its own
-    /// domain but read them back from the upstream app's.
+    /// Info.plist key a rebranded build (a fork with its own bundle identifier) sets to that same bundle
+    /// identifier, its Settings' own domain. Without it, such a build would save these preferences in its own
+    /// domain but read them back from the upstream app's. Any other value is ignored.
     static let defaultsDomainInfoKey = "CodexBarDefaultsDomain"
     private static let userDefaultsKey = "claudeOAuthKeychainPromptMode"
 
     static var applicationDefaultsDomain: String {
-        self.resolveApplicationDefaultsDomain(
+        #if DEBUG
+        if let identity = ClaudeOAuthApplicationDefaults.taskProcessIdentityOverride {
+            return self.resolveApplicationDefaultsDomain(
+                bundleIdentifier: identity.bundleIdentifier,
+                bundleURL: identity.bundleURL,
+                executableURL: identity.executableURL,
+                invocationURL: identity.invocationURL)
+        }
+        #endif
+        return self.resolveApplicationDefaultsDomain(
             bundleIdentifier: Bundle.main.bundleIdentifier,
             bundleURL: Bundle.main.bundleURL,
             executableURL: Bundle.main.executableURL,
@@ -107,7 +163,8 @@ public enum ClaudeOAuthKeychainPromptPreference {
     }
 
     static var applicationUserDefaults: UserDefaults {
-        self.userDefaults(or: ClaudeOAuthApplicationDefaults.resolve(domain: self.applicationDefaultsDomain))
+        self.userDefaults(or: ClaudeOAuthApplicationDefaults.resolveForCurrentProcess(
+            domain: self.applicationDefaultsDomain))
     }
 
     static func userDefaults(or fallback: @autoclosure () -> UserDefaults) -> UserDefaults {
@@ -136,6 +193,14 @@ public enum ClaudeOAuthKeychainPromptPreference {
         if let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifier) {
             return domain
         }
+        if let domain = self.declaredDefaultsDomain(
+            bundleIdentifier: bundleIdentifier,
+            executableURL: executableURL,
+            bundleIdentifierForApp: bundleIdentifierForApp,
+            declaredDomainForApp: declaredDomainForApp)
+        {
+            return domain
+        }
 
         let candidates = [bundleURL, executableURL, invocationURL].compactMap(\.self)
         var visitedPaths = Set<String>()
@@ -143,22 +208,55 @@ public enum ClaudeOAuthKeychainPromptPreference {
             var current = candidate.standardizedFileURL.resolvingSymlinksInPath()
             let ancestorCount = current.pathComponents.count
             for _ in 0..<ancestorCount {
-                if current.pathExtension == "app", visitedPaths.insert(current.path).inserted {
-                    // A rebranded app names its own domain; its bundled helpers resolve the same one.
-                    if let declared = declaredDomainForApp(current)?
-                        .trimmingCharacters(in: .whitespacesAndNewlines),
-                        !declared.isEmpty
-                    {
-                        return declared
-                    }
-                    if let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifierForApp(current)) {
-                        return domain
-                    }
+                if current.pathExtension == "app",
+                   visitedPaths.insert(current.path).inserted,
+                   let domain = self.defaultsDomain(forBundleIdentifier: bundleIdentifierForApp(current))
+                {
+                    return domain
                 }
                 current.deleteLastPathComponent()
             }
         }
         return self.releaseApplicationDefaultsDomain
+    }
+
+    /// The domain a rebranded app declares, for its main executable or a bundled helper.
+    ///
+    /// Only the running executable's resolved path selects the app: it must sit directly in the app's
+    /// `Contents/MacOS` or `Contents/Helpers`. The invocation path never does. The declaration counts only
+    /// when it equals that app's own bundle identifier and lies outside upstream's namespace, so it can
+    /// name no domain other than the one the app's Settings write to.
+    private static func declaredDefaultsDomain(
+        bundleIdentifier: String?,
+        executableURL: URL?,
+        bundleIdentifierForApp: (URL) -> String?,
+        declaredDomainForApp: (URL) -> String?) -> String?
+    {
+        guard let executableURL else { return nil }
+        let executableDirectory = executableURL.standardizedFileURL.resolvingSymlinksInPath()
+            .deletingLastPathComponent()
+        let contentsURL = executableDirectory.deletingLastPathComponent()
+        let appURL = contentsURL.deletingLastPathComponent()
+        guard ["MacOS", "Helpers"].contains(executableDirectory.lastPathComponent),
+              contentsURL.lastPathComponent == "Contents",
+              appURL.pathExtension == "app",
+              let appIdentifier = bundleIdentifierForApp(appURL), !appIdentifier.isEmpty,
+              declaredDomainForApp(appURL) == appIdentifier,
+              !self.isReservedDefaultsDomain(appIdentifier)
+        else { return nil }
+        // A process with its own bundle identity must be that app, not another bundle placed inside it.
+        if let bundleIdentifier, bundleIdentifier != appIdentifier {
+            return nil
+        }
+        return appIdentifier
+    }
+
+    /// Upstream's release and debug domains and their children. Case-insensitive, as defaults files are.
+    private static func isReservedDefaultsDomain(_ domain: String) -> Bool {
+        let lowered = domain.lowercased()
+        return [self.releaseApplicationDefaultsDomain, self.debugApplicationDefaultsDomain].contains { reserved in
+            lowered == reserved || lowered.hasPrefix("\(reserved).")
+        }
     }
 
     private static func defaultsDomain(forBundleIdentifier bundleIdentifier: String?) -> String? {
