@@ -2,6 +2,10 @@ import Foundation
 
 /// Samples memory and disk use in the background and keeps the history on disk, so advice can draw on
 /// weeks of behaviour rather than the current moment.
+///
+/// The first reading after `start()` is saved right away, then every ``saveEverySamples`` readings, on `stop()`,
+/// and, once the host calls ``saveOnTerminationSignal()``, when the process is sent SIGTERM. A failed save keeps
+/// its readings unsaved, retries on the next reading, and is reported through the `trace` hook.
 @MainActor
 public final class CapacityRecorder {
     public private(set) var history: CapacityHistory
@@ -9,21 +13,50 @@ public final class CapacityRecorder {
     public var onUpdate: (() -> Void)?
 
     private let fileURL: URL?
+    /// Receives save failures, recoveries, and permission repairs. The module has no logger; the host decides.
+    private let trace: (@MainActor (CapacityRecorderEvent) -> Void)?
     /// Serial: every write and the clear's delete run here in the order they were asked for.
     let queue = DispatchQueue(label: "TokenBarDock.CapacityRecorder", qos: .utility)
     private var timer: DispatchSourceTimer?
-    private var samplesSinceSave = 0
+    /// Readings recorded, the count covered by the newest queued write, and the count known to be on disk.
+    private var recordedCount = 0
+    private var queuedCount = 0
+    private var savedCount = 0
+    /// Save on the next reading instead of waiting for ``saveEverySamples``: after `start()`, so an upgrade
+    /// rewrites the file within seconds, and after a failed write, so the retry does not wait ten minutes.
+    private var savesNextReading = true
+    /// The failure last reported, so a persistent failure is reported once rather than every minute.
+    private var reportedFailure: CapacitySaveFailure?
     /// Bumped by `stop()` and `clear()`, so a reading taken by an earlier timer and still on its way to the main
     /// actor is dropped instead of landing in a history it was not taken for.
     private var generation = 0
 
     /// Memory moves minute to minute; that is as fine as hourly buckets need.
     private static let sampleInterval: TimeInterval = 60
-    private static let saveEverySamples = 10
+    static let saveEverySamples = 10
 
-    public init(fileURL: URL? = CapacityRecorder.defaultFileURL()) {
+    public init(
+        fileURL: URL? = CapacityRecorder.defaultFileURL(),
+        trace: (@MainActor (CapacityRecorderEvent) -> Void)? = nil)
+    {
         self.fileURL = fileURL
-        self.history = fileURL.flatMap { Self.load(from: $0) } ?? CapacityHistory()
+        self.trace = trace
+        self.history = CapacityHistory()
+        guard let fileURL else { return }
+        // Before anything is read: a folder or file left readable by an earlier build is fixed at launch, whether
+        // or not recording is on, instead of waiting for the next save.
+        for event in Self.protectStoredHistory(at: fileURL) {
+            trace?(event)
+        }
+        if let loaded = Self.load(from: fileURL) {
+            self.history = loaded
+        } else if Self.itemExists(at: fileURL) {
+            trace?(.storedHistoryUnreadable)
+        }
+    }
+
+    deinit {
+        Self.pendingForTermination.set(nil, for: ObjectIdentifier(self))
     }
 
     /// Whether the recorder is sampling. While it is not, nothing new is read or written.
@@ -37,6 +70,7 @@ public final class CapacityRecorder {
 
     public func start() {
         guard self.timer == nil else { return }
+        self.savesNextReading = true
         let generation = self.generation
         let timer = DispatchSource.makeTimerSource(queue: self.queue)
         timer.schedule(deadline: .now() + 5, repeating: Self.sampleInterval, leeway: .seconds(5))
@@ -49,21 +83,28 @@ public final class CapacityRecorder {
         self.timer = timer
     }
 
-    /// Stops sampling. Readings not yet saved are written before returning, so quitting right after loses
-    /// nothing; with none, nothing is written.
+    /// Stops sampling. Readings not yet known to be on disk are written before returning, so quitting right after
+    /// loses nothing; with none, nothing is written.
     public func stop() {
         self.timer?.cancel()
         self.timer = nil
         self.generation += 1
-        let hasUnsavedSamples = self.samplesSinceSave > 0
-        self.samplesSinceSave = 0
+        let hasUnsavedReadings = self.recordedCount > self.savedCount
         guard let fileURL else { return }
         let history = self.history
         // The queue is serial, so this waits for any save still pending on it, and its own write lands last.
-        self.queue.sync {
-            if hasUnsavedSamples {
-                _ = Self.write(history, to: fileURL)
-            }
+        let failure: CapacitySaveFailure? = self.queue.sync {
+            hasUnsavedReadings ? Self.persist(history, to: fileURL) : nil
+        }
+        if let failure {
+            // Still unsaved: a later `start()` and reading, or another `stop()`, tries again.
+            self.queuedCount = self.savedCount
+            self.report(failure)
+        } else {
+            self.queuedCount = self.recordedCount
+            self.savedCount = self.recordedCount
+            self.reportRecoveryIfNeeded()
+            Self.pendingForTermination.set(nil, for: ObjectIdentifier(self))
         }
     }
 
@@ -72,8 +113,11 @@ public final class CapacityRecorder {
     /// the history back.
     public func clear() {
         self.history = CapacityHistory()
-        self.samplesSinceSave = 0
+        self.recordedCount = 0
+        self.queuedCount = 0
+        self.savedCount = 0
         self.generation += 1
+        Self.pendingForTermination.set(nil, for: ObjectIdentifier(self))
         if self.timer != nil {
             // A fresh timer, so readings from the old one (tagged with the old generation) are dropped.
             self.timer?.cancel()
@@ -91,8 +135,13 @@ public final class CapacityRecorder {
     func record(_ sample: CapacitySample, generation: Int? = nil) {
         guard self.timer != nil, generation.map({ $0 == self.generation }) ?? true else { return }
         self.history.record(sample)
-        self.samplesSinceSave += 1
-        if self.samplesSinceSave >= Self.saveEverySamples {
+        self.recordedCount += 1
+        if let fileURL {
+            Self.pendingForTermination.set(
+                PendingHistory(history: self.history, url: fileURL, queue: self.queue),
+                for: ObjectIdentifier(self))
+        }
+        if self.savesNextReading || self.recordedCount - self.queuedCount >= Self.saveEverySamples {
             self.save()
         }
         self.onUpdate?()
@@ -100,13 +149,46 @@ public final class CapacityRecorder {
 
     /// Queues a write of readings not yet saved. With none (recording off, or just cleared) nothing is written.
     public func save() {
-        guard self.samplesSinceSave > 0 else { return }
-        self.samplesSinceSave = 0
+        guard self.recordedCount > self.queuedCount else { return }
+        self.savesNextReading = false
+        let count = self.recordedCount
+        self.queuedCount = count
         guard let fileURL else { return }
         let history = self.history
+        let generation = self.generation
         self.queue.async {
-            Self.write(history, to: fileURL)
+            let failure = Self.persist(history, to: fileURL)
+            Task { @MainActor [weak self] in
+                self?.finishSave(covering: count, failure: failure, generation: generation)
+            }
         }
+    }
+
+    private func finishSave(covering count: Int, failure: CapacitySaveFailure?, generation: Int) {
+        // After a stop or clear, that call already settled what is on disk.
+        guard generation == self.generation else { return }
+        if let failure {
+            // The readings are still in memory. Count them as unsaved again, so the next reading retries the
+            // write and `stop()` writes them, rather than dropping them for the rest of the session.
+            self.queuedCount = min(self.queuedCount, self.savedCount)
+            self.savesNextReading = true
+            self.report(failure)
+        } else {
+            self.savedCount = max(self.savedCount, count)
+            self.reportRecoveryIfNeeded()
+        }
+    }
+
+    private func report(_ failure: CapacitySaveFailure) {
+        guard failure != self.reportedFailure else { return }
+        self.reportedFailure = failure
+        self.trace?(.saveFailed(failure))
+    }
+
+    private func reportRecoveryIfNeeded() {
+        guard self.reportedFailure != nil else { return }
+        self.reportedFailure = nil
+        self.trace?(.saveRecovered)
     }
 
     // MARK: - Sampling
@@ -132,6 +214,92 @@ public final class CapacityRecorder {
             swapUsed: SystemStatsReader.readSwapUsed() ?? 0,
             diskUsed: disk.map { $0.total - min($0.total, $0.available) } ?? 0,
             diskTotal: disk?.total ?? 0)
+    }
+
+    // MARK: - Termination
+
+    /// The latest history of each recording recorder, for the SIGTERM handler, which cannot reach the main actor.
+    struct PendingHistory: Sendable {
+        var history: CapacityHistory
+        var url: URL
+        /// The recorder's write queue, so the termination write lands after any save already queued.
+        var queue: DispatchQueue
+    }
+
+    final class PendingHistories: @unchecked Sendable {
+        private let lock = NSLock()
+        private let drainLock = NSLock()
+        private var entries: [ObjectIdentifier: PendingHistory] = [:]
+        private var signalSource: DispatchSourceSignal?
+
+        func set(_ entry: PendingHistory?, for id: ObjectIdentifier) {
+            self.lock.withLock { self.entries[id] = entry }
+        }
+
+        /// Hands every pending history to `write` once. Concurrent drains (the SIGTERM handler and an `exit()`
+        /// racing it) run one after the other, so the second waits for the first to finish writing.
+        func drain(where include: (PendingHistory) -> Bool = { _ in true }, _ write: (PendingHistory) -> Void) {
+            self.drainLock.withLock {
+                let pending = self.lock.withLock {
+                    let taken = self.entries.filter { include($0.value) }
+                    for id in taken.keys {
+                        self.entries[id] = nil
+                    }
+                    return Array(taken.values)
+                }
+                pending.forEach(write)
+            }
+        }
+
+        /// Runs `install` the first time only, keeping the source it returns alive.
+        func installSignalSourceOnce(_ install: () -> DispatchSourceSignal) {
+            self.lock.withLock {
+                guard self.signalSource == nil else { return }
+                self.signalSource = install()
+            }
+        }
+    }
+
+    nonisolated static let pendingForTermination = PendingHistories()
+
+    /// Makes SIGTERM save unsaved readings before the process ends.
+    ///
+    /// AppKit does not turn SIGTERM into a normal quit, so `applicationWillTerminate` and `stop()` never run when
+    /// the app is killed that way (by `pkill`, `kill`, or a tool restarting the app), and up to
+    /// ``saveEverySamples`` minutes of readings were lost. The handler runs off the main actor, writes the
+    /// latest history of every recording recorder, then lets SIGTERM end the process exactly as before.
+    public nonisolated static func saveOnTerminationSignal() {
+        self.pendingForTermination.installSignalSourceOnce {
+            let source = DispatchSource.makeSignalSource(
+                signal: SIGTERM,
+                queue: DispatchQueue(label: "TokenBarDock.CapacityRecorder.terminate", qos: .userInitiated))
+            source.setEventHandler {
+                self.savePendingForTermination()
+                // Restore the default action and resend to the process (not this thread, whose signals
+                // Dispatch blocks), so SIGTERM ends it as it would have without this handler.
+                signal(SIGTERM, SIG_DFL)
+                kill(getpid(), SIGTERM)
+            }
+            // The source only observes the signal; a do-nothing handler keeps the default action from ending the
+            // process before the source's handler has written. Not SIG_IGN: an ignored signal stays ignored in
+            // the CLI processes the app spawns, while a caught one is reset to the default by exec.
+            signal(SIGTERM) { _ in }
+            source.resume()
+            // Some system framework may answer SIGTERM with its own `exit()`; this makes that wait for the write.
+            atexit { CapacityRecorder.savePendingForTermination() }
+            return source
+        }
+    }
+
+    /// Writes every recorder's unsaved readings, each after its own queued saves. Called by the SIGTERM handler
+    /// and at `exit()`; a recorder that stopped normally has nothing pending.
+    /// `url` limits it to one history file, for tests.
+    nonisolated static func savePendingForTermination(url: URL? = nil) {
+        self.pendingForTermination.drain(where: { url == nil || $0.url == url }) { pending in
+            pending.queue.sync {
+                _ = self.persist(pending.history, to: pending.url)
+            }
+        }
     }
 
     // MARK: - Persistence
@@ -166,6 +334,42 @@ public final class CapacityRecorder {
         return history.validated(now: now)
     }
 
+    private nonisolated static func itemExists(at url: URL) -> Bool {
+        var status = stat()
+        return lstat(url.path, &status) == 0
+    }
+
+    /// Narrows an existing folder to 0700 and history file to 0600, the modes every save writes, so wider modes
+    /// left by an earlier build do not survive until the next save. Only items owned by this user are changed;
+    /// a symbolic link in the file's place is left alone (loading refuses it, and the next save replaces it).
+    nonisolated static func protectStoredHistory(at url: URL) -> [CapacityRecorderEvent] {
+        var events: [CapacityRecorderEvent] = []
+        let directory = url.deletingLastPathComponent()
+        var folder = stat()
+        if stat(directory.path, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR, folder.st_uid == getuid() {
+            let mode = folder.st_mode & 0o7777
+            if mode != 0o700 {
+                events.append(chmod(directory.path, 0o700) == 0
+                    ? .protected(.folder, previousMode: mode)
+                    : .protectFailed(.folder, errno: errno))
+            }
+        }
+
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { return events }
+        defer { close(descriptor) }
+        var file = stat()
+        if fstat(descriptor, &file) == 0, file.st_mode & S_IFMT == S_IFREG, file.st_uid == getuid() {
+            let mode = file.st_mode & 0o7777
+            if mode != 0o600 {
+                events.append(fchmod(descriptor, 0o600) == 0
+                    ? .protected(.file, previousMode: mode)
+                    : .protectFailed(.file, errno: errno))
+            }
+        }
+        return events
+    }
+
     /// Deletes the history file and any temporary file a failed write left beside it. A symbolic link in the
     /// file's place is removed, never followed.
     nonisolated static func remove(_ url: URL) {
@@ -178,42 +382,147 @@ public final class CapacityRecorder {
         }
     }
 
-    /// Writes the history readable by its owner only: the folder is 0700 and the file 0600, including
-    /// when either already existed with wider permissions.
+    /// Whether ``persist(_:to:)`` succeeded.
     @discardableResult
     nonisolated static func write(_ history: CapacityHistory, to url: URL) -> Bool {
+        self.persist(history, to: url) == nil
+    }
+
+    /// Writes the history readable by its owner only: the folder is 0700 and the file 0600, including
+    /// when either already existed with wider permissions. Returns the step that failed and its `errno`, or nil.
+    nonisolated static func persist(_ history: CapacityHistory, to url: URL) -> CapacitySaveFailure? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         let directory = url.deletingLastPathComponent()
-        guard let data = try? encoder.encode(history),
-              (try? FileManager.default.createDirectory(
-                  at: directory,
-                  withIntermediateDirectories: true,
-                  attributes: [.posixPermissions: 0o700])) != nil,
-              chmod(directory.path, 0o700) == 0
-        else { return false }
+        guard let data = try? encoder.encode(history) else { return CapacitySaveFailure(step: .encode) }
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
+        } catch {
+            return CapacitySaveFailure(step: .createFolder, errno: Self.posixCode(of: error))
+        }
+        guard chmod(directory.path, 0o700) == 0 else {
+            return CapacitySaveFailure(step: .protectFolder, errno: errno)
+        }
 
         // Write a new 0600 file beside the old one and rename it into place: the replacement is atomic and
         // the file is never readable by others, not even briefly.
         let temporary = directory.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
         let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { return false }
-        let written = data.withUnsafeBytes { buffer -> Bool in
+        guard descriptor >= 0 else {
+            return CapacitySaveFailure(step: .createTemporary, errno: errno)
+        }
+        var failure: CapacitySaveFailure? = data.withUnsafeBytes { buffer in
             var offset = 0
             while offset < buffer.count {
                 let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
-                if count < 0, errno == EINTR { continue }
-                guard count > 0 else { return false }
+                if count < 0 {
+                    let code = errno
+                    if code == EINTR { continue }
+                    return CapacitySaveFailure(step: .writeTemporary, errno: code)
+                }
+                guard count > 0 else { return CapacitySaveFailure(step: .writeTemporary, errno: EIO) }
                 offset += count
             }
-            return true
+            return nil
         }
-        let synced = written && fchmod(descriptor, 0o600) == 0 && fsync(descriptor) == 0
+        if failure == nil, fchmod(descriptor, 0o600) != 0 {
+            failure = CapacitySaveFailure(step: .protectFile, errno: errno)
+        }
+        if failure == nil, fsync(descriptor) != 0 {
+            failure = CapacitySaveFailure(step: .syncTemporary, errno: errno)
+        }
         close(descriptor)
-        guard synced, rename(temporary.path, url.path) == 0 else {
-            unlink(temporary.path)
-            return false
+        if failure == nil, rename(temporary.path, url.path) != 0 {
+            failure = CapacitySaveFailure(step: .replaceFile, errno: errno)
         }
-        return true
+        if failure != nil {
+            unlink(temporary.path)
+        }
+        return failure
+    }
+
+    private nonisolated static func posixCode(of error: any Error) -> Int32 {
+        let error = error as NSError
+        if error.domain == NSPOSIXErrorDomain {
+            return Int32(error.code)
+        }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError, underlying.domain == NSPOSIXErrorDomain {
+            return Int32(underlying.code)
+        }
+        return 0
+    }
+}
+
+/// Why a save of the capacity history did not land: the step that failed and the `errno` it left (0 when the
+/// step sets none). Carries no history contents or paths, so it is safe to log.
+public struct CapacitySaveFailure: Equatable, Sendable, CustomStringConvertible {
+    public enum Step: String, Sendable {
+        case encode = "encoding the history"
+        case createFolder = "creating the folder"
+        case protectFolder = "setting the folder to 0700"
+        case createTemporary = "creating the temporary file"
+        case writeTemporary = "writing the temporary file"
+        case protectFile = "setting the file to 0600"
+        case syncTemporary = "syncing the temporary file"
+        case replaceFile = "renaming the temporary file into place"
+    }
+
+    public var step: Step
+    public var errno: Int32
+
+    public init(step: Step, errno: Int32 = 0) {
+        self.step = step
+        self.errno = errno
+    }
+
+    public var description: String {
+        guard self.errno != 0 else { return "failed \(self.step.rawValue)" }
+        return "failed \(self.step.rawValue): errno \(self.errno) (\(String(cString: strerror(self.errno))))"
+    }
+}
+
+/// What the recorder reports through its `trace` hook.
+public enum CapacityRecorderEvent: Equatable, Sendable, CustomStringConvertible {
+    public enum Item: String, Sendable {
+        case folder
+        case file
+    }
+
+    /// A save failed. Its readings stay in memory and are retried on the next reading and on `stop()`.
+    /// A failure identical to the last one reported is not reported again until a save succeeds.
+    case saveFailed(CapacitySaveFailure)
+    /// A save succeeded after a reported failure.
+    case saveRecovered
+    /// An existing folder or file was narrowed to 0700 or 0600 at launch.
+    case protected(Item, previousMode: mode_t)
+    case protectFailed(Item, errno: Int32)
+    /// A history file exists but was refused or could not be decoded; the next save replaces it.
+    case storedHistoryUnreadable
+
+    public var isFailure: Bool {
+        switch self {
+        case .saveFailed, .protectFailed, .storedHistoryUnreadable: true
+        case .saveRecovered, .protected: false
+        }
+    }
+
+    public var description: String {
+        switch self {
+        case let .saveFailed(failure):
+            "Capacity history save \(failure); readings kept in memory and retried"
+        case .saveRecovered:
+            "Capacity history saved again after an earlier failure"
+        case let .protected(item, previousMode):
+            "Capacity history \(item.rawValue) narrowed from \(String(previousMode, radix: 8)) to "
+                + (item == .folder ? "700" : "600")
+        case let .protectFailed(item, code):
+            "Capacity history \(item.rawValue) could not be narrowed: errno \(code) "
+                + "(\(String(cString: strerror(code))))"
+        case .storedHistoryUnreadable:
+            "Capacity history file was refused or unreadable; the next save replaces it"
+        }
     }
 }

@@ -26,8 +26,8 @@ final class TokenBarDockCoordinator {
     private let statsMonitor = SystemStatsMonitor()
     private let calendarMonitor = DockCalendarMonitor()
     /// Records memory and disk history for upgrade advice, whether or not any panel is showing, unless the user
-    /// has switched recording off.
-    private let capacityRecorder = CapacityRecorder()
+    /// has switched recording off. Save failures and permission repairs go to the app log.
+    private let capacityRecorder = CapacityRecorder(trace: TokenBarDockCoordinator.logCapacityEvent)
     private var widgetVisibilityTimer: Timer?
     private var usageRefreshScheduled = false
     private var isStarted = false
@@ -95,6 +95,9 @@ final class TokenBarDockCoordinator {
         self.dockSettings.clearCapacityHistoryHandler = { [weak self] in
             self?.capacityRecorder.clear()
         }
+        // `pkill`, `kill` and tools restarting the app send SIGTERM, which skips `applicationWillTerminate` and so
+        // `stop()`; without this, readings since the last periodic save were lost.
+        CapacityRecorder.saveOnTerminationSignal()
         // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
         self.refreshUsage()
@@ -221,6 +224,15 @@ final class TokenBarDockCoordinator {
         self.statsPanel.calendar = self.calendarMonitor.snapshot
         if self.calendarMonitor.snapshot.access == .notDetermined {
             self.calendarMonitor.requestAccess()
+        }
+    }
+
+    private static func logCapacityEvent(_ event: CapacityRecorderEvent) {
+        let logger = CodexBarLog.logger("token-bar-capacity")
+        if event.isFailure {
+            logger.error(event.description)
+        } else {
+            logger.info(event.description)
         }
     }
 
