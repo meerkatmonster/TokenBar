@@ -78,21 +78,72 @@ public enum DockCalendarFormatting {
     }
 }
 
+/// Where the calendar monitor gets its data: EventKit in the app, a stand-in in tests.
+@MainActor
+struct DockCalendarSource {
+    var access: () -> DockCalendarAccess
+    /// Events that have not ended by `now`, through the end of tomorrow, soonest first.
+    var events: (_ now: Date) -> [DockCalendarEvent]
+    /// Shows the permission prompt; `completion` runs on an arbitrary queue once the user answers.
+    var requestAccess: (_ completion: @escaping @Sendable () -> Void) -> Void
+    /// Object whose `.EKEventStoreChanged` notifications mean the events changed.
+    var changeNotificationObject: AnyObject?
+
+    static func eventKit() -> DockCalendarSource {
+        let store = EKEventStore()
+        return DockCalendarSource(
+            access: { DockCalendarMonitor.currentAccess() },
+            events: { now in
+                let calendar = Calendar.current
+                let startOfToday = calendar.startOfDay(for: now)
+                let endOfTomorrow = calendar.date(byAdding: .day, value: 2, to: startOfToday)
+                    ?? now.addingTimeInterval(172_800)
+                let predicate = store.predicateForEvents(withStart: startOfToday, end: endOfTomorrow, calendars: nil)
+                return store.events(matching: predicate)
+                    .filter { $0.endDate > now && $0.status != .canceled }
+                    .sorted { $0.startDate < $1.startDate }
+                    .map { event in
+                        DockCalendarEvent(
+                            title: event.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+                                ?? "Untitled event",
+                            start: event.startDate,
+                            end: event.endDate,
+                            isAllDay: event.isAllDay)
+                    }
+            },
+            requestAccess: { completion in
+                store.requestFullAccessToEvents { _, _ in completion() }
+            },
+            changeNotificationObject: store)
+    }
+}
+
 /// Watches the user's calendars and publishes the events still ahead.
+///
+/// Event titles are held only while the monitor runs: ``stop()`` clears them and publishes the
+/// cleared snapshot, so nothing that drew them keeps a copy.
 @MainActor
 public final class DockCalendarMonitor {
     public private(set) var snapshot = DockCalendarSnapshot()
     public var onUpdate: ((DockCalendarSnapshot) -> Void)?
 
-    private let store = EKEventStore()
+    private let source: DockCalendarSource
     private var changeObserver: NSObjectProtocol?
     private var timer: Timer?
+    /// Bumped by every start and stop, so a permission reply from an earlier run is ignored.
+    private var generation = 0
 
     /// macOS terminates an app that asks for calendar access without declaring why.
     private static let usageDescriptionKey = "NSCalendarsFullAccessUsageDescription"
     private static let refreshInterval: TimeInterval = 60
 
-    public init() {}
+    public convenience init() {
+        self.init(source: .eventKit())
+    }
+
+    init(source: DockCalendarSource) {
+        self.source = source
+    }
 
     public var isRunning: Bool {
         self.timer != nil
@@ -100,9 +151,10 @@ public final class DockCalendarMonitor {
 
     public func start() {
         guard self.timer == nil else { return }
+        self.generation &+= 1
         self.changeObserver = NotificationCenter.default.addObserver(
             forName: .EKEventStoreChanged,
-            object: self.store,
+            object: self.source.changeNotificationObject,
             queue: .main)
         { [weak self] _ in
             MainActor.assumeIsolated {
@@ -121,49 +173,43 @@ public final class DockCalendarMonitor {
         self.refresh()
     }
 
+    /// Stops watching and drops the events, publishing the cleared snapshot.
     public func stop() {
+        self.generation &+= 1
         self.timer?.invalidate()
         self.timer = nil
         if let changeObserver {
             NotificationCenter.default.removeObserver(changeObserver)
         }
         self.changeObserver = nil
+        self.publish(DockCalendarSnapshot(access: self.snapshot.access))
     }
 
     /// Shows the system's calendar permission prompt if the user has not answered it yet.
     public func requestAccess() {
-        guard Self.currentAccess() == .notDetermined else {
+        guard self.source.access() == .notDetermined else {
             self.refresh()
             return
         }
-        self.store.requestFullAccessToEvents { [weak self] _, _ in
+        let generation = self.generation
+        self.source.requestAccess { [weak self] in
             Task { @MainActor [weak self] in
-                self?.refresh()
+                // A reply that lands after stop() (or a later restart) must not bring events back.
+                guard let self, self.isRunning, self.generation == generation else { return }
+                self.refresh()
             }
         }
     }
 
+    /// Reads the calendars again. Does nothing while stopped.
     public func refresh() {
-        let access = Self.currentAccess()
-        var events: [DockCalendarEvent] = []
-        if access == .granted {
-            let now = Date()
-            let calendar = Calendar.current
-            let startOfToday = calendar.startOfDay(for: now)
-            let endOfTomorrow = calendar.date(byAdding: .day, value: 2, to: startOfToday) ?? now.addingTimeInterval(172_800)
-            let predicate = self.store.predicateForEvents(withStart: startOfToday, end: endOfTomorrow, calendars: nil)
-            events = self.store.events(matching: predicate)
-                .filter { $0.endDate > now && $0.status != .canceled }
-                .sorted { $0.startDate < $1.startDate }
-                .map { event in
-                    DockCalendarEvent(
-                        title: event.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty ?? "Untitled event",
-                        start: event.startDate,
-                        end: event.endDate,
-                        isAllDay: event.isAllDay)
-                }
-        }
-        let updated = DockCalendarSnapshot(access: access, events: events)
+        guard self.isRunning else { return }
+        let access = self.source.access()
+        let events = access == .granted ? self.source.events(Date()) : []
+        self.publish(DockCalendarSnapshot(access: access, events: events))
+    }
+
+    private func publish(_ updated: DockCalendarSnapshot) {
         guard updated != self.snapshot else { return }
         self.snapshot = updated
         self.onUpdate?(updated)

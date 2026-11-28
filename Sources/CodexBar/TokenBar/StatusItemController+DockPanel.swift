@@ -1,5 +1,6 @@
 import AppKit
 import CodexBarCore
+import TokenBarDock
 
 extension StatusItemController {
     /// The usage menu the menu bar icon opens, for presenting from the Dock panel instead.
@@ -8,11 +9,18 @@ extension StatusItemController {
         // that menu and never reaches the panel. Any menu still recorded as open is a leftover from a
         // menu dismissed without its close callback, so it is cleared rather than treated as a
         // reason to swallow this click (which is what the keyboard shortcut's toggle would do).
-        _ = self.closeOpenMenusFromShortcutIfNeeded()
-        if self.shouldMergeIcons {
-            return self.statusItem.menu ?? self.mergedMenu
+        let believedOpen = self.openMenus.count
+        let closedLeftovers = self.closeOpenMenusFromShortcutIfNeeded()
+        let menu: NSMenu? = if self.shouldMergeIcons {
+            self.statusItem.menu ?? self.mergedMenu
+        } else {
+            self.lazyStatusItem(for: self.dockPanelMenuProvider()).menu
         }
-        return self.lazyStatusItem(for: self.dockPanelMenuProvider()).menu
+        DockClickTrace.log(
+            "menuLookup believedOpen=\(believedOpen) closedLeftovers=\(closedLeftovers) "
+                + "merged=\(self.shouldMergeIcons) menu=\(menu == nil ? "nil" : "returned") "
+                + "items=\(menu?.numberOfItems ?? 0)")
+        return menu
     }
 
     /// With separate menu bar icons there is one menu per provider; open the one used last.

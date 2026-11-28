@@ -135,14 +135,24 @@ public enum DockGeometryReader {
     /// hidden (auto-hide, full-screen Spaces), when its reported frame sits off-screen.
     private static var restingMargins: [DockEdge: CGFloat] = [:]
 
+    /// Reads the Dock now, blocking on Accessibility. Panels use ``DockGeometryMonitor``, which makes
+    /// that call off the main thread; this is for one-off reads such as the demo's simulated Dock.
     public static func current(preferences: DockPreferences = .current()) -> DockGeometry? {
+        self.geometry(observedTopLeftBar: DockAccessibility.dockBarTopLeftFrame(), preferences: preferences)
+    }
+
+    /// Builds the geometry from a Dock bar frame already read through Accessibility (top-left origin
+    /// on the primary screen), or nil when it could not be read.
+    static func geometry(observedTopLeftBar: CGRect?, preferences: DockPreferences) -> DockGeometry? {
         let screens = NSScreen.screens
         guard let primary = screens.first else { return nil }
         let edge = preferences.edge
 
-        if let observed = DockAccessibility.dockBarFrame(primaryScreenHeight: primary.frame.height),
+        if let observedTopLeftBar,
            let resolved = DockBarResolver.resolve(
-               observed: observed,
+               observed: DockAccessibility.convertToAppKit(
+                   observedTopLeftBar,
+                   primaryScreenHeight: primary.frame.height),
                screenFrames: screens.map(\.frame),
                edge: edge,
                knownMargin: self.restingMargins[edge])
@@ -241,7 +251,9 @@ public enum DockBarResolver {
 
 /// Reads the Dock bar's frame through the Accessibility API. Optional: the panel still works
 /// without access, it just cannot hug the Dock's end as the Dock grows and shrinks.
-@MainActor
+///
+/// Not tied to the main actor: the read is a blocking IPC round trip to the Dock, so
+/// ``DockGeometryMonitor`` makes it on a background queue.
 public enum DockAccessibility {
     public static var isTrusted: Bool {
         AXIsProcessTrusted()
@@ -255,12 +267,17 @@ public enum DockAccessibility {
     }
 
     static func dockBarFrame(primaryScreenHeight: CGFloat) -> CGRect? {
+        self.dockBarTopLeftFrame().map { Self.convertToAppKit($0, primaryScreenHeight: primaryScreenHeight) }
+    }
+
+    /// The Dock bar's frame as Accessibility reports it: top-left origin on the primary screen.
+    static func dockBarTopLeftFrame() -> CGRect? {
         guard self.isTrusted,
               let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
         else { return nil }
 
         let application = AXUIElementCreateApplication(dock.processIdentifier)
-        // Never let a hung Dock stall the main thread.
+        // Never let a hung Dock stall the reader for long.
         AXUIElementSetMessagingTimeout(application, 0.25)
 
         var childrenValue: CFTypeRef?
@@ -275,7 +292,7 @@ public enum DockAccessibility {
                   let topLeftFrame = Self.frame(of: child)
             else { continue }
             guard topLeftFrame.width > 1, topLeftFrame.height > 1 else { return nil }
-            return Self.convertToAppKit(topLeftFrame, primaryScreenHeight: primaryScreenHeight)
+            return topLeftFrame
         }
         return nil
     }
