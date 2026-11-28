@@ -27,6 +27,7 @@ final class TokenBarDockCoordinator {
     private let calendarMonitor = DockCalendarMonitor()
     /// Records memory and disk history for upgrade advice, whether or not any panel is showing.
     private let capacityRecorder = CapacityRecorder()
+    private var widgetVisibilityTimer: Timer?
     private var usageRefreshScheduled = false
     private var isStarted = false
 
@@ -76,7 +77,7 @@ final class TokenBarDockCoordinator {
             guard let self else { return }
             self.statsPanel.systemStatsHistory = self.statsMonitor.history
             self.statsPanel.systemStats = snapshot
-            self.publishVisibleWidgets()
+            self.updateWidgetSampling()
         }
 
         self.calendarMonitor.onUpdate = { [weak self] snapshot in
@@ -96,6 +97,7 @@ final class TokenBarDockCoordinator {
 
     func stop() {
         self.isStarted = false
+        self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
         self.capacityRecorder.stop()
@@ -125,12 +127,52 @@ final class TokenBarDockCoordinator {
         self.applyPreferences()
     }
 
-    /// Lets Settings mark enabled widgets that are waiting for room.
-    private func publishVisibleWidgets() {
-        let visible = self.preferences.showsSystemStatsPanel ? self.statsPanel.visibleWidgetKinds : []
+    private func updateWidgetSampling() {
+        let visible = self.statsPanel.isVisible ? self.statsPanel.visibleWidgetKinds : []
         if self.dockSettings.visibleWidgets != visible {
             self.dockSettings.visibleWidgets = visible
         }
+
+        if !visible.isEmpty || self.needsInitialBatterySample() {
+            self.statsMonitor.start()
+        } else {
+            self.statsMonitor.stop()
+        }
+    }
+
+    /// The panel cannot display a battery widget until the first reading identifies a battery.
+    private func needsInitialBatterySample() -> Bool {
+        self.statsPanel.isVisible && self.statsMonitor.snapshot.uptime == 0 && Self.batteryWidgetFits(
+            configuration: self.statsPanel.configuration,
+            geometry: self.statsPanel.geometry)
+    }
+
+    private static func batteryWidgetFits(configuration: DockPanelConfiguration, geometry: DockGeometry?) -> Bool {
+        guard let geometry, configuration.widgetKinds.contains(.battery) else { return false }
+        if case .free = configuration.placement { return true }
+        let metrics = geometry.metrics
+        let available = DockPanelPlacementResolver.availableLength(
+            placement: configuration.placement,
+            geometry: geometry)
+            ?? metrics.length(tiles: 3)
+        return DockWidgetLayout.visible(configuration.widgetKinds, availableLength: available, metrics: metrics)
+            .contains(.battery)
+    }
+
+    /// Checks the panel's cached layout even while sensor sampling is paused, so it can resume when the Dock shrinks.
+    private func trackWidgetVisibility(_ enabled: Bool) {
+        guard enabled != (self.widgetVisibilityTimer != nil) else { return }
+        self.widgetVisibilityTimer?.invalidate()
+        self.widgetVisibilityTimer = nil
+        guard enabled else { return }
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateWidgetSampling()
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        self.widgetVisibilityTimer = timer
     }
 
     private func applyPreferences() {
@@ -143,15 +185,15 @@ final class TokenBarDockCoordinator {
             self.usagePanel.hide()
         }
 
-        if self.preferences.showsSystemStatsPanel {
-            self.statsMonitor.start()
+        let showsWidgets = self.preferences.showsSystemStatsPanel && !self.statsPanel.configuration.widgetKinds.isEmpty
+        if showsWidgets {
             self.statsPanel.show()
         } else {
             self.statsPanel.hide()
-            self.statsMonitor.stop()
         }
+        self.trackWidgetVisibility(showsWidgets)
         self.updateCalendarMonitor()
-        self.publishVisibleWidgets()
+        self.updateWidgetSampling()
     }
 
     /// The calendar is only read while its widget is switched on. Turning it on is what asks for
@@ -230,21 +272,35 @@ final class TokenBarDockCoordinator {
     }
 
     private func makeUsageSnapshot() -> DockPanelSnapshot {
-        let providers = self.store.enabledProvidersForDisplay().compactMap { instanceID -> DockProviderUsage? in
-            // Plugin providers have no fixed session/weekly windows to map onto the panel's halves.
+        typealias LabeledRow = (usage: DockProviderUsage, primaryLabel: String, secondaryLabel: String)
+        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> LabeledRow? in
+            // Only first-party providers have window metadata in this panel.
             guard let provider = instanceID.firstPartyProvider else { return nil }
             let snapshot = self.store.menuBarSnapshot(for: instanceID)
-            let color = ProviderDescriptorRegistry.descriptor(for: provider).branding.color
-            return DockProviderUsage(
+            let descriptor = ProviderDescriptorRegistry.descriptor(for: provider)
+            let metadata = self.store.metadata(for: provider)
+            let labels = snapshot.map { descriptor.presentation.rateWindowLabels(metadata: metadata, snapshot: $0) }
+            let color = descriptor.branding.color
+            let usage = DockProviderUsage(
                 id: instanceID.rawValue,
-                name: self.store.metadata(for: provider).displayName,
+                name: metadata.displayName,
                 tint: NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1),
                 icon: ProviderBrandIcon.image(for: provider),
                 session: Self.window(from: snapshot?.primary),
                 weekly: Self.window(from: snapshot?.secondary),
                 isStale: self.store.isStale(provider: provider))
+            return (usage, labels?.primary ?? metadata.sessionLabel, labels?.secondary ?? metadata.weeklyLabel)
         }
-        return DockPanelSnapshot(providers: providers, showsUsed: self.settings.usageBarsShowUsed)
+        return DockPanelSnapshot(
+            providers: rows.map(\.usage),
+            showsUsed: self.settings.usageBarsShowUsed,
+            sessionTitle: Self.sharedWindowTitle(rows.map(\.primaryLabel), fallback: "Primary"),
+            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"))
+    }
+
+    private static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
+        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return fallback }
+        return first
     }
 
     private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
