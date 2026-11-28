@@ -82,6 +82,10 @@ public final class DockPanelController {
             self.applyWorldClockTimeZone()
             guard self.isVisible else { return }
             self.relayout(animated: true)
+            if self.configuration.placement.isFree != oldValue.placement.isFree {
+                // Which panel steps aside for which depends on the placements.
+                self.relayoutOtherPanels()
+            }
         }
     }
 
@@ -155,7 +159,17 @@ public final class DockPanelController {
     /// The enabled, available widgets the last layout was computed from.
     private var laidOutWidgetKinds: [DockWidgetKind] = []
     /// True while the widget strip has no room for even one widget and stays off screen.
-    private var isCollapsed = false
+    private var isCollapsed = false {
+        didSet { if self.isCollapsed { self.publishTarget(nil) } }
+    }
+    /// The frame the last layout settled on, while the panel is on screen. Other panels steer clear of it.
+    private var target: CGRect?
+    /// Creation order, which settles which of two freely placed panels steps aside.
+    private let order: Int
+
+    /// Every panel, in creation order, so a freely placed one can keep clear of the others.
+    private static var panels: [WeakPanel] = []
+    private static var createdCount = 0
 
     private var availableWidgetKinds: [DockWidgetKind] {
         self.configuration.widgetKinds.filter { $0.isAvailable(in: self.systemStats) }
@@ -172,6 +186,8 @@ public final class DockPanelController {
         self.configuration = configuration
         self.geometryMonitor = geometryMonitor
         self.geometryProvider = { geometryMonitor.geometry }
+        Self.createdCount += 1
+        self.order = Self.createdCount
         self.contentView = switch content {
         case .usage: DockUsageContentView(frame: .zero)
         case .widgets: DockWidgetsContentView(frame: .zero)
@@ -185,6 +201,8 @@ public final class DockPanelController {
         self.installBackground()
         self.wireInteractions()
         self.applyWorldClockTimeZone()
+        Self.panels.removeAll { $0.controller == nil }
+        Self.panels.append(WeakPanel(self))
     }
 
     // MARK: - Lifecycle
@@ -204,6 +222,7 @@ public final class DockPanelController {
         self.isVisible = false
         self.stopObserving()
         self.panel.orderOut(nil)
+        self.publishTarget(nil)
         self.updateCountdownTimer()
     }
 
@@ -385,10 +404,14 @@ public final class DockPanelController {
             length: self.currentLength,
             placement: self.configuration.placement,
             allowsAlternateEnd: self.configuration.allowsAlternateEnd,
+            avoiding: self.obstacles(),
             geometry: geometry)
         self.setFrame(target, animated: animated)
         if self.isVisible, !self.panel.isVisible {
             self.panel.orderFrontRegardless()
+        }
+        if self.isVisible {
+            self.publishTarget(target)
         }
     }
 
@@ -434,6 +457,40 @@ public final class DockPanelController {
             context.duration = 0.2
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.panel.animator().setFrame(target, display: true)
+        }
+    }
+
+    // MARK: - Other panels
+
+    /// A freely placed panel steps aside for panels hugging the Dock and for free panels created
+    /// before it. Panels hugging the Dock already keep to their own ends. The order makes the
+    /// dependency one-way, so two panels never chase each other.
+    private func yields(to other: DockPanelController) -> Bool {
+        guard other !== self, self.configuration.placement.isFree else { return false }
+        return !other.configuration.placement.isFree || other.order < self.order
+    }
+
+    private func obstacles() -> [CGRect] {
+        Self.panels.compactMap { entry in
+            guard let other = entry.controller, self.yields(to: other) else { return nil }
+            return other.target
+        }
+    }
+
+    /// Records where this panel settled; panels that step aside for it lay out again when that moves.
+    private func publishTarget(_ target: CGRect?) {
+        guard target != self.target else { return }
+        self.target = target
+        for entry in Self.panels {
+            guard let other = entry.controller, other.isVisible, other.yields(to: self) else { continue }
+            other.relayout(animated: true)
+        }
+    }
+
+    private func relayoutOtherPanels() {
+        for entry in Self.panels {
+            guard let other = entry.controller, other !== self, other.isVisible else { continue }
+            other.relayout(animated: true)
         }
     }
 
@@ -500,6 +557,22 @@ public final class DockPanelController {
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
         self.countdownTimer = timer
+    }
+}
+
+@MainActor
+private final class WeakPanel {
+    weak var controller: DockPanelController?
+
+    init(_ controller: DockPanelController) {
+        self.controller = controller
+    }
+}
+
+extension DockPanelPlacement {
+    var isFree: Bool {
+        if case .free = self { return true }
+        return false
     }
 }
 

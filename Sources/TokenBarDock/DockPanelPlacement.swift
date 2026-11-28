@@ -77,6 +77,7 @@ public enum DockPanelPlacementResolver {
                 placement: placement,
                 size: size,
                 allowsAlternateEnd: allowsAlternateEnd,
+                obstacles: [],
                 geometry: geometry)
             if !resolved.isRaised {
                 return tiles
@@ -105,10 +106,13 @@ public enum DockPanelPlacementResolver {
     ///
     /// - Parameter allowsAlternateEnd: When the preferred end of the Dock has no room, the panel may
     ///   move to the other end. Turn this off when another panel already lives there.
+    /// - Parameter avoiding: Frames of other panels. A freely placed panel keeps clear of them as well
+    ///   as the Dock; panels hugging the Dock's ends ignore them.
     public static func frame(
         tiles: Int,
         placement: DockPanelPlacement,
         allowsAlternateEnd: Bool = true,
+        avoiding obstacles: [CGRect] = [],
         geometry: DockGeometry)
         -> CGRect
     {
@@ -116,6 +120,7 @@ public enum DockPanelPlacementResolver {
             length: geometry.metrics.length(tiles: tiles),
             placement: placement,
             allowsAlternateEnd: allowsAlternateEnd,
+            avoiding: obstacles,
             geometry: geometry)
     }
 
@@ -124,6 +129,7 @@ public enum DockPanelPlacementResolver {
         length: CGFloat,
         placement: DockPanelPlacement,
         allowsAlternateEnd: Bool = true,
+        avoiding obstacles: [CGRect] = [],
         geometry: DockGeometry)
         -> CGRect
     {
@@ -132,6 +138,7 @@ public enum DockPanelPlacementResolver {
             placement: placement,
             size: size,
             allowsAlternateEnd: allowsAlternateEnd,
+            obstacles: obstacles,
             geometry: geometry)
         return self.frame(axisOrigin: resolved.axisOrigin, isRaised: resolved.isRaised, size: size, geometry: geometry)
     }
@@ -231,6 +238,7 @@ public enum DockPanelPlacementResolver {
         placement: DockPanelPlacement,
         size: CGSize,
         allowsAlternateEnd: Bool,
+        obstacles: [CGRect],
         geometry: DockGeometry)
         -> Resolved
     {
@@ -243,9 +251,8 @@ public enum DockPanelPlacementResolver {
         case let .free(fraction):
             let clamped = CGFloat(min(1, max(0, fraction.isFinite ? fraction : 0)))
             let progress = isHorizontal ? clamped : 1 - clamped
-            return Resolved(
-                axisOrigin: range.lowerBound + progress * (range.upperBound - range.lowerBound),
-                isRaised: false)
+            let chosen = range.lowerBound + progress * (range.upperBound - range.lowerBound)
+            return self.clearSpot(near: chosen, size: size, range: range, obstacles: obstacles, geometry: geometry)
         case .dockLeading:
             alternate = .dockTrailing
             corner = isHorizontal ? range.lowerBound : range.upperBound
@@ -268,6 +275,54 @@ public enum DockPanelPlacementResolver {
             return Resolved(axisOrigin: other, isRaised: false)
         }
         return Resolved(axisOrigin: corner, isRaised: true)
+    }
+
+    /// The free spot nearest `origin` that covers neither the Dock nor another panel on the Dock's
+    /// row. When the edge has no such spot the panel is raised just beyond the Dock bar, as the
+    /// Dock-end placements are, keeping the user's position along the edge.
+    private static func clearSpot(
+        near origin: CGFloat,
+        size: CGSize,
+        range: ClosedRange<CGFloat>,
+        obstacles: [CGRect],
+        geometry: DockGeometry)
+        -> Resolved
+    {
+        let isHorizontal = geometry.preferences.edge.isHorizontal
+        let length = isHorizontal ? size.width : size.height
+        // The cross-axis band the panel occupies when sitting on the Dock's row.
+        let row = self.frame(axisOrigin: origin, isRaised: false, size: size, geometry: geometry)
+        func crossRange(_ rect: CGRect) -> (CGFloat, CGFloat) {
+            isHorizontal ? (rect.minY, rect.maxY) : (rect.minX, rect.maxX)
+        }
+        let rowBand = crossRange(row)
+
+        var blockers: [CGRect] = []
+        if let bar = geometry.dockBarFrame { blockers.append(bar) }
+        blockers += obstacles.filter { obstacle in
+            let band = crossRange(obstacle)
+            return band.0 < rowBand.1 - 0.5 && band.1 > rowBand.0 + 0.5
+        }
+        // Origins that would put the panel within `dockGap` of a blocker, as open intervals.
+        let blocked = blockers.map { blocker -> (lower: CGFloat, upper: CGFloat) in
+            let start = isHorizontal ? blocker.minX : blocker.minY
+            let end = isHorizontal ? blocker.maxX : blocker.maxY
+            return (start - self.dockGap - length, end + self.dockGap)
+        }
+        func isClear(_ candidate: CGFloat) -> Bool {
+            guard candidate >= range.lowerBound - 0.5, candidate <= range.upperBound + 0.5 else { return false }
+            return !blocked.contains { candidate > $0.lower + 0.5 && candidate < $0.upper - 0.5 }
+        }
+
+        if isClear(origin) {
+            return Resolved(axisOrigin: origin, isRaised: false)
+        }
+        let candidates = blocked.flatMap { [$0.lower, $0.upper] }.filter(isClear)
+        if let nearest = candidates.min(by: { abs($0 - origin) < abs($1 - origin) }) {
+            return Resolved(axisOrigin: min(range.upperBound, max(range.lowerBound, nearest)), isRaised: false)
+        }
+        // Raising clears the Dock bar; without its frame there is nothing to rise above.
+        return Resolved(axisOrigin: origin, isRaised: geometry.dockBarFrame != nil)
     }
 
     private static func frame(axisOrigin: CGFloat, isRaised: Bool, size: CGSize, geometry: DockGeometry) -> CGRect {
