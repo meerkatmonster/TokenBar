@@ -42,7 +42,10 @@ Hooks in upstream files, to re-check after every upstream merge:
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
   `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
   (`CodexBarDefaultsDomain`). Without this the app saves Claude sign-in consent in its own domain but reads it
-  from CodexBar's.
+  from CodexBar's. The declaration counts only when it equals the bundle identifier of the app that holds the
+  real, symlink-resolved executable, and never for identifiers in upstream's namespace; the launch path cannot
+  select it. The consent revocation marker deliberately stays in `com.steipete.codexbar` for every build,
+  because it guards a Keychain cache all builds share.
 
 ## Build and test
 
