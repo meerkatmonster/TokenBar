@@ -33,16 +33,22 @@ public enum SystemStatsMenu {
         if let advice {
             menu.addItem(.sectionHeader(title: "Is This Mac Enough?"))
             menu.addItem(self.note(advice.summary))
-            if advice.memory.verdict != .collecting {
-                menu.addItem(self.note("Memory: \(advice.memory.headline)", isDetail: true))
-                menu.addItem(self.note("Disk: \(advice.disk.headline)", isDetail: true))
-            } else {
-                for line in advice.memory.details {
-                    menu.addItem(self.note(line, isDetail: true))
+            // With recording off and nothing to judge from, the summary already says all there is.
+            if !advice.hasNoAdviceWhileOff {
+                if advice.memory.verdict != .collecting {
+                    menu.addItem(self.note("Memory: \(advice.memory.headline)", isDetail: true))
+                    menu.addItem(self.note("Disk: \(advice.disk.headline)", isDetail: true))
+                } else {
+                    for line in advice.memory.details {
+                        menu.addItem(self.note(line, isDetail: true))
+                    }
                 }
             }
             if let showCapacityDetails {
-                menu.addItem(DockMenuItem(title: "See the Evidence in Settings…") {
+                let title = advice.hasNoAdviceWhileOff
+                    ? "Turn On Recording in Settings…"
+                    : "See the Evidence in Settings…"
+                menu.addItem(DockMenuItem(title: title) {
                     showCapacityDetails()
                 })
             }

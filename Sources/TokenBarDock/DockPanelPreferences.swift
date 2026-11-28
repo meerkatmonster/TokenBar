@@ -20,6 +20,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
     public var matchesDockSize: Bool
     /// The zone the world clock widget follows, as a `TimeZone` identifier.
     public var worldClockTimeZoneIdentifier: String
+    /// Sample memory and disk use for the "Is this Mac enough?" advice. Turning it off keeps the stored history.
+    public var recordsCapacityHistory: Bool
 
     public init(
         showsUsagePanel: Bool = true,
@@ -32,7 +34,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
         matchesDockSize: Bool = false,
         widgetOrder: [DockWidgetKind] = DockWidgetKind.defaultOrder,
         hiddenWidgets: Set<DockWidgetKind> = DockWidgetKind.hiddenByDefault,
-        worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier)
+        worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier,
+        recordsCapacityHistory: Bool = true)
     {
         self.showsUsagePanel = showsUsagePanel
         self.showsSystemStatsPanel = showsSystemStatsPanel
@@ -45,6 +48,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         self.widgetOrder = Self.completeOrder(widgetOrder)
         self.hiddenWidgets = hiddenWidgets
         self.worldClockTimeZoneIdentifier = worldClockTimeZoneIdentifier
+        self.recordsCapacityHistory = recordsCapacityHistory
     }
 
     /// The switched-on widgets in priority order.
@@ -73,6 +77,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         static let widgetOrder = "tokenBarDockWidgetOrder"
         static let hiddenWidgets = "tokenBarDockHiddenWidgets"
         static let worldClockTimeZone = "tokenBarDockWorldClockTimeZone"
+        static let recordsCapacityHistory = "tokenBarDockRecordsCapacityHistory"
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> DockPanelPreferences {
@@ -89,6 +94,9 @@ public struct DockPanelPreferences: Equatable, Sendable {
             default: preferences.showsOverFullScreenApps)
         preferences.shrinksWhenCrowded = bool(Key.shrinksWhenCrowded, default: preferences.shrinksWhenCrowded)
         preferences.matchesDockSize = bool(Key.matchesDockSize, default: preferences.matchesDockSize)
+        preferences.recordsCapacityHistory = bool(
+            Key.recordsCapacityHistory,
+            default: preferences.recordsCapacityHistory)
         if defaults.object(forKey: Key.usageWidthInTiles) != nil {
             let range = DockPanelConfiguration.widthRange
             preferences.usageWidthInTiles = min(
@@ -134,6 +142,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         defaults.set(self.widgetOrder.map(\.rawValue), forKey: Key.widgetOrder)
         defaults.set(self.hiddenWidgets.map(\.rawValue).sorted(), forKey: Key.hiddenWidgets)
         defaults.set(self.worldClockTimeZoneIdentifier, forKey: Key.worldClockTimeZone)
+        defaults.set(self.recordsCapacityHistory, forKey: Key.recordsCapacityHistory)
     }
 
     /// The end of the Dock opposite the usage panel.

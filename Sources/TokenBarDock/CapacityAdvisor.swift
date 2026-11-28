@@ -162,6 +162,11 @@ public struct CapacityHistory: Codable, Equatable, Sendable {
         self.buckets.append(bucket)
     }
 
+    /// Distinct days with any stored readings, across the whole retention period: what clearing the history removes.
+    public func daysStored(calendar: Calendar = .current) -> Int {
+        Set(self.buckets.map { calendar.startOfDay(for: $0.hour) }).count
+    }
+
     public mutating func prune(now: Date = Date()) {
         let cutoff = now.addingTimeInterval(-Self.retention)
         self.buckets.removeAll { $0.hour < cutoff }
@@ -185,6 +190,8 @@ public enum CapacityVerdict: String, Equatable, Sendable {
     case tight
     /// Consistently short: more capacity would help.
     case upgrade
+    /// Recording is switched off and the stored history is too thin or too old to judge from.
+    case off
 }
 
 public struct CapacityFinding: Equatable, Sendable {
@@ -210,10 +217,41 @@ public struct CapacityAdvice: Equatable, Sendable {
     /// Distinct days with readings inside the analysis window.
     public var daysObserved: Int
     public var hoursObserved: Int
+    /// Whether new readings are being recorded. When false the advice only reflects history recorded earlier.
+    public var isRecording: Bool
+    /// Distinct days in the stored history, including days older than the analysis window.
+    public var daysStored: Int
+
+    public init(
+        memory: CapacityFinding,
+        disk: CapacityFinding,
+        daysObserved: Int,
+        hoursObserved: Int,
+        isRecording: Bool = true,
+        daysStored: Int = 0)
+    {
+        self.memory = memory
+        self.disk = disk
+        self.daysObserved = daysObserved
+        self.hoursObserved = hoursObserved
+        self.isRecording = isRecording
+        self.daysStored = daysStored
+    }
+
+    /// True when recording is off and no finding has enough stored history behind it.
+    public var hasNoAdviceWhileOff: Bool {
+        !self.isRecording && self.memory.verdict == .off && self.disk.verdict == .off
+    }
 
     /// The overall answer to "would a more capable Mac help?".
     public var summary: String {
-        switch (self.memory.verdict, self.disk.verdict) {
+        if self.hasNoAdviceWhileOff {
+            return "Recording is off. Turn it on in Settings to get advice about this Mac."
+        }
+        if !self.isRecording {
+            return "Recording is off, so this advice uses only history recorded earlier and is not being updated."
+        }
+        return switch (self.memory.verdict, self.disk.verdict) {
         case (.upgrade, .upgrade):
             "This Mac is regularly short on both memory and disk space. A model with more of each would help."
         case (.upgrade, _):
@@ -265,7 +303,13 @@ public enum CapacityAdvisor {
     private static let gigabyte = 1_073_741_824.0
     private static let decimalGigabyte = 1_000_000_000.0
 
-    public static func advise(history: CapacityHistory, now: Date = Date(), calendar: Calendar = .current)
+    /// With `isRecording` false, a finding that would wait for more data says recording is off instead, since no
+    /// more data is coming.
+    public static func advise(
+        history: CapacityHistory,
+        isRecording: Bool = true,
+        now: Date = Date(),
+        calendar: Calendar = .current)
         -> CapacityAdvice
     {
         let cutoff = now.addingTimeInterval(-self.window)
@@ -277,11 +321,18 @@ public enum CapacityAdvisor {
             verdict: .collecting,
             headline: "Collecting data",
             details: ["\(days) of \(self.minimumDays) days recorded so far."])
+        func offWhenNotRecording(_ finding: CapacityFinding) -> CapacityFinding {
+            guard !isRecording, finding.verdict == .collecting else { return finding }
+            return CapacityFinding(verdict: .off, headline: "Recording is off")
+        }
         return CapacityAdvice(
-            memory: hasEnough ? self.memoryFinding(buckets, days: days, calendar: calendar) : collecting,
-            disk: hasEnough ? self.diskFinding(buckets, now: now, calendar: calendar) : collecting,
+            memory: offWhenNotRecording(
+                hasEnough ? self.memoryFinding(buckets, days: days, calendar: calendar) : collecting),
+            disk: offWhenNotRecording(hasEnough ? self.diskFinding(buckets, now: now, calendar: calendar) : collecting),
             daysObserved: days,
-            hoursObserved: buckets.count)
+            hoursObserved: buckets.count,
+            isRecording: isRecording,
+            daysStored: history.daysStored(calendar: calendar))
     }
 
     // MARK: - Memory
