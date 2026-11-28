@@ -2916,6 +2916,9 @@
 "dock_widget_lower_priority" = "降低优先级";
 "dock_widget_move_up" = "将“%@”上移";
 "dock_widget_move_down" = "将“%@”下移";
+"dock_widget_raise_priority_hint" = "提高“%@”的优先级";
+"dock_widget_lower_priority_hint" = "降低“%@”的优先级";
+"dock_widget_hidden_hint" = "%@。暂时隐藏——程序坞没有空间";
 "dock_world_clock_time_zone" = "时区";
 "dock_world_clock_zone" = "%1$@（%2$@）";
 "dock_world_clock_zone_accessibility" = "世界时钟时区，%@";

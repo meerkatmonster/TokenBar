@@ -2925,6 +2925,9 @@
 "dock_widget_lower_priority" = "Ưu tiên thấp hơn";
 "dock_widget_move_up" = "Di chuyển %@ lên";
 "dock_widget_move_down" = "Di chuyển %@ xuống";
+"dock_widget_raise_priority_hint" = "Tăng mức ưu tiên của %@";
+"dock_widget_lower_priority_hint" = "Giảm mức ưu tiên của %@";
+"dock_widget_hidden_hint" = "%@. Tạm ẩn — Dock không còn chỗ";
 "dock_world_clock_time_zone" = "Múi giờ";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Múi giờ của đồng hồ thế giới, %@";

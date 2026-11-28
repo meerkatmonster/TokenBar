@@ -2926,6 +2926,9 @@
 "dock_widget_lower_priority" = "Menys prioritat";
 "dock_widget_move_up" = "Puja %@";
 "dock_widget_move_down" = "Baixa %@";
+"dock_widget_raise_priority_hint" = "Dona més prioritat a %@";
+"dock_widget_lower_priority_hint" = "Dona menys prioritat a %@";
+"dock_widget_hidden_hint" = "%@. Amagat de moment: el Dock no té espai";
 "dock_world_clock_time_zone" = "Zona horària";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Zona horària del rellotge mundial, %@";

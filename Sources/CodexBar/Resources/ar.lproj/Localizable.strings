@@ -2928,6 +2928,9 @@
 "dock_widget_lower_priority" = "أولوية أدنى";
 "dock_widget_move_up" = "نقل %@ لأعلى";
 "dock_widget_move_down" = "نقل %@ لأسفل";
+"dock_widget_raise_priority_hint" = "يمنح %@ أولوية أعلى";
+"dock_widget_lower_priority_hint" = "يمنح %@ أولوية أدنى";
+"dock_widget_hidden_hint" = "%@. مخفية حاليًا — لا توجد مساحة في Dock";
 "dock_world_clock_time_zone" = "المنطقة الزمنية";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "المنطقة الزمنية للساعة العالمية، %@";

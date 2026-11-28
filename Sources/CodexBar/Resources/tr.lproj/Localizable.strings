@@ -2927,6 +2927,9 @@
 "dock_widget_lower_priority" = "Daha düşük öncelik";
 "dock_widget_move_up" = "%@ öğesini yukarı taşı";
 "dock_widget_move_down" = "%@ öğesini aşağı taşı";
+"dock_widget_raise_priority_hint" = "%@ öğesinin önceliğini yükseltir";
+"dock_widget_lower_priority_hint" = "%@ öğesinin önceliğini düşürür";
+"dock_widget_hidden_hint" = "%@. Şimdilik gizli — Dock’ta yer yok";
 "dock_world_clock_time_zone" = "Saat dilimi";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Dünya saati saat dilimi, %@";

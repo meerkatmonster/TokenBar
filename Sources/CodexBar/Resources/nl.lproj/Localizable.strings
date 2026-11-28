@@ -2921,6 +2921,9 @@
 "dock_widget_lower_priority" = "Lagere prioriteit";
 "dock_widget_move_up" = "%@ omhoog verplaatsen";
 "dock_widget_move_down" = "%@ omlaag verplaatsen";
+"dock_widget_raise_priority_hint" = "Geeft %@ een hogere prioriteit";
+"dock_widget_lower_priority_hint" = "Geeft %@ een lagere prioriteit";
+"dock_widget_hidden_hint" = "%@. Voorlopig verborgen — er is geen ruimte in het Dock";
 "dock_world_clock_time_zone" = "Tijdzone";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Tijdzone van wereldklok, %@";

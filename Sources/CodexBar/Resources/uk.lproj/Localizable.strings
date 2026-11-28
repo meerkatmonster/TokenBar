@@ -2925,6 +2925,9 @@
 "dock_widget_lower_priority" = "Нижчий пріоритет";
 "dock_widget_move_up" = "Перемістити «%@» вгору";
 "dock_widget_move_down" = "Перемістити «%@» вниз";
+"dock_widget_raise_priority_hint" = "Підвищує пріоритет «%@»";
+"dock_widget_lower_priority_hint" = "Знижує пріоритет «%@»";
+"dock_widget_hidden_hint" = "%@. Поки приховано — у Dock немає місця";
 "dock_world_clock_time_zone" = "Часовий пояс";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "Часовий пояс світового годинника, %@";

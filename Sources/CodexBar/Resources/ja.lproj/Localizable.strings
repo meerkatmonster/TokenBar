@@ -2924,6 +2924,9 @@
 "dock_widget_lower_priority" = "優先度を下げる";
 "dock_widget_move_up" = "%@を上へ移動";
 "dock_widget_move_down" = "%@を下へ移動";
+"dock_widget_raise_priority_hint" = "%@の優先度を上げます";
+"dock_widget_lower_priority_hint" = "%@の優先度を下げます";
+"dock_widget_hidden_hint" = "%@。一時的に非表示 — Dockに空きがありません";
 "dock_world_clock_time_zone" = "時間帯";
 "dock_world_clock_zone" = "%1$@（%2$@）";
 "dock_world_clock_zone_accessibility" = "世界時計の時間帯、%@";

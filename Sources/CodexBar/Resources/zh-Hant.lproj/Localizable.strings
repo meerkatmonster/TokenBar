@@ -2902,6 +2902,9 @@
 "dock_widget_lower_priority" = "降低優先順序";
 "dock_widget_move_up" = "將「%@」上移";
 "dock_widget_move_down" = "將「%@」下移";
+"dock_widget_raise_priority_hint" = "提高「%@」的優先順序";
+"dock_widget_lower_priority_hint" = "降低「%@」的優先順序";
+"dock_widget_hidden_hint" = "%@。暫時隱藏——Dock 沒有空間";
 "dock_world_clock_time_zone" = "時區";
 "dock_world_clock_zone" = "%1$@（%2$@）";
 "dock_world_clock_zone_accessibility" = "世界時鐘時區，%@";

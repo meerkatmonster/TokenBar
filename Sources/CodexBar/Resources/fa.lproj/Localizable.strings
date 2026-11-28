@@ -2928,6 +2928,9 @@
 "dock_widget_lower_priority" = "اولویت پایین‌تر";
 "dock_widget_move_up" = "انتقال %@ به بالا";
 "dock_widget_move_down" = "انتقال %@ به پایین";
+"dock_widget_raise_priority_hint" = "به %@ اولویت بالاتری می‌دهد";
+"dock_widget_lower_priority_hint" = "به %@ اولویت پایین‌تری می‌دهد";
+"dock_widget_hidden_hint" = "%@. فعلاً پنهان — Dock جا ندارد";
 "dock_world_clock_time_zone" = "منطقهٔ زمانی";
 "dock_world_clock_zone" = "%1$@ (%2$@)";
 "dock_world_clock_zone_accessibility" = "منطقهٔ زمانی ساعت جهانی، %@";
