@@ -181,6 +181,31 @@ let package = Package(
 
         #if os(macOS)
         targets.append(contentsOf: [
+            // Token Bar: the floating usage panel that sits beside the system Dock. AppKit-only with no
+            // package dependencies, so it builds with Command Line Tools and stays easy to merge upstream.
+            .target(
+                name: "TokenBarDock",
+                dependencies: [],
+                path: "Sources/TokenBarDock",
+                swiftSettings: [
+                    .enableUpcomingFeature("StrictConcurrency"),
+                ]),
+            // Development harness that shows the panel with sample data.
+            .executableTarget(
+                name: "TokenBarDockDemo",
+                dependencies: ["TokenBarDock"],
+                path: "Sources/TokenBarDockDemo",
+                swiftSettings: [
+                    .enableUpcomingFeature("StrictConcurrency"),
+                ]),
+            .testTarget(
+                name: "TokenBarDockTests",
+                dependencies: ["TokenBarDock"],
+                path: "Tests/TokenBarDockTests",
+                swiftSettings: [
+                    .enableUpcomingFeature("StrictConcurrency"),
+                    .enableExperimentalFeature("SwiftTesting"),
+                ]),
             .executableTarget(
                 name: "CodexBarClaudeWatchdog",
                 dependencies: [],
@@ -196,6 +221,7 @@ let package = Package(
                     .product(name: "Vortex", package: "Vortex"),
                     "AdaptiveRefreshCore",
                     "CodexBarCore",
+                    "TokenBarDock",
                 ],
                 path: "Sources/CodexBar",
                 resources: [
@@ -235,6 +261,7 @@ let package = Package(
             exclude: [
                 "AdaptiveReplayCLITests",
                 "AdaptiveReplayKitTests",
+                "TokenBarDockTests",
                 "CodexBarTests/ProviderPluginDetailsParityTests.swift",
                 "CodexBarTests/ProviderPluginExtensionParityTests.swift",
                 "CodexBarTests/ProviderPluginParityTests.swift",

@@ -1,0 +1,177 @@
+import AppKit
+
+/// The user's Dock panel choices, persisted in user defaults.
+public struct DockPanelPreferences: Equatable, Sendable {
+    public var showsUsagePanel: Bool
+    /// The widget strip at the Dock's other end.
+    public var showsSystemStatsPanel: Bool
+    /// Every widget, in priority order. The first entries are kept longest when the Dock is crowded.
+    public var widgetOrder: [DockWidgetKind]
+    /// Widgets the user has switched off.
+    public var hiddenWidgets: Set<DockWidgetKind>
+    /// Preferred width of the usage panel, in Dock icons.
+    public var usageWidthInTiles: Int
+    /// Where the usage panel parks. The system stats panel takes the Dock's other end.
+    public var usagePlacement: DockPanelPlacement
+    public var style: DockPanelStyle
+    public var showsOverFullScreenApps: Bool
+    public var shrinksWhenCrowded: Bool
+    /// Follow the Dock's icon size exactly, even when the Dock is set very small.
+    public var matchesDockSize: Bool
+
+    public init(
+        showsUsagePanel: Bool = true,
+        showsSystemStatsPanel: Bool = true,
+        usageWidthInTiles: Int = 2,
+        usagePlacement: DockPanelPlacement = .dockTrailing,
+        style: DockPanelStyle = .glass,
+        showsOverFullScreenApps: Bool = false,
+        shrinksWhenCrowded: Bool = true,
+        matchesDockSize: Bool = false,
+        widgetOrder: [DockWidgetKind] = DockWidgetKind.defaultOrder,
+        hiddenWidgets: Set<DockWidgetKind> = [])
+    {
+        self.showsUsagePanel = showsUsagePanel
+        self.showsSystemStatsPanel = showsSystemStatsPanel
+        self.usageWidthInTiles = usageWidthInTiles
+        self.usagePlacement = usagePlacement
+        self.style = style
+        self.showsOverFullScreenApps = showsOverFullScreenApps
+        self.shrinksWhenCrowded = shrinksWhenCrowded
+        self.matchesDockSize = matchesDockSize
+        self.widgetOrder = Self.completeOrder(widgetOrder)
+        self.hiddenWidgets = hiddenWidgets
+    }
+
+    /// The switched-on widgets in priority order.
+    public var enabledWidgets: [DockWidgetKind] {
+        self.widgetOrder.filter { !self.hiddenWidgets.contains($0) }
+    }
+
+    /// Removes duplicates and appends any widget missing from a stored order, so a widget introduced
+    /// in a later version appears instead of vanishing. It joins at the lowest priority: the user's
+    /// own ranking is never reshuffled on their behalf.
+    static func completeOrder(_ order: [DockWidgetKind]) -> [DockWidgetKind] {
+        var seen = Set<DockWidgetKind>()
+        let unique = order.filter { seen.insert($0).inserted }
+        return unique + DockWidgetKind.defaultOrder.filter { !seen.contains($0) }
+    }
+
+    private enum Key {
+        static let showsUsagePanel = "tokenBarDockShowsUsagePanel"
+        static let showsSystemStatsPanel = "tokenBarDockShowsSystemStatsPanel"
+        static let usageWidthInTiles = "tokenBarDockUsageWidthInTiles"
+        static let usagePlacement = "tokenBarDockUsagePlacement"
+        static let style = "tokenBarDockStyle"
+        static let showsOverFullScreenApps = "tokenBarDockShowsOverFullScreenApps"
+        static let shrinksWhenCrowded = "tokenBarDockShrinksWhenCrowded"
+        static let matchesDockSize = "tokenBarDockMatchesDockSize"
+        static let widgetOrder = "tokenBarDockWidgetOrder"
+        static let hiddenWidgets = "tokenBarDockHiddenWidgets"
+    }
+
+    public static func load(from defaults: UserDefaults = .standard) -> DockPanelPreferences {
+        var preferences = DockPanelPreferences()
+        func bool(_ key: String, default fallback: Bool) -> Bool {
+            defaults.object(forKey: key) == nil ? fallback : defaults.bool(forKey: key)
+        }
+        preferences.showsUsagePanel = bool(Key.showsUsagePanel, default: preferences.showsUsagePanel)
+        preferences.showsSystemStatsPanel = bool(
+            Key.showsSystemStatsPanel,
+            default: preferences.showsSystemStatsPanel)
+        preferences.showsOverFullScreenApps = bool(
+            Key.showsOverFullScreenApps,
+            default: preferences.showsOverFullScreenApps)
+        preferences.shrinksWhenCrowded = bool(Key.shrinksWhenCrowded, default: preferences.shrinksWhenCrowded)
+        preferences.matchesDockSize = bool(Key.matchesDockSize, default: preferences.matchesDockSize)
+        if defaults.object(forKey: Key.usageWidthInTiles) != nil {
+            let range = DockPanelConfiguration.widthRange
+            preferences.usageWidthInTiles = min(
+                range.upperBound,
+                max(range.lowerBound, defaults.integer(forKey: Key.usageWidthInTiles)))
+        }
+        if let stored = defaults.string(forKey: Key.usagePlacement),
+           let placement = DockPanelPlacement(storageValue: stored)
+        {
+            preferences.usagePlacement = placement
+        }
+        if let stored = defaults.string(forKey: Key.style), let style = DockPanelStyle(rawValue: stored) {
+            preferences.style = style
+        }
+        if let stored = defaults.stringArray(forKey: Key.widgetOrder) {
+            preferences.widgetOrder = Self.completeOrder(stored.compactMap(DockWidgetKind.init(rawValue:)))
+        }
+        if let stored = defaults.stringArray(forKey: Key.hiddenWidgets) {
+            preferences.hiddenWidgets = Set(stored.compactMap(DockWidgetKind.init(rawValue:)))
+        }
+        return preferences
+    }
+
+    public func save(to defaults: UserDefaults = .standard) {
+        defaults.set(self.showsUsagePanel, forKey: Key.showsUsagePanel)
+        defaults.set(self.showsSystemStatsPanel, forKey: Key.showsSystemStatsPanel)
+        defaults.set(self.usageWidthInTiles, forKey: Key.usageWidthInTiles)
+        defaults.set(self.usagePlacement.storageValue, forKey: Key.usagePlacement)
+        defaults.set(self.style.rawValue, forKey: Key.style)
+        defaults.set(self.showsOverFullScreenApps, forKey: Key.showsOverFullScreenApps)
+        defaults.set(self.shrinksWhenCrowded, forKey: Key.shrinksWhenCrowded)
+        defaults.set(self.matchesDockSize, forKey: Key.matchesDockSize)
+        defaults.set(self.widgetOrder.map(\.rawValue), forKey: Key.widgetOrder)
+        defaults.set(self.hiddenWidgets.map(\.rawValue).sorted(), forKey: Key.hiddenWidgets)
+    }
+
+    /// The end of the Dock opposite the usage panel.
+    public var systemStatsPlacement: DockPanelPlacement {
+        self.usagePlacement == .dockLeading ? .dockTrailing : .dockLeading
+    }
+
+    private var minimumTileSize: CGFloat {
+        self.matchesDockSize ? 0 : DockPanelConfiguration.readableTileSize
+    }
+
+    public var usageConfiguration: DockPanelConfiguration {
+        DockPanelConfiguration(
+            widthInTiles: self.usageWidthInTiles,
+            placement: self.usagePlacement,
+            style: self.style,
+            showsOverFullScreenApps: self.showsOverFullScreenApps,
+            // With both panels up, each keeps to its own end of the Dock.
+            allowsAlternateEnd: !self.showsSystemStatsPanel,
+            shrinksWhenCrowded: self.shrinksWhenCrowded,
+            minimumTileSize: self.minimumTileSize)
+    }
+
+    public var widgetConfiguration: DockPanelConfiguration {
+        DockPanelConfiguration(
+            placement: self.systemStatsPlacement,
+            style: self.style,
+            showsOverFullScreenApps: self.showsOverFullScreenApps,
+            // The strip never jumps ends: it drops widgets instead.
+            allowsAlternateEnd: false,
+            shrinksWhenCrowded: self.shrinksWhenCrowded,
+            minimumTileSize: self.minimumTileSize,
+            widgetKinds: self.enabledWidgets)
+    }
+}
+
+/// A menu item that runs a closure, for menus built in code.
+@MainActor
+public final class DockMenuItem: NSMenuItem {
+    private let handler: @MainActor () -> Void
+
+    public init(title: String, isOn: Bool = false, handler: @escaping @MainActor () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(self.runHandler), keyEquivalent: "")
+        self.target = self
+        self.state = isOn ? .on : .off
+    }
+
+    @available(*, unavailable)
+    public required init(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    @objc private func runHandler() {
+        self.handler()
+    }
+}

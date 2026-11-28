@@ -1,0 +1,378 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import TokenBarDock
+
+struct DockWidgetLayoutTests {
+    private static let metrics = DockPanelMetrics(tileSize: 52)
+
+    @Test
+    func `a strip is as long as its widgets plus spacing and end padding`() {
+        // Two gauges (46 each), one 10pt gap, and 12pt of padding at each end.
+        #expect(DockWidgetLayout.length(for: [.cpu, .memory], metrics: Self.metrics) == CGFloat(46 + 10 + 46 + 24))
+        #expect(DockWidgetLayout.length(for: [], metrics: Self.metrics) == 0)
+    }
+
+    @Test
+    func `everything shows when there is room`() {
+        let kinds = DockWidgetKind.defaultOrder
+        let needed = DockWidgetLayout.length(for: kinds, metrics: Self.metrics)
+        #expect(DockWidgetLayout.visible(kinds, availableLength: needed, metrics: Self.metrics) == kinds)
+    }
+
+    @Test
+    func `a crowded Dock drops the lowest priority widgets first`() {
+        let kinds: [DockWidgetKind] = [.cpu, .memory, .network, .clock, .battery]
+        // Room for the first three: 46 + 46 + 84, two gaps, and padding.
+        let room = DockWidgetLayout.length(for: [.cpu, .memory, .network], metrics: Self.metrics)
+        #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics)
+            == [.cpu, .memory, .network])
+        #expect(DockWidgetLayout.visible(kinds, availableLength: room - 1, metrics: Self.metrics)
+            == [.cpu, .memory])
+    }
+
+    @Test
+    func `a lower priority widget never jumps the queue because it is smaller`() {
+        // The gauge would fit in the leftover room, but the clock ranks above it: order is strict.
+        let kinds: [DockWidgetKind] = [.network, .clock, .cpu]
+        let room = DockWidgetLayout.length(for: [.network], metrics: Self.metrics) + 50
+        #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics) == [.network])
+    }
+
+    @Test
+    func `no room at all shows nothing`() {
+        #expect(DockWidgetLayout.visible([.cpu, .memory], availableLength: 40, metrics: Self.metrics).isEmpty)
+    }
+
+    @Test
+    func `widgets scale with the Dock`() {
+        let small = DockPanelMetrics(tileSize: 26)
+        #expect(DockWidgetLayout.length(of: .cpu, metrics: small) == 23)
+        #expect(DockWidgetLayout.length(of: .cpu, metrics: Self.metrics) == 46)
+    }
+
+    @Test
+    func `the battery widget needs a battery`() {
+        let desktop = SystemStatsSnapshot()
+        let laptop = SystemStatsSnapshot(battery: SystemBatteryStatus(percent: 80, isCharging: false, isPluggedIn: false))
+        #expect(!DockWidgetKind.battery.isAvailable(in: desktop))
+        #expect(DockWidgetKind.battery.isAvailable(in: laptop))
+        #expect(DockWidgetKind.cpu.isAvailable(in: desktop))
+    }
+
+    @Test
+    func `the room beside the Dock is measured from its end to the screen margin`() {
+        let geometry = DockGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1710, height: 1107),
+            visibleFrame: CGRect(x: 0, y: 78, width: 1710, height: 995),
+            preferences: DockPreferences(tileSize: 52, edge: .bottom),
+            dockBarFrame: CGRect(x: 321, y: 5, width: 1068, height: 72))
+        // 321pt to the Dock, minus an 8pt gap and an 8pt screen margin.
+        #expect(DockPanelPlacementResolver.availableLength(placement: .dockLeading, geometry: geometry) == 305)
+        #expect(DockPanelPlacementResolver.availableLength(placement: .dockTrailing, geometry: geometry) == 305)
+        #expect(DockPanelPlacementResolver.availableLength(placement: .free(fraction: 0.5), geometry: geometry) == nil)
+
+        var unknown = geometry
+        unknown.dockBarFrame = nil
+        #expect(DockPanelPlacementResolver.availableLength(placement: .dockLeading, geometry: unknown) == nil)
+    }
+
+    @Test
+    func `a strip of any length hugs the Dock's end`() {
+        let geometry = DockGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1710, height: 1107),
+            visibleFrame: CGRect(x: 0, y: 78, width: 1710, height: 995),
+            preferences: DockPreferences(tileSize: 52, edge: .bottom),
+            dockBarFrame: CGRect(x: 321, y: 5, width: 1068, height: 72))
+        let frame = DockPanelPlacementResolver.frame(
+            length: 250,
+            placement: .dockLeading,
+            allowsAlternateEnd: false,
+            geometry: geometry)
+        #expect(frame == CGRect(x: 321 - 8 - 250, y: 5, width: 250, height: 72))
+    }
+}
+
+struct DockWidgetPreferencesTests {
+    @Test
+    func `a stored order keeps its ranking and gains widgets added later`() {
+        let completed = DockPanelPreferences.completeOrder([.clock, .cpu, .clock])
+        #expect(completed.prefix(2) == [.clock, .cpu])
+        #expect(Set(completed) == Set(DockWidgetKind.allCases))
+        #expect(completed.count == DockWidgetKind.allCases.count)
+    }
+
+    @Test
+    func `a widget added in a later version joins at the lowest priority`() {
+        // An order saved before the calendar widget existed.
+        let saved: [DockWidgetKind] = [.clock, .cpu, .memory, .temperature, .network, .battery, .gpu, .disk, .volume]
+        let completed = DockPanelPreferences.completeOrder(saved)
+        #expect(Array(completed.dropLast()) == saved)
+        #expect(completed.last == .calendar)
+    }
+
+    @Test
+    func `enabled widgets keep priority order and skip hidden ones`() {
+        let preferences = DockPanelPreferences(
+            widgetOrder: [.clock, .cpu, .memory],
+            hiddenWidgets: [.cpu, .gpu])
+        #expect(preferences.enabledWidgets.prefix(2) == [.clock, .memory])
+        #expect(!preferences.enabledWidgets.contains(.gpu))
+        #expect(preferences.widgetConfiguration.widgetKinds == preferences.enabledWidgets)
+        #expect(!preferences.widgetConfiguration.allowsAlternateEnd)
+    }
+
+    @Test
+    func `widget choices survive a save and load`() throws {
+        let suiteName = "DockWidgetPreferencesTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        var saved = DockPanelPreferences()
+        saved.widgetOrder = DockPanelPreferences.completeOrder([.battery, .clock])
+        saved.hiddenWidgets = [.volume, .disk]
+        saved.save(to: defaults)
+        let loaded = DockPanelPreferences.load(from: defaults)
+        #expect(loaded == saved)
+        #expect(loaded.widgetOrder.first == .battery)
+    }
+
+    @Test
+    func `unknown stored widget names are ignored`() throws {
+        let suiteName = "DockWidgetPreferencesTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(["hologram", "clock"], forKey: "tokenBarDockWidgetOrder")
+        defaults.set(["hologram", "gpu"], forKey: "tokenBarDockHiddenWidgets")
+        let loaded = DockPanelPreferences.load(from: defaults)
+        #expect(loaded.widgetOrder.first == .clock)
+        #expect(loaded.hiddenWidgets == [.gpu])
+    }
+}
+
+struct SystemStatsSourceTests {
+    private typealias Interface = NetworkCounterSource.InterfaceCounters
+
+    @Test
+    func `VPN traffic is not counted twice`() {
+        // Upload appears on both the tunnel and, encrypted, on Wi-Fi; download only on the tunnel here.
+        let total = NetworkCounterSource.total(of: [
+            Interface(name: "en0", received: 0, sent: 3_900),
+            Interface(name: "utun1", received: 3_100, sent: 280),
+            Interface(name: "lo0", received: 9_999_999, sent: 9_999_999),
+            Interface(name: "awdl0", received: 500_000, sent: 500_000),
+        ])
+        #expect(total == NetworkCounterSource.Counters(received: 3_100, sent: 3_900))
+    }
+
+    @Test
+    func `without a tunnel the physical interfaces are the total`() {
+        let total = NetworkCounterSource.total(of: [
+            Interface(name: "en0", received: 700, sent: 300),
+            Interface(name: "en5", received: 50, sent: 20),
+        ])
+        #expect(total == NetworkCounterSource.Counters(received: 750, sent: 320))
+    }
+
+    @Test
+    func `rates are bytes per second and never negative`() {
+        #expect(NetworkCounterSource.rate(from: 1000, to: 5000, interval: 2) == 2000)
+        #expect(NetworkCounterSource.rate(from: 5000, to: 1000, interval: 2) == 0)
+        #expect(NetworkCounterSource.rate(from: 0, to: 10, interval: 0) == nil)
+    }
+
+    @Test
+    func `transfer rates read as short numbers`() {
+        #expect(SystemStatsFormatting.rate(0) == "0 KB/s")
+        #expect(SystemStatsFormatting.rate(19 * 1024) == "19 KB/s")
+        #expect(SystemStatsFormatting.rate(1.25 * 1024 * 1024) == "1.2 MB/s")
+        #expect(SystemStatsFormatting.rate(48 * 1024 * 1024) == "48 MB/s")
+        #expect(SystemStatsFormatting.rate(999.9 * 1024) == "1.0 MB/s")
+        #expect(SystemStatsFormatting.rate(-5) == "0 KB/s")
+        #expect(SystemStatsFormatting.rate(.nan) == "0 KB/s")
+    }
+
+    @Test
+    func `battery status says what is happening`() {
+        func status(_ percent: Double, charging: Bool, plugged: Bool, minutes: Int? = nil) -> String {
+            SystemStatsFormatting.batteryStatus(SystemBatteryStatus(
+                percent: percent, isCharging: charging, isPluggedIn: plugged, minutesRemaining: minutes))
+        }
+        #expect(status(14, charging: false, plugged: false, minutes: 38) == "0:38 left")
+        #expect(status(14, charging: false, plugged: false) == "On battery")
+        #expect(status(60, charging: true, plugged: true, minutes: 95) == "1:35 to full")
+        #expect(status(60, charging: true, plugged: true) == "Charging")
+        #expect(status(100, charging: false, plugged: true) == "Charged")
+        #expect(status(80, charging: false, plugged: true) == "Plugged in")
+    }
+
+    @Test
+    func `a low battery only warns while it is draining`() {
+        #expect(SystemBatteryStatus(percent: 14, isCharging: false, isPluggedIn: false).level == .low)
+        #expect(SystemBatteryStatus(percent: 8, isCharging: false, isPluggedIn: false).level == .critical)
+        #expect(SystemBatteryStatus(percent: 8, isCharging: true, isPluggedIn: true).level == .normal)
+        #expect(SystemBatteryStatus(percent: 180, isCharging: false, isPluggedIn: true).percent == 100)
+    }
+
+    @Test
+    func `disk usage is the share of the startup disk in use`() {
+        let snapshot = SystemStatsSnapshot(diskTotalBytes: 500, diskAvailableBytes: 200)
+        #expect(snapshot.diskUsage == 60)
+        #expect(snapshot.diskLevel == .normal)
+        #expect(SystemStatsSnapshot(diskTotalBytes: 500, diskAvailableBytes: 30).diskLevel == .critical)
+        #expect(SystemStatsSnapshot(diskTotalBytes: 500, diskAvailableBytes: 900).diskUsage == 0)
+        #expect(SystemStatsSnapshot().diskUsage == nil)
+    }
+
+    @Test
+    func `uptime reads compactly`() {
+        #expect(SystemStatsFormatting.uptime(67204) == "18h 40m")
+        #expect(SystemStatsFormatting.uptime(3 * 86400 + 4 * 3600) == "3d 4h")
+        #expect(SystemStatsFormatting.uptime(300) == "5m")
+    }
+
+    @Test
+    func `history keeps only the most recent readings`() {
+        var history = SystemStatsHistory()
+        for index in 0..<(SystemStatsHistory.capacity + 10) {
+            history.append(SystemStatsSnapshot(cpuUsage: Double(index), networkDownRate: 1, networkUpRate: 2))
+        }
+        #expect(history.cpu.count == SystemStatsHistory.capacity)
+        #expect(history.cpu.last == Double(SystemStatsHistory.capacity + 9))
+        #expect(history.cpu.first == 10)
+        // Readings that are not available yet leave no gap.
+        history.append(SystemStatsSnapshot())
+        #expect(history.networkDown.count == SystemStatsHistory.capacity)
+    }
+
+    @MainActor
+    @Test
+    func `localized times split into digits and a day period`() {
+        #expect(DockWidgetsContentView.timeParts("7:14 PM") == ("7:14", "PM"))
+        #expect(DockWidgetsContentView.timeParts("7:14\u{202F}PM") == ("7:14", "PM"))
+        #expect(DockWidgetsContentView.timeParts("19:14") == ("19:14", ""))
+        #expect(DockWidgetsContentView.timeParts("午後 7:14") == ("7:14", "午後"))
+    }
+
+    @Test
+    func `the live sources return believable readings on this machine`() {
+        if let gpu = GPUUsageSource.read() {
+            #expect((0...100).contains(gpu))
+        }
+        #expect(NetworkCounterSource.interfaces()?.isEmpty == false)
+        if let disk = DiskSource.read() {
+            #expect(disk.total > 0)
+            #expect(disk.available <= disk.total)
+        }
+        if let volume = OutputVolumeSource.read() {
+            #expect((0...1).contains(volume.volume))
+        }
+    }
+}
+
+struct DockCalendarTests {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        return calendar
+    }()
+
+    /// 10:00 on a fixed day in the test time zone.
+    private static let now: Date = calendar.date(from: DateComponents(year: 2026, month: 11, day: 27, hour: 10))!
+
+    private static func event(_ title: String, startingIn minutes: Double, lasting: Double = 30, allDay: Bool = false)
+        -> DockCalendarEvent
+    {
+        DockCalendarEvent(
+            title: title,
+            start: self.now.addingTimeInterval(minutes * 60),
+            end: self.now.addingTimeInterval((minutes + lasting) * 60),
+            isAllDay: allDay)
+    }
+
+    @Test
+    func `the featured event is the one in progress, else the next to start`() {
+        let standup = Self.event("Standup", startingIn: -10)
+        let review = Self.event("Review", startingIn: 45)
+        #expect(DockCalendarSnapshot(access: .granted, events: [standup, review]).nextEvent(now: Self.now) == standup)
+        #expect(DockCalendarSnapshot(access: .granted, events: [review]).nextEvent(now: Self.now) == review)
+        #expect(DockCalendarSnapshot(access: .granted).nextEvent(now: Self.now) == nil)
+    }
+
+    @Test
+    func `finished events are skipped and timed events beat all day ones`() {
+        let finished = Self.event("Breakfast", startingIn: -120)
+        let holiday = Self.event("Holiday", startingIn: -600, lasting: 1440, allDay: true)
+        let review = Self.event("Review", startingIn: 45)
+        let snapshot = DockCalendarSnapshot(access: .granted, events: [holiday, finished, review])
+        #expect(snapshot.nextEvent(now: Self.now) == review)
+        #expect(DockCalendarSnapshot(access: .granted, events: [holiday, finished]).nextEvent(now: Self.now) == holiday)
+    }
+
+    @Test
+    func `captions say when the event happens`() {
+        func caption(_ event: DockCalendarEvent) -> String {
+            DockCalendarFormatting.caption(for: event, now: Self.now, calendar: Self.calendar)
+        }
+        #expect(caption(Self.event("Standup", startingIn: -10)) == "NOW")
+        #expect(caption(Self.event("Review", startingIn: 45)) == "UP NEXT")
+        #expect(caption(Self.event("Planning", startingIn: 24 * 60)) == "TOMORROW")
+        #expect(caption(Self.event("Holiday", startingIn: -600, lasting: 1440, allDay: true)) == "TODAY")
+    }
+
+    @Test
+    func `time ranges are short and all day events say so`() {
+        let locale = Locale(identifier: "en_US")
+        let zone = Self.calendar.timeZone
+        let review = Self.event("Review", startingIn: 60, lasting: 45)
+        let range = DockCalendarFormatting.timeRange(for: review, locale: locale, timeZone: zone)
+        // Current systems use thin and narrow no-break spaces around the dash and before AM/PM.
+        let plain = range.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{2009}", with: " ")
+        #expect(plain == "11:00 – 11:45 AM")
+        let holiday = Self.event("Holiday", startingIn: 0, allDay: true)
+        #expect(DockCalendarFormatting.timeRange(for: holiday, locale: locale, timeZone: zone) == "All day")
+    }
+
+    @Test
+    func `the remaining count covers timed events still ahead today`() {
+        let snapshot = DockCalendarSnapshot(access: .granted, events: [
+            Self.event("Done", startingIn: -120),
+            Self.event("Standup", startingIn: -10),
+            Self.event("Review", startingIn: 45),
+            Self.event("Holiday", startingIn: -600, lasting: 1440, allDay: true),
+            Self.event("Planning", startingIn: 24 * 60),
+        ])
+        #expect(snapshot.remainingTodayCount(now: Self.now, calendar: Self.calendar) == 2)
+    }
+
+    @MainActor
+    @Test
+    func `the detail menu lists upcoming events or offers to ask for access`() {
+        let granted = DockCalendarSnapshot(access: .granted, events: [Self.event("Review", startingIn: 45)])
+        let menu = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(), processes: [], unit: .celsius, calendar: granted, now: Self.now)
+        let titles = menu.items.map(\.title)
+        #expect(titles.first == "Calendar")
+        #expect(titles.contains { $0.hasPrefix("Review\t") })
+        #expect(titles.contains("Open Calendar"))
+
+        let undecided = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            calendar: DockCalendarSnapshot(access: .notDetermined),
+            now: Self.now)
+        #expect(undecided.items.map(\.title).contains("Allow Calendar Access…"))
+
+        let none = SystemStatsMenu.make(snapshot: SystemStatsSnapshot(), processes: [], unit: .celsius)
+        #expect(!none.items.map(\.title).contains("Calendar"))
+    }
+
+    @MainActor
+    @Test
+    func `a build without a calendar usage description never asks for access`() {
+        // The test runner's bundle declares no calendar usage, so asking would get the process killed.
+        #expect(DockCalendarMonitor.currentAccess(bundle: .main) == .unavailable)
+    }
+}

@@ -1,0 +1,548 @@
+import AppKit
+
+/// Background treatment for the panel.
+public enum DockPanelStyle: String, CaseIterable, Equatable, Sendable {
+    /// Matches the system Dock's material.
+    case glass
+    /// Solid dark bar for maximum legibility over busy wallpapers.
+    case dark
+}
+
+public struct DockPanelConfiguration: Equatable, Sendable {
+    public static let widthRange = 2...6
+
+    /// Preferred panel length measured in Dock icons. A crowded Dock can narrow it, down to one icon.
+    public var widthInTiles: Int
+    public var placement: DockPanelPlacement
+    public var style: DockPanelStyle
+    /// The Dock hides in full-screen Spaces and so does the panel, unless this is on.
+    public var showsOverFullScreenApps: Bool
+    /// Whether the panel may move to the Dock's other end when its own end has no room.
+    /// Turn off when a second panel lives at the other end.
+    public var allowsAlternateEnd: Bool
+    /// When the Dock leaves too little room: narrow to a compact readout (true), or keep the full
+    /// width and float just above the Dock's corner (false).
+    public var shrinksWhenCrowded: Bool
+    /// The panel is sized as if Dock icons were at least this large, so shrinking the Dock does not
+    /// shrink the readout past legibility. Set to 0 to follow the Dock's size exactly.
+    public var minimumTileSize: CGFloat
+
+    /// Widgets for a ``DockPanelContent/widgets`` panel, in priority order: when the Dock leaves
+    /// too little room, widgets are dropped from the end first.
+    public var widgetKinds: [DockWidgetKind]
+
+    /// The Dock's default icon size: small enough to sit beside any Dock, large enough to read.
+    public static let readableTileSize: CGFloat = 48
+
+    public init(
+        widthInTiles: Int = 2,
+        placement: DockPanelPlacement = .dockTrailing,
+        style: DockPanelStyle = .glass,
+        showsOverFullScreenApps: Bool = false,
+        allowsAlternateEnd: Bool = true,
+        shrinksWhenCrowded: Bool = true,
+        minimumTileSize: CGFloat = DockPanelConfiguration.readableTileSize,
+        widgetKinds: [DockWidgetKind] = DockWidgetKind.defaultOrder)
+    {
+        self.widthInTiles = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, widthInTiles))
+        self.placement = placement
+        self.style = style
+        self.showsOverFullScreenApps = showsOverFullScreenApps
+        self.allowsAlternateEnd = allowsAlternateEnd
+        self.shrinksWhenCrowded = shrinksWhenCrowded
+        self.minimumTileSize = minimumTileSize
+        self.widgetKinds = widgetKinds
+    }
+}
+
+/// What a Dock panel shows.
+public enum DockPanelContent: Equatable, Sendable {
+    /// Provider quotas: session on one half, weekly on the other.
+    case usage
+    /// A strip of system widgets (CPU, memory, network, battery, clock, …) that shows as many as fit.
+    case widgets
+}
+
+/// Owns the floating panel that sits beside the system Dock and keeps it lined up as the Dock changes.
+@MainActor
+public final class DockPanelController {
+    public var configuration: DockPanelConfiguration {
+        didSet {
+            guard self.configuration != oldValue else { return }
+            if self.configuration.style != oldValue.style {
+                self.installBackground()
+            }
+            if self.configuration.showsOverFullScreenApps != oldValue.showsOverFullScreenApps {
+                self.applyCollectionBehavior()
+            }
+            guard self.isVisible else { return }
+            self.relayout(animated: true)
+        }
+    }
+
+    public let content: DockPanelContent
+
+    /// Provider usage to draw. Used by ``DockPanelContent/usage`` panels.
+    public var snapshot: DockPanelSnapshot = .empty {
+        didSet {
+            (self.contentView as? DockUsageContentView)?.snapshot = self.snapshot
+            self.updateCountdownTimer()
+        }
+    }
+
+    /// Machine vitals to draw. Used by ``DockPanelContent/widgets`` panels.
+    public var systemStats = SystemStatsSnapshot() {
+        didSet {
+            guard let widgets = self.contentView as? DockWidgetsContentView else { return }
+            widgets.snapshot = self.systemStats
+            // A widget whose data source appears or disappears (a battery, say) changes what fits.
+            if self.availableWidgetKinds != self.laidOutWidgetKinds {
+                self.relayout(animated: true)
+            }
+        }
+    }
+
+    /// Recent readings for widgets that draw a trend.
+    public var systemStatsHistory = SystemStatsHistory() {
+        didSet { (self.contentView as? DockWidgetsContentView)?.history = self.systemStatsHistory }
+    }
+
+    /// Calendar state for the calendar widget.
+    public var calendar = DockCalendarSnapshot() {
+        didSet { (self.contentView as? DockWidgetsContentView)?.calendar = self.calendar }
+    }
+
+    /// The widgets currently on screen: the enabled ones that fit beside the Dock.
+    public var visibleWidgetKinds: [DockWidgetKind] {
+        (self.contentView as? DockWidgetsContentView)?.kinds ?? []
+    }
+
+    /// Left click on the panel. The host usually answers with ``popUp(menu:)``.
+    public var onClick: (() -> Void)?
+    /// Called after the user drags the panel to a new spot, so the host can persist it.
+    public var onPlacementChanged: ((DockPanelPlacement) -> Void)?
+    /// Context menu for right click.
+    public var menuProvider: (() -> NSMenu?)? {
+        didSet { self.contentView.menuProvider = self.menuProvider }
+    }
+
+    /// Injectable for tests and previews; reads the live Dock by default.
+    public var geometryProvider: @MainActor () -> DockGeometry? = { DockGeometryReader.current() }
+
+    public private(set) var isVisible = false
+    public private(set) var geometry: DockGeometry?
+
+    public var frame: CGRect {
+        self.panel.frame
+    }
+
+    private let panel: DockPanelWindow
+    private let contentView: DockPanelContentView
+    private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
+    private var geometryTimer: Timer?
+    private var countdownTimer: Timer?
+    private var relayoutBurstGeneration = 0
+    private var dragOriginFrame: CGRect?
+    /// Width actually in use: the configured width, narrowed when the Dock leaves less room.
+    private var effectiveTiles = DockPanelConfiguration.widthRange.lowerBound
+    /// Length along the Dock actually in use; the widget strip's varies with what fits.
+    private var currentLength: CGFloat = 0
+    /// The enabled, available widgets the last layout was computed from.
+    private var laidOutWidgetKinds: [DockWidgetKind] = []
+    /// True while the widget strip has no room for even one widget and stays off screen.
+    private var isCollapsed = false
+
+    private var availableWidgetKinds: [DockWidgetKind] {
+        self.configuration.widgetKinds.filter { $0.isAvailable(in: self.systemStats) }
+    }
+
+    /// Delays that follow the Dock's own resize animation after an app launches or quits.
+    private static let relayoutBurstDelays: [Duration] = [
+        .milliseconds(0), .milliseconds(120), .milliseconds(350), .milliseconds(700), .milliseconds(1300),
+    ]
+    private static let geometryPollInterval: TimeInterval = 2
+    private static let countdownInterval: TimeInterval = 30
+
+    public init(
+        content: DockPanelContent = .usage,
+        configuration: DockPanelConfiguration = DockPanelConfiguration())
+    {
+        self.content = content
+        self.configuration = configuration
+        self.contentView = switch content {
+        case .usage: DockUsageContentView(frame: .zero)
+        case .widgets: DockWidgetsContentView(frame: .zero)
+        }
+        self.panel = DockPanelWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 128, height: 72),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true)
+        self.configurePanel()
+        self.installBackground()
+        self.wireInteractions()
+    }
+
+    // MARK: - Lifecycle
+
+    public func show() {
+        guard !self.isVisible else { return }
+        self.isVisible = true
+        self.startObserving()
+        self.relayout(animated: false)
+        if !self.isCollapsed {
+            self.panel.orderFrontRegardless()
+        }
+        self.updateCountdownTimer()
+    }
+
+    public func hide() {
+        guard self.isVisible else { return }
+        self.isVisible = false
+        self.stopObserving()
+        self.panel.orderOut(nil)
+        self.updateCountdownTimer()
+    }
+
+    /// Re-reads the Dock and moves the panel if needed.
+    public func refreshGeometry(animated: Bool = true) {
+        self.relayout(animated: animated)
+    }
+
+    /// Opens a menu just above the panel (or beside it for a side Dock), like a Dock menu.
+    public func popUp(menu: NSMenu) {
+        let frame = self.panel.frame
+        // Let the menu's delegate fill it in first, so it is measured at its real size.
+        menu.update()
+        let size = menu.size
+        let screen = self.panel.screen?.frame ?? self.geometry?.screenFrame ?? frame
+        let gap: CGFloat = 6
+        var topLeft: CGPoint
+        switch self.geometry?.preferences.edge ?? .bottom {
+        case .bottom:
+            topLeft = CGPoint(x: frame.midX - size.width / 2, y: frame.maxY + gap + size.height)
+        case .left:
+            topLeft = CGPoint(x: frame.maxX + gap, y: frame.midY + size.height / 2)
+        case .right:
+            topLeft = CGPoint(x: frame.minX - gap - size.width, y: frame.midY + size.height / 2)
+        }
+        topLeft.x = min(screen.maxX - size.width - 4, max(screen.minX + 4, topLeft.x))
+        topLeft.y = min(screen.maxY - 4, topLeft.y)
+        menu.popUp(positioning: nil, at: topLeft, in: nil)
+    }
+
+    // MARK: - Setup
+
+    private func configurePanel() {
+        let panel = self.panel
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+        // Same level as the Dock: above app windows, below menus and system overlays.
+        // (Not `isFloatingPanel`, which would drop the panel back to the floating level.)
+        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
+        panel.isMovable = false
+        panel.isReleasedWhenClosed = false
+        panel.isExcludedFromWindowsMenu = true
+        panel.animationBehavior = .none
+        panel.title = switch self.content {
+        case .usage: "Token Bar Usage"
+        case .widgets: "Token Bar Widgets"
+        }
+        self.applyCollectionBehavior()
+    }
+
+    private func applyCollectionBehavior() {
+        // Present on every desktop Space. Full-screen Spaces hide the Dock, so the panel only joins
+        // them when the user asks for it.
+        var behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        behavior.insert(self.configuration.showsOverFullScreenApps ? .fullScreenAuxiliary : .fullScreenNone)
+        self.panel.collectionBehavior = behavior
+    }
+
+    private func installBackground() {
+        let container = NSView(frame: CGRect(origin: .zero, size: self.panel.frame.size))
+        container.autoresizingMask = [.width, .height]
+        let content = self.contentView
+        content.removeFromSuperview()
+        content.frame = container.bounds
+        content.autoresizingMask = [.width, .height]
+        content.drawsInteractionWash = true
+
+        let background: NSView
+        switch self.configuration.style {
+        case .glass:
+            if #available(macOS 26.0, *) {
+                let glass = NSGlassEffectView(frame: container.bounds)
+                // Clear glass with a dark tint reads like the Dock and keeps light text legible
+                // over any wallpaper.
+                glass.style = .clear
+                glass.tintColor = NSColor(calibratedWhite: 0, alpha: 0.3)
+                glass.appearance = NSAppearance(named: .darkAqua)
+                glass.contentView = content
+                if #available(macOS 27.0, *) {
+                    glass.effectIsInteractive = true
+                    content.drawsInteractionWash = false
+                }
+                background = glass
+            } else {
+                let effect = NSVisualEffectView(frame: container.bounds)
+                effect.material = .hudWindow
+                effect.appearance = NSAppearance(named: .darkAqua)
+                effect.blendingMode = .behindWindow
+                effect.state = .active
+                effect.wantsLayer = true
+                effect.layer?.masksToBounds = true
+                effect.addSubview(content)
+                background = effect
+            }
+            self.panel.hasShadow = false
+        case .dark:
+            let solid = NSView(frame: container.bounds)
+            solid.appearance = NSAppearance(named: .darkAqua)
+            solid.wantsLayer = true
+            solid.layer?.backgroundColor = NSColor(calibratedWhite: 0.09, alpha: 0.94).cgColor
+            solid.layer?.borderColor = NSColor(calibratedWhite: 1, alpha: 0.14).cgColor
+            solid.layer?.borderWidth = 0.5
+            solid.layer?.masksToBounds = true
+            solid.addSubview(content)
+            background = solid
+            self.panel.hasShadow = true
+        }
+        background.autoresizingMask = [.width, .height]
+        container.addSubview(background)
+        self.panel.contentView = container
+        self.applyCornerRadius()
+        self.panel.invalidateShadow()
+    }
+
+    private func applyCornerRadius() {
+        let radius = self.contentView.metrics.cornerRadius
+        guard let background = self.panel.contentView?.subviews.first else { return }
+        if #available(macOS 26.0, *), let glass = background as? NSGlassEffectView {
+            glass.cornerRadius = radius
+        } else {
+            background.layer?.cornerRadius = radius
+            background.layer?.cornerCurve = .continuous
+        }
+    }
+
+    private func wireInteractions() {
+        self.contentView.onClick = { [weak self] in
+            self?.onClick?()
+        }
+        self.contentView.onDragBegan = { [weak self] in
+            guard let self else { return }
+            self.dragOriginFrame = self.panel.frame
+        }
+        self.contentView.onDragMoved = { [weak self] delta in
+            self?.dragMoved(by: delta)
+        }
+        self.contentView.onDragEnded = { [weak self] in
+            self?.dragEnded()
+        }
+    }
+
+    // MARK: - Layout
+
+    private func relayout(animated: Bool) {
+        // The user's hand wins while a drag is in progress.
+        guard self.dragOriginFrame == nil else { return }
+        guard var geometry = self.geometryProvider() else { return }
+        // Size the panel for a Dock at least `minimumTileSize` tall. The Dock bar's real frame is
+        // untouched, so the panel still lines up with the Dock's edge and ends.
+        geometry.preferences.tileSize = max(geometry.preferences.tileSize, self.configuration.minimumTileSize)
+        self.geometry = geometry
+        self.contentView.metrics = geometry.metrics
+        self.contentView.edge = geometry.preferences.edge
+        self.applyCornerRadius()
+
+        switch self.content {
+        case .usage:
+            self.effectiveTiles = DockPanelPlacementResolver.fittingTiles(
+                requested: self.configuration.widthInTiles,
+                minimum: self.configuration.shrinksWhenCrowded ? 1 : self.configuration.widthInTiles,
+                placement: self.configuration.placement,
+                allowsAlternateEnd: self.configuration.allowsAlternateEnd,
+                geometry: geometry)
+            self.currentLength = geometry.metrics.length(tiles: self.effectiveTiles)
+        case .widgets:
+            guard self.layOutWidgets(geometry: geometry) else { return }
+        }
+
+        let target = DockPanelPlacementResolver.frame(
+            length: self.currentLength,
+            placement: self.configuration.placement,
+            allowsAlternateEnd: self.configuration.allowsAlternateEnd,
+            geometry: geometry)
+        self.setFrame(target, animated: animated)
+    }
+
+    /// Picks the widgets that fit beside the Dock. Returns false when none do and the strip is hidden.
+    private func layOutWidgets(geometry: DockGeometry) -> Bool {
+        let metrics = geometry.metrics
+        let kinds = self.availableWidgetKinds
+        self.laidOutWidgetKinds = kinds
+
+        let available: CGFloat
+        if case .free = self.configuration.placement {
+            // A freely placed strip has the whole edge to itself.
+            available = .greatestFiniteMagnitude
+        } else {
+            // Without the Dock's frame its length is unknown; budget for a short strip in the corner.
+            available = DockPanelPlacementResolver.availableLength(
+                placement: self.configuration.placement,
+                geometry: geometry) ?? metrics.length(tiles: 3)
+        }
+        let visible = DockWidgetLayout.visible(kinds, availableLength: available, metrics: metrics)
+        (self.contentView as? DockWidgetsContentView)?.kinds = visible
+
+        self.isCollapsed = visible.isEmpty
+        guard !visible.isEmpty else {
+            self.panel.orderOut(nil)
+            return false
+        }
+        self.currentLength = DockWidgetLayout.length(for: visible, metrics: metrics)
+        if self.isVisible, !self.panel.isVisible {
+            self.panel.orderFrontRegardless()
+        }
+        return true
+    }
+
+    private func setFrame(_ target: CGRect, animated: Bool) {
+        let current = self.panel.frame
+        guard abs(current.minX - target.minX) > 0.5 || abs(current.minY - target.minY) > 0.5
+            || abs(current.width - target.width) > 0.5 || abs(current.height - target.height) > 0.5
+        else { return }
+
+        guard animated, self.isVisible, self.panel.isVisible else {
+            self.panel.setFrame(target, display: true)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            self.panel.animator().setFrame(target, display: true)
+        }
+    }
+
+    private func scheduleRelayoutBurst() {
+        self.relayoutBurstGeneration &+= 1
+        let generation = self.relayoutBurstGeneration
+        Task { @MainActor [weak self] in
+            var elapsed: Duration = .zero
+            for delay in Self.relayoutBurstDelays {
+                if delay > elapsed {
+                    try? await Task.sleep(for: delay - elapsed)
+                    elapsed = delay
+                }
+                guard let self, self.isVisible, self.relayoutBurstGeneration == generation else { return }
+                self.relayout(animated: true)
+            }
+        }
+    }
+
+    // MARK: - Dragging
+
+    private func dragMoved(by delta: CGSize) {
+        guard let origin = self.dragOriginFrame, let geometry = self.geometry else { return }
+        let proposed = origin.offsetBy(
+            dx: geometry.preferences.edge.isHorizontal ? delta.width : 0,
+            dy: geometry.preferences.edge.isHorizontal ? 0 : delta.height)
+        let constrained = DockPanelPlacementResolver.constrainedDragFrame(
+            proposed,
+            length: self.currentLength,
+            geometry: geometry)
+        self.panel.setFrame(constrained, display: true)
+    }
+
+    private func dragEnded() {
+        guard self.dragOriginFrame != nil else { return }
+        self.dragOriginFrame = nil
+        guard let geometry = self.geometry else { return }
+        let placement = DockPanelPlacementResolver.placement(
+            forDraggedFrame: self.panel.frame,
+            length: self.currentLength,
+            geometry: geometry)
+        if placement == self.configuration.placement {
+            self.relayout(animated: true)
+        } else {
+            self.configuration.placement = placement
+        }
+        self.onPlacementChanged?(placement)
+    }
+
+    // MARK: - Observation
+
+    private func startObserving() {
+        guard self.observers.isEmpty else { return }
+        func observe(_ center: NotificationCenter, _ name: Notification.Name) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.scheduleRelayoutBurst()
+                }
+            }
+            self.observers.append((center, token))
+        }
+
+        observe(.default, NSApplication.didChangeScreenParametersNotification)
+        let workspace = NSWorkspace.shared.notificationCenter
+        // Launching or quitting an app changes the Dock's length.
+        observe(workspace, NSWorkspace.didLaunchApplicationNotification)
+        observe(workspace, NSWorkspace.didTerminateApplicationNotification)
+        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
+        observe(DistributedNotificationCenter.default(), DockPreferences.changedNotification)
+
+        // Catches everything without a notification: minimised windows, dragged Dock items, recents.
+        let timer = Timer(timeInterval: Self.geometryPollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.relayout(animated: true)
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        self.geometryTimer = timer
+    }
+
+    private func stopObserving() {
+        for observer in self.observers {
+            observer.center.removeObserver(observer.token)
+        }
+        self.observers.removeAll()
+        self.geometryTimer?.invalidate()
+        self.geometryTimer = nil
+    }
+
+    /// Reset countdowns are drawn as text, so they need a periodic redraw while visible.
+    private func updateCountdownTimer() {
+        let needsTimer = self.isVisible && self.snapshot.providers.contains { provider in
+            provider.session?.resetsAt != nil || provider.weekly?.resetsAt != nil
+        }
+        guard needsTimer != (self.countdownTimer != nil) else { return }
+        self.countdownTimer?.invalidate()
+        self.countdownTimer = nil
+        guard needsTimer else { return }
+        let timer = Timer(timeInterval: Self.countdownInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // Refreshes the tooltip text and redraws.
+                self?.contentView.refreshDescription()
+            }
+        }
+        timer.tolerance = 5
+        RunLoop.main.add(timer, forMode: .common)
+        self.countdownTimer = timer
+    }
+}
+
+/// Borderless panel that never takes key or main status, so clicking it does not steal focus.
+final class DockPanelWindow: NSPanel {
+    override var canBecomeKey: Bool {
+        false
+    }
+
+    override var canBecomeMain: Bool {
+        false
+    }
+}

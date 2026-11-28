@@ -1,0 +1,309 @@
+import AppKit
+import ApplicationServices
+
+public enum DockEdge: String, Equatable, Sendable {
+    case bottom
+    case left
+    case right
+
+    public var isHorizontal: Bool {
+        self == .bottom
+    }
+}
+
+/// The user's Dock settings, read from the `com.apple.dock` preferences domain.
+public struct DockPreferences: Equatable, Sendable {
+    public var tileSize: CGFloat
+    public var edge: DockEdge
+    public var autohide: Bool
+
+    public static let defaultTileSize: CGFloat = 48
+    public static let changedNotification = Notification.Name("com.apple.dock.prefchanged")
+
+    public init(tileSize: CGFloat = Self.defaultTileSize, edge: DockEdge = .bottom, autohide: Bool = false) {
+        self.tileSize = tileSize
+        self.edge = edge
+        self.autohide = autohide
+    }
+
+    public static func current() -> DockPreferences {
+        let domain = "com.apple.dock" as CFString
+        CFPreferencesAppSynchronize(domain)
+        let tileSize = (CFPreferencesCopyAppValue("tilesize" as CFString, domain) as? NSNumber)
+            .map { CGFloat($0.doubleValue) }
+        let orientation = CFPreferencesCopyAppValue("orientation" as CFString, domain) as? String
+        let autohide = (CFPreferencesCopyAppValue("autohide" as CFString, domain) as? NSNumber)?.boolValue
+        return DockPreferences(
+            tileSize: Self.sanitizedTileSize(tileSize),
+            edge: orientation.flatMap(DockEdge.init(rawValue:)) ?? .bottom,
+            autohide: autohide ?? false)
+    }
+
+    static func sanitizedTileSize(_ value: CGFloat?) -> CGFloat {
+        guard let value, value.isFinite else { return Self.defaultTileSize }
+        return min(160, max(16, value))
+    }
+}
+
+/// Sizes that make the panel line up with the system Dock. Everything scales with the Dock's icon
+/// size: measured on macOS 27, the Dock bar is 72pt thick at 52pt icons and 52pt thick at 38pt
+/// icons, so its padding is a fixed share of the icon size rather than a fixed number of points.
+public struct DockPanelMetrics: Equatable, Sendable {
+    public var tileSize: CGFloat
+
+    public init(tileSize: CGFloat) {
+        self.tileSize = tileSize
+    }
+
+    public static let referenceTileSize: CGFloat = 52
+
+    /// Scale applied to fonts and insets so the content tracks the Dock size setting.
+    public var scale: CGFloat {
+        self.tileSize / Self.referenceTileSize
+    }
+
+    /// Space between an icon and the edge of the Dock bar: 10pt at the reference size.
+    public var barPadding: CGFloat {
+        self.tileSize * 5 / 26
+    }
+
+    /// Space between neighbouring icons: 4pt at the reference size.
+    public var tileSpacing: CGFloat {
+        self.tileSize / 13
+    }
+
+    /// Thickness of the Dock bar across its short axis.
+    public var thickness: CGFloat {
+        (self.tileSize + self.barPadding * 2).rounded()
+    }
+
+    public var cornerRadius: CGFloat {
+        (self.thickness * 0.3).rounded()
+    }
+
+    /// Length along the Dock axis for a panel that is `tiles` Dock icons wide.
+    public func length(tiles: Int) -> CGFloat {
+        let count = CGFloat(max(1, tiles))
+        return (count * self.tileSize + (count - 1) * self.tileSpacing + self.barPadding * 2).rounded()
+    }
+
+    public func size(tiles: Int, edge: DockEdge) -> CGSize {
+        let length = self.length(tiles: tiles)
+        return edge.isHorizontal
+            ? CGSize(width: length, height: self.thickness)
+            : CGSize(width: self.thickness, height: length)
+    }
+}
+
+/// Where the Dock is right now, in AppKit screen coordinates (origin bottom-left).
+public struct DockGeometry: Equatable, Sendable {
+    public var screenFrame: CGRect
+    public var visibleFrame: CGRect
+    public var preferences: DockPreferences
+    /// The Dock bar's frame when Accessibility access allows reading it; nil otherwise.
+    public var dockBarFrame: CGRect?
+
+    public init(
+        screenFrame: CGRect,
+        visibleFrame: CGRect,
+        preferences: DockPreferences,
+        dockBarFrame: CGRect? = nil)
+    {
+        self.screenFrame = screenFrame
+        self.visibleFrame = visibleFrame
+        self.preferences = preferences
+        self.dockBarFrame = dockBarFrame
+    }
+
+    public var metrics: DockPanelMetrics {
+        DockPanelMetrics(tileSize: self.preferences.tileSize)
+    }
+
+    /// Space the Dock reserves along its edge on this screen. Zero when the Dock is hidden or elsewhere.
+    public var reservedThickness: CGFloat {
+        switch self.preferences.edge {
+        case .bottom: self.visibleFrame.minY - self.screenFrame.minY
+        case .left: self.visibleFrame.minX - self.screenFrame.minX
+        case .right: self.screenFrame.maxX - self.visibleFrame.maxX
+        }
+    }
+}
+
+@MainActor
+public enum DockGeometryReader {
+    /// Last gap seen between the screen edge and a resting Dock, per edge. Reused while the Dock is
+    /// hidden (auto-hide, full-screen Spaces), when its reported frame sits off-screen.
+    private static var restingMargins: [DockEdge: CGFloat] = [:]
+
+    public static func current(preferences: DockPreferences = .current()) -> DockGeometry? {
+        let screens = NSScreen.screens
+        guard let primary = screens.first else { return nil }
+        let edge = preferences.edge
+
+        if let observed = DockAccessibility.dockBarFrame(primaryScreenHeight: primary.frame.height),
+           let resolved = DockBarResolver.resolve(
+               observed: observed,
+               screenFrames: screens.map(\.frame),
+               edge: edge,
+               knownMargin: self.restingMargins[edge])
+        {
+            if resolved.isAtRest {
+                self.restingMargins[edge] = resolved.margin
+            }
+            let screen = screens[resolved.screenIndex]
+            return DockGeometry(
+                screenFrame: screen.frame,
+                visibleFrame: screen.visibleFrame,
+                preferences: preferences,
+                dockBarFrame: resolved.restingFrame)
+        }
+
+        let screen = self.reservingScreen(screens: screens, edge: edge) ?? primary
+        return DockGeometry(
+            screenFrame: screen.frame,
+            visibleFrame: screen.visibleFrame,
+            preferences: preferences,
+            dockBarFrame: nil)
+    }
+
+    private static func reservingScreen(screens: [NSScreen], edge: DockEdge) -> NSScreen? {
+        // Without the real frame, the Dock is on the screen that reserves space along its edge.
+        screens.first { screen in
+            let geometry = DockGeometry(
+                screenFrame: screen.frame,
+                visibleFrame: screen.visibleFrame,
+                preferences: DockPreferences(edge: edge))
+            return geometry.reservedThickness > 1
+        }
+    }
+}
+
+/// Turns the Dock bar frame reported by Accessibility into the frame the Dock rests at.
+///
+/// A hidden Dock (auto-hide, or a full-screen Space) reports a frame slid off its screen edge. Its
+/// extent along the edge is still right, so the bar is projected back to where it sits when shown.
+public enum DockBarResolver {
+    public struct Resolution: Equatable, Sendable {
+        public var screenIndex: Int
+        /// The Dock bar's frame when shown, in AppKit screen coordinates.
+        public var restingFrame: CGRect
+        /// Gap between the screen edge and the resting bar.
+        public var margin: CGFloat
+        /// True when the observed frame was fully on screen, so `margin` was measured rather than assumed.
+        public var isAtRest: Bool
+    }
+
+    /// Accessibility reports the Dock bar this much further from the screen edge than it is drawn
+    /// (measured on macOS 27: reported 10pt, drawn 5pt).
+    public static let accessibilityInset: CGFloat = 5
+
+    public static func resolve(
+        observed: CGRect,
+        screenFrames: [CGRect],
+        edge: DockEdge,
+        knownMargin: CGFloat?)
+        -> Resolution?
+    {
+        // The Dock belongs to the screen it spans along its axis and whose edge it is closest to.
+        let candidates = screenFrames.enumerated().filter { _, screen in
+            edge.isHorizontal
+                ? (screen.minX...screen.maxX).contains(observed.midX)
+                : (screen.minY...screen.maxY).contains(observed.midY)
+        }
+        guard let (index, screen) = candidates.min(by: { lhs, rhs in
+            abs(self.margin(of: observed, on: lhs.element, edge: edge))
+                < abs(self.margin(of: observed, on: rhs.element, edge: edge))
+        }) else { return nil }
+
+        let observedMargin = self.margin(of: observed, on: screen, edge: edge)
+        let isAtRest = observedMargin >= 0 && screen.contains(observed)
+        let margin = isAtRest
+            ? max(0, observedMargin - self.accessibilityInset)
+            : (knownMargin ?? DockPanelPlacementResolver.fallbackEdgeMargin)
+
+        var resting = observed
+        switch edge {
+        case .bottom: resting.origin.y = screen.minY + margin
+        case .left: resting.origin.x = screen.minX + margin
+        case .right: resting.origin.x = screen.maxX - margin - observed.width
+        }
+        return Resolution(screenIndex: index, restingFrame: resting, margin: margin, isAtRest: isAtRest)
+    }
+
+    private static func margin(of bar: CGRect, on screen: CGRect, edge: DockEdge) -> CGFloat {
+        switch edge {
+        case .bottom: bar.minY - screen.minY
+        case .left: bar.minX - screen.minX
+        case .right: screen.maxX - bar.maxX
+        }
+    }
+}
+
+/// Reads the Dock bar's frame through the Accessibility API. Optional: the panel still works
+/// without access, it just cannot hug the Dock's end as the Dock grows and shrinks.
+@MainActor
+public enum DockAccessibility {
+    public static var isTrusted: Bool {
+        AXIsProcessTrusted()
+    }
+
+    /// Shows the system prompt that sends the user to Privacy & Security > Accessibility.
+    @discardableResult
+    public static func requestAccess() -> Bool {
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+        return AXIsProcessTrustedWithOptions(options)
+    }
+
+    static func dockBarFrame(primaryScreenHeight: CGFloat) -> CGRect? {
+        guard self.isTrusted,
+              let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
+        else { return nil }
+
+        let application = AXUIElementCreateApplication(dock.processIdentifier)
+        // Never let a hung Dock stall the main thread.
+        AXUIElementSetMessagingTimeout(application, 0.25)
+
+        var childrenValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(application, kAXChildrenAttribute as CFString, &childrenValue) == .success,
+              let children = childrenValue as? [AXUIElement]
+        else { return nil }
+
+        for child in children {
+            var roleValue: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(child, kAXRoleAttribute as CFString, &roleValue) == .success,
+                  (roleValue as? String) == (kAXListRole as String),
+                  let topLeftFrame = Self.frame(of: child)
+            else { continue }
+            guard topLeftFrame.width > 1, topLeftFrame.height > 1 else { return nil }
+            return Self.convertToAppKit(topLeftFrame, primaryScreenHeight: primaryScreenHeight)
+        }
+        return nil
+    }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        var positionValue: CFTypeRef?
+        var sizeValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &positionValue) == .success,
+              AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeValue) == .success,
+              let positionValue, CFGetTypeID(positionValue) == AXValueGetTypeID(),
+              let sizeValue, CFGetTypeID(sizeValue) == AXValueGetTypeID()
+        else { return nil }
+
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        // The type IDs were checked above, so these casts cannot fail.
+        guard AXValueGetValue(positionValue as! AXValue, .cgPoint, &origin),
+              AXValueGetValue(sizeValue as! AXValue, .cgSize, &size)
+        else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
+    /// Accessibility frames use a top-left origin on the primary screen; AppKit uses bottom-left.
+    static func convertToAppKit(_ frame: CGRect, primaryScreenHeight: CGFloat) -> CGRect {
+        CGRect(
+            x: frame.minX,
+            y: primaryScreenHeight - frame.maxY,
+            width: frame.width,
+            height: frame.height)
+    }
+}

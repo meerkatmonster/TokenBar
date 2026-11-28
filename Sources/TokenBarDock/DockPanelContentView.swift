@@ -1,0 +1,263 @@
+import AppKit
+
+/// Shared behaviour for whatever a Dock panel shows: Dock-matched insets, hover and press feedback,
+/// click versus drag, and the context menu. Subclasses draw the readout.
+@MainActor
+class DockPanelContentView: NSView {
+    var metrics = DockPanelMetrics(tileSize: DockPreferences.defaultTileSize) {
+        didSet { if self.metrics != oldValue { self.needsDisplay = true } }
+    }
+
+    var edge: DockEdge = .bottom {
+        didSet { if self.edge != oldValue { self.needsDisplay = true } }
+    }
+
+    /// Draws a hover/press wash. Off for interactive glass, which reacts on its own.
+    var drawsInteractionWash = true
+
+    var onClick: (() -> Void)?
+    var onDragBegan: (() -> Void)?
+    /// Called with the mouse movement since the drag began, in screen points.
+    var onDragMoved: ((CGSize) -> Void)?
+    var onDragEnded: (() -> Void)?
+    var menuProvider: (() -> NSMenu?)?
+
+    private var isHovered = false { didSet { if self.isHovered != oldValue { self.needsDisplay = true } } }
+    private var isPressed = false { didSet { if self.isPressed != oldValue { self.needsDisplay = true } } }
+    private var dragStartLocation: CGPoint?
+    private var isDragging = false
+    private var hoverTrackingArea: NSTrackingArea?
+
+    private static let dragThreshold: CGFloat = 4
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        self.setAccessibilityElement(true)
+        self.setAccessibilityRole(.button)
+        self.refreshDescription()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    // MARK: - Subclass hooks
+
+    /// Name announced by VoiceOver.
+    var accessibilityTitle: String {
+        "Token Bar"
+    }
+
+    /// Text for the tooltip and the accessibility value.
+    var contentDescription: String {
+        ""
+    }
+
+    /// Draws the readout inside the Dock-matched content rectangle.
+    func drawContent(in content: CGRect) {}
+
+    /// Call after the data behind ``contentDescription`` changes. Also used for periodic redraws.
+    func refreshDescription() {
+        let description = self.contentDescription
+        self.toolTip = description.isEmpty ? nil : description
+        self.setAccessibilityLabel(self.accessibilityTitle)
+        self.setAccessibilityValue(description)
+        self.needsDisplay = true
+    }
+
+    /// True when the panel has narrowed to a single Dock icon and should show its compact readout.
+    var isCompact: Bool {
+        let length = self.edge.isHorizontal ? self.bounds.width : self.bounds.height
+        return length < self.metrics.length(tiles: 2) - 1
+    }
+
+    // MARK: - Mouse
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverTrackingArea {
+            self.removeTrackingArea(hoverTrackingArea)
+        }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: nil)
+        self.addTrackingArea(area)
+        self.hoverTrackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        self.isHovered = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        self.isHovered = false
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        self.dragStartLocation = NSEvent.mouseLocation
+        self.isDragging = false
+        self.isPressed = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let dragStartLocation else { return }
+        let location = NSEvent.mouseLocation
+        let delta = CGSize(width: location.x - dragStartLocation.x, height: location.y - dragStartLocation.y)
+        if !self.isDragging {
+            let distance = self.edge.isHorizontal ? abs(delta.width) : abs(delta.height)
+            guard distance >= Self.dragThreshold else { return }
+            self.isDragging = true
+            self.isPressed = false
+            self.onDragBegan?()
+        }
+        self.onDragMoved?(delta)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let wasDragging = self.isDragging
+        self.dragStartLocation = nil
+        self.isDragging = false
+        self.isPressed = false
+        if wasDragging {
+            self.onDragEnded?()
+        } else {
+            self.onClick?()
+        }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        self.menuProvider?() ?? super.menu(for: event)
+    }
+
+    // MARK: - Drawing
+
+    override final func draw(_ dirtyRect: NSRect) {
+        let scale = self.metrics.scale
+        self.drawInteractionWash()
+
+        let insetAlongAxis = self.metrics.barPadding + 2 * scale
+        let insetAcrossAxis = max(4, self.metrics.barPadding - 1 * scale)
+        let content = self.edge.isHorizontal
+            ? self.bounds.insetBy(dx: insetAlongAxis, dy: insetAcrossAxis)
+            : self.bounds.insetBy(dx: insetAcrossAxis, dy: insetAlongAxis)
+        guard content.width > 8, content.height > 8 else { return }
+        self.drawContent(in: content)
+    }
+
+    private func drawInteractionWash() {
+        guard self.drawsInteractionWash, self.isHovered || self.isPressed else { return }
+        let radius = self.metrics.cornerRadius
+        NSColor.labelColor.withAlphaComponent(self.isPressed ? 0.12 : 0.06).setFill()
+        NSBezierPath(roundedRect: self.bounds, xRadius: radius, yRadius: radius).fill()
+    }
+
+    // MARK: - Shared drawing helpers
+
+    var hairline: CGFloat {
+        1 / max(1, self.window?.backingScaleFactor ?? 2)
+    }
+
+    func drawCenteredMessage(_ message: String, in content: CGRect) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byWordWrapping
+        let text = NSAttributedString(string: message, attributes: [
+            .font: NSFont.systemFont(ofSize: max(8, 10 * self.metrics.scale), weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph,
+        ])
+        let height = text.boundingRect(
+            with: CGSize(width: content.width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin]).height
+        text.draw(
+            with: CGRect(x: content.minX, y: content.midY - height / 2, width: content.width, height: height),
+            options: [.usesLineFragmentOrigin])
+    }
+
+    func headerText(_ title: String) -> NSAttributedString {
+        NSAttributedString(string: title.uppercased(), attributes: [
+            .font: NSFont.systemFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .kern: 0.5 * self.metrics.scale,
+        ])
+    }
+
+    /// A rounded meter: a faint track with `fraction` of it filled.
+    func drawMeter(in rect: CGRect, fraction: Double?, color: NSColor) {
+        let radius = rect.height / 2
+        NSColor.labelColor.withAlphaComponent(0.18).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+        guard let fraction, fraction > 0 else { return }
+        var fill = rect
+        // Never thinner than a dot, so a small non-zero value still shows.
+        fill.size.width = max(rect.height, rect.width * CGFloat(min(1, fraction)))
+        color.setFill()
+        NSBezierPath(roundedRect: fill, xRadius: radius, yRadius: radius).fill()
+    }
+
+    /// The largest size, up to `preferredSize`, at which every value fits `width`. Sizing a group of
+    /// numbers together keeps "100" from rendering smaller than the "82" beside it.
+    func sharedValueSize(for values: [String?], unit: String, preferredSize: CGFloat, fitting width: CGFloat)
+        -> CGFloat
+    {
+        values.reduce(preferredSize) { size, value in
+            min(size, self.valueText(value, unit: unit, color: .labelColor, preferredSize: size, fitting: width)
+                .font.pointSize)
+        }
+    }
+
+    /// A bold number with a smaller unit, shrunk until it fits `width`.
+    func valueText(_ value: String?, unit: String, color: NSColor, preferredSize: CGFloat, fitting width: CGFloat)
+        -> (text: NSAttributedString, font: NSFont)
+    {
+        // A degree sign is already a small glyph; shrinking it like "%" turns it into a speck.
+        let unitScale: CGFloat = unit == "°" ? 0.95 : 0.6
+        var size = preferredSize
+        while true {
+            let font = Self.roundedDigitFont(ofSize: size, weight: .bold)
+            let text: NSAttributedString
+            if let value {
+                let composed = NSMutableAttributedString(
+                    string: value,
+                    attributes: [.font: font, .foregroundColor: color])
+                composed.append(NSAttributedString(string: unit, attributes: [
+                    .font: Self.roundedDigitFont(ofSize: size * unitScale, weight: .semibold),
+                    .foregroundColor: color.withAlphaComponent(0.7),
+                ]))
+                text = composed
+            } else {
+                text = NSAttributedString(string: "–", attributes: [
+                    .font: font,
+                    .foregroundColor: NSColor.tertiaryLabelColor,
+                ])
+            }
+            if text.size().width <= width || size <= 7 {
+                return (text, font)
+            }
+            size -= 0.5
+        }
+    }
+
+    static func roundedDigitFont(ofSize size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
+        guard let descriptor = base.fontDescriptor.withDesign(.rounded),
+              let rounded = NSFont(descriptor: descriptor, size: size)
+        else { return base }
+        return rounded
+    }
+
+    static func statusColor(for level: DockUsageLevel, normal: NSColor) -> NSColor {
+        switch level {
+        case .normal: normal
+        case .low: .systemOrange
+        case .critical: .systemRed
+        }
+    }
+}

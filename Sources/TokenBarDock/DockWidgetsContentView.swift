@@ -1,0 +1,506 @@
+import AppKit
+
+/// Draws the widget strip: a row of small system readouts, in the user's priority order.
+@MainActor
+final class DockWidgetsContentView: DockPanelContentView {
+    /// The widgets that currently fit, in display order.
+    var kinds: [DockWidgetKind] = [] {
+        didSet { if self.kinds != oldValue { self.needsDisplay = true } }
+    }
+
+    var snapshot = SystemStatsSnapshot() {
+        didSet { if self.snapshot != oldValue { self.refreshDescription() } }
+    }
+
+    var history = SystemStatsHistory() {
+        didSet { if self.history != oldValue { self.needsDisplay = true } }
+    }
+
+    var calendar = DockCalendarSnapshot() {
+        didSet { if self.calendar != oldValue { self.needsDisplay = true } }
+    }
+
+    var temperatureUnit = SystemTemperatureUnit.current() {
+        didSet { if self.temperatureUnit != oldValue { self.refreshDescription() } }
+    }
+
+    /// Injectable so tests and previews can pin the clock.
+    var now: () -> Date = Date.init
+
+    override var accessibilityTitle: String {
+        "Token Bar widgets"
+    }
+
+    override var contentDescription: String {
+        SystemStatsFormatting.detailLines(for: self.snapshot, unit: self.temperatureUnit).joined(separator: "\n")
+    }
+
+    // Series colours for the network trend, validated together for dark surfaces. Identity is also
+    // carried by the arrows, never by colour alone.
+    private static let downloadColor = NSColor(srgbRed: 0x33 / 255, green: 0x8C / 255, blue: 0xED / 255, alpha: 1)
+    private static let uploadColor = NSColor(srgbRed: 0xE7 / 255, green: 0x66 / 255, blue: 0x24 / 255, alpha: 1)
+    /// One hue for every gauge; orange and red are reserved for readings that need attention.
+    private static let gaugeColor = downloadColor
+
+    override func drawContent(in content: CGRect) {
+        let spacing = DockWidgetLayout.spacing(metrics: self.metrics)
+        var offset: CGFloat = 0
+        for kind in self.kinds {
+            let length = DockWidgetLayout.length(of: kind, metrics: self.metrics)
+            let rect = self.edge.isHorizontal
+                ? CGRect(x: content.minX + offset, y: content.minY, width: length, height: content.height)
+                // Side Docks stack the widgets from the top.
+                : CGRect(x: content.minX, y: content.maxY - offset - length, width: content.width, height: length)
+            self.draw(kind, in: rect)
+            offset += length + spacing
+        }
+    }
+
+    private func draw(_ kind: DockWidgetKind, in rect: CGRect) {
+        let snapshot = self.snapshot
+        switch kind {
+        case .cpu:
+            self.drawGauge(kind, percent: snapshot.cpuUsage, level: snapshot.cpuLevel, in: rect)
+        case .memory:
+            self.drawGauge(kind, percent: snapshot.memoryUsage, level: snapshot.memoryLevel, in: rect)
+        case .gpu:
+            self.drawGauge(kind, percent: snapshot.gpuUsage, level: .normal, in: rect)
+        case .disk:
+            self.drawGauge(kind, percent: snapshot.diskUsage, level: snapshot.diskLevel, in: rect)
+        case .volume:
+            let percent = snapshot.outputVolume.map { snapshot.isOutputMuted ? 0 : $0 * 100 }
+            self.drawGauge(
+                kind,
+                value: percent.map { "\(Int($0.rounded()))" },
+                unit: "%",
+                fraction: percent.map { $0 / 100 },
+                level: .normal,
+                label: snapshot.isOutputMuted ? "MUTE" : kind.gaugeLabel,
+                in: rect)
+        case .temperature:
+            self.drawGauge(
+                kind,
+                value: snapshot.temperature.map { "\(Int(self.temperatureUnit.value(fromCelsius: $0).rounded()))" },
+                unit: "°",
+                fraction: snapshot.temperature.map(SystemStatsSnapshot.temperatureFraction),
+                level: snapshot.temperatureLevel,
+                label: kind.gaugeLabel,
+                in: rect)
+        case .network:
+            self.drawNetwork(in: rect)
+        case .battery:
+            self.drawBattery(in: rect)
+        case .calendar:
+            self.drawCalendar(in: rect)
+        case .clock:
+            self.drawClock(in: rect)
+        }
+    }
+
+    // MARK: - Gauge
+
+    private func drawGauge(_ kind: DockWidgetKind, percent: Double?, level: DockUsageLevel, in rect: CGRect) {
+        self.drawGauge(
+            kind,
+            value: percent.map { "\(Int($0.rounded()))" },
+            unit: "%",
+            fraction: percent.map { $0 / 100 },
+            level: level,
+            label: kind.gaugeLabel,
+            in: rect)
+    }
+
+    /// A ring that fills clockwise from the top, with the reading and its caption inside.
+    private func drawGauge(
+        _: DockWidgetKind,
+        value: String?,
+        unit: String,
+        fraction: Double?,
+        level: DockUsageLevel,
+        label: String,
+        in rect: CGRect)
+    {
+        let scale = self.metrics.scale
+        let lineWidth = max(2.5, (4 * scale).rounded())
+        let diameter = min(rect.width, rect.height) - lineWidth
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = diameter / 2
+
+        let track = NSBezierPath(ovalIn: CGRect(
+            x: center.x - radius, y: center.y - radius, width: diameter, height: diameter))
+        track.lineWidth = lineWidth
+        NSColor.labelColor.withAlphaComponent(0.18).setStroke()
+        track.stroke()
+
+        if let fraction, fraction > 0 {
+            let arc = NSBezierPath()
+            let sweep = 360 * CGFloat(min(1, fraction))
+            arc.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: 90 - sweep, clockwise: true)
+            arc.lineWidth = lineWidth
+            arc.lineCapStyle = .round
+            Self.statusColor(for: level, normal: Self.gaugeColor).setStroke()
+            arc.stroke()
+        }
+
+        let innerWidth = diameter - lineWidth - 5 * scale
+        let number = self.valueText(
+            value,
+            unit: unit,
+            color: Self.statusColor(for: level, normal: .labelColor),
+            preferredSize: 13.5 * scale,
+            fitting: innerWidth)
+        let caption = NSAttributedString(string: label, attributes: [
+            .font: NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .kern: 0.3 * scale,
+        ])
+        let numberSize = number.text.size()
+        let captionSize = caption.size()
+        // Stack the number over the caption, centred as a pair inside the ring.
+        let numberHeight = number.font.capHeight
+        let gap = 2.5 * scale
+        let blockHeight = numberHeight + gap + captionSize.height * 0.8
+        let numberBaseline = center.y + blockHeight / 2 - numberHeight
+        number.text.draw(at: CGPoint(x: center.x - numberSize.width / 2, y: numberBaseline + number.font.descender))
+        caption.draw(at: CGPoint(
+            x: center.x - captionSize.width / 2,
+            y: numberBaseline - gap - captionSize.height * 0.9))
+    }
+
+    // MARK: - Network
+
+    /// Download over upload: an arrow, the current speed, and a small trend line for each.
+    private func drawNetwork(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let rowGap = 4 * scale
+        let rowHeight = (rect.height - rowGap) / 2
+        // Both trends share one scale so their heights can be compared. The floor keeps idle
+        // chatter from being stretched into dramatic spikes.
+        let peak = max(64 * 1024, (self.history.networkDown + self.history.networkUp).max() ?? 0)
+        let rows: [(arrow: String, rate: Double?, series: [Double], color: NSColor)] = [
+            ("↓", self.snapshot.networkDownRate, self.history.networkDown, Self.downloadColor),
+            ("↑", self.snapshot.networkUpRate, self.history.networkUp, Self.uploadColor),
+        ]
+        for (index, row) in rows.enumerated() {
+            let rowRect = CGRect(
+                x: rect.minX,
+                y: rect.maxY - CGFloat(index + 1) * rowHeight - CGFloat(index) * rowGap,
+                width: rect.width,
+                height: rowHeight)
+            let trendHeight = max(5, (rowHeight * 0.36).rounded())
+            let textArea = CGRect(
+                x: rowRect.minX,
+                y: rowRect.minY + trendHeight + 1 * scale,
+                width: rowRect.width,
+                height: rowRect.height - trendHeight - 1 * scale)
+
+            let arrow = NSAttributedString(string: row.arrow, attributes: [
+                .font: NSFont.systemFont(ofSize: 10.5 * scale, weight: .heavy),
+                .foregroundColor: row.color,
+            ])
+            let arrowSize = arrow.size()
+            arrow.draw(at: CGPoint(x: textArea.minX, y: textArea.midY - arrowSize.height / 2))
+
+            let parts = row.rate.map(SystemStatsFormatting.rateParts)
+            let unit = NSAttributedString(string: parts?.unit ?? "", attributes: [
+                .font: NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ])
+            let unitSize = unit.size()
+            let number = self.valueText(
+                parts?.value,
+                unit: "",
+                color: .labelColor,
+                preferredSize: 12.5 * scale,
+                fitting: textArea.width - arrowSize.width - unitSize.width - 5 * scale)
+            let baseline = textArea.midY - number.font.capHeight / 2
+            unit.draw(at: CGPoint(x: textArea.maxX - unitSize.width, y: baseline - 1 * scale))
+            number.text.draw(at: CGPoint(
+                x: textArea.maxX - unitSize.width - 2 * scale - number.text.size().width,
+                y: baseline + number.font.descender))
+
+            self.drawTrend(
+                row.series,
+                peak: peak,
+                color: row.color,
+                in: CGRect(x: rowRect.minX, y: rowRect.minY, width: rowRect.width, height: trendHeight))
+        }
+    }
+
+    private func drawTrend(_ series: [Double], peak: Double, color: NSColor, in rect: CGRect) {
+        // A faint baseline keeps the row anchored before any data has arrived.
+        NSColor.labelColor.withAlphaComponent(0.14).setFill()
+        CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: self.hairline).fill()
+        guard series.count > 1, peak > 0 else { return }
+
+        let step = rect.width / CGFloat(SystemStatsHistory.capacity - 1)
+        // Newest reading sits at the right edge; older ones trail off to the left.
+        let startX = rect.maxX - CGFloat(series.count - 1) * step
+        let path = NSBezierPath()
+        for (index, value) in series.enumerated() {
+            let point = CGPoint(
+                x: startX + CGFloat(index) * step,
+                y: rect.minY + 1 + (rect.height - 2) * CGFloat(min(1, value / peak)))
+            if index == 0 {
+                path.move(to: point)
+            } else {
+                path.line(to: point)
+            }
+        }
+        path.lineWidth = max(1, 1.5 * self.metrics.scale)
+        path.lineJoinStyle = .round
+        path.lineCapStyle = .round
+        color.setStroke()
+        path.stroke()
+    }
+
+    // MARK: - Battery
+
+    private func drawBattery(in rect: CGRect) {
+        guard let battery = self.snapshot.battery else { return }
+        let scale = self.metrics.scale
+        let level = battery.level
+        let statusColor = Self.statusColor(for: level, normal: .systemGreen)
+
+        let number = self.valueText(
+            "\(Int(battery.percent.rounded()))",
+            unit: "%",
+            color: Self.statusColor(for: level, normal: .labelColor),
+            preferredSize: 15 * scale,
+            fitting: rect.width)
+        let status = NSAttributedString(
+            string: SystemStatsFormatting.batteryStatus(battery),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 7 * scale, weight: .medium),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ])
+        let numberSize = number.text.size()
+        let statusSize = status.size()
+        let bodySize = CGSize(width: 26 * scale, height: 11 * scale)
+        let gap = 3 * scale
+        let blockHeight = bodySize.height + gap + number.font.capHeight + gap + statusSize.height * 0.8
+        var y = rect.midY + blockHeight / 2
+
+        // Battery glyph: an outlined body, a terminal nub, and a fill for the charge.
+        y -= bodySize.height
+        let body = CGRect(x: rect.midX - bodySize.width / 2 - 1 * scale, y: y, width: bodySize.width, height: bodySize.height)
+        let outline = NSBezierPath(roundedRect: body.insetBy(dx: 0.5, dy: 0.5), xRadius: 3 * scale, yRadius: 3 * scale)
+        outline.lineWidth = 1
+        NSColor.labelColor.withAlphaComponent(0.55).setStroke()
+        outline.stroke()
+        NSColor.labelColor.withAlphaComponent(0.55).setFill()
+        NSBezierPath(
+            roundedRect: CGRect(x: body.maxX + 1, y: body.midY - 2 * scale, width: 2 * scale, height: 4 * scale),
+            xRadius: 1,
+            yRadius: 1).fill()
+        let inner = body.insetBy(dx: 2, dy: 2)
+        var fill = inner
+        fill.size.width = max(2, inner.width * CGFloat(battery.percent / 100))
+        statusColor.setFill()
+        NSBezierPath(roundedRect: fill, xRadius: 1.5 * scale, yRadius: 1.5 * scale).fill()
+        if battery.isCharging {
+            self.drawSymbol("bolt.fill", pointSize: 8 * scale, color: .labelColor, centeredIn: body)
+        }
+
+        y -= gap + number.font.capHeight
+        number.text.draw(at: CGPoint(x: rect.midX - numberSize.width / 2, y: y + number.font.descender))
+        y -= gap + statusSize.height * 0.85
+        status.draw(at: CGPoint(x: rect.midX - min(rect.width, statusSize.width) / 2, y: y))
+    }
+
+    private func drawSymbol(_ name: String, pointSize: CGFloat, color: NSColor, centeredIn rect: CGRect) {
+        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .bold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        else { return }
+        image.draw(in: CGRect(
+            x: rect.midX - image.size.width / 2,
+            y: rect.midY - image.size.height / 2,
+            width: image.size.width,
+            height: image.size.height))
+    }
+
+    // MARK: - Calendar
+
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEE")
+        return formatter
+    }()
+
+    /// Today's date on the left; the event in progress or coming up next on the right.
+    private func drawCalendar(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let now = self.now()
+
+        // Date block: weekday over the day of the month.
+        let dateWidth = 30 * scale
+        let weekday = NSAttributedString(
+            string: Self.weekdayFormatter.string(from: now).uppercased(),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 7 * scale, weight: .bold),
+                .foregroundColor: NSColor.systemRed,
+                .kern: 0.4 * scale,
+            ])
+        let day = self.valueText(
+            "\(Calendar.current.component(.day, from: now))",
+            unit: "",
+            color: .labelColor,
+            preferredSize: 21 * scale,
+            fitting: dateWidth)
+        let weekdaySize = weekday.size()
+        let daySize = day.text.size()
+        let gap = 3 * scale
+        let blockHeight = weekdaySize.height * 0.8 + gap + day.font.capHeight
+        let top = rect.midY + blockHeight / 2
+        let dateCenter = rect.minX + dateWidth / 2
+        weekday.draw(at: CGPoint(x: dateCenter - weekdaySize.width / 2, y: top - weekdaySize.height * 0.9))
+        day.text.draw(at: CGPoint(
+            x: dateCenter - daySize.width / 2,
+            y: top - weekdaySize.height * 0.8 - gap - day.font.capHeight + day.font.descender))
+
+        // Divider between the date and the event.
+        let dividerX = rect.minX + dateWidth + 5 * scale
+        NSColor.labelColor.withAlphaComponent(0.14).setFill()
+        CGRect(x: dividerX, y: rect.midY - rect.height * 0.36, width: self.hairline, height: rect.height * 0.72).fill()
+
+        let textRect = CGRect(
+            x: dividerX + 6 * scale,
+            y: rect.minY,
+            width: rect.maxX - dividerX - 6 * scale,
+            height: rect.height)
+        let lines = self.calendarLines(now: now)
+        self.drawCalendarLines(lines, in: textRect)
+    }
+
+    private struct CalendarLines {
+        var caption: String
+        var title: String
+        var detail: String
+        /// Appended to `detail` only when the whole line still fits.
+        var detailSuffix = ""
+    }
+
+    private func calendarLines(now: Date) -> CalendarLines {
+        switch self.calendar.access {
+        case .notDetermined:
+            return CalendarLines(caption: "CALENDAR", title: "Allow access", detail: "Click to continue")
+        case .denied:
+            return CalendarLines(caption: "CALENDAR", title: "No access", detail: "Click for options")
+        case .unavailable:
+            return CalendarLines(caption: "CALENDAR", title: "Unavailable", detail: "in this build")
+        case .granted:
+            guard let event = self.calendar.nextEvent(now: now) else {
+                return CalendarLines(caption: "TODAY", title: "No more events", detail: "through tomorrow")
+            }
+            // The count of other events still ahead today, shown when there is room to say so.
+            let others = self.calendar.remainingTodayCount(now: now) - (event.isAllDay ? 0 : 1)
+            let showsOthers = others > 0 && Calendar.current.isDate(event.start, inSameDayAs: now)
+            return CalendarLines(
+                caption: DockCalendarFormatting.caption(for: event, now: now),
+                title: event.title,
+                detail: DockCalendarFormatting.timeRange(for: event),
+                detailSuffix: showsOthers ? " · +\(others)" : "")
+        }
+    }
+
+    private func drawCalendarLines(_ lines: CalendarLines, in rect: CGRect) {
+        let scale = self.metrics.scale
+        let truncating = NSMutableParagraphStyle()
+        truncating.lineBreakMode = .byTruncatingTail
+        let caption = NSAttributedString(string: lines.caption, attributes: [
+            .font: NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .kern: 0.4 * scale,
+            .paragraphStyle: truncating,
+        ])
+        let title = NSAttributedString(string: lines.title, attributes: [
+            .font: NSFont.systemFont(ofSize: 10.5 * scale, weight: .semibold),
+            .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: truncating,
+        ])
+        let detailAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 8 * scale, weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: truncating,
+        ]
+        let fullDetail = NSAttributedString(string: lines.detail + lines.detailSuffix, attributes: detailAttributes)
+        let detail = fullDetail.size().width <= rect.width
+            ? fullDetail
+            : NSAttributedString(string: lines.detail, attributes: detailAttributes)
+        let rows = [caption, title, detail]
+        let heights = rows.map { ceil($0.size().height) }
+        let rowGap = 1.5 * scale
+        let total = heights.reduce(0, +) + rowGap * CGFloat(rows.count - 1)
+        var y = rect.midY + total / 2
+        for (row, height) in zip(rows, heights) {
+            y -= height
+            // Drawing into a rect, not at a point, is what lets a long title truncate with an ellipsis.
+            row.draw(with: CGRect(x: rect.minX, y: y, width: rect.width, height: height), options: [
+                .usesLineFragmentOrigin, .truncatesLastVisibleLine,
+            ])
+            y -= rowGap
+        }
+    }
+
+    // MARK: - Clock
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
+        return formatter
+    }()
+
+    /// Splits a localized short time such as "6:03 PM" into its digits and its day-period suffix.
+    static func timeParts(_ text: String) -> (time: String, suffix: String) {
+        let separators = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\u{202F}\u{00A0}"))
+        let pieces = text.components(separatedBy: separators).filter { !$0.isEmpty }
+        guard pieces.count > 1 else { return (text, "") }
+        // The piece with digits is the time; whatever else there is ("PM", "a.m.") is the suffix.
+        guard let timeIndex = pieces.firstIndex(where: { $0.contains(where: \.isNumber) }) else { return (text, "") }
+        let suffix = pieces.enumerated().filter { $0.offset != timeIndex }.map(\.element).joined(separator: " ")
+        return (pieces[timeIndex], suffix)
+    }
+
+    private func drawClock(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let now = self.now()
+        let parts = Self.timeParts(Self.timeFormatter.string(from: now))
+        let suffix = NSAttributedString(string: parts.suffix, attributes: [
+            .font: NSFont.systemFont(ofSize: 7 * scale, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        let suffixWidth = parts.suffix.isEmpty ? 0 : suffix.size().width + 2 * scale
+        let time = self.valueText(
+            parts.time,
+            unit: "",
+            color: .labelColor,
+            preferredSize: 20 * scale,
+            fitting: rect.width - suffixWidth)
+        let date = NSAttributedString(string: Self.dateFormatter.string(from: now), attributes: [
+            .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        let timeSize = time.text.size()
+        let dateSize = date.size()
+        let gap = 4 * scale
+        let blockHeight = time.font.capHeight + gap + dateSize.height * 0.8
+        let baseline = rect.midY + blockHeight / 2 - time.font.capHeight
+        let startX = rect.midX - (timeSize.width + suffixWidth) / 2
+        time.text.draw(at: CGPoint(x: startX, y: baseline + time.font.descender))
+        if !parts.suffix.isEmpty {
+            suffix.draw(at: CGPoint(x: startX + timeSize.width + 2 * scale, y: baseline - 1 * scale))
+        }
+        date.draw(at: CGPoint(
+            x: rect.midX - min(rect.width, dateSize.width) / 2,
+            y: baseline - gap - dateSize.height * 0.9))
+    }
+}
