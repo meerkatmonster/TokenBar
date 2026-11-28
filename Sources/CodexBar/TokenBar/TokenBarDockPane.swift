@@ -125,6 +125,18 @@ private struct TokenBarDockWidgetRow: View {
             && self.model.preferences.showsSystemStatsPanel
             && !self.model.visibleWidgets.contains(self.kind)
 
+        VStack(alignment: .leading, spacing: 6) {
+            self.header(isEnabled: isEnabled, isWaitingForRoom: isWaitingForRoom, order: order)
+            if self.kind == .worldClock {
+                // Stays usable while the widget is off, so a zone can be chosen before turning it on.
+                TokenBarWorldClockZonePicker(identifier: self.$model.worldClockTimeZoneIdentifier)
+                    // Indented to line up with the widget's title.
+                    .padding(.leading, 58)
+            }
+        }
+    }
+
+    private func header(isEnabled: Bool, isWaitingForRoom: Bool, order: [DockWidgetKind]) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(.tertiary)
@@ -168,6 +180,79 @@ private struct TokenBarDockWidgetRow: View {
             .accessibilityLabel("Move \(self.kind.title) down")
         }
         .buttonStyle(.borderless)
+    }
+}
+
+/// The world clock's zone: the current choice, and a searchable list of every zone the system knows.
+private struct TokenBarWorldClockZonePicker: View {
+    @Binding var identifier: String
+    @State private var isPresented = false
+    @State private var query = ""
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Time zone")
+                .foregroundStyle(.secondary)
+            Button {
+                self.query = ""
+                self.isPresented = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text("\(DockWorldClock.placeLabel(for: self.identifier)) (\(self.identifier))")
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel("World clock time zone, \(self.identifier)")
+            .popover(isPresented: self.$isPresented, arrowEdge: .bottom) {
+                self.list
+            }
+        }
+        .font(.footnote)
+    }
+
+    private var matches: [String] {
+        let all = DockWorldClock.knownTimeZoneIdentifiers
+        let query = self.query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return all }
+        // "new york" should find America/New_York.
+        let needle = query.replacingOccurrences(of: " ", with: "_")
+        return all.filter { $0.localizedCaseInsensitiveContains(needle) || $0.localizedCaseInsensitiveContains(query) }
+    }
+
+    private var list: some View {
+        VStack(spacing: 8) {
+            TextField("Search time zones", text: self.$query)
+                .textFieldStyle(.roundedBorder)
+            List(self.matches, id: \.self) { zone in
+                Button {
+                    self.identifier = zone
+                    self.isPresented = false
+                } label: {
+                    HStack {
+                        Text(zone)
+                        Spacer()
+                        if zone == self.identifier {
+                            Image(systemName: "checkmark")
+                                .accessibilityLabel("Selected")
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .listStyle(.plain)
+            .overlay {
+                if self.matches.isEmpty {
+                    Text("No matching time zones")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(10)
+        .frame(width: 300, height: 360)
     }
 }
 

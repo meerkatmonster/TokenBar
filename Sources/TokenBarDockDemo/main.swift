@@ -7,7 +7,7 @@ import TokenBarDock
 //   swift run --build-system native TokenBarDockDemo [--tiles N] [--style glass|dark]
 //       [--placement leading|trailing|free:0.5] [--providers N] [--seconds N] [--used] [--low]
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
-//       [--widgets cpu,memory,network,...]
+//       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
 //
 // Usage numbers are sample data. The widget strip at the Dock's other end is live.
 
@@ -26,6 +26,8 @@ struct DemoOptions {
     var matchesDockSize = false
     /// Widgets for the strip, in priority order.
     var widgets = DockWidgetKind.defaultOrder
+    /// Zone for the world clock widget, as a `TimeZone` identifier.
+    var worldClockZone = DockWorldClock.defaultTimeZoneIdentifier
 
     init(arguments: [String]) {
         var iterator = arguments.dropFirst().makeIterator()
@@ -46,6 +48,13 @@ struct DemoOptions {
             case "--widgets":
                 self.widgets = (iterator.next() ?? "").split(separator: ",")
                     .compactMap { DockWidgetKind(rawValue: String($0)) }
+            case "--world-clock-zone":
+                let zone = iterator.next() ?? ""
+                if DockWorldClock.isValid(zone) {
+                    self.worldClockZone = zone
+                } else {
+                    FileHandle.standardError.write(Data("Unknown time zone \(zone); using UTC\n".utf8))
+                }
             default: FileHandle.standardError.write(Data("Ignoring unknown argument \(argument)\n".utf8))
             }
         }
@@ -75,6 +84,7 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         statsConfiguration.placement = options.placement == .dockLeading ? .dockTrailing : .dockLeading
         statsConfiguration.allowsAlternateEnd = false
         statsConfiguration.widgetKinds = options.widgets
+        statsConfiguration.worldClockTimeZoneIdentifier = options.worldClockZone
         self.statsController = DockPanelController(content: .widgets, configuration: statsConfiguration)
 
         if let tileSize = options.dockTileSize {

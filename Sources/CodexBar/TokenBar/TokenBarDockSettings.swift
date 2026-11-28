@@ -41,6 +41,15 @@ final class TokenBarDockSettings {
         }
     }
 
+    /// The world clock's zone. Identifiers this system cannot resolve are ignored.
+    var worldClockTimeZoneIdentifier: String {
+        get { self.preferences.worldClockTimeZoneIdentifier }
+        set {
+            guard DockWorldClock.isValid(newValue) else { return }
+            self.preferences.worldClockTimeZoneIdentifier = newValue
+        }
+    }
+
     /// Moves a widget one step up (higher priority) or down the list.
     func move(_ kind: DockWidgetKind, by offset: Int) {
         var order = self.preferences.widgetOrder
