@@ -159,29 +159,75 @@ struct SystemStatsSourceTests {
     @Test
     func `VPN traffic is not counted twice`() {
         // Upload appears on both the tunnel and, encrypted, on Wi-Fi; download only on the tunnel here.
-        let total = NetworkCounterSource.total(of: [
-            Interface(name: "en0", received: 0, sent: 3_900),
-            Interface(name: "utun1", received: 3_100, sent: 280),
+        let previous = [
+            Interface(name: "en0", received: 0, sent: 10_000),
+            Interface(name: "utun1", received: 20_000, sent: 1_000),
+            Interface(name: "lo0", received: 0, sent: 0),
+            Interface(name: "awdl0", received: 0, sent: 0),
+        ]
+        let current = [
+            Interface(name: "en0", received: 0, sent: 13_900),
+            Interface(name: "utun1", received: 23_100, sent: 1_280),
             Interface(name: "lo0", received: 9_999_999, sent: 9_999_999),
             Interface(name: "awdl0", received: 500_000, sent: 500_000),
-        ])
-        #expect(total == NetworkCounterSource.Counters(received: 3_100, sent: 3_900))
+        ]
+        #expect(NetworkCounterSource.transferred(from: previous, to: current)
+            == NetworkCounterSource.Counters(received: 3_100, sent: 3_900))
     }
 
     @Test
     func `without a tunnel the physical interfaces are the total`() {
-        let total = NetworkCounterSource.total(of: [
-            Interface(name: "en0", received: 700, sent: 300),
-            Interface(name: "en5", received: 50, sent: 20),
-        ])
-        #expect(total == NetworkCounterSource.Counters(received: 750, sent: 320))
+        let previous = [Interface(name: "en0", received: 100, sent: 100), Interface(name: "en5", received: 0, sent: 0)]
+        let current = [Interface(name: "en0", received: 800, sent: 400), Interface(name: "en5", received: 50, sent: 20)]
+        #expect(NetworkCounterSource.transferred(from: previous, to: current)
+            == NetworkCounterSource.Counters(received: 750, sent: 320))
     }
 
     @Test
-    func `rates are bytes per second and never negative`() {
-        #expect(NetworkCounterSource.rate(from: 1000, to: 5000, interval: 2) == 2000)
-        #expect(NetworkCounterSource.rate(from: 5000, to: 1000, interval: 2) == 0)
-        #expect(NetworkCounterSource.rate(from: 0, to: 10, interval: 0) == nil)
+    func `this interval's traffic wins over a larger lifetime total`() {
+        // Wi-Fi has years of history but moved nothing; the tunnel carried this interval's download.
+        let previous = [
+            Interface(name: "en0", received: 900_000_000, sent: 900_000_000),
+            Interface(name: "utun3", received: 10_000, sent: 10_000),
+        ]
+        let current = [
+            Interface(name: "en0", received: 900_000_000, sent: 900_000_000),
+            Interface(name: "utun3", received: 60_000, sent: 12_000),
+        ]
+        #expect(NetworkCounterSource.transferred(from: previous, to: current)
+            == NetworkCounterSource.Counters(received: 50_000, sent: 2_000))
+    }
+
+    @Test
+    func `a switch between interface groups makes no spike`() {
+        // The tunnel led on lifetime bytes; traffic then moves to Wi-Fi alone as the VPN disconnects.
+        let previous = [
+            Interface(name: "en0", received: 4_000_000, sent: 1_000_000),
+            Interface(name: "utun2", received: 5_000_000, sent: 2_000_000),
+        ]
+        let current = [
+            Interface(name: "en0", received: 4_030_000, sent: 1_010_000),
+        ]
+        #expect(NetworkCounterSource.transferred(from: previous, to: current)
+            == NetworkCounterSource.Counters(received: 30_000, sent: 10_000))
+    }
+
+    @Test
+    func `a counter that goes backwards or a new interface reads as zero`() {
+        let previous = [Interface(name: "en0", received: 5_000, sent: 5_000)]
+        let current = [
+            Interface(name: "en0", received: 1_000, sent: 6_000),
+            Interface(name: "utun7", received: 70_000_000, sent: 70_000_000),
+        ]
+        #expect(NetworkCounterSource.transferred(from: previous, to: current)
+            == NetworkCounterSource.Counters(received: 0, sent: 1_000))
+    }
+
+    @Test
+    func `rates are bytes per second`() {
+        #expect(NetworkCounterSource.rate(bytes: 4000, interval: 2) == 2000)
+        #expect(NetworkCounterSource.rate(bytes: 0, interval: 2) == 0)
+        #expect(NetworkCounterSource.rate(bytes: 10, interval: 0) == nil)
     }
 
     @Test

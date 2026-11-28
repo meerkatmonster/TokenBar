@@ -85,13 +85,15 @@ public enum SystemStatsMenu {
         }
 
         menu.addItem(.separator())
+        // Full names are looked up only for the rows shown.
+        let top = SystemProcessSampler.topLists(processes, limit: 8, minimumCPU: 0.1)
         menu.addItem(self.submenu("Top Processes by CPU") { submenu in
-            for process in SystemProcessSampler.topByCPU(processes, limit: 8) where process.cpuPercent >= 0.1 {
+            for process in top.cpu {
                 submenu.addItem(self.row(process.name, String(format: "%.1f%%", process.cpuPercent)))
             }
         })
         menu.addItem(self.submenu("Top Processes by Memory") { submenu in
-            for process in SystemProcessSampler.topByMemory(processes, limit: 8) {
+            for process in top.memory {
                 submenu.addItem(self.row(process.name, self.memoryText(process.memoryBytes)))
             }
         })

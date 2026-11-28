@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 @testable import TokenBarDock
@@ -179,20 +180,81 @@ struct SystemStatsTests {
 
 struct SystemProcessSamplerTests {
     @Test
-    func `ps output parses into names, CPU, and memory`() {
-        let output = """
-         98.6 2328224 swift-frontend
-         30.7  96336 WindowServer
-          7.2 221664 Wispr Flow Helper (Renderer)
-          0,5   1024 localized
-        garbage line
-        """
+    func `ps output parses into IDs, names, CPU, and memory`() {
+        // `ucomm` pads names to 16 characters and the kernel truncates longer ones.
+        let output = [
+            "  812  98.6 2328224 swift-frontend  ",
+            "  401  30.7  96336 WindowServer    ",
+            "91234   7.2 221664 Wispr Flow Helpe",
+            " 2210   4.0 216832 Google Chrome   ",
+            "    7   0,5   1024 localized       ",
+            "garbage line",
+            "   98   1.0    100                 ",
+            "  1.0   100 no-pid",
+        ].joined(separator: "\n")
         #expect(SystemProcessSampler.parse(output) == [
-            SystemProcessUsage(name: "swift-frontend", cpuPercent: 98.6, memoryBytes: 2_328_224 * 1024),
-            SystemProcessUsage(name: "WindowServer", cpuPercent: 30.7, memoryBytes: 96336 * 1024),
-            SystemProcessUsage(name: "Wispr Flow Helper (Renderer)", cpuPercent: 7.2, memoryBytes: 221_664 * 1024),
-            SystemProcessUsage(name: "localized", cpuPercent: 0.5, memoryBytes: 1024 * 1024),
+            SystemProcessUsage(name: "swift-frontend", cpuPercent: 98.6, memoryBytes: 2_328_224 * 1024, pid: 812),
+            SystemProcessUsage(name: "WindowServer", cpuPercent: 30.7, memoryBytes: 96336 * 1024, pid: 401),
+            SystemProcessUsage(name: "Wispr Flow Helpe", cpuPercent: 7.2, memoryBytes: 221_664 * 1024, pid: 91234),
+            SystemProcessUsage(name: "Google Chrome", cpuPercent: 4.0, memoryBytes: 216_832 * 1024, pid: 2210),
+            SystemProcessUsage(name: "localized", cpuPercent: 0.5, memoryBytes: 1024 * 1024, pid: 7),
         ])
+    }
+
+    @Test
+    func `the live process list parses`() {
+        let processes = SystemProcessSampler.sample()
+        #expect(!processes.isEmpty)
+        #expect(processes.contains { $0.pid == getpid() })
+        for process in processes {
+            #expect(!process.name.isEmpty)
+            #expect(process.name.count <= 16)
+            #expect(process.name == process.name.trimmingCharacters(in: .whitespaces))
+        }
+    }
+
+    @Test
+    func `top lists show full executable names and resolve only the rows shown`() {
+        let processes = [
+            SystemProcessUsage(name: "Wispr Flow Helpe", cpuPercent: 50, memoryBytes: 100, pid: 11),
+            SystemProcessUsage(name: "Google Chrome He", cpuPercent: 30, memoryBytes: 900, pid: 12),
+            SystemProcessUsage(name: "root-daemon", cpuPercent: 20, memoryBytes: 800, pid: 13),
+            SystemProcessUsage(name: "quiet", cpuPercent: 0.05, memoryBytes: 1, pid: 14),
+            SystemProcessUsage(name: "hidden", cpuPercent: 0, memoryBytes: 0, pid: 15),
+        ]
+        let paths: [Int32: String] = [
+            11: "Wispr Flow Helper (Renderer)",
+            12: "Google Chrome Helper (GPU)",
+            // 13: another user's process, whose path is unavailable.
+            14: "quiet",
+            15: "hidden",
+        ]
+        var asked: [Int32] = []
+        let top = SystemProcessSampler.topLists(processes, limit: 3, minimumCPU: 0.1) { pid in
+            asked.append(pid)
+            return paths[pid]
+        }
+        #expect(top.cpu.map(\.name) == ["Wispr Flow Helper (Renderer)", "Google Chrome Helper (GPU)", "root-daemon"])
+        #expect(top.memory.map(\.name) == ["Google Chrome Helper (GPU)", "root-daemon", "Wispr Flow Helper (Renderer)"])
+        // Each shown process is looked up once; processes not shown are never looked up.
+        #expect(asked.sorted() == [11, 12, 13])
+    }
+
+    @Test
+    func `a reused process ID keeps the ps name`() {
+        let process = SystemProcessUsage(name: "Wispr Flow Helpe", cpuPercent: 5, memoryBytes: 1, pid: 40)
+        #expect(SystemProcessSampler.fullName(of: process) { _ in "Wispr Flow Helper" } == "Wispr Flow Helper")
+        // The PID now belongs to a different program.
+        #expect(SystemProcessSampler.fullName(of: process) { _ in "mdworker_shared" } == "Wispr Flow Helpe")
+        #expect(SystemProcessSampler.fullName(of: process) { _ in nil } == "Wispr Flow Helpe")
+    }
+
+    @Test
+    func `the executable name comes from the process's own path`() {
+        let own = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().lastPathComponent
+        #expect(SystemProcessSampler.executableName(pid: getpid()) == own)
+        #expect(SystemProcessSampler.executableName(pid: 0) == nil)
+        #expect(SystemProcessSampler.executableName(pid: -1) == nil)
     }
 
     @Test
@@ -319,5 +381,54 @@ struct DockPanelPreferencesTests {
 
         let flipped = DockPanelPreferences(usagePlacement: .dockLeading)
         #expect(flipped.widgetConfiguration.placement == .dockTrailing)
+    }
+}
+
+struct MachHostPortTests {
+    private static func sendRights(_ port: mach_port_t) -> mach_port_urefs_t {
+        var references: mach_port_urefs_t = 0
+        _ = mach_port_get_refs(mach_task_self_, port, MACH_PORT_RIGHT_SEND, &references)
+        return references
+    }
+
+    @Test
+    func `sampling does not take a new host port reference each time`() {
+        let reader = SystemStatsReader()
+        _ = reader.sample()
+        _ = SystemStatsReader.readMemory()
+        let before = Self.sendRights(MachHost.port)
+        #expect(before > 0)
+        for _ in 0..<20 {
+            _ = reader.sample()
+            _ = SystemStatsReader.readMemory()
+            _ = CapacityRecorder.sampleNow()
+        }
+        #expect(Self.sendRights(MachHost.port) == before)
+    }
+}
+
+struct ThermalSensorTests {
+    @Test
+    func `private IOKit symbols resolve only from the IOKit image`() {
+        // Both exist in IOKit on every supported macOS; a public one checks the image test itself.
+        #expect(IOKitSymbols.resolve("IOServiceGetMatchingServices") != nil)
+        #expect(IOKitSymbols.resolve("IOHIDEventGetTypeID") != nil)
+        // Reachable through IOKit's dependencies, but defined elsewhere.
+        #expect(IOKitSymbols.resolve("CFRetain") == nil)
+        #expect(IOKitSymbols.resolve("malloc") == nil)
+        #expect(IOKitSymbols.resolve("TokenBarNoSuchFunction") == nil)
+    }
+
+    @Test
+    func `sensor readings are believable or absent`() {
+        let sensors = ThermalSensors()
+        _ = sensors.read()
+        let reading = sensors.read()
+        for value in [reading.hottestDie, reading.averageDie, reading.battery].compactMap(\.self) {
+            #expect(ThermalSensors.isPlausible(value))
+        }
+        if let hottest = reading.hottestDie, let average = reading.averageDie {
+            #expect(average <= hottest)
+        }
     }
 }

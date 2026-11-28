@@ -12,18 +12,23 @@ import ApplicationServices
 //   windows                      List Token Bar's on-screen windows
 //   dialogs                      List pending system prompts (Keychain, permissions)
 //   wait-visible [seconds]       Wait until both panels can be seen (default 120); exit 2 if not
-//   capture <out.png>            Screenshot the Dock strip with the panels
-//   click <usage|widgets> [out.png]
-//                                Click a panel, report whether a menu opened, screenshot it, dismiss it
-//   context-menu <usage|widgets> <item prefix>
-//                                Right-click a panel and choose the item starting with that text
+//   capture <out.png> [usage|widgets]
+//                                Screenshot the Dock and panels on the chosen panel's display (default usage)
+//   click <usage|widgets> [out.png] [--timeout seconds]
+//                                Time a new menu opening, optionally screenshot it, then dismiss it
+//   context-menu <usage|widgets> <item prefix> [--timeout seconds]
+//                                Right-click and invoke the uniquely matching enabled Accessibility item
 //
-// Exit codes: 0 success, 1 Token Bar not running, 2 panel not on screen, 3 expected menu did not open.
+// Menu timeout defaults to 6 seconds. Clicks require the original panel to be the topmost window at its center.
+// Exit codes: 0 success, 1 app not running, 2 panel hidden, 3 menu timeout, 4 unsafe click target,
+// 5 screenshot failure, 6 permission unavailable or system prompt visible, 7 menu or item unverified,
+// 64 invalid arguments.
 
 let bundleIdentifier = "dev.tokenbar.TokenBar"
 let panelTitles = ["usage": "Token Bar Usage", "widgets": "Token Bar Widgets"]
 /// Window layer AppKit gives pop-up menus.
 let menuLayer = 101
+let promptOwners = ["SecurityAgent", "UserNotificationCenter", "coreautha", "CoreServicesUIAgent"]
 
 struct WindowInfo {
     var name: String
@@ -32,6 +37,7 @@ struct WindowInfo {
     var bounds: CGRect
     var layer: Int
     var number: Int
+    var alpha: CGFloat
 }
 
 func onScreenWindows() -> [WindowInfo] {
@@ -47,12 +53,17 @@ func onScreenWindows() -> [WindowInfo] {
             bounds: CGRect(
                 x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0, height: bounds["Height"] ?? 0),
             layer: window[kCGWindowLayer as String] as? Int ?? 0,
-            number: window[kCGWindowNumber as String] as? Int ?? 0)
+            number: window[kCGWindowNumber as String] as? Int ?? 0,
+            alpha: window[kCGWindowAlpha as String] as? CGFloat ?? 1)
     }
 }
 
-func fail(_ message: String, code: Int32) -> Never {
+func reportError(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
+}
+
+func fail(_ message: String, code: Int32) -> Never {
+    reportError(message)
     exit(code)
 }
 
@@ -69,61 +80,228 @@ func tokenBarWindows() -> [WindowInfo] {
 
 func panel(_ key: String) -> WindowInfo {
     guard let title = panelTitles[key] else { fail("Unknown panel '\(key)'; use usage or widgets", code: 64) }
-    guard let window = tokenBarWindows().first(where: { $0.name == title }) else {
+    guard let window = tokenBarWindows().first(where: { $0.name == title && $0.alpha > 0 }) else {
         fail("The \(key) panel is not on screen (full-screen Space, locked screen, or switched off)", code: 2)
     }
     return window
 }
 
-func openMenus() -> [WindowInfo] {
-    tokenBarWindows().filter { $0.layer == menuLayer }
+func activeDisplays() -> [CGRect] {
+    var count: UInt32 = 0
+    guard CGGetActiveDisplayList(0, nil, &count) == .success else { return [] }
+    var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+    guard CGGetActiveDisplayList(count, &ids, &count) == .success else { return [] }
+    return ids.prefix(Int(count)).map(CGDisplayBounds)
 }
 
-func screenshot(_ rect: CGRect, to path: String) {
+func displayForPanel(_ panel: WindowInfo) -> CGRect? {
+    activeDisplays().first { $0.contains(panel.bounds.center) }
+}
+
+func screenshot(_ rect: CGRect, to path: String) -> String? {
+    guard CGPreflightScreenCaptureAccess() else { return "Screen Recording access is unavailable" }
+    guard !rect.isEmpty, !rect.isNull else { return "Screenshot region is outside the panel's display" }
+    let region = rect.integral
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-    task.arguments = [
-        "-x", "-R", "\(Int(rect.minX)),\(Int(rect.minY)),\(Int(rect.width)),\(Int(rect.height))", path,
-    ]
-    try? task.run()
+    let coordinates = "\(Int(region.minX)),\(Int(region.minY)),\(Int(region.width)),\(Int(region.height))"
+    let output = URL(fileURLWithPath: path).path
+    task.arguments = ["-x", "-R", coordinates, output]
+    let errors = Pipe()
+    task.standardError = errors
+    do {
+        try task.run()
+    } catch {
+        return "Could not launch screencapture: \(error.localizedDescription)"
+    }
+    let diagnostic = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
     task.waitUntilExit()
+    // screencapture can report a write failure on stderr and still exit with status zero.
+    guard task.terminationReason == .exit, task.terminationStatus == 0, diagnostic.isEmpty,
+          FileManager.default.isReadableFile(atPath: output) else {
+        let details = diagnostic.isEmpty ? "" : ": \(diagnostic)"
+        return "screencapture failed for \(path) (status \(task.terminationStatus))\(details)"
+    }
+    return nil
 }
 
 let eventSource = CGEventSource(stateID: .hidSystemState)
 
-/// Clicks at a point with real events, then returns the pointer to where the user had it.
-func click(at point: CGPoint, right: Bool) {
-    let original = CGEvent(source: nil)?.location ?? point
-    let (down, up, button): (CGEventType, CGEventType, CGMouseButton) = right
-        ? (.rightMouseDown, .rightMouseUp, .right)
-        : (.leftMouseDown, .leftMouseUp, .left)
-    CGEvent(mouseEventSource: eventSource, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
-        .post(tap: .cghidEventTap)
-    usleep(40000)
-    CGEvent(mouseEventSource: eventSource, mouseType: down, mouseCursorPosition: point, mouseButton: button)?
-        .post(tap: .cghidEventTap)
-    usleep(50000)
-    CGEvent(mouseEventSource: eventSource, mouseType: up, mouseCursorPosition: point, mouseButton: button)?
-        .post(tap: .cghidEventTap)
-    usleep(60000)
-    CGWarpMouseCursorPosition(original)
-}
-
-func pressKey(_ code: CGKeyCode) {
-    for isDown in [true, false] {
-        CGEvent(keyboardEventSource: eventSource, virtualKey: code, keyDown: isDown)?.post(tap: .cghidEventTap)
-        usleep(45000)
+func checkForPrompts(in windows: [WindowInfo]) {
+    if let prompt = windows.first(where: { $0.alpha > 0 && promptOwners.contains($0.owner) }) {
+        fail("System prompt from \(prompt.owner) is visible", code: 6)
     }
 }
 
-/// ANSI key codes for the letters used to type-select a menu item.
-let keyCodes: [Character: CGKeyCode] = [
-    "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13,
-    "e": 14, "r": 15, "y": 16, "t": 17, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45,
-    "m": 46, " ": 49,
-]
-let returnKey: CGKeyCode = 36
-let escapeKey: CGKeyCode = 53
+/// Core Graphics lists windows front to back. Include any visible covering window, regardless of owner.
+func topWindow(at point: CGPoint, in windows: [WindowInfo]) -> WindowInfo? {
+    windows.first { $0.alpha > 0 && $0.bounds.contains(point) }
+}
+
+func menuWindows(in windows: [WindowInfo]) -> [WindowInfo] {
+    windows.filter { $0.layer == menuLayer && $0.number > 0 && $0.alpha > 0 && !$0.bounds.isEmpty }
+}
+
+/// Validates the exact window immediately before posting the click and records the pre-click menu IDs.
+func click(_ target: WindowInfo, right: Bool) -> (started: TimeInterval, existingMenus: Set<Int>, display: CGRect) {
+    guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else {
+        fail("Accessibility access for posting events is unavailable", code: 6)
+    }
+    let point = target.bounds.center
+    guard let original = CGEvent(source: nil)?.location else {
+        fail("Cannot determine the pointer's original location", code: 6)
+    }
+    let (down, up, button): (CGEventType, CGEventType, CGMouseButton) = right
+        ? (.rightMouseDown, .rightMouseUp, .right)
+        : (.leftMouseDown, .leftMouseUp, .left)
+    guard let moveEvent = CGEvent(
+        mouseEventSource: eventSource, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: button),
+        let downEvent = CGEvent(
+            mouseEventSource: eventSource, mouseType: down, mouseCursorPosition: point, mouseButton: button),
+        let upEvent = CGEvent(
+            mouseEventSource: eventSource, mouseType: up, mouseCursorPosition: point, mouseButton: button)
+    else { fail("Could not create mouse events", code: 6) }
+
+    guard let display = displayForPanel(target), target.number > 0 else {
+        fail("Cannot click: the target has no valid window ID or its center is outside the active displays", code: 4)
+    }
+    let windows = onScreenWindows()
+    checkForPrompts(in: windows)
+    let existingMenus = Set(menuWindows(in: windows).filter { $0.ownerPID == target.ownerPID }.map(\.number))
+    guard let top = topWindow(at: point, in: windows),
+          top.ownerPID == target.ownerPID, top.number == target.number, top.name == target.name
+    else {
+        fail("Cannot click: the original \(target.name) window is not topmost at its center", code: 4)
+    }
+
+    moveEvent.post(tap: .cghidEventTap)
+    downEvent.post(tap: .cghidEventTap)
+    let started = ProcessInfo.processInfo.systemUptime
+    upEvent.post(tap: .cghidEventTap)
+    usleep(60000)
+    CGWarpMouseCursorPosition(original)
+    return (started, existingMenus, display)
+}
+
+func waitForNewMenus(
+    after click: (started: TimeInterval, existingMenus: Set<Int>, display: CGRect), pid: pid_t, timeout: Double)
+    -> [WindowInfo]
+{
+    let deadline = click.started + timeout
+    while true {
+        let windows = onScreenWindows()
+        checkForPrompts(in: windows)
+        let elapsed = ProcessInfo.processInfo.systemUptime - click.started
+        guard elapsed <= timeout else { break }
+        let menus = menuWindows(in: windows).filter {
+            $0.ownerPID == pid && !click.existingMenus.contains($0.number) && click.display.intersects($0.bounds)
+        }
+        if !menus.isEmpty {
+            print("menusOpened=\(menus.count) timeToOpenMs=\(Int((elapsed * 1000).rounded()))")
+            return menus
+        }
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        guard remaining > 0 else { break }
+        Thread.sleep(forTimeInterval: min(0.05, remaining))
+    }
+    print("menusOpened=0")
+    fail("No new Token Bar menu appeared within \(timeout)s", code: 3)
+}
+
+/// Only a menu from this click may receive input. A newer menu from another action takes precedence.
+func isCurrentMenu(_ menu: WindowInfo, in windows: [WindowInfo]) -> Bool {
+    guard let front = menuWindows(in: windows).first,
+          front.number == menu.number, front.ownerPID == menu.ownerPID else { return false }
+    return topWindow(at: front.bounds.center, in: windows)?.number == front.number
+}
+
+func dismiss(_ menu: WindowInfo) {
+    let escapeKey: CGKeyCode = 53
+    guard let down = CGEvent(keyboardEventSource: eventSource, virtualKey: escapeKey, keyDown: true),
+          let up = CGEvent(keyboardEventSource: eventSource, virtualKey: escapeKey, keyDown: false)
+    else { fail("Could not create Escape key events", code: 6) }
+    let windows = onScreenWindows()
+    checkForPrompts(in: windows)
+    guard isCurrentMenu(menu, in: windows) else { fail("Cannot verify the clicked menu for Escape", code: 7) }
+    down.post(tap: .cghidEventTap)
+    up.post(tap: .cghidEventTap)
+    let deadline = ProcessInfo.processInfo.systemUptime + 0.5
+    while true {
+        let windows = onScreenWindows()
+        checkForPrompts(in: windows)
+        let remaining = menuWindows(in: windows).filter { $0.ownerPID == menu.ownerPID }
+        if !remaining.contains(where: { $0.number == menu.number }) {
+            print("menusAfterEscape=\(remaining.count)")
+            return
+        }
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+            fail("The clicked menu is still open after Escape", code: 7)
+        }
+        usleep(50000)
+    }
+}
+
+func accessibilityAttribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
+    return value
+}
+
+func accessibilityMenu(for window: WindowInfo) -> AXUIElement? {
+    var hit: AXUIElement?
+    let point = window.bounds.center
+    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
+        == .success else { return nil }
+    // The center can hit a menu item or one of its children. Walk up to its containing menu.
+    for _ in 0..<8 {
+        guard let element = hit else { return nil }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid == window.ownerPID else { return nil }
+        if accessibilityAttribute(element, kAXRoleAttribute) as? String == kAXMenuRole { return element }
+        guard let parent = accessibilityAttribute(element, kAXParentAttribute),
+              CFGetTypeID(parent) == AXUIElementGetTypeID() else { return nil }
+        hit = (parent as! AXUIElement)
+    }
+    return nil
+}
+
+func verifiedMenuItem(startingWith prefix: String, in menu: WindowInfo) -> AXUIElement {
+    let initialWindows = onScreenWindows()
+    checkForPrompts(in: initialWindows)
+    guard isCurrentMenu(menu, in: initialWindows),
+          let accessibilityMenu = accessibilityMenu(for: menu),
+          let children = accessibilityAttribute(accessibilityMenu, kAXChildrenAttribute) as? [AXUIElement]
+    else { fail("Cannot verify the clicked context menu through Accessibility", code: 7) }
+
+    let items = children.filter { item in
+        guard accessibilityAttribute(item, kAXRoleAttribute) as? String == kAXMenuItemRole,
+              let title = accessibilityAttribute(item, kAXTitleAttribute) as? String else { return false }
+        return title.range(of: prefix, options: [.anchored, .caseInsensitive]) != nil
+    }
+    guard items.count == 1, let item = items.first,
+          accessibilityAttribute(item, kAXEnabledAttribute) as? Bool == true else {
+        fail("Expected one enabled context menu item starting with \"\(prefix)\"", code: 7)
+    }
+    var actions: CFArray?
+    guard AXUIElementCopyActionNames(item, &actions) == .success,
+          (actions as? [String])?.contains(kAXPressAction) == true else {
+        fail("The matched item does not expose an Accessibility press action", code: 7)
+    }
+    return item
+}
+
+func invokeItem(startingWith prefix: String, in menu: WindowInfo) {
+    let item = verifiedMenuItem(startingWith: prefix, in: menu)
+    let windows = onScreenWindows()
+    checkForPrompts(in: windows)
+    guard isCurrentMenu(menu, in: windows) else { fail("The clicked context menu is no longer open", code: 7) }
+    guard AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else {
+        fail("Accessibility could not confirm the item action", code: 7)
+    }
+    checkForPrompts(in: onScreenWindows())
+    print("chose item starting with \"\(prefix)\"")
+}
 
 func dockFrame() -> CGRect? {
     guard AXIsProcessTrusted(),
@@ -153,15 +331,33 @@ func dockFrame() -> CGRect? {
     return nil
 }
 
-let mainDisplay = CGDisplayBounds(CGMainDisplayID())
-let arguments = Array(CommandLine.arguments.dropFirst())
+extension CGRect {
+    var center: CGPoint { CGPoint(x: self.midX, y: self.midY) }
+}
+
+func positiveSeconds(_ raw: String) -> Double {
+    guard let seconds = Double(raw), seconds.isFinite, seconds > 0 else {
+        fail("Expected a positive timeout in seconds, got '\(raw)'", code: 64)
+    }
+    return seconds
+}
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+var menuTimeout: Double = 6
+if let index = arguments.firstIndex(of: "--timeout") {
+    guard arguments.first == "click" || arguments.first == "context-menu", index == arguments.count - 2 else {
+        fail("Use --timeout seconds at the end of click or context-menu", code: 64)
+    }
+    menuTimeout = positiveSeconds(arguments[index + 1])
+    arguments.removeLast(2)
+}
 
 switch arguments.first {
 case "dock":
     print("accessibilityTrusted=\(AXIsProcessTrusted())")
     if let frame = dockFrame() {
         // A hidden Dock (auto-hide, full-screen Space) reports a frame slid off the screen edge.
-        let isVisible = mainDisplay.intersects(frame)
+        let isVisible = activeDisplays().contains { $0.intersects(frame) }
         print("dockFrame=\(frame) visible=\(isVisible)")
     } else {
         print("dockFrame=unknown")
@@ -173,67 +369,83 @@ case "windows":
     }
 
 case "dialogs":
-    let agents = ["SecurityAgent", "UserNotificationCenter", "coreautha", "CoreServicesUIAgent"]
-    for window in onScreenWindows() where agents.contains(window.owner) {
+    for window in onScreenWindows() where window.alpha > 0 && promptOwners.contains(window.owner) {
         print("dialog owner=\(window.owner) size=\(Int(window.bounds.width))x\(Int(window.bounds.height))")
     }
 
 case "wait-visible":
-    let timeout = arguments.dropFirst().first.flatMap(Double.init) ?? 120
-    let deadline = Date().addingTimeInterval(timeout)
+    let timeout = arguments.dropFirst().first.map(positiveSeconds) ?? 120
+    let deadline = ProcessInfo.processInfo.systemUptime + timeout
+    let pid = tokenBarPID()
     let titles = Set(panelTitles.values)
-    while Date() < deadline {
-        if Set(tokenBarWindows().map(\.name)).intersection(titles).count == titles.count {
+    while true {
+        let windows = onScreenWindows()
+        checkForPrompts(in: windows)
+        let displays = activeDisplays()
+        let visible = windows.filter { window in
+            window.ownerPID == pid && window.alpha > 0 && displays.contains { $0.contains(window.bounds.center) }
+        }
+        if titles.isSubset(of: visible.map(\.name)) {
             print("panels visible")
             exit(0)
         }
-        sleep(3)
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        guard remaining > 0 else { break }
+        Thread.sleep(forTimeInterval: min(3, remaining))
     }
-    fail("Panels did not become visible within \(Int(timeout))s", code: 2)
+    fail("Panels did not become visible within \(timeout)s", code: 2)
 
 case "capture":
-    guard arguments.count >= 2 else { fail("usage: capture <out.png>", code: 64) }
-    let stripHeight: CGFloat = 110
-    screenshot(
-        CGRect(x: mainDisplay.minX, y: mainDisplay.maxY - stripHeight, width: mainDisplay.width, height: stripHeight),
-        to: arguments[1])
+    guard (2...3).contains(arguments.count) else { fail("usage: capture <out.png> [usage|widgets]", code: 64) }
+    let target = panel(arguments.count == 3 ? arguments[2] : "usage")
+    guard let display = displayForPanel(target) else { fail("The panel is outside the active displays", code: 2) }
+    let windows = onScreenWindows()
+    checkForPrompts(in: windows)
+    var region = target.bounds
+    for window in windows where window.ownerPID == target.ownerPID && window.alpha > 0
+        && panelTitles.values.contains(window.name) && display.intersects(window.bounds)
+    {
+        region = region.union(window.bounds.intersection(display))
+    }
+    if let dock = dockFrame(), display.intersects(dock) {
+        region = region.union(dock.intersection(display))
+    }
+    if let error = screenshot(region.insetBy(dx: -8, dy: -8).intersection(display), to: arguments[1]) {
+        fail(error, code: 5)
+    }
     print("captured \(arguments[1])")
 
 case "click":
-    guard arguments.count >= 2 else { fail("usage: click <usage|widgets> [out.png]", code: 64) }
+    guard (2...3).contains(arguments.count) else {
+        fail("usage: click <usage|widgets> [out.png] [--timeout seconds]", code: 64)
+    }
     let target = panel(arguments[1])
-    click(at: CGPoint(x: target.bounds.midX, y: target.bounds.midY), right: false)
-    usleep(1_500_000)
-    let menus = openMenus()
-    print("menusOpened=\(menus.count)")
+    let timing = click(target, right: false)
+    let menus = waitForNewMenus(after: timing, pid: target.ownerPID, timeout: menuTimeout)
     for menu in menus {
         print("  menuBounds=\(menu.bounds)")
     }
-    if arguments.count >= 3, let tallest = menus.max(by: { $0.bounds.height < $1.bounds.height }) {
-        let region = tallest.bounds.union(target.bounds).intersection(mainDisplay)
-        screenshot(region, to: arguments[2])
-        print("captured \(arguments[2])")
+    let menu = menus[0]
+    var captureError: String?
+    if arguments.count == 3 {
+        let windows = onScreenWindows()
+        checkForPrompts(in: windows)
+        guard isCurrentMenu(menu, in: windows) else { fail("The clicked menu is no longer open", code: 7) }
+        let region = menu.bounds.union(target.bounds).intersection(timing.display)
+        captureError = screenshot(region, to: arguments[2])
+        if let captureError { reportError(captureError) } else { print("captured \(arguments[2])") }
     }
-    pressKey(escapeKey)
-    usleep(700_000)
-    print("menusAfterEscape=\(openMenus().count)")
-    exit(menus.isEmpty ? 3 : 0)
+    dismiss(menu)
+    if captureError != nil { exit(5) }
 
 case "context-menu":
-    guard arguments.count >= 3 else { fail("usage: context-menu <usage|widgets> <item prefix>", code: 64) }
-    let target = panel(arguments[1])
-    click(at: CGPoint(x: target.bounds.midX, y: target.bounds.midY), right: true)
-    usleep(900_000)
-    guard !openMenus().isEmpty else { fail("The context menu did not open", code: 3) }
-    // Menus select the first item whose title starts with what is typed.
-    for character in arguments[2].lowercased() {
-        guard let code = keyCodes[character] else { continue }
-        pressKey(code)
-        usleep(80000)
+    guard arguments.count == 3, !arguments[2].isEmpty else {
+        fail("usage: context-menu <usage|widgets> <item prefix> [--timeout seconds]", code: 64)
     }
-    pressKey(returnKey)
-    usleep(2_000_000)
-    print("chose item starting with \"\(arguments[2])\"")
+    let target = panel(arguments[1])
+    let timing = click(target, right: true)
+    let menus = waitForNewMenus(after: timing, pid: target.ownerPID, timeout: menuTimeout)
+    invokeItem(startingWith: arguments[2], in: menus[0])
     for window in tokenBarWindows() where window.layer == 0 {
         print("window number=\(window.number) name=\"\(window.name)\" bounds=\(window.bounds)")
     }
