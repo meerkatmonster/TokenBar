@@ -19,7 +19,7 @@ public final class CapacityRecorder {
 
     public init(fileURL: URL? = CapacityRecorder.defaultFileURL()) {
         self.fileURL = fileURL
-        self.history = fileURL.flatMap(Self.load(from:)) ?? CapacityHistory()
+        self.history = fileURL.flatMap { Self.load(from: $0) } ?? CapacityHistory()
     }
 
     public var advice: CapacityAdvice {
@@ -39,13 +39,20 @@ public final class CapacityRecorder {
         self.timer = timer
     }
 
+    /// Stops sampling and writes the history before returning, so quitting right after loses nothing.
     public func stop() {
         self.timer?.cancel()
         self.timer = nil
-        self.save()
+        self.samplesSinceSave = 0
+        guard let fileURL else { return }
+        let history = self.history
+        // The queue is serial, so this write lands after any save still pending on it.
+        self.queue.sync {
+            _ = Self.write(history, to: fileURL)
+        }
     }
 
-    private func record(_ sample: CapacitySample) {
+    func record(_ sample: CapacitySample) {
         guard self.timer != nil else { return }
         self.history.record(sample)
         self.samplesSinceSave += 1
@@ -97,26 +104,66 @@ public final class CapacityRecorder {
             .appendingPathComponent("capacity-history.json")
     }
 
-    nonisolated static func load(from url: URL) -> CapacityHistory? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+    /// Larger than 90 days of hourly buckets can be; anything bigger was not written by this app.
+    nonisolated static let maximumFileSize = 8 * 1024 * 1024
+
+    /// Loads the history, trusting nothing about the file: it must be a regular file owned by this user
+    /// and of a sensible size, and buckets with impossible values are dropped.
+    nonisolated static func load(from url: URL, now: Date = Date()) -> CapacityHistory? {
+        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed.
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else { return nil }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        var status = stat()
+        guard fstat(descriptor, &status) == 0,
+              status.st_mode & S_IFMT == S_IFREG,
+              status.st_uid == getuid(),
+              status.st_size <= Int64(self.maximumFileSize),
+              let data = try? handle.read(upToCount: self.maximumFileSize + 1),
+              data.count <= self.maximumFileSize
+        else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        guard var history = try? decoder.decode(CapacityHistory.self, from: data) else { return nil }
-        history.prune()
-        return history
+        guard let history = try? decoder.decode(CapacityHistory.self, from: data) else { return nil }
+        return history.validated(now: now)
     }
 
+    /// Writes the history readable by its owner only: the folder is 0700 and the file 0600, including
+    /// when either already existed with wider permissions.
     @discardableResult
     nonisolated static func write(_ history: CapacityHistory, to url: URL) -> Bool {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        do {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try encoder.encode(history).write(to: url, options: .atomic)
+        let directory = url.deletingLastPathComponent()
+        guard let data = try? encoder.encode(history),
+              (try? FileManager.default.createDirectory(
+                  at: directory,
+                  withIntermediateDirectories: true,
+                  attributes: [.posixPermissions: 0o700])) != nil,
+              chmod(directory.path, 0o700) == 0
+        else { return false }
+
+        // Write a new 0600 file beside the old one and rename it into place: the replacement is atomic and
+        // the file is never readable by others, not even briefly.
+        let temporary = directory.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+        let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { return false }
+        let written = data.withUnsafeBytes { buffer -> Bool in
+            var offset = 0
+            while offset < buffer.count {
+                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                if count < 0, errno == EINTR { continue }
+                guard count > 0 else { return false }
+                offset += count
+            }
             return true
-        } catch {
+        }
+        let synced = written && fchmod(descriptor, 0o600) == 0 && fsync(descriptor) == 0
+        close(descriptor)
+        guard synced, rename(temporary.path, url.path) == 0 else {
+            unlink(temporary.path)
             return false
         }
+        return true
     }
 }

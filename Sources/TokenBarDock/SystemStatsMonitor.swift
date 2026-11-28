@@ -54,11 +54,20 @@ public final class SystemStatsMonitor {
     }
 }
 
+/// The host port, acquired once for the process.
+///
+/// Every `mach_host_self()` call adds a user reference to the host send right, and nothing here would
+/// release it; calling it per sample leaked a reference several times every two seconds. Readers use
+/// this one right instead, which lives as long as the process.
+enum MachHost {
+    static let port: mach_port_t = mach_host_self()
+}
+
 /// Reads the kernel counters and thermal sensors. Confined to the monitor's serial queue.
 final class SystemStatsReader: @unchecked Sendable {
     private var previousTicks: CPUTicks?
     private let thermalSensors = ThermalSensors()
-    private var previousNetwork: (counters: NetworkCounterSource.Counters, time: TimeInterval)?
+    private var previousNetwork: (interfaces: [NetworkCounterSource.InterfaceCounters], time: TimeInterval)?
     private var disk: (total: UInt64, available: UInt64)?
     private var sampleCount = 0
 
@@ -102,15 +111,14 @@ final class SystemStatsReader: @unchecked Sendable {
         snapshot.gpuUsage = GPUUsageSource.read()
         let now = ProcessInfo.processInfo.systemUptime
         snapshot.uptime = now
-        if let counters = NetworkCounterSource.read() {
+        if let interfaces = NetworkCounterSource.read() {
             if let previous = self.previousNetwork {
                 let interval = now - previous.time
-                snapshot.networkDownRate = NetworkCounterSource.rate(
-                    from: previous.counters.received, to: counters.received, interval: interval)
-                snapshot.networkUpRate = NetworkCounterSource.rate(
-                    from: previous.counters.sent, to: counters.sent, interval: interval)
+                let moved = NetworkCounterSource.transferred(from: previous.interfaces, to: interfaces)
+                snapshot.networkDownRate = NetworkCounterSource.rate(bytes: moved.received, interval: interval)
+                snapshot.networkUpRate = NetworkCounterSource.rate(bytes: moved.sent, interval: interval)
             }
-            self.previousNetwork = (counters, now)
+            self.previousNetwork = (interfaces, now)
         }
         snapshot.battery = BatterySource.read()
         if self.sampleCount % Self.diskRefreshEverySamples == 0 {
@@ -146,7 +154,7 @@ final class SystemStatsReader: @unchecked Sendable {
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+                host_statistics(MachHost.port, HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
         guard result == KERN_SUCCESS else { return nil }
@@ -166,12 +174,12 @@ final class SystemStatsReader: @unchecked Sendable {
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &statistics) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(MachHost.port, HOST_VM_INFO64, $0, &count)
             }
         }
         guard result == KERN_SUCCESS else { return nil }
         var pageSize: vm_size_t = 0
-        guard host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else { return nil }
+        guard host_page_size(MachHost.port, &pageSize) == KERN_SUCCESS else { return nil }
         let page = UInt64(pageSize)
         let internalPages = UInt64(statistics.internal_page_count)
         let purgeablePages = UInt64(statistics.purgeable_count)
@@ -196,95 +204,5 @@ final class SystemStatsReader: @unchecked Sendable {
             return .normal
         }
         return SystemMemoryPressure(kernelLevel: level)
-    }
-}
-
-/// Reads die and battery temperatures from the HID thermal sensors.
-///
-/// Apple silicon has no public temperature API. These IOKit entry points are the ones system
-/// monitors rely on; they are looked up at runtime so a future macOS that drops them only costs the
-/// temperature reading, never the app.
-final class ThermalSensors {
-    struct Reading: Equatable {
-        var hottestDie: Double?
-        var averageDie: Double?
-        var battery: Double?
-    }
-
-    private typealias CreateClient = @convention(c) (CFAllocator?) -> Unmanaged<AnyObject>?
-    private typealias SetMatching = @convention(c) (AnyObject, CFDictionary) -> Int32
-    private typealias CopyServices = @convention(c) (AnyObject) -> Unmanaged<CFArray>?
-    private typealias CopyProperty = @convention(c) (AnyObject, CFString) -> Unmanaged<AnyObject>?
-    private typealias CopyEvent = @convention(c) (AnyObject, Int64, Int32, Int64) -> Unmanaged<AnyObject>?
-    private typealias GetFloatValue = @convention(c) (AnyObject, Int32) -> Double
-
-    private static let temperatureEventType: Int64 = 15
-    private static let temperatureField = Int32(15 << 16)
-    /// Vendor-defined usage page and usage that identify temperature sensors.
-    private static let sensorUsagePage = 0xFF00
-    private static let sensorUsage = 5
-
-    private let copyEvent: CopyEvent?
-    private let getFloatValue: GetFloatValue?
-    private var dieSensors: [AnyObject] = []
-    private var batterySensors: [AnyObject] = []
-    // Keeps the sensor services alive.
-    private var client: AnyObject?
-
-    init() {
-        self.copyEvent = Self.symbol("IOHIDServiceClientCopyEvent")
-        self.getFloatValue = Self.symbol("IOHIDEventGetFloatValue")
-        guard self.copyEvent != nil, self.getFloatValue != nil,
-              let createClient: CreateClient = Self.symbol("IOHIDEventSystemClientCreate"),
-              let setMatching: SetMatching = Self.symbol("IOHIDEventSystemClientSetMatching"),
-              let copyServices: CopyServices = Self.symbol("IOHIDEventSystemClientCopyServices"),
-              let copyProperty: CopyProperty = Self.symbol("IOHIDServiceClientCopyProperty"),
-              let client = createClient(kCFAllocatorDefault)?.takeRetainedValue()
-        else { return }
-
-        let matching = ["PrimaryUsagePage": Self.sensorUsagePage, "PrimaryUsage": Self.sensorUsage] as CFDictionary
-        _ = setMatching(client, matching)
-        guard let services = copyServices(client)?.takeRetainedValue() as? [AnyObject] else { return }
-        self.client = client
-
-        for service in services {
-            guard let name = copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String else {
-                continue
-            }
-            let lowered = name.lowercased()
-            if lowered.contains("tdie") {
-                self.dieSensors.append(service)
-            } else if lowered.contains("battery") {
-                self.batterySensors.append(service)
-            }
-        }
-    }
-
-    func read() -> Reading {
-        let dies = self.dieSensors.compactMap(self.temperature(of:))
-        let batteries = self.batterySensors.compactMap(self.temperature(of:))
-        return Reading(
-            hottestDie: dies.max(),
-            averageDie: dies.isEmpty ? nil : dies.reduce(0, +) / Double(dies.count),
-            battery: batteries.max())
-    }
-
-    private func temperature(of service: AnyObject) -> Double? {
-        guard let copyEvent, let getFloatValue,
-              let event = copyEvent(service, Self.temperatureEventType, 0, 0)?.takeRetainedValue()
-        else { return nil }
-        let value = getFloatValue(event, Self.temperatureField)
-        return Self.isPlausible(value) ? value : nil
-    }
-
-    /// Unpopulated sensors report junk such as -21°C; only believable readings count.
-    static func isPlausible(_ celsius: Double) -> Bool {
-        celsius.isFinite && celsius > 0 && celsius < 130
-    }
-
-    private static func symbol<T>(_ name: String) -> T? {
-        // RTLD_DEFAULT: search every image already loaded into the process (IOKit among them).
-        guard let pointer = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
-        return unsafeBitCast(pointer, to: T.self)
     }
 }

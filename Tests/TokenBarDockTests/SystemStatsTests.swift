@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 @testable import TokenBarDock
@@ -180,19 +181,34 @@ struct SystemStatsTests {
 struct SystemProcessSamplerTests {
     @Test
     func `ps output parses into names, CPU, and memory`() {
-        let output = """
-         98.6 2328224 swift-frontend
-         30.7  96336 WindowServer
-          7.2 221664 Wispr Flow Helper (Renderer)
-          0,5   1024 localized
-        garbage line
-        """
+        // `ucomm` pads names to 16 characters and the kernel truncates longer ones.
+        let output = [
+            " 98.6 2328224 swift-frontend  ",
+            " 30.7  96336 WindowServer    ",
+            "  7.2 221664 Wispr Flow Helpe",
+            "  4.0 216832 Google Chrome   ",
+            "  0,5   1024 localized       ",
+            "garbage line",
+            "  1.0    100                 ",
+        ].joined(separator: "\n")
         #expect(SystemProcessSampler.parse(output) == [
             SystemProcessUsage(name: "swift-frontend", cpuPercent: 98.6, memoryBytes: 2_328_224 * 1024),
             SystemProcessUsage(name: "WindowServer", cpuPercent: 30.7, memoryBytes: 96336 * 1024),
-            SystemProcessUsage(name: "Wispr Flow Helper (Renderer)", cpuPercent: 7.2, memoryBytes: 221_664 * 1024),
+            SystemProcessUsage(name: "Wispr Flow Helpe", cpuPercent: 7.2, memoryBytes: 221_664 * 1024),
+            SystemProcessUsage(name: "Google Chrome", cpuPercent: 4.0, memoryBytes: 216_832 * 1024),
             SystemProcessUsage(name: "localized", cpuPercent: 0.5, memoryBytes: 1024 * 1024),
         ])
+    }
+
+    @Test
+    func `the live process list parses`() {
+        let processes = SystemProcessSampler.sample()
+        #expect(!processes.isEmpty)
+        for process in processes {
+            #expect(!process.name.isEmpty)
+            #expect(process.name.count <= 16)
+            #expect(process.name == process.name.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     @Test
@@ -319,5 +335,54 @@ struct DockPanelPreferencesTests {
 
         let flipped = DockPanelPreferences(usagePlacement: .dockLeading)
         #expect(flipped.widgetConfiguration.placement == .dockTrailing)
+    }
+}
+
+struct MachHostPortTests {
+    private static func sendRights(_ port: mach_port_t) -> mach_port_urefs_t {
+        var references: mach_port_urefs_t = 0
+        _ = mach_port_get_refs(mach_task_self_, port, MACH_PORT_RIGHT_SEND, &references)
+        return references
+    }
+
+    @Test
+    func `sampling does not take a new host port reference each time`() {
+        let reader = SystemStatsReader()
+        _ = reader.sample()
+        _ = SystemStatsReader.readMemory()
+        let before = Self.sendRights(MachHost.port)
+        #expect(before > 0)
+        for _ in 0..<20 {
+            _ = reader.sample()
+            _ = SystemStatsReader.readMemory()
+            _ = CapacityRecorder.sampleNow()
+        }
+        #expect(Self.sendRights(MachHost.port) == before)
+    }
+}
+
+struct ThermalSensorTests {
+    @Test
+    func `private IOKit symbols resolve only from the IOKit image`() {
+        // Both exist in IOKit on every supported macOS; a public one checks the image test itself.
+        #expect(IOKitSymbols.resolve("IOServiceGetMatchingServices") != nil)
+        #expect(IOKitSymbols.resolve("IOHIDEventGetTypeID") != nil)
+        // Reachable through IOKit's dependencies, but defined elsewhere.
+        #expect(IOKitSymbols.resolve("CFRetain") == nil)
+        #expect(IOKitSymbols.resolve("malloc") == nil)
+        #expect(IOKitSymbols.resolve("TokenBarNoSuchFunction") == nil)
+    }
+
+    @Test
+    func `sensor readings are believable or absent`() {
+        let sensors = ThermalSensors()
+        _ = sensors.read()
+        let reading = sensors.read()
+        for value in [reading.hottestDie, reading.averageDie, reading.battery].compactMap(\.self) {
+            #expect(ThermalSensors.isPlausible(value))
+        }
+        if let hottest = reading.hottestDie, let average = reading.averageDie {
+            #expect(average <= hottest)
+        }
     }
 }

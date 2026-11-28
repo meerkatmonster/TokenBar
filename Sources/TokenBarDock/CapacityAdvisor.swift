@@ -44,6 +44,31 @@ public struct CapacityBucket: Codable, Equatable, Sendable {
     public var memoryUsedAverage: Double {
         self.sampleCount > 0 ? self.memoryUsedSum / Double(self.sampleCount) : 0
     }
+
+    /// More samples than one a second cannot come from an hour of recording.
+    static let maximumSampleCount = 3600
+    /// Far beyond any Mac's memory, swap or disk: a figure above it was not measured.
+    static let maximumBytes: UInt64 = 1 << 50
+
+    /// Whether the bucket holds values a recording could have produced.
+    func isValid(now: Date) -> Bool {
+        let seconds = self.hour.timeIntervalSinceReferenceDate
+        guard seconds.isFinite, self.hour <= now,
+              (1...Self.maximumSampleCount).contains(self.sampleCount),
+              (0...self.sampleCount).contains(self.pressureElevatedSamples),
+              // A critical reading also counts as elevated.
+              (0...self.pressureElevatedSamples).contains(self.pressureCriticalSamples),
+              (1...Self.maximumBytes).contains(self.memoryTotal),
+              self.memoryUsedPeak <= self.memoryTotal,
+              self.swapUsedPeak <= Self.maximumBytes,
+              self.diskTotal <= Self.maximumBytes,
+              self.diskUsed <= self.diskTotal,
+              self.memoryUsedSum.isFinite, self.memoryUsedSum >= 0,
+              // The hour's average cannot exceed its peak (with room for floating-point rounding).
+              self.memoryUsedSum <= Double(self.memoryUsedPeak) * Double(self.sampleCount) * (1 + 1e-9)
+        else { return false }
+        return true
+    }
 }
 
 /// A single reading fed into the history.
@@ -83,6 +108,33 @@ public struct CapacityHistory: Codable, Equatable, Sendable {
         self.buckets = buckets.sorted { $0.hour < $1.hour }
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case buckets
+    }
+
+    /// Decodes bucket by bucket, so one malformed bucket (a negative byte count, say) is dropped
+    /// rather than costing the whole history.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let entries = try container.decode([Lossy<CapacityBucket>].self, forKey: .buckets)
+        self.init(buckets: entries.compactMap(\.value))
+    }
+
+    /// The history without buckets that are impossible or expired as of `now`.
+    func validated(now: Date) -> CapacityHistory {
+        var history = CapacityHistory(buckets: self.buckets.filter { $0.isValid(now: now) })
+        history.prune(now: now)
+        return history
+    }
+
+    private struct Lossy<Value: Decodable>: Decodable {
+        var value: Value?
+
+        init(from decoder: any Decoder) throws {
+            self.value = try? Value(from: decoder)
+        }
+    }
+
     public mutating func record(_ sample: CapacitySample, at date: Date = Date()) {
         guard sample.memoryTotal > 0 else { return }
         let hour = Self.hourStart(for: date)
@@ -91,15 +143,16 @@ public struct CapacityHistory: Codable, Equatable, Sendable {
             self.prune(now: date)
         }
         guard var bucket = self.buckets.popLast() else { return }
-        bucket.sampleCount += 1
+        // Counts loaded from disk were validated; saturating keeps a hand-built bucket from trapping.
+        bucket.sampleCount = Self.incremented(bucket.sampleCount)
         bucket.memoryUsedSum += Double(sample.memoryUsed)
         bucket.memoryUsedPeak = max(bucket.memoryUsedPeak, sample.memoryUsed)
         bucket.memoryTotal = sample.memoryTotal
         if sample.pressure != .normal {
-            bucket.pressureElevatedSamples += 1
+            bucket.pressureElevatedSamples = Self.incremented(bucket.pressureElevatedSamples)
         }
         if sample.pressure == .critical {
-            bucket.pressureCriticalSamples += 1
+            bucket.pressureCriticalSamples = Self.incremented(bucket.pressureCriticalSamples)
         }
         bucket.swapUsedPeak = max(bucket.swapUsedPeak, sample.swapUsed)
         if sample.diskTotal > 0 {
@@ -112,6 +165,10 @@ public struct CapacityHistory: Codable, Equatable, Sendable {
     public mutating func prune(now: Date = Date()) {
         let cutoff = now.addingTimeInterval(-Self.retention)
         self.buckets.removeAll { $0.hour < cutoff }
+    }
+
+    private static func incremented(_ count: Int) -> Int {
+        count == .max ? count : count + 1
     }
 
     static func hourStart(for date: Date) -> Date {
@@ -198,6 +255,8 @@ public enum CapacityAdvisor {
     static let heavySwapDayShare = 0.5
     /// Room to leave above measured demand when suggesting a size.
     static let memoryHeadroom = 1.2
+    /// The newest disk reading must be this recent for the disk finding to describe the disk as it is now.
+    static let diskFreshness: TimeInterval = 2 * 86400
     static let diskTightShare = 0.80
     static let diskUpgradeShare = 0.90
     /// Suggested storage keeps the disk about 60% full.
@@ -220,7 +279,7 @@ public enum CapacityAdvisor {
             details: ["\(days) of \(self.minimumDays) days recorded so far."])
         return CapacityAdvice(
             memory: hasEnough ? self.memoryFinding(buckets, days: days, calendar: calendar) : collecting,
-            disk: hasEnough ? self.diskFinding(buckets, days: days) : collecting,
+            disk: hasEnough ? self.diskFinding(buckets, now: now, calendar: calendar) : collecting,
             daysObserved: days,
             hoursObserved: buckets.count)
     }
@@ -228,12 +287,13 @@ public enum CapacityAdvisor {
     // MARK: - Memory
 
     static func memoryFinding(_ buckets: [CapacityBucket], days: Int, calendar: Calendar) -> CapacityFinding {
-        let samples = buckets.reduce(0) { $0 + $1.sampleCount }
+        // Summed as Double: stored counts cannot overflow, however large.
+        let samples = buckets.reduce(0.0) { $0 + Double($1.sampleCount) }
         guard samples > 0, let total = buckets.last?.memoryTotal, total > 0 else {
             return CapacityFinding(verdict: .collecting, headline: "Collecting data")
         }
-        let elevatedShare = Double(buckets.reduce(0) { $0 + $1.pressureElevatedSamples }) / Double(samples)
-        let criticalShare = Double(buckets.reduce(0) { $0 + $1.pressureCriticalSamples }) / Double(samples)
+        let elevatedShare = buckets.reduce(0.0) { $0 + Double($1.pressureElevatedSamples) } / samples
+        let criticalShare = buckets.reduce(0.0) { $0 + Double($1.pressureCriticalSamples) } / samples
 
         // Days on which swap went past the "does not fit" mark.
         var peakSwapByDay: [Date: UInt64] = [:]
@@ -291,10 +351,19 @@ public enum CapacityAdvisor {
 
     // MARK: - Disk
 
-    static func diskFinding(_ buckets: [CapacityBucket], days: Int) -> CapacityFinding {
-        let readings = buckets.filter { $0.diskTotal > 0 }
-        guard let latest = readings.last, let earliest = readings.first else {
-            return CapacityFinding(verdict: .collecting, headline: "Collecting data")
+    /// Judges the disk on the hours that actually carry a disk reading. Memory readings can exist without
+    /// one, so the memory-day count says nothing about how much disk evidence there is.
+    static func diskFinding(_ buckets: [CapacityBucket], now: Date, calendar: Calendar) -> CapacityFinding {
+        let readings = buckets.filter { $0.diskTotal > 0 && $0.diskUsed <= $0.diskTotal }
+        let days = Set(readings.map { calendar.startOfDay(for: $0.hour) }).count
+        guard let latest = readings.last, let earliest = readings.first,
+              latest.hour >= now.addingTimeInterval(-self.diskFreshness),
+              days >= self.minimumDays
+        else {
+            return CapacityFinding(
+                verdict: .collecting,
+                headline: "Collecting data",
+                details: ["\(days) of \(self.minimumDays) days of disk readings recorded so far."])
         }
         let total = Double(latest.diskTotal)
         let used = Double(latest.diskUsed)
@@ -376,7 +445,7 @@ public enum CapacityAdvisor {
     }
 
     private static func percent(_ share: Double) -> String {
-        let value = share * 100
+        let value = (share.isFinite ? min(1, max(0, share)) : 0) * 100
         return value > 0 && value < 1 ? "under 1%" : "\(Int(value.rounded()))%"
     }
 

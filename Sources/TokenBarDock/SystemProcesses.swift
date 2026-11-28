@@ -20,8 +20,10 @@ public enum SystemProcessSampler {
     public static func sample() -> [SystemProcessUsage] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/ps")
-        // -c: executable name only, so no command-line arguments (which can hold secrets) are read.
-        process.arguments = ["-Aceo", "pcpu=,rss=,comm="]
+        // `ucomm` is the kernel's own process name. Unlike `comm`, it never makes `ps` fetch a process's
+        // argument buffer, which can hold secrets. The kernel truncates it to 16 characters, so a long
+        // name such as "Wispr Flow Helper (Renderer)" reads as "Wispr Flow Helpe".
+        process.arguments = ["-Ao", "pcpu=,rss=,ucomm="]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
@@ -36,7 +38,8 @@ public enum SystemProcessSampler {
         return self.parse(output)
     }
 
-    /// Parses `ps -Aceo pcpu=,rss=,comm=` output: CPU percent, resident kilobytes, then the name.
+    /// Parses `ps -Ao pcpu=,rss=,ucomm=` output: CPU percent, resident kilobytes, then the name, which
+    /// may contain spaces and is padded with trailing spaces to 16 characters.
     static func parse(_ output: String) -> [SystemProcessUsage] {
         output.split(separator: "\n").compactMap { line in
             let fields = line.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
