@@ -142,6 +142,76 @@ struct CapacityAdvisorTests {
     }
 
     @Test
+    func `disk advice counts only the days that have disk readings`() {
+        // Six recorded hours a day, all inside one UTC calendar day, so test days match calendar days.
+        // Two weeks of memory readings, but the disk was read on only the last seven of those days.
+        let buckets = Self.history(days: 14, hoursPerDay: 6).buckets.map { bucket in
+            var copy = bucket
+            if bucket.hour < Self.now.addingTimeInterval(-7 * 86400 + 3600) {
+                copy.diskUsed = 0
+                copy.diskTotal = 0
+            }
+            return copy
+        }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.memory.details.contains("Based on 14 days of use."))
+        #expect(advice.disk.verdict == .comfortable)
+        #expect(advice.disk.details.contains("Based on 7 days of use."))
+    }
+
+    @Test
+    func `sparse disk readings are not enough for disk advice`() {
+        // Memory every day for two weeks; disk readings on only three of those days.
+        let buckets = Self.history(days: 14, hoursPerDay: 6, diskUsedStart: 480_000_000_000).buckets.map { bucket in
+            var copy = bucket
+            if bucket.hour < Self.now.addingTimeInterval(-3 * 86400 + 3600) {
+                copy.diskUsed = 0
+                copy.diskTotal = 0
+            }
+            return copy
+        }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.memory.verdict == .comfortable)
+        #expect(advice.disk.verdict == .collecting)
+        #expect(advice.disk.details == ["3 of 7 days of disk readings recorded so far."])
+    }
+
+    @Test
+    func `old disk readings are not advice about the disk now`() {
+        // The disk was last read five days ago; memory readings continued since.
+        let buckets = Self.history(days: 20, diskUsedStart: 480_000_000_000).buckets.map { bucket in
+            var copy = bucket
+            if bucket.hour > Self.now.addingTimeInterval(-5 * 86400) {
+                copy.diskUsed = 0
+                copy.diskTotal = 0
+            }
+            return copy
+        }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.disk.verdict == .collecting)
+    }
+
+    @Test
+    func `disk growth is measured across the disk readings only`() {
+        // Disk readings start ten days ago (2 GB a day since); memory readings go back twenty days.
+        let buckets = Self.history(
+            days: 20,
+            hoursPerDay: 6,
+            diskUsedStart: 300_000_000_000,
+            diskGrowthPerDay: 2_000_000_000).buckets.map { bucket in
+                var copy = bucket
+                if bucket.hour < Self.now.addingTimeInterval(-10 * 86400 + 3600) {
+                    copy.diskUsed = 0
+                    copy.diskTotal = 0
+                }
+                return copy
+            }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.disk.details.contains("Based on 10 days of use."))
+        #expect(advice.disk.details.contains { $0.hasPrefix("Growing by about") })
+    }
+
+    @Test
     func `only the last thirty days count`() {
         // Heavy pressure two months ago, calm since.
         var old = Self.history(days: 14, elevatedShare: 0.5).buckets

@@ -198,6 +198,8 @@ public enum CapacityAdvisor {
     static let heavySwapDayShare = 0.5
     /// Room to leave above measured demand when suggesting a size.
     static let memoryHeadroom = 1.2
+    /// The newest disk reading must be this recent for the disk finding to describe the disk as it is now.
+    static let diskFreshness: TimeInterval = 2 * 86400
     static let diskTightShare = 0.80
     static let diskUpgradeShare = 0.90
     /// Suggested storage keeps the disk about 60% full.
@@ -220,7 +222,7 @@ public enum CapacityAdvisor {
             details: ["\(days) of \(self.minimumDays) days recorded so far."])
         return CapacityAdvice(
             memory: hasEnough ? self.memoryFinding(buckets, days: days, calendar: calendar) : collecting,
-            disk: hasEnough ? self.diskFinding(buckets, days: days) : collecting,
+            disk: hasEnough ? self.diskFinding(buckets, now: now, calendar: calendar) : collecting,
             daysObserved: days,
             hoursObserved: buckets.count)
     }
@@ -291,10 +293,19 @@ public enum CapacityAdvisor {
 
     // MARK: - Disk
 
-    static func diskFinding(_ buckets: [CapacityBucket], days: Int) -> CapacityFinding {
-        let readings = buckets.filter { $0.diskTotal > 0 }
-        guard let latest = readings.last, let earliest = readings.first else {
-            return CapacityFinding(verdict: .collecting, headline: "Collecting data")
+    /// Judges the disk on the hours that actually carry a disk reading. Memory readings can exist without
+    /// one, so the memory-day count says nothing about how much disk evidence there is.
+    static func diskFinding(_ buckets: [CapacityBucket], now: Date, calendar: Calendar) -> CapacityFinding {
+        let readings = buckets.filter { $0.diskTotal > 0 && $0.diskUsed <= $0.diskTotal }
+        let days = Set(readings.map { calendar.startOfDay(for: $0.hour) }).count
+        guard let latest = readings.last, let earliest = readings.first,
+              latest.hour >= now.addingTimeInterval(-self.diskFreshness),
+              days >= self.minimumDays
+        else {
+            return CapacityFinding(
+                verdict: .collecting,
+                headline: "Collecting data",
+                details: ["\(days) of \(self.minimumDays) days of disk readings recorded so far."])
         }
         let total = Double(latest.diskTotal)
         let used = Double(latest.diskUsed)
