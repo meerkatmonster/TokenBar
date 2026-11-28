@@ -131,8 +131,9 @@ public final class DockPanelController {
         didSet { self.contentView.menuProvider = self.menuProvider }
     }
 
-    /// Injectable for tests and previews; reads the live Dock by default.
-    public var geometryProvider: @MainActor () -> DockGeometry? = { DockGeometryReader.current() }
+    /// Injectable for tests and previews. By default returns the shared monitor's last reading of the
+    /// live Dock; the monitor's updates trigger relayout either way.
+    public var geometryProvider: @MainActor () -> DockGeometry?
 
     public private(set) var isVisible = false
     public private(set) var geometry: DockGeometry?
@@ -143,10 +144,9 @@ public final class DockPanelController {
 
     private let panel: DockPanelWindow
     private let contentView: DockPanelContentView
-    private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
-    private var geometryTimer: Timer?
+    private let geometryMonitor: DockGeometryMonitor
+    private var geometryObserver: Int?
     private var countdownTimer: Timer?
-    private var relayoutBurstGeneration = 0
     private var dragOriginFrame: CGRect?
     /// Width actually in use: the configured width, narrowed when the Dock leaves less room.
     private var effectiveTiles = DockPanelConfiguration.widthRange.lowerBound
@@ -161,19 +161,17 @@ public final class DockPanelController {
         self.configuration.widgetKinds.filter { $0.isAvailable(in: self.systemStats) }
     }
 
-    /// Delays that follow the Dock's own resize animation after an app launches or quits.
-    private static let relayoutBurstDelays: [Duration] = [
-        .milliseconds(0), .milliseconds(120), .milliseconds(350), .milliseconds(700), .milliseconds(1300),
-    ]
-    private static let geometryPollInterval: TimeInterval = 2
     private static let countdownInterval: TimeInterval = 30
 
     public init(
         content: DockPanelContent = .usage,
-        configuration: DockPanelConfiguration = DockPanelConfiguration())
+        configuration: DockPanelConfiguration = DockPanelConfiguration(),
+        geometryMonitor: DockGeometryMonitor = .shared)
     {
         self.content = content
         self.configuration = configuration
+        self.geometryMonitor = geometryMonitor
+        self.geometryProvider = { geometryMonitor.geometry }
         self.contentView = switch content {
         case .usage: DockUsageContentView(frame: .zero)
         case .widgets: DockWidgetsContentView(frame: .zero)
@@ -195,10 +193,9 @@ public final class DockPanelController {
         guard !self.isVisible else { return }
         self.isVisible = true
         self.startObserving()
+        // Orders the panel front once it has somewhere to go; with no Dock reading yet, the first one
+        // from the monitor does that.
         self.relayout(animated: false)
-        if !self.isCollapsed {
-            self.panel.orderFrontRegardless()
-        }
         self.updateCountdownTimer()
     }
 
@@ -213,6 +210,7 @@ public final class DockPanelController {
     /// Re-reads the Dock and moves the panel if needed.
     public func refreshGeometry(animated: Bool = true) {
         self.relayout(animated: animated)
+        self.geometryMonitor.refresh()
     }
 
     /// Opens a menu just above the panel (or beside it for a side Dock), like a Dock menu.
@@ -389,6 +387,9 @@ public final class DockPanelController {
             allowsAlternateEnd: self.configuration.allowsAlternateEnd,
             geometry: geometry)
         self.setFrame(target, animated: animated)
+        if self.isVisible, !self.panel.isVisible {
+            self.panel.orderFrontRegardless()
+        }
     }
 
     /// Picks the widgets that fit beside the Dock. Returns false when none do and the strip is hidden.
@@ -416,9 +417,6 @@ public final class DockPanelController {
             return false
         }
         self.currentLength = DockWidgetLayout.length(for: visible, metrics: metrics)
-        if self.isVisible, !self.panel.isVisible {
-            self.panel.orderFrontRegardless()
-        }
         return true
     }
 
@@ -436,22 +434,6 @@ public final class DockPanelController {
             context.duration = 0.2
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.panel.animator().setFrame(target, display: true)
-        }
-    }
-
-    private func scheduleRelayoutBurst() {
-        self.relayoutBurstGeneration &+= 1
-        let generation = self.relayoutBurstGeneration
-        Task { @MainActor [weak self] in
-            var elapsed: Duration = .zero
-            for delay in Self.relayoutBurstDelays {
-                if delay > elapsed {
-                    try? await Task.sleep(for: delay - elapsed)
-                    elapsed = delay
-                }
-                guard let self, self.isVisible, self.relayoutBurstGeneration == generation else { return }
-                self.relayout(animated: true)
-            }
         }
     }
 
@@ -488,42 +470,16 @@ public final class DockPanelController {
     // MARK: - Observation
 
     private func startObserving() {
-        guard self.observers.isEmpty else { return }
-        func observe(_ center: NotificationCenter, _ name: Notification.Name) {
-            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.scheduleRelayoutBurst()
-                }
-            }
-            self.observers.append((center, token))
+        guard self.geometryObserver == nil else { return }
+        self.geometryObserver = self.geometryMonitor.addObserver { [weak self] in
+            self?.relayout(animated: true)
         }
-
-        observe(.default, NSApplication.didChangeScreenParametersNotification)
-        let workspace = NSWorkspace.shared.notificationCenter
-        // Launching or quitting an app changes the Dock's length.
-        observe(workspace, NSWorkspace.didLaunchApplicationNotification)
-        observe(workspace, NSWorkspace.didTerminateApplicationNotification)
-        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
-        observe(DistributedNotificationCenter.default(), DockPreferences.changedNotification)
-
-        // Catches everything without a notification: minimised windows, dragged Dock items, recents.
-        let timer = Timer(timeInterval: Self.geometryPollInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.relayout(animated: true)
-            }
-        }
-        timer.tolerance = 0.5
-        RunLoop.main.add(timer, forMode: .common)
-        self.geometryTimer = timer
     }
 
     private func stopObserving() {
-        for observer in self.observers {
-            observer.center.removeObserver(observer.token)
-        }
-        self.observers.removeAll()
-        self.geometryTimer?.invalidate()
-        self.geometryTimer = nil
+        guard let geometryObserver else { return }
+        self.geometryMonitor.removeObserver(geometryObserver)
+        self.geometryObserver = nil
     }
 
     /// Reset countdowns are drawn as text, so they need a periodic redraw while visible.
