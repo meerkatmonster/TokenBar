@@ -156,7 +156,7 @@ public final class CapacityRecorder {
         self.recordedCount += 1
         if let fileURL {
             Self.pendingForTermination.set(
-                PendingHistory(history: self.history, url: fileURL, queue: self.queue),
+                Self.pendingWrite(of: self.history, to: fileURL, queue: self.queue),
                 for: ObjectIdentifier(self))
         }
         if self.savesNextReading || self.recordedCount - self.queuedCount >= Self.saveEverySamples {
@@ -278,88 +278,28 @@ public final class CapacityRecorder {
 
     // MARK: - Termination
 
-    /// The latest history of each recording recorder, for the SIGTERM handler, which cannot reach the main actor.
-    struct PendingHistory: Sendable {
-        var history: CapacityHistory
-        var url: URL
-        /// The recorder's write queue, so the termination write lands after any save already queued.
-        var queue: DispatchQueue
+    /// Every recorder's unsaved history, shared with the other recorders that save on SIGTERM.
+    nonisolated static var pendingForTermination: TerminationSaves {
+        .shared
     }
 
-    final class PendingHistories: @unchecked Sendable {
-        private let lock = NSLock()
-        private let drainLock = NSLock()
-        private var entries: [ObjectIdentifier: PendingHistory] = [:]
-        private var signalSource: DispatchSourceSignal?
-
-        func set(_ entry: PendingHistory?, for id: ObjectIdentifier) {
-            self.lock.withLock { self.entries[id] = entry }
-        }
-
-        private func take(_ id: ObjectIdentifier) -> PendingHistory? {
-            self.lock.withLock { self.entries.removeValue(forKey: id) }
-        }
-
-        /// Hands every pending history to `write` once, on its recorder's write queue. Concurrent drains (the
-        /// SIGTERM handler and an `exit()` racing it) run one after the other, so the second waits for the first
-        /// to finish writing.
-        ///
-        /// Each history is taken on that queue, not before: the queue orders it against the recorder's saves and
-        /// its clear. A clear that ran first has withdrawn it, so the termination write cannot restore a deleted
-        /// history; a save queued earlier has already landed, and the history taken is at least as new as it.
-        func drain(where include: (PendingHistory) -> Bool = { _ in true }, _ write: (PendingHistory) -> Void) {
-            self.drainLock.withLock {
-                let candidates = self.lock.withLock {
-                    self.entries.filter { include($0.value) }.map { (id: $0.key, queue: $0.value.queue) }
-                }
-                for candidate in candidates {
-                    candidate.queue.sync {
-                        if let pending = self.take(candidate.id) {
-                            write(pending)
-                        }
-                    }
-                }
-            }
-        }
-
-        /// Runs `install` the first time only, keeping the source it returns alive.
-        func installSignalSourceOnce(_ install: () -> DispatchSourceSignal) {
-            self.lock.withLock {
-                guard self.signalSource == nil else { return }
-                self.signalSource = install()
-            }
-        }
+    private nonisolated static func pendingWrite(
+        of history: CapacityHistory,
+        to url: URL,
+        queue: DispatchQueue) -> TerminationSaves.Pending
+    {
+        TerminationSaves.Pending(url: url, queue: queue, write: { self.persist(history, to: url) })
     }
-
-    nonisolated static let pendingForTermination = PendingHistories()
 
     /// Makes SIGTERM save unsaved readings before the process ends.
     ///
     /// AppKit does not turn SIGTERM into a normal quit, so `applicationWillTerminate` and `stop()` never run when
     /// the app is killed that way (by `pkill`, `kill`, or a tool restarting the app), and up to
     /// ``saveEverySamples`` minutes of readings were lost. The handler runs off the main actor, writes the
-    /// latest history of every recording recorder, then lets SIGTERM end the process exactly as before.
+    /// latest history of every recording recorder (and of every other recorder registered with
+    /// `TerminationSaves`, such as ``AgentActivityRecorder``), then lets SIGTERM end the process exactly as before.
     public nonisolated static func saveOnTerminationSignal() {
-        self.pendingForTermination.installSignalSourceOnce {
-            let source = DispatchSource.makeSignalSource(
-                signal: SIGTERM,
-                queue: DispatchQueue(label: "TokenBarDock.CapacityRecorder.terminate", qos: .userInitiated))
-            source.setEventHandler {
-                self.savePendingForTermination()
-                // Restore the default action and resend to the process (not this thread, whose signals
-                // Dispatch blocks), so SIGTERM ends it as it would have without this handler.
-                signal(SIGTERM, SIG_DFL)
-                kill(getpid(), SIGTERM)
-            }
-            // The source only observes the signal; a do-nothing handler keeps the default action from ending the
-            // process before the source's handler has written. Not SIG_IGN: an ignored signal stays ignored in
-            // the CLI processes the app spawns, while a caught one is reset to the default by exec.
-            signal(SIGTERM) { _ in }
-            source.resume()
-            // Some system framework may answer SIGTERM with its own `exit()`; this makes that wait for the write.
-            atexit { CapacityRecorder.savePendingForTermination() }
-            return source
-        }
+        TerminationSaves.installSignalHandler()
     }
 
     /// Writes every recorder's unsaved readings, each after its own queued saves. Called by the SIGTERM handler
@@ -368,14 +308,7 @@ public final class CapacityRecorder {
     /// Returns the failures, for tests: the process is ending, so there is nobody else to tell.
     @discardableResult
     nonisolated static func savePendingForTermination(url: URL? = nil) -> [CapacitySaveFailure] {
-        var failures: [CapacitySaveFailure] = []
-        // `drain` runs `write` on each recorder's queue, already serialized with its saves and clear.
-        self.pendingForTermination.drain(where: { url == nil || $0.url == url }) { pending in
-            if let failure = self.persist(pending.history, to: pending.url) {
-                failures.append(failure)
-            }
-        }
-        return failures
+        TerminationSaves.saveAll(url: url)
     }
 
     // MARK: - Persistence
@@ -392,20 +325,7 @@ public final class CapacityRecorder {
     /// Loads the history, trusting nothing about the file: it must be a regular file owned by this user
     /// and of a sensible size, and buckets with impossible values are dropped.
     nonisolated static func load(from url: URL, now: Date = Date()) -> CapacityHistory? {
-        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed. O_NONBLOCK: a named
-        // pipe or device in its place opens at once instead of waiting for a writer, and is then refused below.
-        // This runs at launch on the main actor, so it must never wait. Reading a regular file ignores the flag.
-        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else { return nil }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        var status = stat()
-        guard fstat(descriptor, &status) == 0,
-              status.st_mode & S_IFMT == S_IFREG,
-              status.st_uid == getuid(),
-              status.st_size <= Int64(self.maximumFileSize),
-              let data = try? handle.read(upToCount: self.maximumFileSize + 1),
-              data.count <= self.maximumFileSize
-        else { return nil }
+        guard let data = PrivateFileStore.read(from: url, maximumSize: self.maximumFileSize) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         guard let history = try? decoder.decode(CapacityHistory.self, from: data) else { return nil }
@@ -413,39 +333,21 @@ public final class CapacityRecorder {
     }
 
     private nonisolated static func itemExists(at url: URL) -> Bool {
-        var status = stat()
-        return lstat(url.path, &status) == 0
+        PrivateFileStore.itemExists(at: url)
     }
 
     /// Narrows an existing folder to 0700 and history file to 0600, the modes every save writes, so wider modes
     /// left by an earlier build do not survive until the next save. Only items owned by this user are changed;
     /// a symbolic link in the file's place is left alone (loading refuses it, and the next save replaces it).
     nonisolated static func protectStoredHistory(at url: URL) -> [CapacityRecorderEvent] {
-        var events: [CapacityRecorderEvent] = []
-        let directory = url.deletingLastPathComponent()
-        var folder = stat()
-        if stat(directory.path, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR, folder.st_uid == getuid() {
-            let mode = folder.st_mode & 0o7777
-            if mode != 0o700 {
-                events.append(chmod(directory.path, 0o700) == 0
-                    ? .protected(.folder, previousMode: mode)
-                    : .protectFailed(.folder, errno: errno))
+        PrivateFileStore.protect(at: url).map { protection in
+            switch protection {
+            case let .narrowed(item, previousMode):
+                .protected(CapacityRecorderEvent.Item(item), previousMode: previousMode)
+            case let .failed(item, code):
+                .protectFailed(CapacityRecorderEvent.Item(item), errno: code)
             }
         }
-
-        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else { return events }
-        defer { close(descriptor) }
-        var file = stat()
-        if fstat(descriptor, &file) == 0, file.st_mode & S_IFMT == S_IFREG, file.st_uid == getuid() {
-            let mode = file.st_mode & 0o7777
-            if mode != 0o600 {
-                events.append(fchmod(descriptor, 0o600) == 0
-                    ? .protected(.file, previousMode: mode)
-                    : .protectFailed(.file, errno: errno))
-            }
-        }
-        return events
     }
 
     /// Deletes the history file and any temporary file a failed write left beside it. A symbolic link in the
@@ -453,31 +355,7 @@ public final class CapacityRecorder {
     /// missing counts), otherwise the `errno` of the first deletion or folder listing that failed; every other
     /// file is still attempted.
     nonisolated static func remove(_ url: URL) -> Int32? {
-        var failure: Int32?
-        func note(_ code: Int32) {
-            if failure == nil, code != ENOENT { failure = code }
-        }
-        if unlink(url.path) != 0 { note(errno) }
-        let directory = url.deletingLastPathComponent()
-        let prefix = ".\(url.lastPathComponent)."
-        let leftovers: [String]
-        do {
-            leftovers = try FileManager.default.contentsOfDirectory(atPath: directory.path)
-        } catch {
-            // No folder means no file either; any other listing failure may hide a temporary copy.
-            note(Self.isMissingFile(error) ? ENOENT : (Self.posixCode(of: error).nonZero ?? EIO))
-            return failure
-        }
-        for name in leftovers where name.hasPrefix(prefix) && name.hasSuffix(".tmp") {
-            if unlink(directory.appendingPathComponent(name).path) != 0 { note(errno) }
-        }
-        return failure
-    }
-
-    private nonisolated static func isMissingFile(_ error: any Error) -> Bool {
-        let error = error as NSError
-        return (error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError)
-            || self.posixCode(of: error) == ENOENT
+        PrivateFileStore.remove(url)
     }
 
     /// Whether ``persist(_:to:)`` succeeded.
@@ -491,66 +369,8 @@ public final class CapacityRecorder {
     nonisolated static func persist(_ history: CapacityHistory, to url: URL) -> CapacitySaveFailure? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        let directory = url.deletingLastPathComponent()
         guard let data = try? encoder.encode(history) else { return CapacitySaveFailure(step: .encode) }
-        do {
-            try FileManager.default.createDirectory(
-                at: directory,
-                withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700])
-        } catch {
-            return CapacitySaveFailure(step: .createFolder, errno: Self.posixCode(of: error))
-        }
-        guard chmod(directory.path, 0o700) == 0 else {
-            return CapacitySaveFailure(step: .protectFolder, errno: errno)
-        }
-
-        // Write a new 0600 file beside the old one and rename it into place: the replacement is atomic and
-        // the file is never readable by others, not even briefly.
-        let temporary = directory.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
-        let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else {
-            return CapacitySaveFailure(step: .createTemporary, errno: errno)
-        }
-        var failure: CapacitySaveFailure? = data.withUnsafeBytes { buffer in
-            var offset = 0
-            while offset < buffer.count {
-                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
-                if count < 0 {
-                    let code = errno
-                    if code == EINTR { continue }
-                    return CapacitySaveFailure(step: .writeTemporary, errno: code)
-                }
-                guard count > 0 else { return CapacitySaveFailure(step: .writeTemporary, errno: EIO) }
-                offset += count
-            }
-            return nil
-        }
-        if failure == nil, fchmod(descriptor, 0o600) != 0 {
-            failure = CapacitySaveFailure(step: .protectFile, errno: errno)
-        }
-        if failure == nil, fsync(descriptor) != 0 {
-            failure = CapacitySaveFailure(step: .syncTemporary, errno: errno)
-        }
-        close(descriptor)
-        if failure == nil, rename(temporary.path, url.path) != 0 {
-            failure = CapacitySaveFailure(step: .replaceFile, errno: errno)
-        }
-        if failure != nil {
-            unlink(temporary.path)
-        }
-        return failure
-    }
-
-    private nonisolated static func posixCode(of error: any Error) -> Int32 {
-        let error = error as NSError
-        if error.domain == NSPOSIXErrorDomain {
-            return Int32(error.code)
-        }
-        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError, underlying.domain == NSPOSIXErrorDomain {
-            return Int32(underlying.code)
-        }
-        return 0
+        return PrivateFileStore.write(data, to: url)
     }
 }
 
@@ -587,6 +407,13 @@ public enum CapacityRecorderEvent: Equatable, Sendable, CustomStringConvertible 
     public enum Item: String, Sendable {
         case folder
         case file
+
+        init(_ item: PrivateFileStore.Item) {
+            switch item {
+            case .folder: self = .folder
+            case .file: self = .file
+            }
+        }
     }
 
     /// A save failed. Its readings stay in memory and are retried on the next reading and on `stop()`.
@@ -627,12 +454,5 @@ public enum CapacityRecorderEvent: Equatable, Sendable, CustomStringConvertible 
             "Capacity history could not be cleared: errno \(code) (\(String(cString: strerror(code)))); "
                 + "the history was kept"
         }
-    }
-}
-
-extension Int32 {
-    /// The value, or nil when it is zero.
-    fileprivate var nonZero: Int32? {
-        self == 0 ? nil : self
     }
 }
