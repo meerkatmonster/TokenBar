@@ -447,7 +447,7 @@ extension DockUsageContentView {
     {
         let scale = self.metrics.scale
         let origin = CGPoint(x: header.minX, y: header.minY)
-        var trailing = inner.glyph.map { $0.minX - 4 * scale } ?? header.maxX
+        let trailing = inner.glyph.map { $0.minX - 4 * scale } ?? header.maxX
 
         if let glyph = inner.glyph {
             self.drawHeaderGlyph(in: glyph, summary: summary, isHovered: self.hoveredAgentsTarget == .pauseButton)
@@ -515,8 +515,7 @@ extension DockUsageContentView {
             candidates.append(self.headerCounts(active: nil, peak: "pk \(summary.peakToday)"))
         }
         guard let fitting = candidates.first(where: { $0.size().width <= trailing - start }) else { return }
-        trailing = trailing - fitting.size().width
-        fitting.draw(at: CGPoint(x: trailing, y: header.minY))
+        fitting.draw(at: CGPoint(x: trailing - fitting.size().width, y: header.minY))
     }
 
     private var headerDigitFont: NSFont {
@@ -676,7 +675,8 @@ extension DockUsageContentView {
             ]))
             return text
         }
-        let text = candidates.first { $0.size().width <= textArea.width - 1 * scale } ?? candidates[candidates.count - 1]
+        let text = candidates.first { $0.size().width <= textArea.width - 1 * scale }
+            ?? candidates[candidates.count - 1]
         text.draw(at: CGPoint(x: textArea.minX, y: textArea.midY - font.capHeight / 2 + font.descender))
     }
 

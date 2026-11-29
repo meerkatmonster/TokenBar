@@ -375,7 +375,8 @@ struct DockAgentsSectionTests {
 
         let mixed = [Self.agent(.claude, .failed, workspace: "Gamma Workspace", minutes: 12)]
         let failed = DockAgentsFormatting.summary(for: Self.summary(attention: mixed), now: Self.now)
-        #expect(failed.contains("1 needs attention: Claude failed in Gamma Workspace (Sample Project), failed 12 min ago."))
+        #expect(failed.contains(
+            "1 needs attention: Claude failed in Gamma Workspace (Sample Project), failed 12 min ago."))
     }
 
     @Test
