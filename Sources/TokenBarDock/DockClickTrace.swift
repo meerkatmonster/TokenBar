@@ -69,13 +69,15 @@ public final class DockTraceLog: @unchecked Sendable {
         self.maximumLines = max(1, maximumLines)
     }
 
-    /// Appends one line stamped with the wall-clock time and the milliseconds since the previous line.
+    /// Appends one line stamped with the local wall-clock time, its UTC offset (so the line lines up with
+    /// `log show`, which prints local time), and the milliseconds since the previous line.
     public func append(
         _ message: String,
         date: Date = Date(),
-        uptime: TimeInterval = ProcessInfo.processInfo.systemUptime)
+        uptime: TimeInterval = ProcessInfo.processInfo.systemUptime,
+        timeZone: TimeZone = .current)
     {
-        let stamp = date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true))
+        let stamp = Self.timestamp(date, timeZone: timeZone)
         self.queue.async {
             let delta = self.lastUptime.map { "+" + DockClickTrace.milliseconds(uptime - $0) + "ms" } ?? "+0ms"
             self.lastUptime = uptime
@@ -87,6 +89,14 @@ public final class DockTraceLog: @unchecked Sendable {
             self.lines = lines
             self.write(lines)
         }
+    }
+
+    /// `2026-11-29T10:44:26.928-05:00`: local time with its offset; UTC reads `…Z`.
+    static func timestamp(_ date: Date, timeZone: TimeZone) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone)
+            .year().month().day()
+            .time(includingFractionalSeconds: true)
+            .timeZone(separator: .colon))
     }
 
     /// Blocks until queued lines are written.

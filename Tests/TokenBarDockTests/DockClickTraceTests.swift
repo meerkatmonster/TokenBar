@@ -67,6 +67,22 @@ struct DockClickTraceTests {
     }
 
     @Test
+    func `trace lines carry local time with its offset`() throws {
+        let url = Self.temporaryLogURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        // 2026-11-29 15:44:26.5 UTC.
+        let date = Date(timeIntervalSince1970: 1_795_967_066.5)
+        let log = DockTraceLog(url: url)
+        log.append("eastern", date: date, uptime: 1, timeZone: try #require(TimeZone(identifier: "America/New_York")))
+        log.append("utc", date: date, uptime: 2, timeZone: try #require(TimeZone(identifier: "UTC")))
+        log.flush()
+
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(lines.first?.hasPrefix("2026-11-29T10:44:26.500-05:00 ") == true)
+        #expect(lines.last?.hasPrefix("2026-11-29T15:44:26.500Z ") == true)
+    }
+
+    @Test
     func `the default log lives in the user's Logs folder`() {
         #expect(DockTraceLog.defaultURL.path.hasSuffix("Library/Logs/Token Bar/dock-click-trace.log"))
     }
