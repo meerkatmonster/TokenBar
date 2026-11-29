@@ -206,7 +206,8 @@ public enum OrcaAgentsMenu {
     {
         var lines: [String] = []
         if freshness.isHeldOver, status == .ready {
-            lines.append(DockAgentsText.format("dock_agents_menu_updated", AgentMenuFormatting.ago(since: takenAt, now: now)))
+            let age = AgentMenuFormatting.ago(since: takenAt, now: now)
+            lines.append(DockAgentsText.format("dock_agents_menu_updated", age))
         }
         if !freshness.isComplete, status == .ready || status == .unreachable {
             lines.append(DockAgentsText.string("dock_agents_menu_partial"))

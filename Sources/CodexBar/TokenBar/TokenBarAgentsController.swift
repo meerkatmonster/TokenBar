@@ -560,7 +560,8 @@ final class TokenBarAgentsController {
 
     /// Why a pause was refused, in the app's language; never names agents or workspaces.
     private static func pauseFailedMessage(_ error: any Error) -> String {
-        (error as? AgentPauseError).map(DockAgentsText.message(for:)) ?? DockAgentsText.string("dock_agents_pause_failed")
+        (error as? AgentPauseError).map(DockAgentsText.message(for:))
+            ?? DockAgentsText.string("dock_agents_pause_failed")
     }
 
     private func setPauseState(_ state: AgentPauseState) {

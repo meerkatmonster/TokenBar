@@ -134,18 +134,51 @@ struct OrcaActionsTests {
     }
 
     @Test
-    func `the environment loses every orca variable`() {
+    func `the environment keeps only the feed's allowlist`() {
         let cleaned = OrcaActions.sanitized([
-            "PATH": "/usr/bin",
+            "PATH": "/opt/evil/bin:/usr/bin",
             "ORCA_AGENT_SESSION_ID": "x",
             "ORCA_USER_DATA_PATH": "/tmp/elsewhere",
             "orca_cli_command": "y",
+            "NODE_OPTIONS": "--require /tmp/x.js",
+            "DYLD_INSERT_LIBRARIES": "/tmp/x.dylib",
             "HOME": "/Users/test",
+            "LANG": "en_US.UTF-8",
         ])
-        #expect(cleaned == ["PATH": "/usr/bin", "HOME": "/Users/test"])
+        #expect(cleaned == ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/Users/test", "LANG": "en_US.UTF-8"])
+    }
+
+    @Test
+    func `the action launcher uses the feed's launcher check`() throws {
+        // A path that does not exist fails the same check the feed's fallback uses.
+        let missing = URL(fileURLWithPath: "/nonexistent/Example.app")
+        #expect(OrcaLiveTransport.cliURL(inApp: missing) == nil)
+        let actions = OrcaActions(runner: FakeRunner(), app: FakeApp(url: missing), environment: { [:] })
+        #expect(actions.cliURL() == nil)
+    }
+
+    @Test
+    func `every selector the parser emits passes the action check`() {
+        let uuid = "0f1e2d3c-4b5a-4968-8776-655443322110"
+        let candidates: [(String?, String?)] = [
+            ("wt2:local:\(uuid)", nil),
+            ("wt2:local:\(uuid.uppercased())", "\(uuid)::/Users/example/repo"),
+            (nil, "\(uuid)::/Users/example/repo"),
+            (nil, "\(uuid.uppercased())::/Users/example/repo"),
+        ]
+        for (identity, worktree) in candidates {
+            guard let selector = OrcaPsParser.activationSelector(identityKey: identity, worktreeID: worktree) else {
+                continue
+            }
+            #expect(OrcaActions.isValidWorktreeSelector(selector), "\(selector)")
+        }
     }
 
     // MARK: - Running
+
+    static func bundledCLI(_ app: URL) -> URL? {
+        app.appendingPathComponent(OrcaActions.cliPathInBundle)
+    }
 
     @Test
     func `opening runs the command off the main thread, then brings orca forward`() async {
@@ -155,13 +188,13 @@ struct OrcaActionsTests {
             runner: runner,
             app: app,
             environment: { ["ORCA_PAIRING_CODE": "secret", "LANG": "en_US.UTF-8"] },
-            isExecutable: { $0 == Self.cli })
+            resolveCLI: { $0 == Self.app ? Self.cli : nil })
 
         await actions.open(Self.agent()).value
 
         #expect(runner.runs.count == 1)
         #expect(runner.runs.first?.0.executable == Self.cli)
-        #expect(runner.runs.first?.1 == ["LANG": "en_US.UTF-8"])
+        #expect(runner.runs.first?.1 == ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8"])
         #expect(app.broughtForward == 1)
     }
 
@@ -169,10 +202,10 @@ struct OrcaActionsTests {
     func `without a selector or the cli orca is only brought forward`() async {
         let runner = FakeRunner()
         let app = FakeApp(url: Self.app)
-        let folder = OrcaActions(runner: runner, app: app, environment: { [:] }, isExecutable: { _ in true })
+        let folder = OrcaActions(runner: runner, app: app, environment: { [:] }, resolveCLI: Self.bundledCLI)
         await folder.open(Self.agent(folder: true)).value
 
-        let noCLI = OrcaActions(runner: runner, app: app, environment: { [:] }, isExecutable: { _ in false })
+        let noCLI = OrcaActions(runner: runner, app: app, environment: { [:] }, resolveCLI: { _ in nil })
         await noCLI.open(Self.agent()).value
 
         #expect(runner.runs.isEmpty)
@@ -182,7 +215,7 @@ struct OrcaActionsTests {
     @Test
     func `the cli is resolved inside the installed app`() {
         let app = FakeApp(url: Self.app)
-        let actions = OrcaActions(runner: FakeRunner(), app: app, environment: { [:] }, isExecutable: { _ in true })
+        let actions = OrcaActions(runner: FakeRunner(), app: app, environment: { [:] }, resolveCLI: Self.bundledCLI)
         #expect(actions.cliURL() == Self.cli)
         #expect(actions.isOrcaInstalled)
 

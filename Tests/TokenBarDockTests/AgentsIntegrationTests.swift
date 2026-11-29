@@ -307,7 +307,8 @@ struct AgentsIntegrationTests {
         }
         let unknown = AgentPauseState.failed(message: "A newer engine's words.")
         #expect(DockAgentsText.localized(unknown) == unknown)
-        for error in [AgentPauseError.alreadyPaused, .nothingToPause, .journalUnavailable, .recoveryUnavailable, .busy] {
+        let errors: [AgentPauseError] = [.alreadyPaused, .nothingToPause, .journalUnavailable, .recoveryUnavailable, .busy]
+        for error in errors {
             #expect(DockAgentsText.message(for: error) == error.errorDescription)
         }
     }

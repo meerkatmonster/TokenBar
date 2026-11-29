@@ -36,9 +36,11 @@ public protocol OrcaAppControlling: AnyObject {
 ///   <selector> --json`, which shows its workspace (Orca has no external route to a chat tab yet);
 /// - a folder workspace, or anything without a valid selector: nothing to run; Orca is just brought forward.
 ///
-/// Every selector is validated before it reaches an argument list. The command runs off the main thread, with no
-/// shell and with `ORCA_*` removed from the environment, so an Orca session's variables cannot redirect it. Orca is
-/// brought forward once the command has finished, or failed, or timed out.
+/// Every selector is validated before it reaches an argument list. The launcher is checked the way the feed's CLI
+/// fallback checks it (inside the bundle, owned by the user or root, writable by nobody else), and the command runs
+/// off the main thread from `/`, with no shell and the feed's fixed environment, so no `ORCA_*`, `NODE_OPTIONS` or
+/// shell setting inherited by Token Bar can redirect it. Orca is brought forward once the command has finished, or
+/// failed, or timed out.
 @MainActor
 public final class OrcaActions {
     public nonisolated static let bundleIdentifier = "com.stablyai.orca"
@@ -50,18 +52,21 @@ public final class OrcaActions {
     private let runner: OrcaCommandRunning
     private let app: OrcaAppControlling
     private let environment: @Sendable () -> [String: String]
-    private let isExecutable: (URL) -> Bool
+    private let resolveCLI: (URL) -> URL?
 
+    /// - Parameters:
+    ///   - environment: The environment Token Bar inherited; only the feed's allowlist of it is passed on.
+    ///   - resolveCLI: Finds and checks the launcher inside an Orca.app; the feed's check by default.
     public init(
         runner: OrcaCommandRunning = ProcessOrcaCommandRunner(),
         app: OrcaAppControlling = WorkspaceOrcaApp(),
         environment: @escaping @Sendable () -> [String: String] = { ProcessInfo.processInfo.environment },
-        isExecutable: @escaping (URL) -> Bool = { FileManager.default.isExecutableFile(atPath: $0.path) })
+        resolveCLI: ((URL) -> URL?)? = nil)
     {
         self.runner = runner
         self.app = app
         self.environment = environment
-        self.isExecutable = isExecutable
+        self.resolveCLI = resolveCLI ?? { OrcaLiveTransport.cliURL(inApp: $0) }
     }
 
     public var isOrcaInstalled: Bool {
@@ -161,17 +166,17 @@ public final class OrcaActions {
         }
     }
 
-    /// The environment minus every `ORCA_*` variable. Inside an Orca terminal those point the CLI at a particular
-    /// session or handoff; Token Bar always means the local Orca app.
+    /// The feed's fixed environment: system `PATH`, plus `HOME`, `USER`, `LOGNAME`, `TMPDIR` and `LANG` from
+    /// `environment`. Nothing else, so neither an Orca session's `ORCA_*` handoff variables nor a development shell's
+    /// `NODE_OPTIONS` or `PATH` can redirect the launcher; Token Bar always means the local Orca app.
     public static func sanitized(_ environment: [String: String]) -> [String: String] {
-        environment.filter { !$0.key.uppercased().hasPrefix("ORCA_") }
+        OrcaLiveTransport.cliEnvironment(from: environment)
     }
 
-    /// `<Orca.app>/Contents/Resources/bin/orca`, when Orca is installed and the file is executable.
+    /// `<Orca.app>/Contents/Resources/bin/orca`, when Orca is installed and the launcher passes the feed's checks.
     func cliURL() -> URL? {
         guard let app = self.app.applicationURL() else { return nil }
-        let cli = app.appendingPathComponent(Self.cliPathInBundle, isDirectory: false)
-        return self.isExecutable(cli) ? cli : nil
+        return self.resolveCLI(app)
     }
 }
 
@@ -222,6 +227,7 @@ public struct ProcessOrcaCommandRunner: OrcaCommandRunning {
         process.executableURL = command.executable
         process.arguments = command.arguments
         process.environment = environment
+        process.currentDirectoryURL = URL(fileURLWithPath: "/", isDirectory: true)
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
