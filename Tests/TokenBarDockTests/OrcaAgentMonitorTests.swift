@@ -64,6 +64,7 @@ final class ManualMonitorClock {
     }
 
     var now: Date
+    var systemState = OrcaAgentMonitor.SystemState()
     private var uptime: TimeInterval = 0
     private var pending: [Pending] = []
     private var nextID = 0
@@ -92,7 +93,8 @@ final class ManualMonitorClock {
                     completion(work())
                 }
             },
-            observesSystemEvents: false)
+            observesSystemEvents: false,
+            currentSystemState: { [unowned self] in self.systemState })
     }
 
     /// Seconds until the next scheduled poll, or nil when none is scheduled.
@@ -314,6 +316,71 @@ struct OrcaAgentMonitorTests {
     }
 
     @Test
+    func `a confirmed format change stays until Orca answers readably`() {
+        let harness = Self.harness { $0.defaultSocket = .formatChanged }
+        harness.transport.defaultCLI = .formatChanged
+        harness.clock.advance(by: 30)
+        #expect(harness.updates.last?.status == .formatChanged)
+        // The socket now fails at the transport level and the CLI may not run yet: still a format change.
+        harness.transport.defaultSocket = .failed
+        harness.clock.advance(by: 15)
+        #expect(harness.updates.last?.status == .formatChanged)
+        #expect(harness.transport.cliCallCount == 1)
+        harness.transport.defaultSocket = .agents([Self.agent("a", .finished)])
+        harness.clock.advance(by: 15)
+        #expect(harness.updates.last?.status == .ready)
+    }
+
+    @Test
+    func `an earlier fallback list does not hide a newer confirmed format change`() {
+        let harness = Self.harness { $0.defaultSocket = .failed }
+        harness.transport.queueCLI(.agents([Self.agent("a", .working)]), .formatChanged)
+        harness.clock.advance(by: 30)
+        #expect(harness.updates.last?.status == .ready)
+        #expect(harness.monitor.reading.source == .cli)
+        // A minute on, the CLI says the format changed; the older list no longer stands.
+        harness.clock.advance(by: 60)
+        #expect(harness.transport.cliCallCount == 2)
+        #expect(harness.updates.last?.status == .formatChanged)
+        harness.clock.advance(by: 3)
+        #expect(harness.updates.last?.status == .formatChanged)
+    }
+
+    @Test
+    func `the reading says where the agents came from and how complete and fresh they are`() {
+        let harness = Self.harness { $0.queueSocket(.agents([Self.agent("a", .working)], complete: false)) }
+        let first = harness.clock.now
+        #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
+            source: .socket, lastSuccessAt: first, isComplete: false, isHeldOver: false))
+
+        harness.transport.defaultSocket = .failed
+        harness.clock.advance(by: 3)
+        #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
+            source: .socket, lastSuccessAt: first, isComplete: false, isHeldOver: true))
+        harness.clock.advance(by: 3)
+        // The third failure runs the CLI, which fails too: the list is gone and the count unknown, dated when Orca
+        // last answered rather than now.
+        harness.clock.advance(by: 3)
+        #expect(harness.updates.last?.agents.isEmpty == true)
+        #expect(harness.updates.last?.takenAt == first)
+        #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
+            source: nil, lastSuccessAt: first, isComplete: false, isHeldOver: false))
+    }
+
+    @Test
+    func `a held-over fallback list is marked as such`() {
+        let harness = Self.harness { $0.defaultSocket = .failed }
+        harness.transport.defaultCLI = .agents([Self.agent("a", .working)])
+        harness.clock.advance(by: 30)
+        let fallbackAt = harness.clock.now
+        #expect(harness.monitor.reading.isHeldOver == false)
+        harness.clock.advance(by: 3)
+        #expect(harness.updates.last?.takenAt == fallbackAt)
+        #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
+            source: .cli, lastSuccessAt: fallbackAt, isComplete: true, isHeldOver: true))
+    }
+
+    @Test
     func `a runtime missing while Orca's app runs counts as a failure`() {
         let harness = Self.harness {
             $0.defaultSocket = .notRunning
@@ -406,6 +473,66 @@ struct OrcaAgentMonitorTests {
         #expect(updates == 0)
         #expect(harness.clock.scheduledCount == 0)
         harness.monitor.refreshNow()
+        #expect(harness.clock.scheduledCount == 0)
+    }
+
+    @Test
+    func `a pause left over from before a stop does not block the next start`() {
+        let harness = Self.harness { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        harness.monitor.handle(.sessionLocked)
+        harness.monitor.stop()
+        // The unlock happened while stopped, so no observer saw it.
+        harness.monitor.start { _, _ in }
+        #expect(!harness.monitor.isPaused)
+        #expect(harness.transport.socketCallCount == 2)
+        #expect(harness.clock.nextDelay == 3)
+    }
+
+    @Test
+    func `starting while the display sleeps or the session is locked waits for it`() {
+        let harness = Self.harness(start: false) { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        harness.clock.systemState = OrcaAgentMonitor.SystemState(displayAsleep: true, sessionLocked: true)
+        harness.monitor.start { _, _ in }
+        #expect(harness.monitor.isPaused)
+        #expect(harness.transport.socketCallCount == 0)
+        harness.monitor.handle(.displayWoke)
+        #expect(harness.transport.socketCallCount == 0)
+        harness.monitor.handle(.sessionUnlocked)
+        #expect(harness.transport.socketCallCount == 1)
+    }
+
+    @Test
+    func `a reading begun before a lock is dropped`() {
+        let harness = Self.harness(start: false) { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        harness.clock.defersBackground = true
+        var updates = 0
+        harness.monitor.start { _, _ in updates += 1 }
+        // A scheduled poll queued behind the one in flight.
+        harness.monitor.handle(.orcaTerminated)
+        harness.monitor.handle(.sessionLocked)
+        harness.clock.finishBackground()
+        #expect(updates == 0)
+        #expect(harness.monitor.peak == .none)
+        // Nothing was replayed through the lock.
+        #expect(harness.transport.socketCallCount == 1)
+        #expect(harness.clock.scheduledCount == 0)
+        harness.monitor.handle(.sessionUnlocked)
+        harness.clock.finishBackground()
+        #expect(updates == 1)
+        #expect(harness.transport.socketCallCount == 2)
+    }
+
+    @Test
+    func `a refresh asked for during a lock still runs once the poll in flight ends`() {
+        let harness = Self.harness(start: false) { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        harness.clock.defersBackground = true
+        harness.monitor.start { _, _ in }
+        harness.monitor.handle(.sessionLocked)
+        harness.monitor.refreshNow()
+        harness.monitor.refreshNow()
+        harness.clock.finishBackground()
+        // The first poll was fenced off; the refresh ran, and the one queued behind it ran as a refresh too.
+        #expect(harness.transport.socketCallCount == 3)
         #expect(harness.clock.scheduledCount == 0)
     }
 

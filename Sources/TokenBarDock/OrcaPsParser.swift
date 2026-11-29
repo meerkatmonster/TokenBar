@@ -8,11 +8,12 @@ import Foundation
 /// last reply, tool input, previews, comments and titles; no type has a property for them, so that text is never
 /// decoded into a Swift value and can never reach the model, the panel or a log.
 ///
-/// Tolerance: a row missing a required field is dropped on its own. An unknown state string maps to `.unknown`. Only
-/// a change to the overall shape (no `worktrees` array, or rows that all fail to decode) reports `.formatChanged`.
+/// Tolerance: a row missing a required field is dropped on its own, and the reading says it is incomplete. An
+/// unknown state string maps to `.unknown`. A change to the overall shape (no `worktrees` array, no workspace with a
+/// readable `agents` array, or agent rows that all fail to decode) reports `.formatChanged`.
 public enum OrcaPsParser {
     public enum Outcome: Sendable, Equatable {
-        case agents([OrcaAgent])
+        case agents([OrcaAgent], complete: Bool)
         case formatChanged
     }
 
@@ -32,13 +33,22 @@ public enum OrcaPsParser {
     }
 
     /// Maps a decoded result to agents, deduplicated by session.
+    ///
+    /// The reading is complete only when Orca listed every workspace (`truncated` false, and no fewer rows than
+    /// `totalCount`) and every workspace and agent row could be read. An incomplete count is a lower bound.
     public static func agents(from result: WorktreePS) -> Outcome {
         var rawRows = 0
         var decodedRows = 0
+        var readableWorktrees = 0
+        var worktreesWithAgents = 0
         var agents: [OrcaAgent] = []
         var indexByID: [String: Int] = [:]
         for worktree in result.worktrees.compactMap(\.value) {
-            let rows = worktree.agents ?? []
+            readableWorktrees += 1
+            // Orca lists `agents` on every workspace, empty when it has none. Absent or retyped, this workspace's
+            // agents are unknown, not zero.
+            guard let rows = worktree.agents else { continue }
+            worktreesWithAgents += 1
             rawRows += rows.count
             let workspace = self.workspace(of: worktree)
             for row in rows {
@@ -54,9 +64,14 @@ public enum OrcaPsParser {
         }
         // Rows exist but none could be read: Orca renamed or retyped something every row depends on.
         if rawRows > 0, decodedRows == 0 { return .formatChanged }
-        // Worktrees exist but none could be read: same.
-        if !result.worktrees.isEmpty, result.worktrees.allSatisfy({ $0.value == nil }) { return .formatChanged }
-        return .agents(agents)
+        // Worktrees exist but none could be read, or none carries a readable agent list: same.
+        if !result.worktrees.isEmpty, readableWorktrees == 0 || worktreesWithAgents == 0 { return .formatChanged }
+        let complete = !result.truncated
+            && readableWorktrees == result.worktrees.count
+            && worktreesWithAgents == readableWorktrees
+            && decodedRows == rawRows
+            && result.totalCount.map { $0 <= result.worktrees.count } ?? true
+        return .agents(agents, complete: complete)
     }
 
     // MARK: State mapping
@@ -96,8 +111,10 @@ public enum OrcaPsParser {
     // MARK: Selector validation
 
     /// The workspace selector Token Bar hands to `orca worktree activate --worktree`: `identity:wt2:local:<uuid>`
-    /// when the workspace has a valid identity, otherwise `id:<repoId>::<absolute path>` when its worktree ID passes
-    /// ``isWorktreeID(_:repoID:)``, otherwise nil. Nothing else is ever passed.
+    /// when the workspace has a valid identity (a lowercase UUID, exactly what the action side accepts; Orca's value
+    /// is passed verbatim, never re-cased, so an uppercase one falls through to the worktree ID), otherwise
+    /// `id:<repoId>::<absolute path>` when its worktree ID passes ``isWorktreeID(_:repoID:)``, otherwise nil.
+    /// Nothing else is ever passed.
     public static func activationSelector(
         identityKey: String?,
         worktreeID: String? = nil,
@@ -136,13 +153,16 @@ public enum OrcaPsParser {
     static func isLocalIdentityKey(_ key: String) -> Bool {
         let prefix = "wt2:local:"
         guard key.hasPrefix(prefix) else { return false }
-        return self.isUUID(Substring(key.dropFirst(prefix.count)))
+        return self.isUUID(Substring(key.dropFirst(prefix.count)), lowercaseOnly: true)
     }
 
-    static func isUUID(_ value: Substring) -> Bool {
+    /// 8-4-4-4-12 hex digits. `lowercaseOnly` for identity keys, which `OrcaActions` accepts in lowercase only.
+    static func isUUID(_ value: Substring, lowercaseOnly: Bool = false) -> Bool {
         let groups = value.split(separator: "-", omittingEmptySubsequences: false)
         guard groups.map(\.count) == [8, 4, 4, 4, 12] else { return false }
-        return groups.allSatisfy { $0.utf8.allSatisfy(self.isHexByte) }
+        return groups.allSatisfy { group in
+            group.utf8.allSatisfy { self.isHexByte($0) && !(lowercaseOnly && (0x41...0x46).contains($0)) }
+        }
     }
 
     /// Orca's session IDs are UUIDs; anything short and made of identifier characters is accepted, so a format
@@ -267,15 +287,21 @@ public enum OrcaPsParser {
         var worktrees: [Lossy<Worktree>]
         /// Orca limits how many worktrees one call lists; true means some were left out.
         public var truncated: Bool
+        /// How many worktrees Orca has in all, when it says.
+        public var totalCount: Int?
 
         private enum CodingKeys: String, CodingKey {
-            case worktrees, truncated
+            case worktrees, truncated, totalCount
         }
 
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.worktrees = try container.decode([Lossy<Worktree>].self, forKey: .worktrees)
-            self.truncated = (try? container.decodeIfPresent(Bool.self, forKey: .truncated)) ?? false
+            // A `truncated` of another type is not proof that nothing was left out.
+            self.truncated = container.contains(.truncated)
+                ? (try? container.decode(Bool.self, forKey: .truncated)) ?? true
+                : false
+            self.totalCount = container.lenient(Int.self, .totalCount)
         }
     }
 
