@@ -568,10 +568,11 @@ public final class DockPanelController {
         self.geometryObserver = nil
     }
 
-    /// Reset countdowns are drawn as text, so they need a periodic redraw while visible.
+    /// Reset countdowns are drawn as text, and rows dim as their figures age, so both need a periodic redraw
+    /// while visible.
     private func updateCountdownTimer() {
         let needsTimer = self.isVisible && self.snapshot.providers.contains { provider in
-            provider.session?.resetsAt != nil || provider.weekly?.resetsAt != nil
+            provider.session?.resetsAt != nil || provider.weekly?.resetsAt != nil || provider.updatedAt != nil
         }
         guard needsTimer != (self.countdownTimer != nil) else { return }
         self.countdownTimer?.invalidate()

@@ -69,6 +69,78 @@ struct DockUsageModelTests {
         #expect(DockUsageFormatting.summary(for: snapshot, now: Self.now) == "Codex: session 18% used")
     }
 
+    @Test
+    func `resets are described by whether they are ahead or past`() {
+        func describe(_ seconds: TimeInterval) -> String {
+            DockUsageFormatting.resetDescription(at: Self.now.addingTimeInterval(seconds), now: Self.now)
+        }
+        func compact(_ seconds: TimeInterval) -> String {
+            DockUsageFormatting.compactReset(at: Self.now.addingTimeInterval(seconds), now: Self.now)
+        }
+        #expect(describe(2 * 3600) == "resets in 2h")
+        #expect(describe(30) == "resets now")
+        #expect(describe(-30) == "resets now")
+        #expect(describe(-3600) == "reset 1h ago")
+        #expect(describe(-(2 * 86400 + 3 * 3600)) == "reset 2d 3h ago")
+        #expect(compact(14 * 60) == "14m")
+        #expect(compact(-50) == "now")
+        #expect(compact(-3600) == "reset")
+    }
+
+    @Test
+    func `ages read in minutes hours and days`() {
+        func age(_ seconds: TimeInterval) -> String {
+            DockUsageFormatting.age(since: Self.now.addingTimeInterval(-seconds), now: Self.now)
+        }
+        #expect(age(-5) == "just now")
+        #expect(age(59) == "just now")
+        #expect(age(60) == "1 min ago")
+        #expect(age(19 * 60 + 40) == "19 min ago")
+        #expect(age(2 * 3600 + 59 * 60) == "2 hr ago")
+        #expect(age(86400 + 5) == "1 day ago")
+        #expect(age(3 * 86400) == "3 days ago")
+    }
+
+    @MainActor
+    @Test
+    func `figures become outdated after ten minutes or a failed refresh`() {
+        let fresh = DockProviderUsage(
+            id: "codex", name: "Codex", tint: .systemTeal, updatedAt: Self.now.addingTimeInterval(-9 * 60))
+        var old = fresh
+        old.updatedAt = Self.now.addingTimeInterval(-DockUsageFormatting.outdatedAge)
+        var failed = fresh
+        failed.isStale = true
+        let unknown = DockProviderUsage(id: "claude", name: "Claude", tint: .systemOrange)
+        #expect(!fresh.isOutdated(now: Self.now))
+        #expect(old.isOutdated(now: Self.now))
+        #expect(failed.isOutdated(now: Self.now))
+        #expect(!unknown.isOutdated(now: Self.now))
+    }
+
+    @MainActor
+    @Test
+    func `the summary says how old each provider's figures are`() {
+        let session = DockUsageWindow(percentLeft: 82)
+        let snapshot = DockPanelSnapshot(providers: [
+            DockProviderUsage(
+                id: "a", name: "Fresh", tint: .systemTeal, session: session,
+                updatedAt: Self.now.addingTimeInterval(-3 * 60)),
+            DockProviderUsage(
+                id: "b", name: "Old", tint: .systemTeal, session: session,
+                updatedAt: Self.now.addingTimeInterval(-19 * 60)),
+            DockProviderUsage(
+                id: "c", name: "Failed", tint: .systemTeal, session: session, isStale: true,
+                updatedAt: Self.now.addingTimeInterval(-25 * 60)),
+            DockProviderUsage(id: "d", name: "Failed early", tint: .systemTeal, isStale: true),
+        ])
+        #expect(DockUsageFormatting.summary(for: snapshot, now: Self.now) == """
+        Fresh: session 82% left. Updated 3 min ago.
+        Old: session 82% left. Out of date: updated 19 min ago.
+        Failed: session 82% left. Last refresh failed; updated 25 min ago.
+        Failed early: no data. Last refresh failed; figures may be out of date.
+        """)
+    }
+
     @MainActor
     @Test
     func `an empty snapshot summarises as its empty text`() {
