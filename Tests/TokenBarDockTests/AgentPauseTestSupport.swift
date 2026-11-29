@@ -23,6 +23,8 @@ final class FakeProcessTable: AgentProcessInspecting, @unchecked Sendable {
     private var paths: [Int32: String] = [:]
     private var directories: [Int32: String] = [:]
     private var usages: [Int32: AgentProcessUsage] = [:]
+    private var unavailable: Set<Int32> = []
+    private var listingFails = false
     /// Runs after each full listing, for simulating forks between rounds.
     var afterListing: (@Sendable (FakeProcessTable) -> Void)?
 
@@ -37,16 +39,21 @@ final class FakeProcessTable: AgentProcessInspecting, @unchecked Sendable {
         uid: UInt32 = FakeProcessTable.uid,
         cwd: String? = nil,
         cpu: UInt64 = 0,
-        resident: UInt64 = 0)
+        resident: UInt64 = 0,
+        stopped: Bool = false,
+        pgid: Int32? = nil,
+        foregroundGroup: Int32 = 0)
         -> KernelProcess
     {
         let process = KernelProcess(
             pid: pid,
             ppid: parent,
-            pgid: pid,
+            pgid: pgid ?? pid,
             uid: uid,
             startTime: start ?? (1_700_000_000_000_000 + Int64(pid)),
-            name: String((path as NSString).lastPathComponent.prefix(16)))
+            name: String((path as NSString).lastPathComponent.prefix(16)),
+            isStopped: stopped,
+            terminalForegroundGroup: foregroundGroup)
         self.lock.withLock {
             self.table[pid] = process
             self.paths[pid] = path
@@ -64,6 +71,25 @@ final class FakeProcessTable: AgentProcessInspecting, @unchecked Sendable {
         self.lock.withLock { self.table[pid]?.isStopped = stopped }
     }
 
+    /// Makes lookups of `pid` fail as if the kernel could not answer.
+    func setUnavailable(_ pid: Int32, _ unavailable: Bool = true) {
+        self.lock.withLock {
+            if unavailable { self.unavailable.insert(pid) } else { self.unavailable.remove(pid) }
+        }
+    }
+
+    func setListingFails(_ fails: Bool) {
+        self.lock.withLock { self.listingFails = fails }
+    }
+
+    func reparent(_ pid: Int32, to parent: Int32) {
+        self.lock.withLock { self.table[pid]?.ppid = parent }
+    }
+
+    func setPath(_ pid: Int32, _ path: String) {
+        self.lock.withLock { self.paths[pid] = path }
+    }
+
     func addCPU(_ pid: Int32, nanoseconds: UInt64) {
         self.lock.withLock { self.usages[pid]?.cpuNanoseconds += nanoseconds }
     }
@@ -72,14 +98,17 @@ final class FakeProcessTable: AgentProcessInspecting, @unchecked Sendable {
         self.lock.withLock { Set(self.table.values.filter(\.isStopped).map(\.pid)) }
     }
 
-    func processes() -> [KernelProcess] {
-        let listing = self.lock.withLock { Array(self.table.values) }
+    func processes() -> [KernelProcess]? {
+        let listing: [KernelProcess]? = self.lock.withLock { self.listingFails ? nil : Array(self.table.values) }
         self.afterListing?(self)
         return listing
     }
 
-    func process(_ pid: Int32) -> KernelProcess? {
-        self.lock.withLock { self.table[pid] }
+    func lookup(_ pid: Int32) -> ProcessLookupResult {
+        self.lock.withLock {
+            if self.unavailable.contains(pid) { return .unavailable(EIO) }
+            return self.table[pid].map { .found($0) } ?? .absent
+        }
     }
 
     func executablePath(_ pid: Int32) -> String? {
@@ -104,6 +133,8 @@ final class RecordingSignals: PauseSignalSending, @unchecked Sendable {
     var failures: [Int32: Int32] = [:]
     /// Runs after a successful stop, for simulating a fork racing the pause.
     var afterStop: (@Sendable (Int32) -> Void)?
+    /// pids whose stop "succeeds" but never shows in the kernel's state.
+    var ignoredStops: Set<Int32> = []
 
     init(table: FakeProcessTable? = nil) {
         self.table = table
@@ -118,7 +149,7 @@ final class RecordingSignals: PauseSignalSending, @unchecked Sendable {
         if let failure = self.lock.withLock({ self.failures[pid] }) { return failure }
         guard let table else { return 0 }
         guard table.process(pid) != nil else { return ESRCH }
-        table.setStopped(pid, signal == .stop)
+        if !(signal == .stop && self.ignoredStops.contains(pid)) { table.setStopped(pid, signal == .stop) }
         if signal == .stop { self.afterStop?(pid) }
         return 0
     }
@@ -137,6 +168,7 @@ final class FakeClock: AgentPauseClock, @unchecked Sendable {
     private let lock = NSLock()
     private var current: Date
     private var uptime: UInt64 = 1_000_000_000
+    private var boot: Double = 5000
     /// Runs during each sleep, for advancing usage counters while CPU is measured.
     var duringSleep: (@Sendable (TimeInterval) -> Void)?
 
@@ -148,16 +180,27 @@ final class FakeClock: AgentPauseClock, @unchecked Sendable {
 
     func uptimeNanoseconds() -> UInt64 { self.lock.withLock { self.uptime } }
 
+    func bootSeconds() -> Double { self.lock.withLock { self.boot } }
+
     func advance(_ seconds: TimeInterval) {
         self.lock.withLock {
             self.current = self.current.addingTimeInterval(seconds)
             self.uptime += UInt64(seconds * 1_000_000_000)
+            self.boot += seconds
         }
     }
 
-    /// Moves only the wall clock, as a system sleep does.
+    /// Moves only the wall clock, as a user or network time change does.
     func jumpWallClock(_ seconds: TimeInterval) {
         self.lock.withLock { self.current = self.current.addingTimeInterval(seconds) }
+    }
+
+    /// A system sleep: wall clock and boot clock move on, uptime does not.
+    func sleepSystem(_ seconds: TimeInterval) {
+        self.lock.withLock {
+            self.current = self.current.addingTimeInterval(seconds)
+            self.boot += seconds
+        }
     }
 
     func sleep(seconds: TimeInterval) async {
@@ -167,30 +210,46 @@ final class FakeClock: AgentPauseClock, @unchecked Sendable {
     }
 }
 
+/// Stands in for the crash helper: acknowledges (or refuses) without spawning anything.
 final class RecordingHelperLauncher: AgentPauseHelperLaunching, @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
-    /// Journal presence at each launch: the helper must start only after the journal exists.
-    private var sawJournal: [Bool] = []
+    private var seen: [(journal: PauseJournalReadResult, owner: PauseOwnerRecord?, generation: String)] = []
+    /// What `arm` answers.
+    var acknowledges = true
+
+    init(acknowledges: Bool = true) {
+        self.acknowledges = acknowledges
+    }
 
     var launches: Int { self.lock.withLock { self.count } }
-    var journalExistedAtLaunch: [Bool] { self.lock.withLock { self.sawJournal } }
+    /// For each arm: the journal and owner record on disk, and the generation asked for.
+    var armed: [(journal: PauseJournalReadResult, owner: PauseOwnerRecord?, generation: String)] {
+        self.lock.withLock { self.seen }
+    }
 
-    func ensureRunning(store: PauseJournalStore) {
-        let exists = FileManager.default.fileExists(atPath: store.journalURL.path)
+    func arm(store: PauseJournalStore, owner: ProcessIdentity, generation: String) async -> Bool {
+        let journal = store.readJournal()
+        let record = store.readOwner()
         self.lock.withLock {
             self.count += 1
-            self.sawJournal.append(exists)
+            self.seen.append((journal, record, generation))
         }
+        return self.acknowledges
     }
 }
 
 /// Picks fixed leaders, for engine tests that are not about verification.
 struct FixedLeaderFinder: AgentLeaderFinding {
     var pick: @Sendable (AgentProcessSnapshot) -> [AgentLeader]
+    var verify: @Sendable (AgentLeader) -> Bool = { _ in true }
 
     func leaders(in snapshot: AgentProcessSnapshot, inspector: any AgentProcessInspecting) -> [AgentLeader] {
         self.pick(snapshot)
+    }
+
+    func reverify(_ leader: AgentLeader, inspector: any AgentProcessInspecting) -> Bool {
+        self.verify(leader)
     }
 }
 
@@ -255,9 +314,20 @@ struct OrcaFixture {
 
         // Terminal agent: login → zsh → codex → child.
         table.add(300, parent: 100, path: "/usr/bin/login", uid: 0)
-        table.add(301, parent: 300, path: "/bin/zsh")
-        table.add(302, parent: 301, path: "\(runtimes)/codex/1.0.0/bin/codex", cwd: "/Users/fixture-user/projects/beta")
-        table.add(303, parent: 302, path: "\(runtimes)/codex/1.0.0/bin/codex-exec-server")
+        // codex is the terminal's foreground job (process group 302), so its shell is paused with it.
+        table.add(301, parent: 300, path: "/bin/zsh", foregroundGroup: 302)
+        table.add(
+            302,
+            parent: 301,
+            path: "\(runtimes)/codex/1.0.0/bin/codex",
+            cwd: "/Users/fixture-user/projects/beta",
+            foregroundGroup: 302)
+        table.add(
+            303,
+            parent: 302,
+            path: "\(runtimes)/codex/1.0.0/bin/codex-exec-server",
+            pgid: 302,
+            foregroundGroup: 302)
         fixture.trust(300, [.apple])
         fixture.trust(301, [.apple])
         fixture.trust(302, [codexRequirement])
@@ -306,7 +376,7 @@ struct OrcaFixture {
     }
 
     func trees(selfPID: Int32 = 99999) -> [AgentTree] {
-        let snapshot = AgentProcessSnapshot(self.table.processes())
+        let snapshot = AgentProcessSnapshot(self.table.processes() ?? [])
         return AgentTreeBuilder.trees(
             leaders: self.finder().leaders(in: snapshot, inspector: self.table),
             snapshot: snapshot,
@@ -319,7 +389,7 @@ struct OrcaFixture {
         signals: RecordingSignals,
         clock: FakeClock = FakeClock(),
         helper: RecordingHelperLauncher? = RecordingHelperLauncher(),
-        bootID: String? = OrcaFixture.bootID,
+        boot: BootSession = .id(OrcaFixture.bootID),
         selfPID: Int32 = 99999)
         -> AgentPauseEngine
     {
@@ -330,7 +400,7 @@ struct OrcaFixture {
             signals: signals,
             clock: clock,
             helper: helper,
-            bootID: { bootID },
+            boot: { boot },
             workspaceName: { path in path.hasSuffix("/alpha") ? "Alpha" : nil },
             measureInterval: 1,
             ownIdentity: ProcessIdentity(pid: selfPID, startTime: 42),

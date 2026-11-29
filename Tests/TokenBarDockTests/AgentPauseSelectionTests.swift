@@ -42,7 +42,7 @@ struct AgentPauseSelectionTests {
     @Test
     func `terminal agents can be left out`() {
         let fixture = OrcaFixture.make()
-        let snapshot = AgentProcessSnapshot(fixture.table.processes())
+        let snapshot = AgentProcessSnapshot(fixture.table.processes() ?? [])
         let leaders = fixture.finder(includeTerminalAgents: false).leaders(in: snapshot, inspector: fixture.table)
         #expect(leaders.map(\.leader.pid) == [201])
     }
@@ -66,7 +66,7 @@ struct AgentPauseSelectionTests {
 
         // Without a boot ID nothing is trusted.
         fixture = OrcaFixture.make()
-        let snapshot = AgentProcessSnapshot(fixture.table.processes())
+        let snapshot = AgentProcessSnapshot(fixture.table.processes() ?? [])
         var finder = fixture.finder()
         finder.bootID = { nil }
         #expect(finder.leaders(in: snapshot, inspector: fixture.table).isEmpty)
@@ -110,7 +110,7 @@ struct AgentPauseSelectionTests {
             owner: owner.identity,
             leader: nested.identity,
             leaderParent: 211))
-        let snapshot = AgentProcessSnapshot(fixture.table.processes())
+        let snapshot = AgentProcessSnapshot(fixture.table.processes() ?? [])
         #expect(fixture.finder().leaders(in: snapshot, inspector: fixture.table).map(\.leader.pid).contains(212))
         let trees = fixture.trees()
         #expect(trees.map(\.leader.leader.pid).sorted() == [201, 302])
@@ -199,5 +199,43 @@ struct AgentPauseSelectionTests {
         #expect(limits.allows(KernelProcess(pid: 80, ppid: 1, uid: getuid(), startTime: 1, name: "other")))
         #expect(!limits.allows(KernelProcess(pid: 80, ppid: 1, uid: getuid() &+ 1, startTime: 1, name: "other")))
         #expect(!limits.allows(KernelProcess(pid: 81, ppid: 1, uid: getuid(), realUID: 0, startTime: 1, name: "x")))
+    }
+}
+
+struct AgentPauseSelectionStateTests {
+    @Test
+    func `a terminal agent's shell is selected only while the agent is in the foreground`() {
+        let fixture = OrcaFixture.make()
+        #expect(fixture.trees().first { $0.leader.isTerminal }?.leader.shell?.pid == 301)
+        // The user moved the agent to the background: its shell now runs other work.
+        fixture.table.add(301, parent: 300, path: "/bin/zsh", foregroundGroup: 999)
+        fixture.table.add(
+            302,
+            parent: 301,
+            path: "\(OrcaFixture.runtimes)/codex/1.0.0/bin/codex",
+            foregroundGroup: 999)
+        let terminal = fixture.trees().first { $0.leader.isTerminal }
+        #expect(terminal?.leader.shell == nil)
+        #expect(terminal?.members.map(\.process.pid) == [302, 303])
+        #expect(terminal?.members.first?.parent == fixture.table.process(301)?.identity)
+    }
+
+    @Test
+    func `already-stopped agents and processes are never selected`() {
+        let fixture = OrcaFixture.make()
+        fixture.table.setStopped(302, true)
+        fixture.table.setStopped(204, true)
+        let trees = fixture.trees()
+        #expect(trees.map(\.leader.leader.pid) == [201])
+        // The stopped build is left out, but its running child is still part of the tree.
+        #expect(trees.first?.members.map(\.process.pid) == [201, 203, 205])
+    }
+
+    @Test
+    func `members carry their parent and depth for the stop-time checks`() throws {
+        let fixture = OrcaFixture.make()
+        let chat = try #require(fixture.trees().first { $0.leader.leader.pid == 201 })
+        #expect(chat.members.map(\.depth) == [2, 3, 4, 5])
+        #expect(chat.members.map { $0.parent?.pid } == [200, 201, 203, 204])
     }
 }
