@@ -226,6 +226,13 @@ public final class DockPanelController {
         self.updateCountdownTimer()
     }
 
+    /// A controller released while shown takes its panel, observer and timer with it.
+    isolated deinit {
+        self.stopObserving()
+        self.countdownTimer?.invalidate()
+        self.panel.orderOut(nil)
+    }
+
     /// Re-reads the Dock and moves the panel if needed.
     public func refreshGeometry(animated: Bool = true) {
         self.relayout(animated: animated)
@@ -557,7 +564,7 @@ public final class DockPanelController {
 
     private func startObserving() {
         guard self.geometryObserver == nil else { return }
-        self.geometryObserver = self.geometryMonitor.addObserver { [weak self] in
+        self.geometryObserver = self.geometryMonitor.addObserver(owner: self) { [weak self] in
             self?.relayout(animated: true)
         }
     }
@@ -577,7 +584,11 @@ public final class DockPanelController {
         self.countdownTimer?.invalidate()
         self.countdownTimer = nil
         guard needsTimer else { return }
-        let timer = Timer(timeInterval: Self.countdownInterval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.countdownInterval, repeats: true) { [weak self] timer in
+            guard self != nil else {
+                timer.invalidate()
+                return
+            }
             MainActor.assumeIsolated {
                 // Refreshes the tooltip text and redraws.
                 self?.contentView.refreshDescription()

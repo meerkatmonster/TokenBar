@@ -107,6 +107,7 @@ final class TokenBarDockCoordinator {
 
     func stop() {
         self.isStarted = false
+        self.usageRefreshScheduled = false
         DockClickTrace.sink = nil
         self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
@@ -300,7 +301,9 @@ final class TokenBarDockCoordinator {
         self.usageRefreshScheduled = true
         Task { @MainActor [weak self] in
             await Task.yield()
-            self?.refreshUsage()
+            // Stopped during the yield: drawing now would also re-arm observation for a stopped panel.
+            guard let self, self.isStarted else { return }
+            self.refreshUsage()
         }
     }
 

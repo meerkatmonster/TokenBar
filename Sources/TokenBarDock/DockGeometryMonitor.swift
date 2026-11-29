@@ -24,8 +24,22 @@ public final class DockGeometryMonitor {
     private let resolve: @MainActor (Reading) -> DockGeometry?
     private let queue = DispatchQueue(label: "dev.tokenbar.dock-geometry", qos: .utility)
 
-    private var observers: [(token: Int, handler: @MainActor () -> Void)] = []
+    private struct Observer {
+        var token: Int
+        /// When set, the observer goes away with this object even if nobody removes it.
+        weak var owner: AnyObject?
+        var hasOwner: Bool
+        var handler: @MainActor () -> Void
+
+        var isAlive: Bool {
+            !self.hasOwner || self.owner != nil
+        }
+    }
+
+    private var observers: [Observer] = []
     private var nextToken = 0
+    /// Changes whenever watching starts or stops, so a read from an earlier watching session is dropped.
+    private var session = 0
     private var notificationTokens: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     private var pollTimer: Timer?
     private var isReading = false
@@ -55,10 +69,13 @@ public final class DockGeometryMonitor {
 
     /// Calls `handler` on the main actor whenever the Dock's geometry changes. Watching starts with the
     /// first observer and stops with the last. Returns a token for ``removeObserver(_:)``.
-    public func addObserver(_ handler: @escaping @MainActor () -> Void) -> Int {
+    ///
+    /// - Parameter owner: When given, the observer is also dropped once `owner` is released, so a
+    ///   forgotten ``removeObserver(_:)`` cannot keep the monitor watching forever.
+    public func addObserver(owner: AnyObject? = nil, _ handler: @escaping @MainActor () -> Void) -> Int {
         self.nextToken += 1
         let token = self.nextToken
-        self.observers.append((token, handler))
+        self.observers.append(Observer(token: token, owner: owner, hasOwner: owner != nil, handler: handler))
         self.startWatching()
         self.refresh()
         return token
@@ -66,6 +83,12 @@ public final class DockGeometryMonitor {
 
     public func removeObserver(_ token: Int) {
         self.observers.removeAll { $0.token == token }
+        self.stopWatchingIfUnobserved()
+    }
+
+    /// Drops observers whose owner is gone, and stops watching once none are left.
+    private func stopWatchingIfUnobserved() {
+        self.observers.removeAll { !$0.isAlive }
         if self.observers.isEmpty {
             self.stopWatching()
         }
@@ -84,18 +107,29 @@ public final class DockGeometryMonitor {
         }
         self.isReading = true
         let read = self.read
+        let session = self.session
         self.queue.async { [weak self] in
             let reading = read()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self?.finish(reading)
+                    self?.finish(reading, session: session)
                 }
             }
         }
     }
 
-    private func finish(_ reading: Reading) {
+    private func finish(_ reading: Reading, session: Int) {
         self.isReading = false
+        guard session == self.session else {
+            // Watching stopped while this read was running. Its result belongs to observers that
+            // are gone; a session that started since then gets a read of its own.
+            self.needsAnotherRead = false
+            if self.isWatching {
+                self.refresh()
+            }
+            return
+        }
+        self.stopWatchingIfUnobserved()
         let updated = self.resolve(reading)
         if updated != self.geometry {
             self.geometry = updated
@@ -128,10 +162,19 @@ public final class DockGeometryMonitor {
         observe(workspace, NSWorkspace.didTerminateApplicationNotification)
         observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
         observe(DistributedNotificationCenter.default(), DockPreferences.changedNotification)
+        self.session &+= 1
 
-        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] timer in
+            guard self != nil else {
+                timer.invalidate()
+                return
+            }
             MainActor.assumeIsolated {
-                self?.refresh()
+                guard let self else { return }
+                self.stopWatchingIfUnobserved()
+                if self.isWatching {
+                    self.refresh()
+                }
             }
         }
         timer.tolerance = 0.5
@@ -147,6 +190,12 @@ public final class DockGeometryMonitor {
         self.pollTimer?.invalidate()
         self.pollTimer = nil
         self.burstGeneration &+= 1
+        self.session &+= 1
+        self.needsAnotherRead = false
+    }
+
+    isolated deinit {
+        self.stopWatching()
     }
 
     /// Reads several times over the next second and a half, following the Dock's resize animation.
