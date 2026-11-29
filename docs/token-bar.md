@@ -39,7 +39,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | --- | --- |
 | `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
-| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup. |
+| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, and `TokenBarAgentsController` (Orca agents and Pause All Agents). |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
@@ -50,8 +50,10 @@ The fork is kept additive so `upstream/main` stays mergeable.
 Hooks in upstream files, to re-check after every upstream merge:
 
 - `Package.swift`: the `TokenBarDock` targets, and the app's dependency on the module.
-- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`,
-  and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
+- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
+  one line at the top of `applicationShouldTerminate` that asks `tokenBarDockCoordinator?.terminationReply()` first,
+  so a deliberate quit while Orca agents are paused can ask to resume them (nil, the default, lets upstream's quit
+  path run unchanged); and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
   (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater).
 - `Sources/CodexBar/Settings/PreferencesView.swift`, `PreferencesSidebar.swift`, `PreferencesSelection.swift`: the
   `.dock` settings pane; the sidebar lists it only when `TokenBarFeatures.isEnabled`.
@@ -62,7 +64,7 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane and its widget names) are added to every locale. These are the files most likely to
+  Settings → Dock pane, its widget names, and the Orca agents settings and quit prompt) are added to every locale. These are the files most likely to
   conflict in an upstream merge; keep both sides' keys. The non-English values are unreviewed machine
   translations. Run `node Scripts/check-app-locales.mjs` after resolving.
 - `AGENTS.md`: the Token Bar fork section.
@@ -219,6 +221,77 @@ installed either: `~/.config/codexbar/` (provider config), `~/Library/Applicatio
 `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
 `com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
 `dev.tokenbar.TokenBar` above.
+
+## Orca agents and Pause All Agents
+
+When Orca (`com.stablyai.orca`) is installed, the usage panel gains an AGENTS section: how many of Orca's Claude
+Code and Codex agents are active now, today's peak, and which ones need you. **Settings → Dock → Orca Agents** has
+two switches: **Show Orca agents** (on by default when Orca is installed; saved only once you change it, so
+installing Orca later turns it on) and **Include failed and stopped agents** (on by default).
+
+**Counting.** Active means working (including waiting on a background job) or waiting for you (an approval or a
+question), with orchestration workers counted as agents. Terminal agents count too. The daily peak is what Token
+Bar saw while it was running; the Agents menu says so in its footer.
+
+**How it reads Orca.** Token Bar asks the Orca app running on this Mac for its agents' states, through Orca's local
+runtime socket (two read-only calls), falling back to Orca's documented `orca` CLI. The socket is not a documented
+interface, so a new Orca version can change it: the section then says "Orca changed how it reports agents" and
+falls back. When Orca is not running, the section shows a dash and keeps today's peak. Agents on paired or remote
+Orca hosts are not counted.
+
+**Privacy.** Token Bar decodes only states, times, agent kind, and workspace and project names. It never reads
+prompts, replies, tool input or previews, and it sends nothing anywhere. The authentication token in Orca's runtime
+file stays in memory and is never logged or saved. Orca can name a workspace after the first message sent in it,
+so workspace names are never drawn on the panel: they appear only in its tooltip and in the menus.
+
+**The Agents menu** (click the AGENTS section) lists, in this order: the counts and peak; agents that need you
+(approvals first, then questions, longest-waiting first); failed or stopped agents you have not looked at in Orca;
+a Working submenu grouped by workspace; then Pause All Agents… (or Resume All Agents), Open Orca and Agent
+Settings…. Choosing an agent opens it:
+
+| Agent | What Token Bar runs | Lands on |
+| --- | --- | --- |
+| Terminal agent | `orca terminal switch --terminal <term_…> --json` | Its exact terminal pane |
+| Chat agent | `orca worktree activate --environment local --worktree identity:wt2:local:<uuid> --json` | Its workspace (Orca has no external route to a chat tab yet; the row says "Opens the workspace") |
+| Folder workspace, or no valid selector | Nothing | Orca, brought forward |
+
+The CLI is the one inside Orca.app (`Contents/Resources/bin/orca`, found through LaunchServices). It runs off the
+main thread with a fixed argument list, no shell, a 10-second limit and every `ORCA_*` variable removed from its
+environment, and only after the selector has been checked against the exact formats above. Orca is brought
+forward afterwards.
+
+**Pause All Agents** freezes the process trees of Orca's verified agents (SIGSTOP), so they stop using CPU at once,
+and thaws them on resume (SIGCONT). Open it from the pause glyph in the AGENTS header, from the Agents menu, or
+from a panel's right-click menu. The pause menu is the confirmation: it lists what it would freeze with their CPU
+and memory, then offers **Pause Until I Resume** (the default), 45 minutes, 15 minutes and 90 minutes. Nothing
+resumes on its own unless you picked a time. While paused, the AGENTS section shows PAUSED with the elapsed time
+and a Resume control that resumes at once; after 45 minutes of an untimed pause it shows a gentle reminder, which
+VoiceOver also announces once.
+
+What pausing does and does not free:
+
+- **CPU:** all of it, at once, including the agents' tool commands (builds, tests).
+- **Memory:** nothing immediately. Frozen memory stays resident but becomes cheap for macOS to compress or swap
+  out when another app needs it. Quitting agents is the only way to free it at once, and pausing never does that.
+- **Work in progress** continues where it stopped. Timers keep running while frozen, so after a long pause some
+  tool commands, test timeouts or network requests may fail once and be retried by the agent. A `git` command
+  frozen mid-operation keeps its lock file until resumed. Orca's own window keeps showing the agents as working.
+
+**Agents are never left frozen silently.**
+
+- A deliberate quit while paused asks "Resume your Orca agents before quitting?": Resume and Quit, Keep Paused
+  and Quit, or Cancel. Resume and Quit resumes first (giving up after 10 seconds) and then quits through the normal
+  path. Keep Paused and Quit leaves them frozen until Token Bar is opened again, which restores the paused state
+  at launch.
+- If Token Bar crashes, or is killed, while agents are paused, a small helper that the pause starts outside Token
+  Bar resumes every agent it froze, unless Token Bar is running again within about a minute. It checks each
+  process's start time first, so a reused process ID is never signalled.
+
+**Resuming by hand.** Right-click either panel → Resume All Agents; it is there whenever a pause may still hold
+agents, even with Orca quit or the section switched off. If Token Bar will not start, the pause journal at
+`~/Library/Application Support/Token Bar/paused.json` lists each frozen process, and `kill -CONT <pid>` on each one
+(children before parents) resumes them; check with `ps -o pid,stat,lstart -p <pid>` that the start time matches
+the journal before signalling.
 
 ## Verify on a running app
 

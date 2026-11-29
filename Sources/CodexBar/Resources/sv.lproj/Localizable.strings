@@ -2955,3 +2955,15 @@
 "dock_widget_disk_summary" = "Använt utrymme på startskivan";
 "dock_widget_volume_summary" = "Utgående volym";
 "dock_widget_world_clock_summary" = "Tid i en annan tidszon";
+"dock_section_orca_agents" = "Orca-agenter";
+"dock_show_orca_agents_title" = "Visa Orca-agenter";
+"dock_show_orca_agents_subtitle" = "Lägger till en agentsektion i användningspanelen: agenter som är aktiva nu, dagens topp och vilka som behöver dig. Namn på arbetsytor visas bara i hjälptexter och menyer.";
+"dock_orca_include_ended_title" = "Ta med misslyckade och stoppade agenter";
+"dock_orca_include_ended_subtitle" = "Visar agenter vars senaste körning misslyckades eller stoppades tills du har tittat på dem i Orca.";
+"dock_orca_not_installed" = "Orca är inte installerat på den här Macen.";
+"dock_orca_agents_footer" = "Token Bar läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter fryser agenterna så att CPU frigörs direkt; minne frigörs när Macen behöver det.";
+"dock_agents_quit_title" = "Återuppta dina Orca-agenter innan du avslutar?";
+"dock_agents_quit_message" = "Några Orca-agenter är pausade. Om du låter dem vara pausade förblir de frysta tills du öppnar Token Bar igen och återupptar dem.";
+"dock_agents_quit_resume" = "Återuppta och avsluta";
+"dock_agents_quit_keep" = "Behåll pausade och avsluta";
+"dock_agents_quit_cancel" = "Avbryt";

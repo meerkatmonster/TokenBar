@@ -2958,3 +2958,15 @@
 "dock_widget_disk_summary" = "Espai ocupat al disc d’arrencada";
 "dock_widget_volume_summary" = "Volum de sortida";
 "dock_widget_world_clock_summary" = "Hora en una altra zona horària";
+"dock_section_orca_agents" = "Agents d'Orca";
+"dock_show_orca_agents_title" = "Mostra els agents d'Orca";
+"dock_show_orca_agents_subtitle" = "Afegeix una secció d'agents al tauler d'ús: agents actius ara, el màxim d'avui i quins et necessiten. Els noms dels espais de treball només apareixen en els consells i els menús.";
+"dock_orca_include_ended_title" = "Inclou els agents fallits i aturats";
+"dock_orca_include_ended_subtitle" = "Mostra els agents l'última execució dels quals ha fallat o s'ha aturat fins que els miris a Orca.";
+"dock_orca_not_installed" = "Orca no està instal·lat en aquest Mac.";
+"dock_orca_agents_footer" = "Token Bar llegeix l'estat dels agents d'Orca en aquest Mac. Mai no llegeix les peticions ni les respostes i no envia res enlloc. Pausa tots els agents congela els agents per alliberar la CPU a l'instant; la memòria s'allibera quan el Mac la necessita.";
+"dock_agents_quit_title" = "Vols reprendre els agents d'Orca abans de sortir?";
+"dock_agents_quit_message" = "Alguns agents d'Orca estan en pausa. Si els mantens en pausa, es quedaran congelats fins que tornis a obrir Token Bar i els reprenguis.";
+"dock_agents_quit_resume" = "Reprèn i surt";
+"dock_agents_quit_keep" = "Mantén en pausa i surt";
+"dock_agents_quit_cancel" = "Cancel·la";

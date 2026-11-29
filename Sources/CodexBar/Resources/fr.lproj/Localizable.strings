@@ -2955,3 +2955,15 @@
 "dock_widget_disk_summary" = "Espace utilisé sur le disque de démarrage";
 "dock_widget_volume_summary" = "Volume de sortie";
 "dock_widget_world_clock_summary" = "Heure dans un autre fuseau horaire";
+"dock_section_orca_agents" = "Agents Orca";
+"dock_show_orca_agents_title" = "Afficher les agents Orca";
+"dock_show_orca_agents_subtitle" = "Ajoute une section Agents au panneau d’utilisation : agents actifs, pic du jour et ceux qui ont besoin de vous. Les noms des espaces de travail n’apparaissent que dans les infobulles et les menus.";
+"dock_orca_include_ended_title" = "Inclure les agents en échec et arrêtés";
+"dock_orca_include_ended_subtitle" = "Affiche les agents dont la dernière exécution a échoué ou s’est arrêtée, jusqu’à ce que vous les consultiez dans Orca.";
+"dock_orca_not_installed" = "Orca n’est pas installé sur ce Mac.";
+"dock_orca_agents_footer" = "Token Bar lit l’état des agents dans Orca sur ce Mac. Il ne lit jamais les demandes ni les réponses et n’envoie rien nulle part. « Mettre tous les agents en pause » les gèle pour libérer le processeur immédiatement ; la mémoire est libérée lorsque le Mac en a besoin.";
+"dock_agents_quit_title" = "Reprendre vos agents Orca avant de quitter ?";
+"dock_agents_quit_message" = "Certains agents Orca sont en pause. Si vous les laissez en pause, ils restent gelés jusqu’à ce que vous rouvriez Token Bar et les repreniez.";
+"dock_agents_quit_resume" = "Reprendre et quitter";
+"dock_agents_quit_keep" = "Laisser en pause et quitter";
+"dock_agents_quit_cancel" = "Annuler";

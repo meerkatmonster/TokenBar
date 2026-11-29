@@ -2960,3 +2960,15 @@
 "dock_widget_disk_summary" = "Spazio occupato sul disco di avvio";
 "dock_widget_volume_summary" = "Volume di uscita";
 "dock_widget_world_clock_summary" = "Ora in un altro fuso orario";
+"dock_section_orca_agents" = "Agenti Orca";
+"dock_show_orca_agents_title" = "Mostra agenti Orca";
+"dock_show_orca_agents_subtitle" = "Aggiunge una sezione Agenti al pannello di utilizzo: agenti attivi ora, il picco di oggi e quelli che hanno bisogno di te. I nomi degli spazi di lavoro compaiono solo nei suggerimenti e nei menu.";
+"dock_orca_include_ended_title" = "Includi agenti non riusciti e interrotti";
+"dock_orca_include_ended_subtitle" = "Mostra gli agenti la cui ultima esecuzione non è riuscita o si è interrotta finché non li guardi in Orca.";
+"dock_orca_not_installed" = "Orca non è installato su questo Mac.";
+"dock_orca_agents_footer" = "Token Bar legge lo stato degli agenti da Orca su questo Mac. Non legge mai prompt o risposte e non invia nulla da nessuna parte. Metti in pausa tutti gli agenti li congela per liberare subito la CPU; la memoria si libera quando serve al Mac.";
+"dock_agents_quit_title" = "Riprendere gli agenti Orca prima di uscire?";
+"dock_agents_quit_message" = "Alcuni agenti Orca sono in pausa. Se li lasci in pausa, restano congelati finché non riapri Token Bar e li riprendi.";
+"dock_agents_quit_resume" = "Riprendi ed esci";
+"dock_agents_quit_keep" = "Lascia in pausa ed esci";
+"dock_agents_quit_cancel" = "Annulla";

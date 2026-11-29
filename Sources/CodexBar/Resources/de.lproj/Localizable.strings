@@ -2954,3 +2954,15 @@
 "dock_widget_disk_summary" = "Belegter Speicherplatz des Startvolumes";
 "dock_widget_volume_summary" = "Ausgabelautstärke";
 "dock_widget_world_clock_summary" = "Uhrzeit in einer anderen Zeitzone";
+"dock_section_orca_agents" = "Orca-Agenten";
+"dock_show_orca_agents_title" = "Orca-Agenten anzeigen";
+"dock_show_orca_agents_subtitle" = "Fügt dem Nutzungspanel einen Agentenbereich hinzu: jetzt aktive Agenten, die heutige Spitze und welche dich brauchen. Workspace-Namen erscheinen nur in Tooltips und Menüs.";
+"dock_orca_include_ended_title" = "Fehlgeschlagene und gestoppte Agenten einbeziehen";
+"dock_orca_include_ended_subtitle" = "Zeigt Agenten, deren letzter Lauf fehlgeschlagen oder gestoppt ist, bis du sie dir in Orca angesehen hast.";
+"dock_orca_not_installed" = "Orca ist auf diesem Mac nicht installiert.";
+"dock_orca_agents_footer" = "Token Bar liest Agentenstatus von Orca auf diesem Mac. Es liest nie Prompts oder Antworten und sendet nichts irgendwohin. „Alle Agenten pausieren“ friert Agenten ein und gibt sofort CPU frei; Speicher wird frei, sobald der Mac ihn braucht.";
+"dock_agents_quit_title" = "Orca-Agenten vor dem Beenden fortsetzen?";
+"dock_agents_quit_message" = "Einige Orca-Agenten sind pausiert. Wenn sie pausiert bleiben, bleiben sie eingefroren, bis du Token Bar wieder öffnest und sie fortsetzt.";
+"dock_agents_quit_resume" = "Fortsetzen und beenden";
+"dock_agents_quit_keep" = "Pausiert lassen und beenden";
+"dock_agents_quit_cancel" = "Abbrechen";

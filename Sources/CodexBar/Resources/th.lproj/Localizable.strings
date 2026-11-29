@@ -2958,3 +2958,15 @@
 "dock_widget_disk_summary" = "พื้นที่ที่ใช้บนดิสก์เริ่มต้นระบบ";
 "dock_widget_volume_summary" = "ระดับเสียงขาออก";
 "dock_widget_world_clock_summary" = "เวลาในเขตเวลาอื่น";
+"dock_section_orca_agents" = "เอเจนต์ Orca";
+"dock_show_orca_agents_title" = "แสดงเอเจนต์ Orca";
+"dock_show_orca_agents_subtitle" = "เพิ่มส่วนเอเจนต์ในแผงการใช้งาน: เอเจนต์ที่ทำงานอยู่ตอนนี้ จุดสูงสุดของวันนี้ และเอเจนต์ที่ต้องการคุณ ชื่อพื้นที่ทำงานจะแสดงเฉพาะในคำแนะนำและเมนูเท่านั้น";
+"dock_orca_include_ended_title" = "รวมเอเจนต์ที่ล้มเหลวและหยุดทำงาน";
+"dock_orca_include_ended_subtitle" = "แสดงเอเจนต์ที่การทำงานครั้งล่าสุดล้มเหลวหรือหยุดลง จนกว่าคุณจะเปิดดูใน Orca";
+"dock_orca_not_installed" = "ไม่ได้ติดตั้ง Orca บน Mac เครื่องนี้";
+"dock_orca_agents_footer" = "Token Bar อ่านสถานะเอเจนต์จาก Orca บน Mac เครื่องนี้ ไม่อ่านพรอมต์หรือคำตอบ และไม่ส่งข้อมูลใดไปที่ใด หยุดเอเจนต์ทั้งหมดชั่วคราวจะตรึงเอเจนต์เพื่อคืน CPU ทันที ส่วนหน่วยความจำจะถูกคืนเมื่อ Mac ต้องการ";
+"dock_agents_quit_title" = "กลับมาทำงานเอเจนต์ Orca ต่อก่อนออกหรือไม่";
+"dock_agents_quit_message" = "เอเจนต์ Orca บางตัวหยุดชั่วคราวอยู่ หากคงไว้ เอเจนต์จะถูกตรึงไว้จนกว่าคุณจะเปิด Token Bar อีกครั้งและสั่งให้ทำงานต่อ";
+"dock_agents_quit_resume" = "ทำงานต่อและออก";
+"dock_agents_quit_keep" = "คงการหยุดและออก";
+"dock_agents_quit_cancel" = "ยกเลิก";

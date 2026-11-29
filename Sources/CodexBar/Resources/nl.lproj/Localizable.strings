@@ -2953,3 +2953,15 @@
 "dock_widget_disk_summary" = "Gebruikte ruimte op de opstartschijf";
 "dock_widget_volume_summary" = "Uitvoervolume";
 "dock_widget_world_clock_summary" = "Tijd in een andere tijdzone";
+"dock_section_orca_agents" = "Orca-agents";
+"dock_show_orca_agents_title" = "Orca-agents tonen";
+"dock_show_orca_agents_subtitle" = "Voegt een agentensectie toe aan het gebruikspaneel: nu actieve agents, de piek van vandaag en welke jou nodig hebben. Namen van werkruimtes verschijnen alleen in tooltips en menu's.";
+"dock_orca_include_ended_title" = "Mislukte en gestopte agents opnemen";
+"dock_orca_include_ended_subtitle" = "Toont agents waarvan de laatste run mislukt of gestopt is, totdat je ze in Orca hebt bekeken.";
+"dock_orca_not_installed" = "Orca is niet geïnstalleerd op deze Mac.";
+"dock_orca_agents_footer" = "Token Bar leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren bevriest agents om direct CPU vrij te maken; geheugen komt vrij wanneer de Mac het nodig heeft.";
+"dock_agents_quit_title" = "Je Orca-agents hervatten voordat je stopt?";
+"dock_agents_quit_message" = "Sommige Orca-agents zijn gepauzeerd. Als je ze gepauzeerd laat, blijven ze bevroren totdat je Token Bar opnieuw opent en ze hervat.";
+"dock_agents_quit_resume" = "Hervatten en stoppen";
+"dock_agents_quit_keep" = "Gepauzeerd laten en stoppen";
+"dock_agents_quit_cancel" = "Annuleer";

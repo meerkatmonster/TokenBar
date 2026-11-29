@@ -35,6 +35,8 @@ final class TokenBarDockCoordinator {
     /// has switched recording off. Save failures and permission repairs go to the app log.
     private let capacityRecorder = CapacityRecorder(trace: TokenBarDockCoordinator.logCapacityEvent)
     private var widgetVisibilityTimer: Timer?
+    /// Orca agent activity and Pause All Agents, shown in the usage panel's AGENTS section.
+    private lazy var agents = self.makeAgentsController()
     private var usageRefreshScheduled = false
     private var isStarted = false
 
@@ -119,6 +121,10 @@ final class TokenBarDockCoordinator {
         CapacityRecorder.saveOnTerminationSignal()
         // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
+        // Integrator: once `DockPanelController.onAgentsClick` is merged, route it here:
+        // self.usagePanel.onAgentsClick = { [weak self] target in self?.agents.handleClick(target) }
+        self.agents.start()
+
         self.refreshUsage()
         self.observePreferences()
         self.requestDockTrackingAccessOnce()
@@ -134,6 +140,7 @@ final class TokenBarDockCoordinator {
         self.calendarMonitor.stop()
         self.dockSettings.clearCapacityHistoryHandler = nil
         self.capacityRecorder.stop()
+        self.agents.stop()
         self.usagePanel.hide()
         self.statsPanel.hide()
     }
@@ -151,6 +158,8 @@ final class TokenBarDockCoordinator {
     private func observePreferences() {
         withObservationTracking {
             _ = self.dockSettings.preferences
+            _ = self.dockSettings.showsOrcaAgents
+            _ = self.dockSettings.includesEndedOrcaAgents
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.isStarted else { return }
@@ -221,6 +230,7 @@ final class TokenBarDockCoordinator {
         self.updateWidgetSampling()
         self.askForCalendarAccessWhenTurnedOn()
         self.updateCapacityRecording()
+        self.agents.settingsChanged()
     }
 
     /// Turning recording off stops sampling and keeps the stored history; only "Clear History…" removes it.
@@ -373,7 +383,8 @@ final class TokenBarDockCoordinator {
             providers: rows.map(\.usage),
             showsUsed: self.settings.usageBarsShowUsed,
             sessionTitle: Self.sharedWindowTitle(rows.map(\.primaryLabel), fallback: "Primary"),
-            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"))
+            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"),
+            agents: self.agents.summary)
     }
 
     private static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
@@ -427,6 +438,32 @@ final class TokenBarDockCoordinator {
         let result = self.usagePanel.popUp(menu: menu)
         statusController.observeDockPanelMenuCancellation(menu, nil)
         return (result, cancelledByApp)
+    }
+
+    // MARK: - Orca agents
+
+    /// Integrator: swap the placeholders for the real feed and pause engine when they are merged. The feed is
+    /// `OrcaAgentMonitor(recorder: AgentActivityRecorder())`; `CapacityRecorder.saveOnTerminationSignal()` in
+    /// `start()` already covers the agent recorder.
+    private func makeAgentsController() -> TokenBarAgentsController {
+        TokenBarAgentsController(
+            feed: PlaceholderOrcaAgentFeed(),
+            engine: PlaceholderAgentPauseEngine(),
+            orca: OrcaActions(),
+            panel: self.usagePanel,
+            settings: { [dockSettings] in
+                TokenBarAgentsSettings(
+                    showsAgents: dockSettings.showsOrcaAgents,
+                    includesEnded: dockSettings.includesEndedOrcaAgents)
+            },
+            setShowsAgents: { [dockSettings] in dockSettings.showsOrcaAgents = $0 },
+            openSettings: { [weak self] in self?.openSettings() },
+            onChange: { [weak self] in self?.scheduleUsageRefresh() })
+    }
+
+    /// The app's quit path asks here first: nil lets the quit go on.
+    func terminationReply() -> NSApplication.TerminateReply? {
+        self.agents.terminationReply()
     }
 
     // MARK: - Menus
@@ -537,6 +574,12 @@ final class TokenBarDockCoordinator {
             menu.addItem(DockMenuItem(title: "Allow Following the Dock…") {
                 DockAccessibility.requestAccess()
             })
+        }
+
+        let agentItems = self.agents.contextMenuItems()
+        if !agentItems.isEmpty {
+            menu.addItem(.separator())
+            agentItems.forEach(menu.addItem)
         }
 
         menu.addItem(.separator())

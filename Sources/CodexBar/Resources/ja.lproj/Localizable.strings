@@ -2956,3 +2956,15 @@
 "dock_widget_disk_summary" = "起動ディスクの使用容量";
 "dock_widget_volume_summary" = "出力音量";
 "dock_widget_world_clock_summary" = "別の時間帯の時刻";
+"dock_section_orca_agents" = "Orca エージェント";
+"dock_show_orca_agents_title" = "Orca エージェントを表示";
+"dock_show_orca_agents_subtitle" = "使用状況パネルにエージェントのセクションを追加します：現在アクティブなエージェント、今日のピーク、対応が必要なエージェント。ワークスペース名はツールチップとメニューにのみ表示されます。";
+"dock_orca_include_ended_title" = "失敗・停止したエージェントを含める";
+"dock_orca_include_ended_subtitle" = "最後の実行が失敗または停止したエージェントを、Orca で確認するまで表示します。";
+"dock_orca_not_installed" = "この Mac には Orca がインストールされていません。";
+"dock_orca_agents_footer" = "Token Bar はこの Mac の Orca からエージェントの状態を読み取ります。プロンプトや返信を読むことはなく、どこにも何も送信しません。「すべてのエージェントを一時停止」はエージェントを凍結して CPU をすぐに解放します。メモリは Mac が必要とするときに解放されます。";
+"dock_agents_quit_title" = "終了する前に Orca エージェントを再開しますか？";
+"dock_agents_quit_message" = "一部の Orca エージェントが一時停止中です。一時停止したままにすると、Token Bar を再び開いて再開するまで凍結されたままになります。";
+"dock_agents_quit_resume" = "再開して終了";
+"dock_agents_quit_keep" = "一時停止のまま終了";
+"dock_agents_quit_cancel" = "キャンセル";

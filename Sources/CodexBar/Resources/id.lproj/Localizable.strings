@@ -2958,3 +2958,15 @@
 "dock_widget_disk_summary" = "Ruang terpakai di disk startup";
 "dock_widget_volume_summary" = "Volume output";
 "dock_widget_world_clock_summary" = "Waktu di zona waktu lain";
+"dock_section_orca_agents" = "Agen Orca";
+"dock_show_orca_agents_title" = "Tampilkan agen Orca";
+"dock_show_orca_agents_subtitle" = "Menambahkan bagian Agen ke panel penggunaan: agen yang aktif sekarang, puncak hari ini, dan agen yang membutuhkan Anda. Nama ruang kerja hanya muncul di tooltip dan menu.";
+"dock_orca_include_ended_title" = "Sertakan agen yang gagal dan berhenti";
+"dock_orca_include_ended_subtitle" = "Menampilkan agen yang proses terakhirnya gagal atau berhenti hingga Anda melihatnya di Orca.";
+"dock_orca_not_installed" = "Orca tidak terpasang di Mac ini.";
+"dock_orca_agents_footer" = "Token Bar membaca status agen dari Orca di Mac ini. Token Bar tidak pernah membaca prompt atau balasan dan tidak mengirim apa pun ke mana pun. Jeda Semua Agen membekukan agen untuk langsung membebaskan CPU; memori dibebaskan saat Mac membutuhkannya.";
+"dock_agents_quit_title" = "Lanjutkan agen Orca sebelum keluar?";
+"dock_agents_quit_message" = "Beberapa agen Orca sedang dijeda. Jika tetap dijeda, agen akan tetap beku hingga Anda membuka Token Bar lagi dan melanjutkannya.";
+"dock_agents_quit_resume" = "Lanjutkan dan Keluar";
+"dock_agents_quit_keep" = "Tetap Dijeda dan Keluar";
+"dock_agents_quit_cancel" = "Batal";

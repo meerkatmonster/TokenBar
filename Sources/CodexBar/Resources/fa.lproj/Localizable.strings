@@ -2960,3 +2960,15 @@
 "dock_widget_disk_summary" = "فضای استفاده‌شدهٔ دیسک راه‌اندازی";
 "dock_widget_volume_summary" = "بلندی صدای خروجی";
 "dock_widget_world_clock_summary" = "زمان در منطقهٔ زمانی دیگر";
+"dock_section_orca_agents" = "عامل‌های Orca";
+"dock_show_orca_agents_title" = "نمایش عامل‌های Orca";
+"dock_show_orca_agents_subtitle" = "بخشی برای عامل‌ها به پنل مصرف اضافه می‌کند: عامل‌های فعال، اوج امروز و عامل‌هایی که به شما نیاز دارند. نام فضاهای کاری فقط در راهنماها و منوها نمایش داده می‌شود.";
+"dock_orca_include_ended_title" = "شامل عامل‌های ناموفق و متوقف‌شده";
+"dock_orca_include_ended_subtitle" = "عامل‌هایی را که آخرین اجرایشان ناموفق بوده یا متوقف شده نشان می‌دهد تا وقتی آن‌ها را در Orca ببینید.";
+"dock_orca_not_installed" = "Orca روی این Mac نصب نیست.";
+"dock_orca_agents_footer" = "Token Bar وضعیت عامل‌ها را از Orca روی این Mac می‌خواند. هرگز درخواست‌ها یا پاسخ‌ها را نمی‌خواند و چیزی به جایی نمی‌فرستد. «توقف موقت همهٔ عامل‌ها» عامل‌ها را منجمد می‌کند تا پردازنده فوراً آزاد شود؛ حافظه هر وقت Mac نیاز داشته باشد آزاد می‌شود.";
+"dock_agents_quit_title" = "پیش از خروج، عامل‌های Orca ادامه پیدا کنند؟";
+"dock_agents_quit_message" = "برخی عامل‌های Orca موقتاً متوقف شده‌اند. اگر متوقف بمانند، تا وقتی Token Bar را دوباره باز کنید و ادامه‌شان دهید منجمد می‌مانند.";
+"dock_agents_quit_resume" = "ادامه و خروج";
+"dock_agents_quit_keep" = "متوقف بماند و خروج";
+"dock_agents_quit_cancel" = "لغو";
