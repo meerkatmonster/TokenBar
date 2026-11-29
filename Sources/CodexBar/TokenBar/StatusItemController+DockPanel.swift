@@ -15,7 +15,7 @@ extension StatusItemController {
         let menu: NSMenu? = if self.shouldMergeIcons {
             self.statusItem.menu ?? self.mergedMenu
         } else {
-            self.lazyStatusItem(for: self.dockPanelMenuProvider()).menu
+            self.dockPanelStatusItem()?.menu
         }
         DockClickTrace.log(
             "menuLookup believedOpen=\(believedOpen) closedLeftovers=\(closedLeftovers) "
@@ -55,17 +55,35 @@ extension StatusItemController {
     /// Opens the usage menu from its menu bar icon, for when the Dock panel has no menu it can show.
     /// Returns false when that icon is not on screen, so a click on it would show nothing useful.
     func openMenuBarMenuForDockPanel() -> Bool {
-        let item = self.shouldMergeIcons ? self.statusItem : self.lazyStatusItem(for: self.dockPanelMenuProvider())
-        guard item.isVisible, let button = item.button, button.window?.isVisible == true else { return false }
+        let item = self.shouldMergeIcons ? self.statusItem : self.dockPanelStatusItem()
+        guard let item, item.isVisible, let button = item.button, button.window?.isVisible == true else {
+            return false
+        }
         button.performClick(nil)
         return true
     }
 
-    /// With separate menu bar icons there is one menu per provider; open the one used last.
-    private func dockPanelMenuProvider() -> UsageProvider {
-        if let last = self.lastMenuProvider?.firstPartyProvider, self.isEnabled(last) {
-            return last
+    /// With separate menu bar icons there is one menu per provider: the panel shows the one an existing icon
+    /// carries, and never creates an icon just to find a menu.
+    private func dockPanelStatusItem() -> NSStatusItem? {
+        let provider = Self.dockPanelMenuProvider(
+            lastUsed: self.lastMenuProvider?.firstPartyProvider,
+            displayed: self.settings.orderedFirstPartyProviders().filter(self.isVisible),
+            fallback: self.fallbackProvider)
+        return provider.flatMap { self.statusItems[$0.instanceID] }
+    }
+
+    /// The provider whose menu the panel opens, chosen the way upstream attaches menus to its icons: the one
+    /// used last while it still has an icon, else the first icon in menu bar order (a provider fed only by
+    /// iCloud counts), else the fallback icon upstream shows when no provider is set up.
+    static func dockPanelMenuProvider(
+        lastUsed: UsageProvider?,
+        displayed: [UsageProvider],
+        fallback: UsageProvider?) -> UsageProvider?
+    {
+        if let lastUsed, displayed.contains(lastUsed) {
+            return lastUsed
         }
-        return self.store.enabledFirstPartyProviders().first ?? .codex
+        return displayed.first ?? fallback
     }
 }
