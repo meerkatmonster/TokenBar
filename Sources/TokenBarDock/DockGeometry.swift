@@ -232,10 +232,17 @@ public final class DockGeometryTracker {
         let edge = preferences.edge
 
         if let observedTopLeftBar {
-            let observed = DockAccessibility.convertToAppKit(observedTopLeftBar, primaryScreenHeight: primary.frame.height)
+            let observed = DockAccessibility.convertToAppKit(
+                observedTopLeftBar,
+                primaryScreenHeight: primary.frame.height)
             let frames = screens.map(\.frame)
             // Pick the display first, so the margin remembered for that display is the one applied.
-            if let first = DockBarResolver.resolve(observed: observed, screenFrames: frames, edge: edge, knownMargin: nil) {
+            if let first = DockBarResolver.resolve(
+                observed: observed,
+                screenFrames: frames,
+                edge: edge,
+                knownMargin: nil)
+            {
                 let screen = screens[first.screenIndex]
                 let key = Key(edge: edge, display: screen.id)
                 let resolved = DockBarResolver.resolve(

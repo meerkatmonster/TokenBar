@@ -79,7 +79,8 @@ struct DockGeometryTrackerTests {
         #expect(gap.dockBarFrame == good.dockBarFrame)
 
         // A long failure drops the stale frame but not the display.
-        let long = try #require(Self.read(tracker, bar: nil, at: 100 + DockGeometryTracker.accessibilityGracePeriod + 1))
+        let late = 100 + DockGeometryTracker.accessibilityGracePeriod + 1
+        let long = try #require(Self.read(tracker, bar: nil, at: late))
         #expect(long.screenFrame == Self.secondary.frame)
         #expect(long.dockBarFrame == nil)
     }
