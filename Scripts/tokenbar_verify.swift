@@ -265,7 +265,8 @@ func dismiss(_ menu: WindowInfo, existingMenus: Set<Int>) {
         checkForPrompts(in: windows)
         let now = ProcessInfo.processInfo.systemUptime
         let remaining = menuWindows(in: windows).filter { $0.ownerPID == menu.ownerPID }
-        if let replacement = remaining.first(where: { !existingMenus.contains($0.number) && $0.number != menu.number }) {
+        let replacement = remaining.first { !existingMenus.contains($0.number) && $0.number != menu.number }
+        if let replacement {
             fail("A new Token Bar menu (window \(replacement.number)) opened after Escape", code: 7)
         }
         if remaining.contains(where: { $0.number == menu.number }) {
@@ -386,7 +387,8 @@ struct PanelState {
     var isVisible: Bool { self.listed && self.onDisplay && self.coveredBy == nil }
 
     var line: String {
-        "\(self.key) listed=\(self.listed) onDisplay=\(self.onDisplay) uncovered=\(self.listed && self.coveredBy == nil)"
+        let uncovered = self.listed && self.coveredBy == nil
+        return "\(self.key) listed=\(self.listed) onDisplay=\(self.onDisplay) uncovered=\(uncovered)"
             + (self.coveredBy.map { " coveredBy=\"\($0)\"" } ?? "")
     }
 }
