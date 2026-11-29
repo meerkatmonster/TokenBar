@@ -149,14 +149,16 @@ struct OrcaAgentMonitorTests {
         }
     }
 
-    static func harness(start shouldStart: Bool = true, configure: (ScriptedOrcaTransport) -> Void = { _ in })
-        -> Harness
+    static func harness(
+        start shouldStart: Bool = true,
+        at now: Date = start,
+        configure: (ScriptedOrcaTransport) -> Void = { _ in }) -> Harness
     {
         let transport = ScriptedOrcaTransport()
         configure(transport)
-        let clock = ManualMonitorClock(now: self.start)
+        let clock = ManualMonitorClock(now: now)
         let recorder = AgentActivityRecorder(
-            fileURL: nil, calendar: AgentActivityRecorderTests.calendar, now: self.start)
+            fileURL: nil, calendar: AgentActivityRecorderTests.calendar, now: now)
         let monitor = OrcaAgentMonitor(transport: transport, recorder: recorder, environment: clock.environment)
         let log = UpdateLog()
         if shouldStart {
@@ -429,7 +431,8 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `a display asleep across midnight does not carry agents into the new day`() {
-        let harness = Self.harness {
+        // Starts shortly before midnight: hours of 3-second polls would hold the main actor for seconds.
+        let harness = Self.harness(at: AgentActivityRecorderTests.midnight.addingTimeInterval(-120)) {
             $0.defaultSocket = .agents([Self.agent("a", .working), Self.agent("b", .working)])
         }
         let midnight = AgentActivityRecorderTests.midnight
@@ -446,7 +449,7 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `readings running on across midnight carry the active agents into the new day`() {
-        let harness = Self.harness {
+        let harness = Self.harness(at: AgentActivityRecorderTests.midnight.addingTimeInterval(-119)) {
             $0.defaultSocket = .agents([Self.agent("a", .working), Self.agent("b", .working)])
         }
         let midnight = AgentActivityRecorderTests.midnight
@@ -457,7 +460,7 @@ struct OrcaAgentMonitorTests {
     // MARK: Live transport
 
     @Test
-    func `the CLI runs with a fixed environment and no Orca session variables`() {
+    nonisolated func `the CLI runs with a fixed environment and no Orca session variables`() {
         let environment = OrcaLiveTransport.cliEnvironment(from: [
             "ORCA_CLI_COMMAND": "/tmp/elsewhere", "ORCA_AGENT_SESSION_ID": "x", "NODE_OPTIONS": "--require /tmp/x.js",
             "ELECTRON_RUN_AS_NODE": "1", "HOME": "/Users/example", "PATH": "/tmp/evil:/usr/bin", "LANG": "en_US.UTF-8",
@@ -475,7 +478,7 @@ struct OrcaAgentMonitorTests {
     }
 
     @Test
-    func `the CLI's output is used only when it exits cleanly`() {
+    nonisolated func `the CLI's output is used only when it exits cleanly`() {
         #expect(OrcaLiveTransport.run(URL(fileURLWithPath: "/bin/echo"), arguments: ["hello"])
             == Data("hello\n".utf8))
         #expect(OrcaLiveTransport.run(URL(fileURLWithPath: "/usr/bin/false"), arguments: []) == nil)
