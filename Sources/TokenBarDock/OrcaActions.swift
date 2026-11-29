@@ -141,7 +141,7 @@ public final class OrcaActions {
         guard (1...128).contains(repoID.count),
               repoID.unicodeScalars.allSatisfy({ scalar in
                   scalar.isASCII
-                      && (CharacterSet.alphanumerics.contains(scalar) || scalar == "-" || scalar == "_" || scalar == ".")
+                      && (CharacterSet.alphanumerics.contains(scalar) || "-_.".unicodeScalars.contains(scalar))
               })
         else { return false }
         guard path.hasPrefix("/"), path.count <= 4096,
@@ -212,7 +212,12 @@ public struct ProcessOrcaCommandRunner: OrcaCommandRunning {
         }
     }
 
-    private static func runBlocking(_ command: OrcaCommand, environment: [String: String], timeout: TimeInterval) -> Int32? {
+    private static func runBlocking(
+        _ command: OrcaCommand,
+        environment: [String: String],
+        timeout: TimeInterval)
+        -> Int32?
+    {
         let process = Process()
         process.executableURL = command.executable
         process.arguments = command.arguments

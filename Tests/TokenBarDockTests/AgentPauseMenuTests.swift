@@ -87,7 +87,8 @@ struct AgentPauseMenuTests {
     @Test
     func `durations come in the contract's order with until i resume first and marked default`() throws {
         let recorder = Recorder()
-        let menu = Self.menu(.running, plan: Self.plan([Self.target("harbor-fix", cpu: 50, gigabytes: 1)]), recorder: recorder)
+        let plan = Self.plan([Self.target("harbor-fix", cpu: 50, gigabytes: 1)])
+        let menu = Self.menu(.running, plan: plan, recorder: recorder)
         let choices = menu.items.filter { $0.title.hasPrefix("Pause ") && $0.action != nil }
 
         #expect(choices.map(\.title) == [
@@ -108,7 +109,9 @@ struct AgentPauseMenuTests {
     func `the menu explains what pausing frees and what may retry`() {
         let menu = Self.menu(.running, plan: Self.plan([Self.target("a", cpu: 1, gigabytes: 1)]))
         let notes = menu.items.compactMap { item -> String? in
-            guard let item = item as? SystemStatsReadOnlyItem, case let .note(text, _) = item.content else { return nil }
+            guard let item = item as? SystemStatsReadOnlyItem, case let .note(text, _) = item.content else {
+                return nil
+            }
             return text.replacingOccurrences(of: "\n", with: " ")
         }
         #expect(notes.contains(AgentPauseMenu.explanation))

@@ -39,7 +39,12 @@ struct OrcaActionsTests {
         }
     }
 
-    static func agent(surface: OrcaAgentSurface = .chat, selector: String? = Self.selector, folder: Bool = false) -> OrcaAgent {
+    static func agent(
+        surface: OrcaAgentSurface = .chat,
+        selector: String? = Self.selector,
+        folder: Bool = false)
+        -> OrcaAgent
+    {
         OrcaAgent(
             id: "session-1",
             kind: .claude,
@@ -73,7 +78,8 @@ struct OrcaActionsTests {
 
     @Test
     func `a terminal handle that fails validation falls back to the workspace`() {
-        let command = OrcaActions.command(for: Self.agent(surface: .terminal(handle: "term_x; rm -rf ~")), cli: Self.cli)
+        let agent = Self.agent(surface: .terminal(handle: "term_x; rm -rf ~"))
+        let command = OrcaActions.command(for: agent, cli: Self.cli)
         #expect(command?.arguments.first == "worktree")
     }
 
@@ -100,7 +106,8 @@ struct OrcaActionsTests {
         let selector = "id:repo-7f3a::/Users/test/Projects/Light House"
         #expect(OrcaActions.isValidWorktreeSelector(selector))
         let command = OrcaActions.command(for: Self.agent(selector: selector), cli: Self.cli)
-        #expect(command?.arguments == ["worktree", "activate", "--environment", "local", "--worktree", selector, "--json"])
+        #expect(command?.arguments
+            == ["worktree", "activate", "--environment", "local", "--worktree", selector, "--json"])
     }
 
     @Test

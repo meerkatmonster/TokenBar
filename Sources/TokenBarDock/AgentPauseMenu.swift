@@ -80,7 +80,8 @@ public enum AgentPauseMenu {
         }
         if case let .paused(since, resumesAt, _) = state {
             if let resumesAt {
-                menu.addItem(AgentMenuParts.note("Resumes on its own at \(AgentMenuFormatting.time(resumesAt))", isDetail: true))
+                let time = AgentMenuFormatting.time(resumesAt)
+                menu.addItem(AgentMenuParts.note("Resumes on its own at \(time)", isDetail: true))
             } else if AgentPauseReminder.isDue(state, now: now) {
                 menu.addItem(AgentMenuParts.note(AgentPauseReminder.text(since: since, now: now), isDetail: true))
             }
@@ -112,7 +113,8 @@ public enum AgentPauseMenu {
         let shown = sorted.count > limit ? Array(sorted.prefix(limit - 1)) : sorted
         var rows = shown.map { target in
             (label: self.label(for: target),
-             value: "\(AgentMenuFormatting.cpu(target.cpuPercent)) · \(AgentMenuFormatting.memory(target.residentBytes))")
+             value: AgentMenuFormatting.cpu(target.cpuPercent) + " · "
+                 + AgentMenuFormatting.memory(target.residentBytes))
         }
         if sorted.count > shown.count {
             rows.append((label: "… \(sorted.count - shown.count) more", value: ""))

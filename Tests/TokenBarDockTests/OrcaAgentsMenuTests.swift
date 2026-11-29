@@ -144,7 +144,8 @@ struct OrcaAgentsMenuTests {
 
         #expect(Self.subtitle(question) == "Claude asks a question · 3 min ago\nOpens the workspace")
         #expect(Self.subtitle(approval) == "Codex wants approval · 1 hr 15 min ago")
-        #expect(question.toolTip == "Lighthouse / harbor-fix — Claude asks a question · 3 min ago — Opens the workspace")
+        #expect(question.toolTip
+            == "Lighthouse / harbor-fix — Claude asks a question · 3 min ago — Opens the workspace")
         #expect(question.isEnabled && approval.isEnabled)
     }
 
@@ -211,7 +212,11 @@ struct OrcaAgentsMenuTests {
     @Test
     func `a long attention list moves the rest into a more submenu`() throws {
         let agents = (0..<9).map { index in
-            Self.agent("q\(index)", .needsAnswer, minutesAgo: Double(10 - index), workspace: Self.workspace("ws-\(index)"))
+            Self.agent(
+                "q\(index)",
+                .needsAnswer,
+                minutesAgo: Double(10 - index),
+                workspace: Self.workspace("ws-\(index)"))
         }
         let menu = Self.menu(agents)
         let rows = menu.items.filter { $0.title.hasPrefix("Lighthouse / ws-") }
