@@ -76,7 +76,7 @@ extension StatusItemController {
     /// The provider whose menu the panel opens, chosen the way upstream attaches menus to its icons: the one
     /// used last while it still has an icon, else the first icon in menu bar order (a provider fed only by
     /// iCloud counts), else the fallback icon upstream shows when no provider is set up.
-    static func dockPanelMenuProvider(
+    nonisolated static func dockPanelMenuProvider(
         lastUsed: UsageProvider?,
         displayed: [UsageProvider],
         fallback: UsageProvider?) -> UsageProvider?
