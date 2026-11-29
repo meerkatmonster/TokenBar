@@ -338,8 +338,8 @@ struct DockPanelPlacementTests {
 
     @Test
     func `dropping the panel elsewhere stores its position and restores the same frame`() {
-        let geometry = Self.geometry(bar: nil)
-        let dropped = CGRect(x: 600, y: 5, width: 128, height: 72)
+        let geometry = Self.geometry(bar: CGRect(x: 600, y: 5, width: 500, height: 72))
+        let dropped = CGRect(x: 200, y: 5, width: 128, height: 72)
         let placement = DockPanelPlacementResolver.placement(forDraggedFrame: dropped, tiles: 2, geometry: geometry)
         guard case .free = placement else {
             Issue.record("expected a free placement, got \(placement)")
@@ -347,6 +347,82 @@ struct DockPanelPlacementTests {
         }
         let restored = DockPanelPlacementResolver.frame(tiles: 2, placement: placement, geometry: geometry)
         #expect(abs(restored.minX - dropped.minX) < 0.001)
+    }
+
+    @Test
+    func `a free panel parks in the nearer corner while the Dock frame is unknown`() {
+        let geometry = Self.geometry(bar: nil)
+        let nearStart = DockPanelPlacementResolver.frame(tiles: 2, placement: .free(fraction: 0.4), geometry: geometry)
+        let nearEnd = DockPanelPlacementResolver.frame(tiles: 2, placement: .free(fraction: 0.6), geometry: geometry)
+        #expect(nearStart == CGRect(x: 8, y: 5, width: 128, height: 72))
+        #expect(nearEnd == CGRect(x: 1710 - 8 - 128, y: 5, width: 128, height: 72))
+
+        // Once the Dock can be read, the stored spot is used again.
+        let known = Self.geometry(bar: CGRect(x: 900, y: 5, width: 400, height: 72))
+        let restored = DockPanelPlacementResolver.frame(tiles: 2, placement: .free(fraction: 0.4), geometry: known)
+        #expect(abs(restored.minX - (8 + 0.4 * (1710 - 16 - 128))) < 0.001)
+    }
+
+    @Test
+    func `free panels that cannot share the Dock's row stack outwards instead of overlapping`() {
+        let bar = CGRect(x: 20, y: 5, width: 1670, height: 72)
+        let geometry = Self.geometry(bar: bar)
+        var placed: [CGRect] = []
+        for _ in 0..<3 {
+            placed.append(DockPanelPlacementResolver.frame(
+                length: 1000, placement: .free(fraction: 0.5), avoiding: placed, geometry: geometry))
+        }
+        #expect(placed.map(\.minY) == [85, 165, 245])
+        for (index, frame) in placed.enumerated() {
+            #expect(!frame.intersects(bar))
+            for other in placed[(index + 1)...] {
+                #expect(!frame.intersects(other))
+            }
+        }
+    }
+
+    @Test(arguments: [DockEdge.left, .right])
+    func `a raised free panel on a side Dock clears the bar and the panel on the Dock's row`(edge: DockEdge) {
+        let bar = edge == .left
+            ? CGRect(x: 5, y: 80, width: 60, height: 990)
+            : CGRect(x: 1710 - 5 - 60, y: 80, width: 60, height: 990)
+        // Sized for 52pt icons, so the panel stands 12pt further out than the 60pt bar.
+        let geometry = Self.geometry(edge: edge, bar: bar)
+        let raised = DockPanelPlacementResolver.frame(tiles: 2, placement: .free(fraction: 0.5), geometry: geometry)
+        #expect(raised.width == 72)
+        #expect(!raised.intersects(bar))
+        if edge == .left {
+            #expect(abs(raised.minX - (5 + 72 + 8)) < 0.001)
+        } else {
+            #expect(abs(raised.maxX - (1710 - 5 - 72 - 8)) < 0.001)
+        }
+    }
+
+    @Test
+    func `two corner panels share an edge without overlapping when neither fits beside the Dock`() {
+        let geometry = Self.geometry(bar: CGRect(x: 10, y: 5, width: 1690, height: 72))
+        let tiles = DockPanelPlacementResolver.fittingTiles(
+            requested: 6, minimum: 6, placement: .dockTrailing, allowsAlternateEnd: false, geometry: geometry)
+        let usage = DockPanelPlacementResolver.frame(
+            tiles: tiles, placement: .dockTrailing, allowsAlternateEnd: false, geometry: geometry)
+        let other = DockPanelPlacementResolver.frame(
+            tiles: tiles, placement: .dockLeading, allowsAlternateEnd: false, geometry: geometry)
+        #expect(tiles == 6)
+        #expect(!usage.intersects(other))
+
+        let narrow = DockGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 600, height: 400),
+            visibleFrame: CGRect(x: 0, y: 0, width: 600, height: 400),
+            preferences: DockPreferences(tileSize: 52),
+            dockBarFrame: CGRect(x: 10, y: 5, width: 580, height: 72))
+        let narrowTiles = DockPanelPlacementResolver.fittingTiles(
+            requested: 6, minimum: 6, placement: .dockTrailing, allowsAlternateEnd: false, geometry: narrow)
+        let right = DockPanelPlacementResolver.frame(
+            tiles: narrowTiles, placement: .dockTrailing, allowsAlternateEnd: false, geometry: narrow)
+        let left = DockPanelPlacementResolver.frame(
+            tiles: narrowTiles, placement: .dockLeading, allowsAlternateEnd: false, geometry: narrow)
+        #expect(narrowTiles < 6)
+        #expect(!right.intersects(left))
     }
 
     @Test
