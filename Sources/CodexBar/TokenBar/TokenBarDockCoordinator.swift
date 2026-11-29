@@ -25,6 +25,12 @@ final class TokenBarDockCoordinator {
     private let statsPanel: DockPanelController
     private let statsMonitor = SystemStatsMonitor()
     private let calendarMonitor = DockCalendarMonitor()
+    /// Pauses widget sampling while the displays sleep, the screen is locked, or the session is switched away.
+    private let activity = SystemActivityMonitor()
+    /// The widget menu while it is open, so late readings and calendar changes can reach it.
+    private var widgetsMenu: NSMenu?
+    /// Whether the calendar widget was on at the last preferences pass; nil before the first.
+    private var calendarWasEnabled: Bool?
     /// Records memory and disk history for upgrade advice, whether or not any panel is showing, unless the user
     /// has switched recording off. Save failures and permission repairs go to the app log.
     private let capacityRecorder = CapacityRecorder(trace: TokenBarDockCoordinator.logCapacityEvent)
@@ -72,8 +78,7 @@ final class TokenBarDockCoordinator {
         }
 
         self.statsPanel.onClick = { [weak self] in
-            guard let self else { return }
-            self.statsPanel.popUp(menu: self.makeWidgetsMenu())
+            self?.presentWidgetsMenu()
         }
         self.statsPanel.menuProvider = { [weak self] in
             self?.makeContextMenu()
@@ -86,7 +91,21 @@ final class TokenBarDockCoordinator {
         }
 
         self.calendarMonitor.onUpdate = { [weak self] snapshot in
-            self?.statsPanel.calendar = snapshot
+            guard let self else { return }
+            self.statsPanel.calendar = snapshot
+            if let menu = self.widgetsMenu {
+                SystemStatsMenu.update(
+                    menu,
+                    calendar: self.menuShowsCalendar ? snapshot : nil,
+                    requestAccess: { [weak self] in
+                        self?.requestCalendarAccess()
+                    })
+            }
+        }
+        self.activity.onChange = { [weak self] _ in
+            guard let self else { return }
+            self.trackWidgetVisibility(self.showsWidgets && self.activity.isActive)
+            self.updateWidgetSampling()
         }
 
         self.capacityRecorder.onUpdate = { [weak self] in
@@ -108,6 +127,7 @@ final class TokenBarDockCoordinator {
     func stop() {
         self.isStarted = false
         DockClickTrace.sink = nil
+        self.activity.onChange = nil
         self.trackWidgetVisibility(false)
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
@@ -139,28 +159,30 @@ final class TokenBarDockCoordinator {
         self.applyPreferences()
     }
 
+    /// Reads only what the widgets on screen need, and nothing while nobody can see them: the panel is hidden,
+    /// kept off a full-screen Space, or the displays sleep or are locked. The widget menu takes its own readings
+    /// when it opens.
     private func updateWidgetSampling() {
         let visible = self.statsPanel.isVisible ? self.statsPanel.visibleWidgetKinds : []
         if self.dockSettings.visibleWidgets != visible {
             self.dockSettings.visibleWidgets = visible
         }
 
-        if !visible.isEmpty || self.needsInitialBatterySample(visible: visible) {
-            self.statsMonitor.start()
-        } else {
+        let isSeen = self.statsPanel.isVisible && self.activity.isActive && !self.statsPanel.isOccluded
+        let sources = isSeen
+            ? SystemStatsSources.needed(enabled: self.statsPanel.configuration.widgetKinds, visible: visible)
+            : []
+        self.statsMonitor.sources = sources
+        if sources.isEmpty {
             self.statsMonitor.stop()
+        } else {
+            self.statsMonitor.start()
         }
+        self.updateCalendarMonitor(reads: isSeen && visible.contains(.calendar))
     }
 
-    /// The panel cannot lay out a battery widget until the first reading identifies a battery, so it is missing
-    /// from `visible` until then. The strip drops widgets from the end of the priority list, so the battery is in
-    /// line for a place only when every enabled widget ranked above it made it onto the strip; the panel's own
-    /// layout, including any cap on its length, has already decided that.
-    private func needsInitialBatterySample(visible: [DockWidgetKind]) -> Bool {
-        guard self.statsPanel.isVisible, self.statsMonitor.snapshot.uptime == 0 else { return false }
-        let kinds = self.statsPanel.configuration.widgetKinds
-        guard let rank = kinds.firstIndex(of: .battery) else { return false }
-        return kinds[..<rank].allSatisfy(visible.contains)
+    private var showsWidgets: Bool {
+        self.preferences.showsSystemStatsPanel && !self.statsPanel.configuration.widgetKinds.isEmpty
     }
 
     /// Checks the panel's cached layout even while sensor sampling is paused, so it can resume when the Dock shrinks.
@@ -189,15 +211,14 @@ final class TokenBarDockCoordinator {
             self.usagePanel.hide()
         }
 
-        let showsWidgets = self.preferences.showsSystemStatsPanel && !self.statsPanel.configuration.widgetKinds.isEmpty
-        if showsWidgets {
+        if self.showsWidgets {
             self.statsPanel.show()
         } else {
             self.statsPanel.hide()
         }
-        self.trackWidgetVisibility(showsWidgets)
-        self.updateCalendarMonitor()
+        self.trackWidgetVisibility(self.showsWidgets && self.activity.isActive)
         self.updateWidgetSampling()
+        self.askForCalendarAccessWhenTurnedOn()
         self.updateCapacityRecording()
     }
 
@@ -211,20 +232,32 @@ final class TokenBarDockCoordinator {
         self.publishCapacityAdvice()
     }
 
-    /// The calendar is only read while its widget is switched on. Turning it on is what asks for
-    /// calendar access the first time.
-    private func updateCalendarMonitor() {
-        let wantsCalendar = self.preferences.showsSystemStatsPanel
-            && self.preferences.enabledWidgets.contains(.calendar)
-        guard wantsCalendar else {
+    /// The calendar is read only while its widget is on screen.
+    private func updateCalendarMonitor(reads: Bool) {
+        guard reads else {
             self.calendarMonitor.stop()
             return
         }
+        guard !self.calendarMonitor.isRunning else { return }
         self.calendarMonitor.start()
         self.statsPanel.calendar = self.calendarMonitor.snapshot
-        if self.calendarMonitor.snapshot.access == .notDetermined {
-            self.calendarMonitor.requestAccess()
-        }
+    }
+
+    /// Asks for calendar access when the user turns the calendar widget on. A fresh install has it on by default,
+    /// so launching never asks: the widget offers "Allow access" and the widget menu asks when chosen.
+    private func askForCalendarAccessWhenTurnedOn() {
+        let isEnabled = self.preferences.showsSystemStatsPanel && self.preferences.enabledWidgets.contains(.calendar)
+        defer { self.calendarWasEnabled = isEnabled }
+        guard isEnabled, self.calendarWasEnabled == false else { return }
+        self.calendarMonitor.requestAccess()
+    }
+
+    private var menuShowsCalendar: Bool {
+        self.statsPanel.isVisible && self.statsPanel.visibleWidgetKinds.contains(.calendar)
+    }
+
+    private func requestCalendarAccess() {
+        self.calendarMonitor.requestAccess()
     }
 
     private static func logCapacityEvent(_ event: CapacityRecorderEvent) {
@@ -243,18 +276,26 @@ final class TokenBarDockCoordinator {
         }
     }
 
-    private func makeWidgetsMenu() -> NSMenu {
-        let showsCalendar = self.preferences.enabledWidgets.contains(.calendar)
-        return SystemStatsMenu.make(
+    /// Opens the widget menu with what is known, then fills in a full reading and the busiest processes as they
+    /// arrive, all off the main thread.
+    private func presentWidgetsMenu() {
+        let menu = SystemStatsMenu.make(
             snapshot: self.statsMonitor.snapshot,
-            calendar: showsCalendar ? self.calendarMonitor.snapshot : nil,
+            calendar: self.menuShowsCalendar ? self.calendarMonitor.snapshot : nil,
             requestCalendarAccess: { [weak self] in
-                self?.calendarMonitor.requestAccess()
+                self?.requestCalendarAccess()
             },
             advice: self.capacityRecorder.advice,
             showCapacityDetails: { [weak self] in
                 self?.openSettings()
             })
+        self.widgetsMenu = menu
+        defer { self.widgetsMenu = nil }
+        self.statsMonitor.sampleForMenu { [weak self, weak menu] snapshot in
+            guard let self, let menu, self.widgetsMenu === menu else { return }
+            SystemStatsMenu.update(menu, snapshot: snapshot)
+        }
+        self.statsPanel.popUp(menu: menu)
     }
 
     /// The setting is read on every step, so `defaults write … tokenBarDockClickTracing -bool true`

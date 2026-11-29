@@ -142,6 +142,12 @@ public final class DockPanelController {
     public private(set) var isVisible = false
     public private(set) var geometry: DockGeometry?
 
+    /// True while the panel is ordered in but nobody can see it: a full-screen Space without the Dock, or the
+    /// lock screen. What it draws can wait until it shows again.
+    public var isOccluded: Bool {
+        self.panel.isVisible && !self.panel.occlusionState.contains(.visible)
+    }
+
     public var frame: CGRect {
         self.panel.frame
     }

@@ -5,8 +5,11 @@ import AppKit
 final class DockWidgetsContentView: DockPanelContentView {
     /// The widgets that currently fit, in display order.
     var kinds: [DockWidgetKind] = [] {
-        // The description mentions the world clock only while it is on screen.
-        didSet { if self.kinds != oldValue { self.refreshDescription() } }
+        didSet {
+            guard self.kinds != oldValue else { return }
+            self.refreshDescription()
+            self.updateMinuteTimer()
+        }
     }
 
     var snapshot = SystemStatsSnapshot() {
@@ -18,7 +21,7 @@ final class DockWidgetsContentView: DockPanelContentView {
     }
 
     var calendar = DockCalendarSnapshot() {
-        didSet { if self.calendar != oldValue { self.needsDisplay = true } }
+        didSet { if self.calendar != oldValue { self.refreshDescription() } }
     }
 
     var temperatureUnit = SystemTemperatureUnit.current() {
@@ -27,22 +30,40 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     /// The zone the world clock widget follows.
     var worldClockTimeZone = DockWorldClock.timeZone(for: DockWorldClock.defaultTimeZoneIdentifier) {
-        didSet { if self.worldClockTimeZone != oldValue { self.needsDisplay = true } }
+        didSet { if self.worldClockTimeZone != oldValue { self.refreshDescription() } }
     }
 
     /// Injectable so tests and previews can pin the clock.
     var now: () -> Date = Date.init
 
+    /// Date and time formatters for the local zone and locale, rebuilt when either changes.
+    private var formatters = LocalFormatters()
+    /// Redraws the time-based widgets as each minute turns; the sensor sampler may not be running at all.
+    private var minuteTimer: Timer?
+    private var timeObservers: [NSObjectProtocol] = []
+
     override var accessibilityTitle: String {
         "Token Bar widgets"
     }
 
+    /// One line per widget on screen, in screen order, read by VoiceOver.
     override var contentDescription: String {
-        var lines = SystemStatsFormatting.detailLines(for: self.snapshot, unit: self.temperatureUnit)
-        if self.kinds.contains(.worldClock) {
-            lines.append(self.worldClockDescription(now: self.now()))
-        }
-        return lines.joined(separator: "\n")
+        let now = self.now()
+        return self.kinds.map { self.spokenDescription(of: $0, now: now) }.joined(separator: "\n")
+    }
+
+    /// The tooltip: a short line per widget on screen. The accessibility help stays a hint, so VoiceOver does
+    /// not read the readings twice.
+    var shortDescription: String {
+        let now = self.now()
+        return self.kinds.compactMap { self.shortDescription(of: $0, now: now) }.joined(separator: "\n")
+    }
+
+    override func refreshDescription() {
+        super.refreshDescription()
+        let summary = self.shortDescription
+        self.toolTip = summary.isEmpty ? nil : summary
+        self.setAccessibilityHelp("Click for details")
     }
 
     // Series colours for the network trend, validated together for dark surfaces. Identity is also
@@ -91,7 +112,8 @@ final class DockWidgetsContentView: DockPanelContentView {
             self.drawGauge(
                 kind,
                 value: snapshot.temperature.map { "\(Int(self.temperatureUnit.value(fromCelsius: $0).rounded()))" },
-                unit: "°",
+                // °F and °C read so differently that the unit always goes with the number.
+                unit: self.temperatureUnit.symbol,
                 fraction: snapshot.temperature.map(SystemStatsSnapshot.temperatureFraction),
                 level: snapshot.temperatureLevel,
                 label: kind.gaugeLabel,
@@ -335,12 +357,6 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     // MARK: - Calendar
 
-    private static let weekdayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEE")
-        return formatter
-    }()
-
     /// Today's date on the left; the event in progress or coming up next on the right.
     private func drawCalendar(in rect: CGRect) {
         let scale = self.metrics.scale
@@ -349,14 +365,14 @@ final class DockWidgetsContentView: DockPanelContentView {
         // Date block: weekday over the day of the month.
         let dateWidth = 30 * scale
         let weekday = NSAttributedString(
-            string: Self.weekdayFormatter.string(from: now).uppercased(),
+            string: self.formatters.weekday.string(from: now).uppercased(),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 7 * scale, weight: .bold),
                 .foregroundColor: NSColor.systemRed,
                 .kern: 0.4 * scale,
             ])
         let day = self.valueText(
-            "\(Calendar.current.component(.day, from: now))",
+            "\(self.formatters.calendar.component(.day, from: now))",
             unit: "",
             color: .labelColor,
             preferredSize: 21 * scale,
@@ -406,14 +422,17 @@ final class DockWidgetsContentView: DockPanelContentView {
             guard let event = self.calendar.nextEvent(now: now) else {
                 return CalendarLines(caption: "TODAY", title: "No more events", detail: "through tomorrow")
             }
-            // The count of other events still ahead today, shown when there is room to say so.
-            let others = self.calendar.remainingTodayCount(now: now) - (event.isAllDay ? 0 : 1)
-            let showsOthers = others > 0 && Calendar.current.isDate(event.start, inSameDayAs: now)
+            // The count of other events still ahead today, shown when there is room to say so. "more" keeps it
+            // from reading as the world clock's "+1", which means the next day.
+            let others = self.calendar.otherEventsTodayCount(
+                besides: event,
+                now: now,
+                calendar: self.formatters.calendar)
             return CalendarLines(
-                caption: DockCalendarFormatting.caption(for: event, now: now),
+                caption: DockCalendarFormatting.caption(for: event, now: now, calendar: self.formatters.calendar),
                 title: event.title,
-                detail: DockCalendarFormatting.timeRange(for: event),
-                detailSuffix: showsOthers ? " · +\(others)" : "")
+                detail: DockCalendarFormatting.timeRange(for: event, timeZone: self.formatters.calendar.timeZone),
+                detailSuffix: others > 0 ? " · +\(others) more" : "")
         }
     }
 
@@ -458,19 +477,6 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     // MARK: - Clock
 
-    private static let timeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
-        return formatter
-    }()
-
-    private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
-        return formatter
-    }()
-
     /// Splits a localized short time such as "6:03 PM" into its digits and its day-period suffix.
     static func timeParts(_ text: String) -> (time: String, suffix: String) {
         let separators = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\u{202F}\u{00A0}"))
@@ -485,7 +491,7 @@ final class DockWidgetsContentView: DockPanelContentView {
     private func drawClock(in rect: CGRect) {
         let scale = self.metrics.scale
         let now = self.now()
-        let parts = Self.timeParts(Self.timeFormatter.string(from: now))
+        let parts = Self.timeParts(self.formatters.time.string(from: now))
         let suffix = NSAttributedString(string: parts.suffix, attributes: [
             .font: NSFont.systemFont(ofSize: 7 * scale, weight: .semibold),
             .foregroundColor: NSColor.secondaryLabelColor,
@@ -497,7 +503,7 @@ final class DockWidgetsContentView: DockPanelContentView {
             color: .labelColor,
             preferredSize: 20 * scale,
             fitting: rect.width - suffixWidth)
-        let date = NSAttributedString(string: Self.dateFormatter.string(from: now), attributes: [
+        let date = NSAttributedString(string: self.formatters.date.string(from: now), attributes: [
             .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
             .foregroundColor: NSColor.secondaryLabelColor,
         ])
@@ -523,7 +529,7 @@ final class DockWidgetsContentView: DockPanelContentView {
         let scale = self.metrics.scale
         let now = self.now()
         let zone = self.worldClockTimeZone
-        let formatter = Self.worldTimeFormatter
+        let formatter = self.formatters.worldTime
         formatter.timeZone = zone
         let parts = Self.timeParts(formatter.string(from: now))
         let suffix = NSAttributedString(string: parts.suffix, attributes: [
@@ -545,7 +551,7 @@ final class DockWidgetsContentView: DockPanelContentView {
                 .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
                 .foregroundColor: NSColor.secondaryLabelColor,
             ])
-        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: .current, at: now)
+        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: self.formatters.calendar.timeZone, at: now)
         let marker = DockWorldClock.dayMarker(forOffset: offset).map { marker in
             NSAttributedString(string: marker, attributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: 8 * scale, weight: .bold),
@@ -582,21 +588,184 @@ final class DockWidgetsContentView: DockPanelContentView {
     /// "Tokyo: 9:05 AM, tomorrow", for the tooltip and VoiceOver.
     private func worldClockDescription(now: Date) -> String {
         let zone = self.worldClockTimeZone
-        let formatter = Self.worldTimeFormatter
+        let formatter = self.formatters.worldTime
         formatter.timeZone = zone
         var text = "\(DockWorldClock.placeLabel(for: zone.identifier)): \(formatter.string(from: now))"
-        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: .current, at: now)
+        let offset = DockWorldClock.dayOffset(of: zone, relativeTo: self.formatters.calendar.timeZone, at: now)
         if let day = DockWorldClock.dayDescription(forOffset: offset) {
             text += ", \(day)"
         }
         return text
     }
 
-    /// Short time in whatever zone it is given; only drawing on the main actor touches it.
-    private static let worldTimeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
-        return formatter
-    }()
+    // MARK: - Descriptions
+
+    private func spokenDescription(of kind: DockWidgetKind, now: Date) -> String {
+        let snapshot = self.snapshot
+        func percent(_ value: Double?) -> String {
+            value.map { "\(Int($0.rounded()))%" } ?? "measuring"
+        }
+        switch kind {
+        case .cpu:
+            return "CPU: \(percent(snapshot.cpuUsage))"
+        case .memory:
+            guard let usage = snapshot.memoryUsage else { return "Memory: unavailable" }
+            let pressure = switch snapshot.memoryPressure {
+            case .normal: "normal"
+            case .warning: "elevated"
+            case .critical: "critical"
+            }
+            return "Memory: \(Int(usage.rounded()))% used, pressure \(pressure)"
+        case .gpu:
+            return "GPU: \(percent(snapshot.gpuUsage))"
+        case .temperature:
+            guard let hottest = snapshot.temperature else { return "Temperature: unavailable" }
+            return "Temperature: \(SystemStatsFormatting.temperature(hottest, unit: self.temperatureUnit)) hottest"
+        case .network:
+            return "Network: \(SystemStatsFormatting.networkDescription(snapshot) ?? "measuring")"
+        case .battery:
+            guard let battery = snapshot.battery else { return "Battery: unavailable" }
+            return "Battery: \(Int(battery.percent.rounded()))%, \(SystemStatsFormatting.batteryStatus(battery))"
+        case .calendar:
+            let lines = self.calendarLines(now: now)
+            let caption = lines.caption.prefix(1) + lines.caption.dropFirst().lowercased()
+            let more = lines.detailSuffix.isEmpty ? "" : ", \(lines.detailSuffix.dropFirst(3)) today"
+            let date = self.formatters.date.string(from: now)
+            return "Calendar, \(date). \(caption): \(lines.title), \(lines.detail)\(more)"
+        case .clock:
+            return "Time: \(self.formatters.time.string(from: now)), \(self.formatters.date.string(from: now))"
+        case .disk:
+            guard let usage = snapshot.diskUsage, let total = snapshot.diskTotalBytes,
+                  let available = snapshot.diskAvailableBytes
+            else { return "Disk: unavailable" }
+            return "Disk: \(Int(usage.rounded()))% used, \(SystemStatsFormatting.diskSize(available)) free of "
+                + SystemStatsFormatting.diskSize(total)
+        case .volume:
+            guard let volume = snapshot.outputVolume else { return "Volume: unavailable" }
+            return snapshot.isOutputMuted ? "Volume: muted" : "Volume: \(Int((volume * 100).rounded()))%"
+        case .worldClock:
+            return self.worldClockDescription(now: now)
+        }
+    }
+
+    /// The tooltip line for a widget; nil for a clock, whose face already says everything.
+    private func shortDescription(of kind: DockWidgetKind, now: Date) -> String? {
+        let snapshot = self.snapshot
+        switch kind {
+        case .cpu, .gpu, .volume, .battery, .network, .worldClock:
+            return self.spokenDescription(of: kind, now: now)
+        case .memory:
+            return snapshot.memoryUsage.map { "Memory: \(Int($0.rounded()))%" } ?? "Memory: unavailable"
+        case .temperature:
+            guard let hottest = snapshot.temperature else { return "Temperature: unavailable" }
+            return "Temperature: \(SystemStatsFormatting.temperature(hottest, unit: self.temperatureUnit))"
+        case .disk:
+            return snapshot.diskAvailableBytes.map { "Disk: \(SystemStatsFormatting.diskSize($0)) free" }
+                ?? "Disk: unavailable"
+        case .calendar:
+            let lines = self.calendarLines(now: now)
+            return "\(lines.title), \(lines.detail)"
+        case .clock:
+            return nil
+        }
+    }
+
+    // MARK: - Time
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        self.updateMinuteTimer()
+    }
+
+    private var showsTime: Bool {
+        self.kinds.contains { [.calendar, .clock, .worldClock].contains($0) }
+    }
+
+    /// Runs while a clock or the calendar is on the strip and the view is in a window.
+    private func updateMinuteTimer() {
+        let needsTimer = self.showsTime && self.window != nil
+        guard needsTimer != (self.minuteTimer != nil) else { return }
+        self.minuteTimer?.invalidate()
+        self.minuteTimer = nil
+        for observer in self.timeObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        self.timeObservers = []
+        guard needsTimer else { return }
+        self.scheduleMinuteTimer()
+        let names: [Notification.Name] = [
+            .NSSystemTimeZoneDidChange, .NSSystemClockDidChange, NSLocale.currentLocaleDidChangeNotification,
+        ]
+        self.timeObservers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.timeSettingsDidChange(name)
+                }
+            }
+        }
+    }
+
+    private func scheduleMinuteTimer() {
+        self.minuteTimer?.invalidate()
+        let now = Date()
+        let nextMinute = (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60 + 60
+        let timer = Timer(
+            fire: Date(timeIntervalSinceReferenceDate: nextMinute + 0.05),
+            interval: 60,
+            repeats: true)
+        { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.refreshDescription()
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        self.minuteTimer = timer
+    }
+
+    private func timeSettingsDidChange(_ name: Notification.Name) {
+        if name == .NSSystemTimeZoneDidChange {
+            NSTimeZone.resetSystemTimeZone()
+        }
+        self.formatters = LocalFormatters()
+        // A clock set forwards or back moves the next minute boundary.
+        self.scheduleMinuteTimer()
+        self.refreshDescription()
+    }
+}
+
+/// The widget strip's formatters, made for the zone and locale current when they were built.
+@MainActor
+private struct LocalFormatters {
+    let calendar: Calendar
+    let weekday: DateFormatter
+    let time: DateFormatter
+    let date: DateFormatter
+    /// Short time in whatever zone it is given.
+    let worldTime: DateFormatter
+
+    init() {
+        let zone = TimeZone.current
+        let locale = Locale.current
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        self.calendar = calendar
+        func formatter(_ configure: (DateFormatter) -> Void) -> DateFormatter {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = zone
+            configure(formatter)
+            return formatter
+        }
+        self.weekday = formatter { $0.setLocalizedDateFormatFromTemplate("EEE") }
+        self.time = formatter {
+            $0.dateStyle = .none
+            $0.timeStyle = .short
+        }
+        self.date = formatter { $0.setLocalizedDateFormatFromTemplate("EEEMMMd") }
+        self.worldTime = formatter {
+            $0.dateStyle = .none
+            $0.timeStyle = .short
+        }
+    }
 }

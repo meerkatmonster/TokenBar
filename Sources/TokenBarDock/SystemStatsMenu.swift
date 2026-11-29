@@ -2,12 +2,28 @@ import AppKit
 
 /// Builds the detail menu shown when the system stats panel is clicked: the readings behind each
 /// number, plus the processes using the most CPU and memory.
+///
+/// The menu opens at once with what is already known. Readings the strip does not sample and the process lists
+/// arrive a moment later and are filled in while the menu is open, through the `update` functions.
 @MainActor
 public enum SystemStatsMenu {
+    /// Tags that mark the parts of the menu the `update` functions replace.
+    enum Section: Int {
+        case calendar = 0x7B01
+        case readings = 0x7B02
+        case topCPU = 0x7B03
+        case topMemory = 0x7B04
+        case moreReadings = 0x7B05
+    }
 
+    /// How long the process lists may take before the menu says they are unavailable.
+    static let processTimeout: TimeInterval = 3
+
+    /// - Parameter processes: The processes to list, or nil to read them in the background and fill the lists in
+    ///   once `ps` answers.
     public static func make(
         snapshot: SystemStatsSnapshot,
-        processes: [SystemProcessUsage] = SystemProcessSampler.sample(),
+        processes: [SystemProcessUsage]? = nil,
         unit: SystemTemperatureUnit = .current(),
         calendar: DockCalendarSnapshot? = nil,
         now: Date = Date(),
@@ -23,8 +39,9 @@ public enum SystemStatsMenu {
         // The menu must fit on screen above the Dock, so each reading gets one row here and the
         // long lists (top processes, breakdowns) live in submenus.
         if let calendar {
-            self.addCalendarSection(to: menu, calendar: calendar, now: now, requestAccess: requestCalendarAccess)
-            menu.addItem(.separator())
+            for item in self.calendarItems(calendar: calendar, now: now, requestAccess: requestCalendarAccess) {
+                menu.addItem(item)
+            }
         }
 
         if let advice {
@@ -53,54 +70,142 @@ public enum SystemStatsMenu {
         }
 
         menu.addItem(.sectionHeader(title: "System"))
-        menu.addItem(self.row("CPU", snapshot.cpuUsage.map { "\(Int($0.rounded()))%" } ?? "measuring…"))
+        for item in self.readingItems(snapshot: snapshot, unit: unit) {
+            menu.addItem(item)
+        }
+
+        menu.addItem(.separator())
+        menu.addItem(self.sectionSubmenu("Top Processes by CPU", section: .topCPU))
+        menu.addItem(self.sectionSubmenu("Top Processes by Memory", section: .topMemory))
+        menu.addItem(self.sectionSubmenu("More Readings", section: .moreReadings))
+        self.fillProcessLists(of: menu, with: processes.map(ProcessList.init(processes:)) ?? .loading)
+        self.fillMoreReadings(of: menu, snapshot: snapshot, unit: unit)
+
+        menu.addItem(.separator())
+        menu.addItem(DockMenuItem(title: "Open Activity Monitor") {
+            let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        })
+        self.layOutReadOnlyItems(in: menu)
+        if processes == nil {
+            self.loadProcesses(into: menu)
+        }
+        return menu
+    }
+
+    // MARK: - Updating an open menu
+
+    /// Replaces the readings with a newer snapshot. Safe while the menu is open.
+    public static func update(_ menu: NSMenu, snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit = .current()) {
+        self.replace(.readings, in: menu, with: self.readingItems(snapshot: snapshot, unit: unit)) { menu in
+            // Right after the "System" header.
+            (menu.items.firstIndex { $0.isSectionHeader && $0.title == "System" } ?? -1) + 1
+        }
+        self.fillMoreReadings(of: menu, snapshot: snapshot, unit: unit)
+        self.layOutReadOnlyItems(in: menu)
+    }
+
+    /// Replaces the calendar section, or removes it when `calendar` is nil: the widget was turned off or the
+    /// monitor stopped. Titles shown before access was withdrawn do not stay on screen.
+    public static func update(
+        _ menu: NSMenu,
+        calendar: DockCalendarSnapshot?,
+        now: Date = Date(),
+        requestAccess: (@MainActor () -> Void)? = nil)
+    {
+        let items = calendar.map { self.calendarItems(calendar: $0, now: now, requestAccess: requestAccess) } ?? []
+        self.replace(.calendar, in: menu, with: items) { _ in 0 }
+        self.layOutReadOnlyItems(in: menu)
+    }
+
+    /// What the process submenus show.
+    enum ProcessList: Equatable, Sendable {
+        case loading
+        /// The busiest processes by CPU and by memory, already named.
+        case top(cpu: [SystemProcessUsage], memory: [SystemProcessUsage])
+        /// `ps` failed or took too long.
+        case unavailable
+
+        /// Picks the rows to show. Full names are looked up only for those, which reads the process table, so
+        /// the background loader calls this off the main thread.
+        nonisolated init(processes: [SystemProcessUsage]) {
+            let top = SystemProcessSampler.topLists(processes, limit: 8, minimumCPU: 0.1)
+            self = .top(cpu: top.cpu, memory: top.memory)
+        }
+    }
+
+    static func update(_ menu: NSMenu, processes: ProcessList) {
+        self.fillProcessLists(of: menu, with: processes)
+    }
+
+    /// Runs `ps` off the main thread, with a deadline, and fills the lists of `menu` in when it answers.
+    private static func loadProcesses(into menu: NSMenu) {
+        let box = WeakMenu(menu)
+        SystemProcessSampler.sample(timeout: self.processTimeout) { processes in
+            let list = processes.map(ProcessList.init(processes:)) ?? .unavailable
+            Task { @MainActor in
+                guard let menu = box.menu else { return }
+                self.fillProcessLists(of: menu, with: list)
+            }
+        }
+    }
+
+    // MARK: - Sections
+
+    private static func readingItems(snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit) -> [NSMenuItem] {
+        let pending = "measuring…"
+        func sampled(_ source: SystemStatsSources) -> Bool {
+            snapshot.sampledSources.contains(source)
+        }
+        var items: [NSMenuItem] = []
+        items.append(self.row("CPU", snapshot.cpuUsage.map { "\(Int($0.rounded()))%" } ?? pending))
         if let gpu = snapshot.gpuUsage {
-            menu.addItem(self.row("GPU", "\(Int(gpu.rounded()))%"))
+            items.append(self.row("GPU", "\(Int(gpu.rounded()))%"))
+        } else if !sampled(.gpu) {
+            items.append(self.row("GPU", pending))
         }
         if let used = snapshot.memoryUsedBytes, let usage = snapshot.memoryUsage {
-            menu.addItem(self.row(
+            items.append(self.row(
                 "Memory",
                 "\(SystemStatsFormatting.gigabytes(used)) of "
                     + "\(SystemStatsFormatting.gigabytes(snapshot.memoryTotalBytes)) (\(Int(usage.rounded()))%)"))
         } else {
-            menu.addItem(self.row("Memory", "unavailable"))
+            items.append(self.row("Memory", sampled(.memory) ? "unavailable" : pending))
         }
-        menu.addItem(self.row("Memory pressure", self.pressureText(snapshot.memoryPressure)))
+        items.append(self.row(
+            "Memory pressure",
+            sampled(.memory) ? self.pressureText(snapshot.memoryPressure) : pending))
         if let hottest = snapshot.temperature {
-            menu.addItem(self.row("Temperature", SystemStatsFormatting.temperature(hottest, unit: unit)))
+            items.append(self.row("Temperature", SystemStatsFormatting.temperature(hottest, unit: unit)))
         } else {
-            menu.addItem(self.row("Temperature", "unavailable"))
+            items.append(self.row("Temperature", sampled(.temperature) ? "unavailable" : pending))
         }
-        if let down = snapshot.networkDownRate, let up = snapshot.networkUpRate {
-            menu.addItem(self.row(
-                "Network",
-                "↓ \(SystemStatsFormatting.rate(down))  ↑ \(SystemStatsFormatting.rate(up))"))
-        }
+        let down = SystemStatsFormatting.networkRate(
+            snapshot.networkDownRate,
+            unavailable: snapshot.isNetworkDownUnavailable) ?? pending
+        let up = SystemStatsFormatting.networkRate(
+            snapshot.networkUpRate,
+            unavailable: snapshot.isNetworkUpUnavailable) ?? pending
+        items.append(self.row("Network", "↓ \(down)  ↑ \(up)"))
         if let battery = snapshot.battery {
-            menu.addItem(self.row(
+            items.append(self.row(
                 "Battery",
                 "\(Int(battery.percent.rounded()))% · \(SystemStatsFormatting.batteryStatus(battery))"))
+        } else if !sampled(.battery) {
+            items.append(self.row("Battery", pending))
         }
         if let total = snapshot.diskTotalBytes, let available = snapshot.diskAvailableBytes {
-            menu.addItem(self.row(
+            items.append(self.row(
                 "Disk free",
-                "\(SystemStatsFormatting.gigabytes(available)) of \(SystemStatsFormatting.gigabytes(total))"))
+                "\(SystemStatsFormatting.diskSize(available)) of \(SystemStatsFormatting.diskSize(total))"))
+        } else if !sampled(.disk) {
+            items.append(self.row("Disk free", pending))
         }
+        return self.tagged(items, .readings)
+    }
 
-        menu.addItem(.separator())
-        // Full names are looked up only for the rows shown.
-        let top = SystemProcessSampler.topLists(processes, limit: 8, minimumCPU: 0.1)
-        menu.addItem(self.submenu("Top Processes by CPU") { submenu in
-            for process in top.cpu {
-                submenu.addItem(self.row(process.name, String(format: "%.1f%%", process.cpuPercent)))
-            }
-        })
-        menu.addItem(self.submenu("Top Processes by Memory") { submenu in
-            for process in top.memory {
-                submenu.addItem(self.row(process.name, self.memoryText(process.memoryBytes)))
-            }
-        })
-        menu.addItem(self.submenu("More Readings") { submenu in
+    private static func fillMoreReadings(of menu: NSMenu, snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit) {
+        self.fill(.moreReadings, of: menu) { submenu in
             if let user = snapshot.cpuUser, let system = snapshot.cpuSystem {
                 submenu.addItem(self.row("CPU user", "\(Int(user.rounded()))%"))
                 submenu.addItem(self.row("CPU system", "\(Int(system.rounded()))%"))
@@ -132,68 +237,117 @@ public enum SystemStatsMenu {
             if snapshot.uptime > 0 {
                 submenu.addItem(self.row("Uptime", SystemStatsFormatting.uptime(snapshot.uptime)))
             }
-        })
-
-        menu.addItem(.separator())
-        menu.addItem(DockMenuItem(title: "Open Activity Monitor") {
-            let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-        })
-        self.layOutReadOnlyItems(in: menu)
-        return menu
+        }
     }
 
-    /// An item that opens a submenu of read-only rows.
-    private static func submenu(_ title: String, build: (NSMenu) -> Void) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        let submenu = NSMenu(title: title)
-        submenu.autoenablesItems = false
-        build(submenu)
-        self.layOutReadOnlyItems(in: submenu)
-        item.submenu = submenu
-        return item
+    private static func fillProcessLists(of menu: NSMenu, with processes: ProcessList) {
+        guard case let .top(cpu, memory) = processes else {
+            let text = processes == .loading ? "Loading…" : "Unavailable"
+            for section in [Section.topCPU, .topMemory] {
+                self.fill(section, of: menu) { $0.addItem(self.row(text, "", isDetail: true)) }
+            }
+            return
+        }
+        self.fill(.topCPU, of: menu) { submenu in
+            for process in cpu {
+                submenu.addItem(self.row(process.name, String(format: "%.1f%%", process.cpuPercent)))
+            }
+        }
+        self.fill(.topMemory, of: menu) { submenu in
+            for process in memory {
+                submenu.addItem(self.row(process.name, self.memoryText(process.memoryBytes)))
+            }
+        }
     }
 
-    private static func addCalendarSection(
-        to menu: NSMenu,
+    private static func calendarItems(
         calendar: DockCalendarSnapshot,
         now: Date,
         requestAccess: (@MainActor () -> Void)?)
+        -> [NSMenuItem]
     {
-        menu.addItem(.sectionHeader(title: "Calendar"))
+        var items: [NSMenuItem] = [.sectionHeader(title: "Calendar")]
         switch calendar.access {
         case .granted:
             let upcoming = calendar.events.filter { $0.end > now }
             if upcoming.isEmpty {
-                menu.addItem(self.row("No more events", "through tomorrow"))
+                items.append(self.row("No more events", "through tomorrow"))
             }
             for event in upcoming.prefix(4) {
                 let isToday = Calendar.current.isDate(event.start, inSameDayAs: now) || event.start < now
                 let time = DockCalendarFormatting.timeRange(for: event)
-                menu.addItem(self.row(event.title, isToday ? time : "Tomorrow, \(time)"))
+                items.append(self.row(event.title, isToday ? time : "Tomorrow, \(time)"))
             }
             if upcoming.count > 4 {
-                menu.addItem(self.row("\(upcoming.count - 4) more", "", isDetail: true))
+                items.append(self.row("\(upcoming.count - 4) more", "", isDetail: true))
             }
         case .notDetermined:
-            menu.addItem(DockMenuItem(title: "Allow Calendar Access…") {
+            items.append(DockMenuItem(title: "Allow Calendar Access…") {
                 requestAccess?()
             })
         case .denied:
-            menu.addItem(self.row("Calendar access is off", ""))
-            menu.addItem(DockMenuItem(title: "Open Privacy Settings…") {
+            items.append(self.row("Calendar access is off", ""))
+            items.append(DockMenuItem(title: "Open Privacy Settings…") {
                 let settings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
                 if let url = URL(string: settings) {
                     NSWorkspace.shared.open(url)
                 }
             })
         case .unavailable:
-            menu.addItem(self.row("Calendar is unavailable in this build", ""))
+            items.append(self.row("Calendar is unavailable in this build", ""))
         }
-        menu.addItem(DockMenuItem(title: "Open Calendar") {
+        items.append(DockMenuItem(title: "Open Calendar") {
             let url = URL(fileURLWithPath: "/System/Applications/Calendar.app")
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         })
+        items.append(.separator())
+        return self.tagged(items, .calendar)
+    }
+
+    // MARK: - Building blocks
+
+    private static func tagged(_ items: [NSMenuItem], _ section: Section) -> [NSMenuItem] {
+        for item in items {
+            item.tag = section.rawValue
+        }
+        return items
+    }
+
+    /// Swaps the items tagged `section` for `items`, where the old ones were, or at `fallbackIndex` when the
+    /// section was empty.
+    private static func replace(
+        _ section: Section,
+        in menu: NSMenu,
+        with items: [NSMenuItem],
+        fallbackIndex: (NSMenu) -> Int)
+    {
+        var index: Int?
+        for (position, item) in menu.items.enumerated().reversed() where item.tag == section.rawValue {
+            menu.removeItem(at: position)
+            index = position
+        }
+        let start = min(menu.numberOfItems, max(0, index ?? fallbackIndex(menu)))
+        for (offset, item) in items.enumerated() {
+            menu.insertItem(item, at: start + offset)
+        }
+    }
+
+    /// An item that opens a submenu of read-only rows, filled by ``fill(_:of:build:)``.
+    private static func sectionSubmenu(_ title: String, section: Section) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let submenu = NSMenu(title: title)
+        submenu.autoenablesItems = false
+        item.submenu = submenu
+        item.tag = section.rawValue
+        return item
+    }
+
+    /// Refills a section's submenu in place, so an open submenu stays open with its new rows.
+    private static func fill(_ section: Section, of menu: NSMenu, build: (NSMenu) -> Void) {
+        guard let submenu = menu.items.first(where: { $0.tag == section.rawValue })?.submenu else { return }
+        submenu.removeAllItems()
+        build(submenu)
+        self.layOutReadOnlyItems(in: submenu)
     }
 
     /// A label with its value right-aligned in a second column. Detail rows (processes) are quieter.
@@ -257,6 +411,15 @@ public enum SystemStatsMenu {
         case .critical: "Critical"
         @unknown default: "Unknown"
         }
+    }
+}
+
+/// Lets a background reply reach a menu without keeping a closed one alive.
+private final class WeakMenu: @unchecked Sendable {
+    weak var menu: NSMenu?
+
+    init(_ menu: NSMenu) {
+        self.menu = menu
     }
 }
 

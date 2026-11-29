@@ -44,9 +44,27 @@ public struct DockCalendarSnapshot: Equatable, Sendable {
         return upcoming.first { !$0.isAllDay } ?? upcoming.first
     }
 
-    /// Timed events still to come today, for the "N more" count.
+    /// Timed events still to come today.
     public func remainingTodayCount(now: Date = Date(), calendar: Calendar = .current) -> Int {
         self.events.count { !$0.isAllDay && $0.end > now && calendar.isDate($0.start, inSameDayAs: now) }
+    }
+
+    /// Timed events other than `featured` that are not over and belong to the rest of today, for the widget's
+    /// "+N more". An event that began yesterday and runs on counts; `featured` is left out once, so the count is
+    /// right whether or not it started today.
+    public func otherEventsTodayCount(
+        besides featured: DockCalendarEvent,
+        now: Date = Date(),
+        calendar: Calendar = .current)
+        -> Int
+    {
+        let startOfToday = calendar.startOfDay(for: now)
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? now.addingTimeInterval(86400)
+        var others = self.events.filter { !$0.isAllDay && $0.end > now && $0.start < endOfToday }
+        if let index = others.firstIndex(of: featured) {
+            others.remove(at: index)
+        }
+        return others.count
     }
 }
 
@@ -65,16 +83,41 @@ public enum DockCalendarFormatting {
     }
 
     /// `11:00 – 11:45 AM`, or `All day`. The day period is written once when both times share it.
+    ///
+    /// An event that ends on a later day names that day (`11:30 PM – Wed 1:30 AM`), and one whose start and end
+    /// fall either side of a clock change shows each time's zone (`1:30 AM EDT – 1:30 AM EST`), so the range is
+    /// never mistaken for a shorter one.
     public static func timeRange(for event: DockCalendarEvent, locale: Locale = .current, timeZone: TimeZone = .current)
         -> String
     {
         guard !event.isAllDay else { return "All day" }
-        let formatter = DateIntervalFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
-        return formatter.string(from: event.start, to: event.end)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        // An event that ends exactly at midnight ends with the day it started on.
+        let lastMoment = event.end > event.start && event.end == calendar.startOfDay(for: event.end)
+            ? event.end.addingTimeInterval(-1)
+            : event.end
+        let endsLaterDay = calendar.startOfDay(for: lastMoment) > calendar.startOfDay(for: event.start)
+        let crossesClockChange = timeZone.secondsFromGMT(for: event.start) != timeZone.secondsFromGMT(for: event.end)
+        guard endsLaterDay || crossesClockChange else {
+            let formatter = DateIntervalFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            formatter.dateStyle = .none
+            formatter.timeStyle = .short
+            return formatter.string(from: event.start, to: event.end)
+        }
+        func format(_ date: Date, template: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            formatter.setLocalizedDateFormatFromTemplate(template)
+            return formatter.string(from: date)
+        }
+        let zone = crossesClockChange ? "z" : ""
+        let start = format(event.start, template: "jmm" + zone)
+        let end = format(event.end, template: (endsLaterDay ? "EEE" : "") + "jmm" + zone)
+        return "\(start) \u{2013} \(end)"
     }
 }
 
@@ -100,7 +143,11 @@ struct DockCalendarSource {
                     ?? now.addingTimeInterval(172_800)
                 let predicate = store.predicateForEvents(withStart: startOfToday, end: endOfTomorrow, calendars: nil)
                 return store.events(matching: predicate)
-                    .filter { $0.endDate > now && $0.status != .canceled }
+                    .filter { event in
+                        let me = event.attendees?.first { $0.isCurrentUser }
+                        return event.endDate > now
+                            && DockCalendarSource.isShown(status: event.status, myStatus: me?.participantStatus)
+                    }
                     .sorted { $0.startDate < $1.startDate }
                     .map { event in
                         DockCalendarEvent(
@@ -116,6 +163,12 @@ struct DockCalendarSource {
             },
             changeNotificationObject: store)
     }
+
+    /// Whether an event belongs on the widget: not cancelled, and not an invitation the user declined. Events
+    /// with no attendees (the user's own) have no status of the user's and always count.
+    nonisolated static func isShown(status: EKEventStatus, myStatus: EKParticipantStatus?) -> Bool {
+        status != .canceled && myStatus != .declined
+    }
 }
 
 /// Watches the user's calendars and publishes the events still ahead.
@@ -128,7 +181,10 @@ public final class DockCalendarMonitor {
     public var onUpdate: ((DockCalendarSnapshot) -> Void)?
 
     private let source: DockCalendarSource
+    private let notificationCenter: NotificationCenter
     private var changeObserver: NSObjectProtocol?
+    /// Time-zone, clock and day changes move "today" and "tomorrow" under the events.
+    private var timeObservers: [NSObjectProtocol] = []
     private var timer: Timer?
     /// Bumped by every start and stop, so a permission reply from an earlier run is ignored.
     private var generation = 0
@@ -141,9 +197,17 @@ public final class DockCalendarMonitor {
         self.init(source: .eventKit())
     }
 
-    init(source: DockCalendarSource) {
+    init(source: DockCalendarSource, notificationCenter: NotificationCenter = .default) {
         self.source = source
+        self.notificationCenter = notificationCenter
     }
+
+    /// Changes after which the events through tomorrow have to be read again.
+    static let timeChangeNotifications: [Notification.Name] = [
+        .NSSystemTimeZoneDidChange,
+        .NSSystemClockDidChange,
+        .NSCalendarDayChanged,
+    ]
 
     public var isRunning: Bool {
         self.timer != nil
@@ -152,13 +216,24 @@ public final class DockCalendarMonitor {
     public func start() {
         guard self.timer == nil else { return }
         self.generation &+= 1
-        self.changeObserver = NotificationCenter.default.addObserver(
+        self.changeObserver = self.notificationCenter.addObserver(
             forName: .EKEventStoreChanged,
             object: self.source.changeNotificationObject,
             queue: .main)
         { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.refresh()
+            }
+        }
+        self.timeObservers = Self.timeChangeNotifications.map { name in
+            self.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if name == .NSSystemTimeZoneDidChange {
+                        // `TimeZone.current` and `Calendar.current` are cached until this is called.
+                        NSTimeZone.resetSystemTimeZone()
+                    }
+                    self?.refresh()
+                }
             }
         }
         // Events also age out as time passes, with no notification.
@@ -178,10 +253,11 @@ public final class DockCalendarMonitor {
         self.generation &+= 1
         self.timer?.invalidate()
         self.timer = nil
-        if let changeObserver {
-            NotificationCenter.default.removeObserver(changeObserver)
+        for observer in [self.changeObserver].compactMap(\.self) + self.timeObservers {
+            self.notificationCenter.removeObserver(observer)
         }
         self.changeObserver = nil
+        self.timeObservers = []
         self.publish(DockCalendarSnapshot(access: self.snapshot.access))
     }
 
