@@ -316,8 +316,10 @@ public final class CapacityRecorder {
     /// Loads the history, trusting nothing about the file: it must be a regular file owned by this user
     /// and of a sensible size, and buckets with impossible values are dropped.
     nonisolated static func load(from url: URL, now: Date = Date()) -> CapacityHistory? {
-        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed.
-        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed. O_NONBLOCK: a named
+        // pipe or device in its place opens at once instead of waiting for a writer, and is then refused below.
+        // This runs at launch on the main actor, so it must never wait. Reading a regular file ignores the flag.
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { return nil }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         var status = stat()
