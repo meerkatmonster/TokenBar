@@ -365,7 +365,8 @@ final class TokenBarDockCoordinator {
                 icon: ProviderBrandIcon.image(for: provider),
                 session: Self.window(from: snapshot?.primary),
                 weekly: Self.window(from: snapshot?.secondary),
-                isStale: self.store.isStale(provider: provider))
+                isStale: self.store.isStale(provider: provider),
+                updatedAt: snapshot?.updatedAt)
             return (usage, labels?.primary ?? metadata.sessionLabel, labels?.secondary ?? metadata.weeklyLabel)
         }
         return DockPanelSnapshot(

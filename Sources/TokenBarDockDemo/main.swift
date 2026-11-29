@@ -4,12 +4,14 @@ import TokenBarDock
 // Development harness for the Dock panel. Shows the panel with sample data so its look and
 // placement can be checked without building the full app.
 //
-//   swift run --build-system native TokenBarDockDemo [--tiles N] [--style glass|dark]
+//   swift run --disable-sandbox TokenBarDockDemo [--tiles N] [--style glass|dark]
 //       [--placement leading|trailing|free:0.5] [--providers N] [--seconds N] [--used] [--low]
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
 //
-// Usage numbers are sample data. The widget strip at the Dock's other end is live.
+// With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
+// previews another Dock size on the Dock's real edge, bottom or side. Usage numbers are sample data; the widget
+// strip at the Dock's other end is live. The layout is printed once the panels have settled.
 
 struct DemoOptions {
     var tiles = 2
@@ -88,17 +90,10 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         self.statsController = DockPanelController(content: .widgets, configuration: statsConfiguration)
 
         if let tileSize = options.dockTileSize {
-            // Simulate a Dock of that size, centred where a real one would rest.
+            // Simulate a Dock of that size, centred on the real Dock's edge. Reuses the shared monitor's last
+            // reading (the screen and the edge) rather than reading the Dock again on every layout.
             let simulated: @MainActor () -> DockGeometry? = {
-                guard var geometry = DockGeometryReader.current() else { return nil }
-                let width = min(geometry.screenFrame.width - 80, 20 * (tileSize + 4) + 20)
-                geometry.preferences.tileSize = tileSize
-                geometry.dockBarFrame = CGRect(
-                    x: geometry.screenFrame.midX - width / 2,
-                    y: geometry.screenFrame.minY + 5,
-                    width: width,
-                    height: tileSize + 20)
-                return geometry
+                DockGeometryMonitor.shared.geometry?.simulatingDock(tileSize: tileSize)
             }
             self.controller.geometryProvider = simulated
             self.statsController.geometryProvider = simulated
@@ -148,21 +143,40 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
                     start: now.addingTimeInterval(3 * 3600),
                     end: now.addingTimeInterval(3.5 * 3600)),
             ])
-            print("statsFrame=\(self.statsController.frame)")
-            print("visibleWidgets=\(self.statsController.visibleWidgetKinds.map(\.rawValue).joined(separator: ","))")
         }
-
-        let geometry = self.controller.geometry
-        print("panelFrame=\(self.controller.frame)")
-        print("dockBarFrame=\(geometry?.dockBarFrame.map { "\($0)" } ?? "unknown")")
-        print("accessibilityTrusted=\(DockAccessibility.isTrusted)")
-        print("tileSize=\(geometry?.preferences.tileSize ?? 0) edge=\(geometry?.preferences.edge.rawValue ?? "?")")
+        self.logLayoutOnceSettled()
 
         if let seconds = self.options.seconds {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    /// The panels lay out once the Dock's geometry has been read, which happens off the main thread after
+    /// `show()`. Wait for that first layout, and for the frames to stop moving, before reporting them.
+    private func logLayoutOnceSettled(previous: [CGRect] = [], deadline: Date = Date().addingTimeInterval(5)) {
+        let controllers = self.options.showsStats ? [self.controller, self.statsController] : [self.controller]
+        let frames = controllers.map(\.frame)
+        let laidOut = controllers.allSatisfy { $0.geometry != nil }
+        guard (laidOut && frames == previous) || Date() >= deadline else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.logLayoutOnceSettled(previous: frames, deadline: deadline)
+            }
+            return
+        }
+        if !laidOut {
+            print("layout=pending (no Dock geometry after 5 s)")
+        }
+        let geometry = self.controller.geometry
+        print("panelFrame=\(self.controller.frame)")
+        if self.options.showsStats {
+            print("statsFrame=\(self.statsController.frame)")
+            print("visibleWidgets=\(self.statsController.visibleWidgetKinds.map(\.rawValue).joined(separator: ","))")
+        }
+        print("dockBarFrame=\(geometry?.dockBarFrame.map { "\($0)" } ?? "unknown")")
+        print("accessibilityTrusted=\(DockAccessibility.isTrusted)")
+        print("tileSize=\(geometry?.preferences.tileSize ?? 0) edge=\(geometry?.preferences.edge.rawValue ?? "?")")
     }
 
     private func sampleSnapshot() -> DockPanelSnapshot {

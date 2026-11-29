@@ -32,7 +32,10 @@ extension SettingsPane {
         // Pre-0.41.1 releases persisted the retired Display pane; its contents moved to Menu Bar.
         case "display": self = .menuBar
         case "menu": self = .menu
-        case "dock": self = .dock
+        case "dock":
+            // Token Bar: an ungated build reopens its default pane instead of a pane it does not list.
+            guard TokenBarFeatures.isEnabled else { return nil }
+            self = .dock
         case "advanced": self = .advanced
         case "hooks": self = .hooks
         case "plugins": self = .plugins

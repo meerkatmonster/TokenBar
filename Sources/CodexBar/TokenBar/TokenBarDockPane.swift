@@ -159,7 +159,7 @@ private struct TokenBarDockWidgetRow: View {
             Button {
                 self.model.move(self.kind, by: -1)
             } label: {
-                Image(systemName: "chevron.up")
+                Self.arrow("chevron.up")
             }
             .disabled(order.first == self.kind)
             .help(L("dock_widget_higher_priority"))
@@ -170,7 +170,7 @@ private struct TokenBarDockWidgetRow: View {
             Button {
                 self.model.move(self.kind, by: 1)
             } label: {
-                Image(systemName: "chevron.down")
+                Self.arrow("chevron.down")
             }
             .disabled(order.last == self.kind)
             .help(L("dock_widget_lower_priority"))
@@ -178,6 +178,14 @@ private struct TokenBarDockWidgetRow: View {
             .accessibilityHint(Text(L("dock_widget_lower_priority_hint", self.kind.localizedTitle)))
         }
         .buttonStyle(.borderless)
+    }
+
+    /// A borderless button is only as large as its label, and a bare chevron is about 11 x 6 pt. Pad it to a
+    /// 24 pt square that all takes clicks, so the arrows are easy to hit with a trackpad.
+    private static func arrow(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .frame(width: 24, height: 24)
+            .contentShape(Rectangle())
     }
 }
 

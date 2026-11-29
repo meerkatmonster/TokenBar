@@ -110,7 +110,7 @@ final class DockUsageContentView: DockPanelContentView {
                 height: rowHeight - barHeight - 1 * scale)
 
             context.saveGState()
-            if provider.isStale {
+            if provider.isOutdated() {
                 context.setAlpha(0.45)
             }
             let iconSide = min(iconColumn, textArea.height)
@@ -206,7 +206,7 @@ final class DockUsageContentView: DockPanelContentView {
         let scale = self.metrics.scale
         context.saveGState()
         defer { context.restoreGState() }
-        if provider.isStale {
+        if provider.isOutdated() {
             context.setAlpha(0.45)
         }
 
@@ -249,7 +249,7 @@ final class DockUsageContentView: DockPanelContentView {
         // Wide columns have room for the reset countdown between the icon and the number.
         if let resetsAt = window?.resetsAt {
             let countdown = NSAttributedString(
-                string: DockUsageFormatting.countdown(to: resetsAt),
+                string: DockUsageFormatting.compactReset(at: resetsAt),
                 attributes: [
                     .font: NSFont.monospacedDigitSystemFont(ofSize: 8.5 * scale, weight: .medium),
                     .foregroundColor: NSColor.secondaryLabelColor,

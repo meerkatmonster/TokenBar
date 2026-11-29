@@ -3,19 +3,28 @@ import ApplicationServices
 
 // Verification tool for Token Bar's Dock panels. Run it through Scripts/tokenbar_verify.sh.
 //
-// The panels are borderless, non-activating windows: they are absent from the accessibility tree,
-// and events posted straight to the process never reach them. The only way to exercise them is a
-// real (HID-level) click, so `click` and `context-menu` move the pointer for a fraction of a second
-// and put it back. They need Accessibility access for the terminal that runs them.
+// The panels are borderless, non-activating windows. Accessibility lists each one as a window holding a
+// labelled button with the panel's readout as its value, but the button has no press action, and events
+// posted straight to the process never reach the panels. The only way to exercise them is a real
+// (HID-level) click, so `click` and `context-menu` move the pointer for a fraction of a second and put it
+// back. They need Accessibility access for the terminal that runs them; `capture` and `click … out.png`
+// need Screen Recording access.
+//
+// The tool looks for the app by bundle identifier: dev.tokenbar.TokenBar, or TOKENBAR_BUNDLE_ID when a
+// build was packaged with another one.
 //
 //   dock                         Print where the Dock is and whether it is on screen
 //   windows                      List Token Bar's on-screen windows
 //   dialogs                      List pending system prompts (Keychain, permissions)
-//   wait-visible [seconds]       Wait until both panels can be seen (default 120); exit 2 if not
+//   wait-visible [seconds] [usage|widgets]
+//                                Wait until the panels (default both) are listed on screen, on a display and
+//                                uncovered at their center (default 120 s); print each panel's state; exit 2
+//                                if one never is
 //   capture <out.png> [usage|widgets]
 //                                Screenshot the Dock and panels on the chosen panel's display (default usage)
 //   click <usage|widgets> [out.png] [--timeout seconds]
-//                                Time a new menu opening, optionally screenshot it, then dismiss it
+//                                Time a new menu opening, optionally screenshot it, then dismiss it and
+//                                check no rebuilt menu took its place
 //   context-menu <usage|widgets> <item prefix> [--timeout seconds]
 //                                Right-click and invoke the uniquely matching enabled Accessibility item
 //
@@ -24,7 +33,8 @@ import ApplicationServices
 // 5 screenshot failure, 6 permission unavailable or system prompt visible, 7 menu or item unverified,
 // 64 invalid arguments.
 
-let bundleIdentifier = "dev.tokenbar.TokenBar"
+let bundleIdentifier = ProcessInfo.processInfo.environment["TOKENBAR_BUNDLE_ID"].flatMap { $0.isEmpty ? nil : $0 }
+    ?? "dev.tokenbar.TokenBar"
 let panelTitles = ["usage": "Token Bar Usage", "widgets": "Token Bar Widgets"]
 /// Window layer AppKit gives pop-up menus.
 let menuLayer = 101
@@ -62,14 +72,29 @@ func reportError(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
 }
 
+/// Where to put the pointer back after a click, and when: a click needs the pointer in place briefly, but
+/// observing the menu starts right away.
+var pendingPointerRestore: (point: CGPoint, notBefore: TimeInterval)?
+let pointerRestoreDelay: TimeInterval = 0.06
+
+func restorePointer(waiting: Bool) {
+    guard let pending = pendingPointerRestore else { return }
+    let remaining = pending.notBefore - ProcessInfo.processInfo.systemUptime
+    guard remaining <= 0 || waiting else { return }
+    if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+    CGWarpMouseCursorPosition(pending.point)
+    pendingPointerRestore = nil
+}
+
 func fail(_ message: String, code: Int32) -> Never {
+    restorePointer(waiting: true)
     reportError(message)
     exit(code)
 }
 
 func tokenBarPID() -> pid_t {
     guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == bundleIdentifier })
-    else { fail("Token Bar is not running", code: 1) }
+    else { fail("Token Bar (\(bundleIdentifier)) is not running", code: 1) }
     return app.processIdentifier
 }
 
@@ -179,8 +204,8 @@ func click(_ target: WindowInfo, right: Bool) -> (started: TimeInterval, existin
     downEvent.post(tap: .cghidEventTap)
     let started = ProcessInfo.processInfo.systemUptime
     upEvent.post(tap: .cghidEventTap)
-    usleep(60000)
-    CGWarpMouseCursorPosition(original)
+    // Observation starts now; the pointer goes back once the click has had time to land.
+    pendingPointerRestore = (original, started + pointerRestoreDelay)
     return (started, existingMenus, display)
 }
 
@@ -191,19 +216,22 @@ func waitForNewMenus(
     let deadline = click.started + timeout
     while true {
         let windows = onScreenWindows()
-        checkForPrompts(in: windows)
         let elapsed = ProcessInfo.processInfo.systemUptime - click.started
+        restorePointer(waiting: false)
+        checkForPrompts(in: windows)
         guard elapsed <= timeout else { break }
         let menus = menuWindows(in: windows).filter {
             $0.ownerPID == pid && !click.existingMenus.contains($0.number) && click.display.intersects($0.bounds)
         }
         if !menus.isEmpty {
+            restorePointer(waiting: true)
             print("menusOpened=\(menus.count) timeToOpenMs=\(Int((elapsed * 1000).rounded()))")
             return menus
         }
         let remaining = deadline - ProcessInfo.processInfo.systemUptime
         guard remaining > 0 else { break }
-        Thread.sleep(forTimeInterval: min(0.05, remaining))
+        // Poll tightly at first so a menu that opens and closes quickly is still seen.
+        Thread.sleep(forTimeInterval: min(elapsed < 0.25 ? 0.01 : 0.05, remaining))
     }
     print("menusOpened=0")
     fail("No new Token Bar menu appeared within \(timeout)s", code: 3)
@@ -216,7 +244,10 @@ func isCurrentMenu(_ menu: WindowInfo, in windows: [WindowInfo]) -> Bool {
     return topWindow(at: front.bounds.center, in: windows)?.number == front.number
 }
 
-func dismiss(_ menu: WindowInfo) {
+/// Sends Escape to the clicked menu and waits until it is gone. Token Bar can rebuild an open usage menu and show it
+/// again, so the menu only counts as dismissed when no menu that was not open before the click appears in its
+/// place for a short while afterwards.
+func dismiss(_ menu: WindowInfo, existingMenus: Set<Int>) {
     let escapeKey: CGKeyCode = 53
     guard let down = CGEvent(keyboardEventSource: eventSource, virtualKey: escapeKey, keyDown: true),
           let up = CGEvent(keyboardEventSource: eventSource, virtualKey: escapeKey, keyDown: false)
@@ -227,18 +258,28 @@ func dismiss(_ menu: WindowInfo) {
     down.post(tap: .cghidEventTap)
     up.post(tap: .cghidEventTap)
     let deadline = ProcessInfo.processInfo.systemUptime + 0.5
+    let settleTime: TimeInterval = 0.4
+    var closedAt: TimeInterval?
     while true {
         let windows = onScreenWindows()
         checkForPrompts(in: windows)
+        let now = ProcessInfo.processInfo.systemUptime
         let remaining = menuWindows(in: windows).filter { $0.ownerPID == menu.ownerPID }
-        if !remaining.contains(where: { $0.number == menu.number }) {
-            print("menusAfterEscape=\(remaining.count)")
-            return
+        let replacement = remaining.first { !existingMenus.contains($0.number) && $0.number != menu.number }
+        if let replacement {
+            fail("A new Token Bar menu (window \(replacement.number)) opened after Escape", code: 7)
         }
-        guard ProcessInfo.processInfo.systemUptime < deadline else {
-            fail("The clicked menu is still open after Escape", code: 7)
+        if remaining.contains(where: { $0.number == menu.number }) {
+            guard now < deadline else { fail("The clicked menu is still open after Escape", code: 7) }
+        } else if let closedAt {
+            if now - closedAt >= settleTime {
+                print("menusAfterEscape=\(remaining.count)")
+                return
+            }
+        } else {
+            closedAt = now
         }
-        usleep(50000)
+        usleep(25000)
     }
 }
 
@@ -335,6 +376,37 @@ extension CGRect {
     var center: CGPoint { CGPoint(x: self.midX, y: self.midY) }
 }
 
+/// What `wait-visible` knows about one panel. Being listed by the window server and lying on a display does not
+/// mean the panel can be seen: an opaque window can cover it, which is what `uncovered` checks.
+struct PanelState {
+    var key: String
+    var listed: Bool
+    var onDisplay: Bool
+    var coveredBy: String?
+
+    var isVisible: Bool { self.listed && self.onDisplay && self.coveredBy == nil }
+
+    var line: String {
+        let uncovered = self.listed && self.coveredBy == nil
+        return "\(self.key) listed=\(self.listed) onDisplay=\(self.onDisplay) uncovered=\(uncovered)"
+            + (self.coveredBy.map { " coveredBy=\"\($0)\"" } ?? "")
+    }
+}
+
+func panelState(_ key: String, pid: pid_t, windows: [WindowInfo], displays: [CGRect]) -> PanelState {
+    guard let title = panelTitles[key],
+          let window = windows.first(where: { $0.ownerPID == pid && $0.name == title && $0.alpha > 0 })
+    else { return PanelState(key: key, listed: false, onDisplay: false, coveredBy: nil) }
+    let center = window.bounds.center
+    let top = topWindow(at: center, in: windows)
+    let covered = top.map { $0.number != window.number } ?? false
+    return PanelState(
+        key: key,
+        listed: true,
+        onDisplay: displays.contains { $0.contains(center) },
+        coveredBy: covered ? (top.map { $0.owner.isEmpty ? "window \($0.number)" : $0.owner }) : nil)
+}
+
 func positiveSeconds(_ raw: String) -> Double {
     guard let seconds = Double(raw), seconds.isFinite, seconds > 0 else {
         fail("Expected a positive timeout in seconds, got '\(raw)'", code: 64)
@@ -374,18 +446,25 @@ case "dialogs":
     }
 
 case "wait-visible":
-    let timeout = arguments.dropFirst().first.map(positiveSeconds) ?? 120
+    guard arguments.count <= 3 else { fail("usage: wait-visible [seconds] [usage|widgets]", code: 64) }
+    var waitArguments = Array(arguments.dropFirst())
+    var keys = panelTitles.keys.sorted()
+    if let last = waitArguments.last, panelTitles[last] != nil {
+        keys = [last]
+        waitArguments.removeLast()
+    }
+    guard waitArguments.count <= 1 else { fail("usage: wait-visible [seconds] [usage|widgets]", code: 64) }
+    let timeout = waitArguments.first.map(positiveSeconds) ?? 120
     let deadline = ProcessInfo.processInfo.systemUptime + timeout
     let pid = tokenBarPID()
-    let titles = Set(panelTitles.values)
+    var states: [PanelState] = []
     while true {
         let windows = onScreenWindows()
         checkForPrompts(in: windows)
         let displays = activeDisplays()
-        let visible = windows.filter { window in
-            window.ownerPID == pid && window.alpha > 0 && displays.contains { $0.contains(window.bounds.center) }
-        }
-        if titles.isSubset(of: visible.map(\.name)) {
+        states = keys.map { panelState($0, pid: pid, windows: windows, displays: displays) }
+        if states.allSatisfy(\.isVisible) {
+            states.forEach { print($0.line) }
             print("panels visible")
             exit(0)
         }
@@ -393,7 +472,11 @@ case "wait-visible":
         guard remaining > 0 else { break }
         Thread.sleep(forTimeInterval: min(3, remaining))
     }
-    fail("Panels did not become visible within \(timeout)s", code: 2)
+    states.forEach { print($0.line) }
+    fail(
+        "Panels did not become visible within \(timeout)s. A panel that is not listed is hidden (full-screen Space, "
+            + "locked screen) or switched off; pass usage or widgets to wait for one panel only.",
+        code: 2)
 
 case "capture":
     guard (2...3).contains(arguments.count) else { fail("usage: capture <out.png> [usage|widgets]", code: 64) }
@@ -435,7 +518,7 @@ case "click":
         captureError = screenshot(region, to: arguments[2])
         if let captureError { reportError(captureError) } else { print("captured \(arguments[2])") }
     }
-    dismiss(menu)
+    dismiss(menu, existingMenus: timing.existingMenus)
     if captureError != nil { exit(5) }
 
 case "context-menu":

@@ -371,7 +371,9 @@ private func makeUpdaterController() -> UpdaterProviding {
             notifier: HomebrewUpdateNotifier(dependencies: .live))
     }
 
-    guard isDeveloperIDSigned(bundleURL: bundleURL) else {
+    guard isDeveloperIDSigned(bundleURL: bundleURL),
+          UpdateFeed.isConfigured(infoDictionary: Bundle.main.infoDictionary)
+    else {
         return DisabledUpdaterController(unavailableReason: "Updates unavailable in this build.")
     }
 
@@ -814,7 +816,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings: SettingsStore,
         statusController: StatusItemController)
     {
-        guard !SettingsStore.isRunningTests, self.tokenBarDockCoordinator == nil else { return }
+        guard TokenBarFeatures.isEnabled, !SettingsStore.isRunningTests, self.tokenBarDockCoordinator == nil else {
+            return
+        }
         let coordinator = TokenBarDockCoordinator(
             store: store,
             settings: settings,
