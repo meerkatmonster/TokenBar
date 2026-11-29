@@ -16,7 +16,14 @@ import TokenBarPauseKit
 //   above it.
 //
 // A terminal leader is verified when its executable and signature pass the same runtime check, and it runs in a system
-// shell, under `/usr/bin/login`, under a process signed by Orca's team.
+// shell, under `/usr/bin/login`, under a process signed by Orca's team. Its shell is paused with it (first to stop,
+// last to resume) only while the agent is the terminal's foreground job: then the shell is just waiting for it, and
+// stopping the agent alone would let job control take the terminal back. When the agent runs in the background the
+// shell may be busy with the user's own work, so only the agent's subtree is paused.
+//
+// Processes already stopped (by the user's job control, for example) are never selected, so a resume never starts
+// them. At stop time every process is checked again: its identity, its parent, its executable (outside the excluded
+// bundles), and for leaders the code signature.
 //
 // Never selected, whatever the tree looks like: pid 1, this process and its ancestors (a tree that contains them is
 // skipped whole), other users' processes, and anything inside Orca's app bundle (its helpers, renderers, daemon and the
@@ -74,7 +81,7 @@ struct AgentPauseAllowlist: Sendable, Equatable {
 /// A verified agent process: the root of one tree to pause.
 struct AgentLeader: Sendable, Equatable {
     var leader: KernelProcess
-    /// A terminal agent's shell, stopped first and resumed last.
+    /// A terminal agent's shell, stopped first and resumed last. Nil for chats and background terminal agents.
     var shell: KernelProcess?
     var kind: OrcaAgentKind
     var isTerminal: Bool
@@ -87,6 +94,12 @@ struct AgentLeader: Sendable, Equatable {
 /// Finds verified leaders. The real one checks Orca's records and code signatures; tests inject their own.
 protocol AgentLeaderFinding: Sendable {
     func leaders(in snapshot: AgentProcessSnapshot, inspector: any AgentProcessInspecting) -> [AgentLeader]
+    /// Checks again, right before the leader is stopped, that its running image is still the verified agent.
+    func reverify(_ leader: AgentLeader, inspector: any AgentProcessInspecting) -> Bool
+}
+
+extension AgentLeaderFinding {
+    func reverify(_ leader: AgentLeader, inspector: any AgentProcessInspecting) -> Bool { true }
 }
 
 // MARK: - Orca's provider records
@@ -202,7 +215,7 @@ struct OrcaAgentLeaderFinder: AgentLeaderFinding {
             }
 
             // Terminal agent: system shell, under login, under an Orca-signed process.
-            guard self.allowlist.includeTerminalAgents,
+            guard self.allowlist.includeTerminalAgents, !parent.isStopped,
                   let shellPath = path(parent.pid), self.allowlist.shells.contains(shellPath),
                   self.verifier.process(parent.identity, satisfies: .apple),
                   let login = snapshot.parent(of: parent), path(login.pid) == self.allowlist.loginPath,
@@ -211,14 +224,27 @@ struct OrcaAgentLeaderFinder: AgentLeaderFinding {
                   self.verifier.process(host.identity, satisfies: orcaTeam),
                   let bundle = Self.appBundlePrefix(path(host.pid))
             else { continue }
+            // The shell is paused only while the agent is its terminal's foreground job.
+            let foreground = process.terminalForegroundGroup
+            let isForeground = foreground > 0 && process.pgid == foreground
+                && parent.terminalForegroundGroup == foreground
             leaders.append(AgentLeader(
                 leader: process,
-                shell: parent,
+                shell: isForeground ? parent : nil,
                 kind: runtime.kind,
                 isTerminal: true,
                 excludedPathPrefixes: [bundle]))
         }
         return leaders
+    }
+
+    func reverify(_ leader: AgentLeader, inspector: any AgentProcessInspecting) -> Bool {
+        guard let path = inspector.executablePath(leader.leader.pid),
+              let runtime = self.allowlist.runtime(forExecutable: path), runtime.kind == leader.kind
+        else { return false }
+        return self.verifier.process(
+            leader.leader.identity,
+            satisfies: .developerID(team: runtime.team, identifier: nil))
     }
 
     /// `/Applications/Orca.app/` for `/Applications/Orca.app/Contents/MacOS/Orca`; nil outside an app bundle.
@@ -238,6 +264,10 @@ struct AgentTree: Sendable, Equatable {
     struct Member: Sendable, Equatable {
         var process: KernelProcess
         var role: PausedProcess.Role
+        /// The parent it must still have when it is stopped.
+        var parent: ProcessIdentity?
+        /// Ancestors below pid 1 when selected.
+        var depth: Int
     }
 
     var id: String { self.leader.id }
@@ -276,19 +306,28 @@ enum AgentTreeBuilder {
         -> [AgentTree]
     {
         var trees: [AgentTree] = []
-        for leader in leaders {
-            guard limits.allows(leader.leader), leader.shell.map(limits.allows) ?? true,
+        for var leader in leaders {
+            // An agent someone else already stopped is left alone, and so is a stopped shell.
+            guard limits.allows(leader.leader), !leader.leader.isStopped,
                   snapshot.process(leader.leader.pid) == leader.leader
             else { continue }
+            if let shell = leader.shell, !limits.allows(shell) || shell.isStopped { leader.shell = nil }
             // Skip the whole tree if Token Bar itself runs inside it.
             let everything = snapshot.descendants(of: leader.leader) { _ in false }
             if everything.contains(where: { limits.protected.contains($0.pid) }) { continue }
 
+            func member(_ process: KernelProcess, _ role: PausedProcess.Role) -> AgentTree.Member {
+                AgentTree.Member(
+                    process: process,
+                    role: role,
+                    parent: snapshot.parent(of: process)?.identity,
+                    depth: snapshot.depth(of: process.pid))
+            }
             var members: [AgentTree.Member] = []
-            if let shell = leader.shell { members.append(.init(process: shell, role: .shell)) }
-            members.append(.init(process: leader.leader, role: .leader))
+            if let shell = leader.shell { members.append(member(shell, .shell)) }
+            members.append(member(leader.leader, .leader))
             for process in self.descendants(of: leader, snapshot: snapshot, inspector: inspector, guard: limits) {
-                members.append(.init(process: process, role: .member))
+                members.append(member(process, .member))
             }
             trees.append(AgentTree(leader: leader, members: members))
         }
@@ -298,7 +337,8 @@ enum AgentTreeBuilder {
         return trees.filter { !nested.contains($0.leader.leader.pid) }
     }
 
-    /// The leader's descendants that may be paused, parents before children.
+    /// The leader's descendants that may be paused, parents before children. Processes that are already stopped are
+    /// left out (their children are still considered).
     static func descendants(
         of leader: AgentLeader,
         snapshot: AgentProcessSnapshot,
@@ -307,11 +347,24 @@ enum AgentTreeBuilder {
         -> [KernelProcess]
     {
         snapshot.descendants(of: leader.leader) { process in
-            guard limits.allows(process) else { return true }
-            guard !leader.excludedPathPrefixes.isEmpty else { return false }
-            // A process whose executable cannot be read is kept only when nothing is excluded by path.
-            guard let path = inspector.executablePath(process.pid) else { return true }
-            return leader.excludedPathPrefixes.contains { path.hasPrefix($0) }
+            !self.mayPause(process, leader: leader, inspector: inspector, guard: limits)
         }
+        .filter { !$0.isStopped }
+    }
+
+    /// Whether `process` may be paused as part of `leader`'s tree: allowed by the guard and not inside an excluded
+    /// bundle. Checked at selection and again right before each stop, since an `exec` can change the image.
+    static func mayPause(
+        _ process: KernelProcess,
+        leader: AgentLeader,
+        inspector: any AgentProcessInspecting,
+        guard limits: AgentPauseGuard)
+        -> Bool
+    {
+        guard limits.allows(process), !process.isZombie else { return false }
+        guard !leader.excludedPathPrefixes.isEmpty else { return true }
+        // A process whose executable cannot be read is kept only when nothing is excluded by path.
+        guard let path = inspector.executablePath(process.pid) else { return false }
+        return !leader.excludedPathPrefixes.contains { path.hasPrefix($0) }
     }
 }
