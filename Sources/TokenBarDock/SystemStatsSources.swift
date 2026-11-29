@@ -41,6 +41,13 @@ enum NetworkCounterSource {
         var name: String
         var received: UInt64
         var sent: UInt64
+        /// The kernel's interface index. An interface destroyed and recreated under the same name can come back
+        /// with another index; its counters then start over and are not compared with the old ones.
+        var index: UInt16 = 0
+
+        fileprivate var identity: String {
+            "\(self.name)#\(self.index)"
+        }
     }
 
     static func read() -> [InterfaceCounters]? {
@@ -55,11 +62,15 @@ enum NetworkCounterSource {
     /// whose Wi-Fi driver reports no received bytes, and never compares one group's lifetime total
     /// with another's. An interface that is new since the previous reading has no baseline and counts
     /// as zero; a counter that went backwards (interface reset) counts as zero.
+    ///
+    /// The larger group is a lower bound when some traffic is counted only by the physical interface and some
+    /// only by a tunnel, and stacked tunnels can count the same bytes twice. A driver that counts nothing in one
+    /// direction is caught by the reader's stall check and reported as unavailable rather than as zero.
     static func transferred(from previous: [InterfaceCounters], to current: [InterfaceCounters]) -> Counters {
-        let before = Dictionary(previous.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let before = Dictionary(previous.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
         func delta(prefix: String) -> Counters {
             current.filter { $0.name.hasPrefix(prefix) }.reduce(Counters(received: 0, sent: 0)) { total, item in
-                guard let old = before[item.name] else { return total }
+                guard let old = before[item.identity] else { return total }
                 return Counters(
                     received: total.received &+ Self.increase(from: old.received, to: item.received),
                     sent: total.sent &+ Self.increase(from: old.sent, to: item.sent))
@@ -98,7 +109,8 @@ enum NetworkCounterSource {
                         result.append(InterfaceCounters(
                             name: String(decoding: nameBytes, as: UTF8.self),
                             received: info.ifm_data.ifi_ibytes,
-                            sent: info.ifm_data.ifi_obytes))
+                            sent: info.ifm_data.ifi_obytes,
+                            index: info.ifm_index))
                     }
                 }
                 offset += messageLength
@@ -109,7 +121,7 @@ enum NetworkCounterSource {
 
     /// Bytes per second for `bytes` moved over `interval` seconds.
     static func rate(bytes: UInt64, interval: TimeInterval) -> Double? {
-        guard interval > 0 else { return nil }
+        guard interval > 0, interval.isFinite else { return nil }
         return Double(bytes) / interval
     }
 }

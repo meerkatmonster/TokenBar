@@ -56,7 +56,7 @@ struct SystemStatsTests {
     }
 
     @Test
-    func `memory turns red above three quarters full or under critical pressure`() {
+    func `memory turns red above three quarters full or under critical pressure and amber under warning pressure`() {
         let gigabyte: UInt64 = 1_073_741_824
         func snapshot(usedGigabytes: UInt64, pressure: SystemMemoryPressure = .normal) -> SystemStatsSnapshot {
             SystemStatsSnapshot(
@@ -68,7 +68,9 @@ struct SystemStatsTests {
         #expect(snapshot(usedGigabytes: 18).memoryLevel == .normal) // exactly 75%
         #expect(snapshot(usedGigabytes: 19).memoryLevel == .critical)
         #expect(snapshot(usedGigabytes: 12, pressure: .critical).memoryLevel == .critical)
-        #expect(snapshot(usedGigabytes: 12, pressure: .warning).memoryLevel == .normal)
+        // Warning pressure below the usage threshold is what "coloured by memory pressure" promises.
+        #expect(snapshot(usedGigabytes: 12, pressure: .warning).memoryLevel == .low)
+        #expect(snapshot(usedGigabytes: 19, pressure: .warning).memoryLevel == .critical)
         #expect(SystemMemoryPressure(kernelLevel: 2) == .warning)
         #expect(SystemMemoryPressure(kernelLevel: 99) == .normal)
     }

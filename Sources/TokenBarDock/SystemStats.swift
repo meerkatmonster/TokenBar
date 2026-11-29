@@ -33,6 +33,54 @@ public struct SystemBatteryStatus: Equatable, Sendable {
     }
 }
 
+/// The readers a sample runs. Each widget needs only some of them, so a strip that shows a clock reads none.
+public struct SystemStatsSources: OptionSet, Hashable, Sendable {
+    public let rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    public static let cpu = Self(rawValue: 1 << 0)
+    public static let memory = Self(rawValue: 1 << 1)
+    public static let temperature = Self(rawValue: 1 << 2)
+    public static let gpu = Self(rawValue: 1 << 3)
+    public static let network = Self(rawValue: 1 << 4)
+    public static let battery = Self(rawValue: 1 << 5)
+    public static let disk = Self(rawValue: 1 << 6)
+    public static let volume = Self(rawValue: 1 << 7)
+
+    public static let all: Self = [.cpu, .memory, .temperature, .gpu, .network, .battery, .disk, .volume]
+
+    /// What one widget draws from. Calendars and clocks need no sensor.
+    public init(for kind: DockWidgetKind) {
+        self = switch kind {
+        case .cpu: .cpu
+        case .memory: .memory
+        case .gpu: .gpu
+        case .temperature: .temperature
+        case .network: .network
+        case .battery: .battery
+        case .disk: .disk
+        case .volume: .volume
+        case .calendar, .clock, .worldClock: []
+        }
+    }
+
+    /// The readers a strip needs: those of the widgets on screen, plus the battery while it is waiting for a
+    /// place. The panel lays a battery out only once a reading has found one, and the strip drops widgets from
+    /// the end of the priority list, so the battery is in line for a place when it is enabled and every enabled
+    /// widget ranked above it is on screen. Reading it then lets a battery that was briefly unavailable, or not
+    /// read yet, come back.
+    public static func needed(enabled: [DockWidgetKind], visible: [DockWidgetKind]) -> Self {
+        var sources = visible.reduce(into: Self()) { $0.formUnion(Self(for: $1)) }
+        if let rank = enabled.firstIndex(of: .battery), enabled[..<rank].allSatisfy(visible.contains) {
+            sources.insert(.battery)
+        }
+        return sources
+    }
+}
+
 /// One reading of the machine's vital signs for the Dock's system panel.
 public struct SystemStatsSnapshot: Equatable, Sendable {
     /// Share of all CPU cores in use, `0...100`. Nil until two samples exist to compare.
@@ -60,6 +108,10 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     /// Network throughput in bytes per second. Nil until two samples exist to compare.
     public var networkDownRate: Double?
     public var networkUpRate: Double?
+    /// The interface counters for this direction stopped counting while traffic moved the other way, so the
+    /// rate is unknown rather than zero. Some Wi-Fi drivers never count received bytes.
+    public var isNetworkDownUnavailable: Bool
+    public var isNetworkUpUnavailable: Bool
     public var battery: SystemBatteryStatus?
     public var diskTotalBytes: UInt64?
     public var diskAvailableBytes: UInt64?
@@ -67,6 +119,8 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     public var outputVolume: Double?
     public var isOutputMuted: Bool
     public var uptime: TimeInterval
+    /// The readers this sample ran. A reading outside them is not missing, just not taken.
+    public var sampledSources: SystemStatsSources
 
     public init(
         cpuUsage: Double? = nil,
@@ -86,12 +140,15 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         gpuUsage: Double? = nil,
         networkDownRate: Double? = nil,
         networkUpRate: Double? = nil,
+        isNetworkDownUnavailable: Bool = false,
+        isNetworkUpUnavailable: Bool = false,
         battery: SystemBatteryStatus? = nil,
         diskTotalBytes: UInt64? = nil,
         diskAvailableBytes: UInt64? = nil,
         outputVolume: Double? = nil,
         isOutputMuted: Bool = false,
-        uptime: TimeInterval = 0)
+        uptime: TimeInterval = 0,
+        sampledSources: SystemStatsSources = .all)
     {
         self.cpuUsage = cpuUsage
         self.cpuUser = cpuUser
@@ -110,12 +167,15 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         self.gpuUsage = gpuUsage
         self.networkDownRate = networkDownRate
         self.networkUpRate = networkUpRate
+        self.isNetworkDownUnavailable = isNetworkDownUnavailable
+        self.isNetworkUpUnavailable = isNetworkUpUnavailable
         self.battery = battery
         self.diskTotalBytes = diskTotalBytes
         self.diskAvailableBytes = diskAvailableBytes
         self.outputVolume = outputVolume
         self.isOutputMuted = isOutputMuted
         self.uptime = uptime
+        self.sampledSources = sampledSources
     }
 
     /// Share of the startup disk in use, `0...100`.
@@ -142,12 +202,13 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         (self.cpuUsage ?? 0) > Self.highUsageThreshold ? .critical : .normal
     }
 
-    /// Red above the usage threshold, and whenever the kernel reports critical memory pressure.
+    /// Red above the usage threshold and at critical memory pressure; amber at warning pressure, when macOS has
+    /// started compressing and swapping hard even though less memory may be in use.
     public var memoryLevel: DockUsageLevel {
         if (self.memoryUsage ?? 0) > Self.highUsageThreshold || self.memoryPressure == .critical {
             return .critical
         }
-        return .normal
+        return self.memoryPressure == .warning ? .low : .normal
     }
 
     /// Red once the chip is hot enough to start slowing itself down, or when macOS already reports
@@ -208,9 +269,27 @@ public enum SystemTemperatureUnit: String, Equatable, Sendable {
 }
 
 public enum SystemStatsFormatting {
+    /// Memory sizes, in the binary units Activity Monitor uses.
     public static func gigabytes(_ bytes: UInt64) -> String {
         let value = Double(bytes) / 1_073_741_824
         return value >= 10 ? String(format: "%.0f GB", value) : String(format: "%.1f GB", value)
+    }
+
+    /// Disk sizes, in the decimal units Finder and About This Mac use, so the same drive reads the same here.
+    public static func diskSize(_ bytes: UInt64) -> String {
+        let gigabytes = Double(bytes) / 1_000_000_000
+        // Rounded first, so 999.6 GB reads "1.0 TB" rather than "1000 GB".
+        if gigabytes.rounded() >= 1000 {
+            let terabytes = gigabytes / 1000
+            return terabytes >= 9.95 ? String(format: "%.0f TB", terabytes) : String(format: "%.1f TB", terabytes)
+        }
+        return gigabytes >= 9.95 ? String(format: "%.0f GB", gigabytes) : String(format: "%.1f GB", gigabytes)
+    }
+
+    /// One direction of network traffic: a rate, "unavailable", or nil while the first interval is measured.
+    public static func networkRate(_ rate: Double?, unavailable: Bool) -> String? {
+        if let rate { return self.rate(rate) }
+        return unavailable ? "unavailable" : nil
     }
 
     /// A transfer rate as a short number and unit: `("1.2", "MB/s")`.
@@ -325,15 +404,24 @@ public enum SystemStatsFormatting {
         if let gpu = snapshot.gpuUsage {
             lines.append("GPU: \(Int(gpu.rounded()))%")
         }
-        if let down = snapshot.networkDownRate, let up = snapshot.networkUpRate {
-            lines.append("Network: \(Self.rate(down)) down, \(Self.rate(up)) up")
+        if let network = Self.networkDescription(snapshot) {
+            lines.append("Network: \(network)")
         }
         if let battery = snapshot.battery {
             lines.append("Battery: \(Int(battery.percent.rounded()))% (\(Self.batteryStatus(battery)))")
         }
         if let total = snapshot.diskTotalBytes, let available = snapshot.diskAvailableBytes {
-            lines.append("Disk: \(Self.gigabytes(available)) free of \(Self.gigabytes(total))")
+            lines.append("Disk: \(Self.diskSize(available)) free of \(Self.diskSize(total))")
         }
         return lines
+    }
+
+    /// "1.2 MB/s down, 61 KB/s up", with "unavailable" for a direction whose counter is stuck. Nil until both
+    /// directions have a reading or are known to be unavailable.
+    public static func networkDescription(_ snapshot: SystemStatsSnapshot) -> String? {
+        guard let down = self.networkRate(snapshot.networkDownRate, unavailable: snapshot.isNetworkDownUnavailable),
+              let up = self.networkRate(snapshot.networkUpRate, unavailable: snapshot.isNetworkUpUnavailable)
+        else { return nil }
+        return "\(down) down, \(up) up"
     }
 }
