@@ -39,9 +39,10 @@ public final class DockGeometryMonitor {
     static let pollInterval: TimeInterval = 2
 
     public convenience init() {
+        let tracker = DockGeometryTracker()
         self.init(
             read: { Reading(topLeftBar: DockAccessibility.dockBarTopLeftFrame(), preferences: .current()) },
-            resolve: { DockGeometryReader.geometry(observedTopLeftBar: $0.topLeftBar, preferences: $0.preferences) })
+            resolve: { tracker.geometry(observedTopLeftBar: $0.topLeftBar, preferences: $0.preferences) })
     }
 
     /// - Parameters:
