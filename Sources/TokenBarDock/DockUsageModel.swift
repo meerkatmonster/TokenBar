@@ -91,19 +91,23 @@ public struct DockPanelSnapshot {
     public var sessionTitle: String
     public var weeklyTitle: String
     public var emptyText: String
+    /// The Orca AGENTS section. Nil hides it (the setting is off, or Orca is not installed).
+    public var agents: DockAgentsSummary?
 
     public init(
         providers: [DockProviderUsage],
         showsUsed: Bool = false,
         sessionTitle: String = "Session",
         weeklyTitle: String = "Weekly",
-        emptyText: String = "No usage yet")
+        emptyText: String = "No usage yet",
+        agents: DockAgentsSummary? = nil)
     {
         self.providers = providers
         self.showsUsed = showsUsed
         self.sessionTitle = sessionTitle
         self.weeklyTitle = weeklyTitle
         self.emptyText = emptyText
+        self.agents = agents
     }
 
     public static var empty: DockPanelSnapshot {
