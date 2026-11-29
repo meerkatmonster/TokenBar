@@ -286,12 +286,20 @@ final class DockUsageContentView: DockPanelContentView {
         } else if let session = layout.session, let weekly = layout.weekly {
             self.drawSeparators(layout)
             let reserve = layout.badge.map { $0.width + 3 * self.metrics.scale }
+            // When the badge leaves its half too little room for the title, both halves shrink to initials, so
+            // they still match.
+            var initials = false
+            if let reserve, let half = layout.badgeHalf {
+                let title = half == .session ? self.snapshot.sessionTitle : self.snapshot.weeklyTitle
+                let width = (half == .session ? session : weekly).width - reserve
+                initials = self.headerText(title).size().width > width
+            }
             self.drawHalf(.session, title: self.snapshot.sessionTitle, in: session,
                           trailingReserve: layout.badgeHalf == .session ? reserve : nil,
-                          reservesHeader: layout.badge != nil)
+                          reservesHeader: layout.badge != nil, initials: initials)
             self.drawHalf(.weekly, title: self.snapshot.weeklyTitle, in: weekly,
                           trailingReserve: layout.badgeHalf == .weekly ? reserve : nil,
-                          reservesHeader: layout.badge != nil)
+                          reservesHeader: layout.badge != nil, initials: initials)
         }
         if let agents {
             self.drawAgentsSection(layout, summary: agents, now: self.now())
@@ -386,12 +394,14 @@ final class DockUsageContentView: DockPanelContentView {
     ///     its initial when it would not fit beside it.
     ///   - reservesHeader: keeps the header row even when the Dock is too small for header text, so the badge
     ///     never overlaps a row.
+    ///   - initials: draws only the title's initial, as the one-icon grid does.
     private func drawHalf(
         _ kind: DockUsageWindowKind,
         title: String,
         in rect: CGRect,
         trailingReserve: CGFloat? = nil,
-        reservesHeader: Bool = false)
+        reservesHeader: Bool = false,
+        initials: Bool = false)
     {
         let scale = self.metrics.scale
         var rowsRect = rect
@@ -403,7 +413,7 @@ final class DockUsageContentView: DockPanelContentView {
             if showsHeader {
                 let available = rect.width - (trailingReserve ?? 0)
                 var header = self.headerText(title)
-                if header.size().width > available {
+                if initials || header.size().width > available {
                     header = self.headerText(String(title.prefix(1)))
                 }
                 NSGraphicsContext.saveGraphicsState()
