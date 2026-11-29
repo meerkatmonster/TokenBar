@@ -2897,6 +2897,7 @@
 "dock_capacity_clear_confirm_title" = "メモリとディスクの履歴を消去しますか？";
 "dock_capacity_clear_confirm_button" = "履歴を消去";
 "dock_capacity_clear_confirm_message" = "Token BarがこのMacに保存したメモリとディスクの測定値がすべて削除され、アドバイスは最初からやり直しになります。この操作は取り消せません。";
+"dock_capacity_clear_failed" = "履歴の一部を削除できなかったため、すべて保持しました。Token Bar フォルダのアクセス権を確認して、もう一度お試しください。";
 "dock_show_usage_title" = "Dockの横に使用状況を表示";
 "dock_show_usage_subtitle" = "各プロバイダのセッションおよび週間クォータ。クリックすると使用状況メニュー全体が開きます。";
 "dock_usage_width" = "幅";

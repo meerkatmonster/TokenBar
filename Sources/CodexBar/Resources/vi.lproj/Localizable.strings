@@ -2898,6 +2898,7 @@
 "dock_capacity_clear_confirm_title" = "Xóa lịch sử bộ nhớ và ổ đĩa?";
 "dock_capacity_clear_confirm_button" = "Xóa lịch sử";
 "dock_capacity_clear_confirm_message" = "Thao tác này xóa mọi số đo bộ nhớ và ổ đĩa mà Token Bar đã lưu trên máy Mac này, và lời khuyên sẽ bắt đầu lại từ đầu. Không thể hoàn tác.";
+"dock_capacity_clear_failed" = "Không thể xóa một phần lịch sử nên toàn bộ đã được giữ lại. Hãy kiểm tra quyền của thư mục Token Bar rồi thử lại.";
 "dock_show_usage_title" = "Hiển thị mức sử dụng bên cạnh Dock";
 "dock_show_usage_subtitle" = "Hạn mức phiên và hằng tuần của các nhà cung cấp của bạn. Nhấp vào để mở menu sử dụng đầy đủ.";
 "dock_usage_width" = "Độ rộng";

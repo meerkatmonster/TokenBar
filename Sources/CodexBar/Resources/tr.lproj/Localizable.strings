@@ -2900,6 +2900,7 @@
 "dock_capacity_clear_confirm_title" = "Bellek ve disk geçmişi temizlensin mi?";
 "dock_capacity_clear_confirm_button" = "Geçmişi Temizle";
 "dock_capacity_clear_confirm_message" = "Token Bar’ın bu Mac’te sakladığı tüm bellek ve disk ölçümleri silinir ve öneriler baştan başlar. Bu işlem geri alınamaz.";
+"dock_capacity_clear_failed" = "Geçmişin bir kısmı silinemediği için tamamı saklandı. Token Bar klasörünün izinlerini denetleyip yeniden deneyin.";
 "dock_show_usage_title" = "Kullanımı Dock’un yanında göster";
 "dock_show_usage_subtitle" = "Sağlayıcılarınızın oturum ve haftalık kotası. Tam kullanım menüsü için tıklayın.";
 "dock_usage_width" = "Genişlik";

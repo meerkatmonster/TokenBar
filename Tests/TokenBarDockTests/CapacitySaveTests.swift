@@ -4,7 +4,11 @@ import Testing
 
 /// Saving on a Mac upgraded from a build that wrote the history with default (0755 folder, 0644 file) modes, and
 /// what happens when a save fails.
+///
+/// Serialized: termination writes share one process-wide registry and drain one at a time, and a test that holds a
+/// recorder's queue while its drain waits must not have another test's drain block the main actor behind it.
 @MainActor
+@Suite(.serialized)
 struct CapacitySaveTests {
     private static let gigabyte: UInt64 = 1_073_741_824
     private static let sample = CapacitySample(
@@ -122,6 +126,102 @@ struct CapacitySaveTests {
         CapacityRecorder.savePendingForTermination(url: url)
         #expect(Self.readings(url) == 13)
         #expect(CapacityRecorder.load(from: url) == recorder.history)
+    }
+
+    @Test
+    func `a termination write that waited behind a clear does not restore the history`() throws {
+        let url = try Self.previousBuildFolder()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let recorder = CapacityRecorder(fileURL: url)
+        recorder.start()
+        defer { recorder.stop() }
+        recorder.record(Self.sample)
+        recorder.queue.sync {}
+
+        // Hold the write queue, so the clear queues behind it; the termination write starts after the clear began
+        // and queues behind that. The old code took the history before queueing and wrote it after the delete.
+        let release = DispatchSemaphore(value: 0)
+        recorder.queue.async { release.wait() }
+        let terminated = DispatchGroup()
+        terminated.enter()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+            CapacityRecorder.savePendingForTermination(url: url)
+            terminated.leave()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { release.signal() }
+        #expect(recorder.clear())
+
+        #expect(terminated.wait(timeout: .now() + 5) == .success)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test
+    func `a termination write takes the newest history, not the one present when it started`() async throws {
+        let url = try Self.previousBuildFolder()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let recorder = CapacityRecorder(fileURL: url)
+        recorder.start()
+        defer { recorder.stop() }
+        recorder.record(Self.sample)
+        await Self.settle(recorder)
+
+        let release = DispatchSemaphore(value: 0)
+        recorder.queue.async { release.wait() }
+        let terminated = Task.detached {
+            CapacityRecorder.savePendingForTermination(url: url)
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        // Readings taken while the termination write waits for the queue are in what it writes. The queue is
+        // released only after them, so the order does not depend on timing.
+        recorder.record(Self.sample)
+        recorder.record(Self.sample)
+        release.signal()
+        #expect(await terminated.value.isEmpty)
+        #expect(CapacityRecorder.load(from: url) == recorder.history)
+    }
+
+    @Test
+    func `a clear that cannot delete the history keeps it and says so`() throws {
+        let url = try Self.previousBuildFolder()
+        let folder = url.deletingLastPathComponent()
+        defer {
+            chmod(folder.path, 0o700)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        var events: [CapacityRecorderEvent] = []
+        let recorder = CapacityRecorder(fileURL: url, trace: { events.append($0) })
+        events.removeAll()
+        let stored = recorder.history
+        #expect(!stored.buckets.isEmpty)
+        var updates = 0
+        recorder.onUpdate = { updates += 1 }
+
+        // A folder the history cannot be deleted from.
+        #expect(chmod(folder.path, 0o500) == 0)
+        #expect(!recorder.clear())
+        #expect(events == [.clearFailed(errno: EACCES)])
+        #expect(events.first?.isFailure == true)
+        // Nothing was forgotten, so the advice and the stored day count still describe what is on disk.
+        #expect(recorder.history == stored)
+        #expect(recorder.advice.daysStored == stored.daysStored())
+        #expect(updates == 0)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        // Trying again once the folder allows it clears everything.
+        #expect(chmod(folder.path, 0o700) == 0)
+        #expect(recorder.clear())
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(recorder.history == CapacityHistory())
+        #expect(updates == 1)
+    }
+
+    @Test
+    func `clearing a history that was never saved succeeds`() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("capacity-missing-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("capacity-history.json")
+        #expect(CapacityRecorder.remove(url) == nil)
+        #expect(CapacityRecorder(fileURL: url).clear())
     }
 
     @Test

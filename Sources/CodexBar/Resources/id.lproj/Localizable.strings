@@ -2899,6 +2899,7 @@
 "dock_capacity_clear_confirm_title" = "Hapus riwayat memori dan disk?";
 "dock_capacity_clear_confirm_button" = "Hapus Riwayat";
 "dock_capacity_clear_confirm_message" = "Ini menghapus semua pembacaan memori dan disk yang disimpan Token Bar di Mac ini, dan saran dimulai dari awal. Tindakan ini tidak dapat diurungkan.";
+"dock_capacity_clear_failed" = "Sebagian riwayat tidak dapat dihapus, jadi semuanya disimpan. Periksa izin folder Token Bar lalu coba lagi.";
 "dock_show_usage_title" = "Tampilkan penggunaan di samping Dock";
 "dock_show_usage_subtitle" = "Kuota sesi dan mingguan penyedia Anda. Klik untuk membuka menu penggunaan lengkap.";
 "dock_usage_width" = "Lebar";

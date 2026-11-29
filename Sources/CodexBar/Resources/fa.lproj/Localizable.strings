@@ -2901,6 +2901,7 @@
 "dock_capacity_clear_confirm_title" = "تاریخچهٔ حافظه و دیسک پاک شود؟";
 "dock_capacity_clear_confirm_button" = "پاک کردن تاریخچه";
 "dock_capacity_clear_confirm_message" = "همهٔ اندازه‌گیری‌های حافظه و دیسک که Token Bar روی این Mac ذخیره کرده حذف می‌شود و توصیه‌ها از نو شروع می‌شوند. این کار برگشت‌پذیر نیست.";
+"dock_capacity_clear_failed" = "بخشی از سابقه حذف نشد، بنابراین همه آن نگه داشته شد. مجوزهای پوشه Token Bar را بررسی کنید و دوباره امتحان کنید.";
 "dock_show_usage_title" = "نمایش مصرف کنار Dock";
 "dock_show_usage_subtitle" = "سهمیهٔ جلسه و هفتگی ارائه‌دهندگان شما. برای باز کردن منوی کامل مصرف روی آن کلیک کنید.";
 "dock_usage_width" = "عرض";

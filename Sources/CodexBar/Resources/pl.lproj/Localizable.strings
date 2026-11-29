@@ -2900,6 +2900,7 @@
 "dock_capacity_clear_confirm_title" = "Wyczyścić historię pamięci i dysku?";
 "dock_capacity_clear_confirm_button" = "Wyczyść historię";
 "dock_capacity_clear_confirm_message" = "Spowoduje to usunięcie wszystkich pomiarów pamięci i dysku zapisanych przez Token Bar na tym Macu, a porady zaczną się od nowa. Tej operacji nie można cofnąć.";
+"dock_capacity_clear_failed" = "Nie udało się usunąć części historii, więc zachowano ją w całości. Sprawdź uprawnienia folderu Token Bar i spróbuj ponownie.";
 "dock_show_usage_title" = "Pokazuj użycie obok Docka";
 "dock_show_usage_subtitle" = "Limity sesji i tygodniowe twoich dostawców. Kliknij, aby otworzyć pełne menu użycia.";
 "dock_usage_width" = "Szerokość";

@@ -186,7 +186,9 @@ lives in the app's own defaults domain, so a build with another bundle identifie
 - **Capacity history** is stored at `~/Library/Application Support/Token Bar/capacity-history.json` (folder 0700,
   file 0600, tightened at launch). The first reading after launch is saved within seconds, then every ten
   readings, on quit, and on SIGTERM; `SIGKILL` or a crash can lose up to ten minutes. Failed saves are retried and
-  logged by the `token-bar-capacity` logger with the failing step and errno.
+  logged by the `token-bar-capacity` logger with the failing step and errno. If Clear History cannot delete
+  everything, it keeps the whole history, says so in Settings, and logs the errno. Swap traffic is recorded per
+  hour since this change; older history has only allocated swap, which counts toward advice only under pressure.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
   also ends a running Token Bar. To stop only Token Bar, match its path:
   `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole

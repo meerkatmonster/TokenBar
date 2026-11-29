@@ -75,7 +75,7 @@ public final class CapacityRecorder {
         let timer = DispatchSource.makeTimerSource(queue: self.queue)
         timer.schedule(deadline: .now() + 5, repeating: Self.sampleInterval, leeway: .seconds(5))
         timer.setEventHandler(handler: Self.makeSampler { [weak self] sample in
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.record(sample, generation: generation)
             }
         })
@@ -108,33 +108,51 @@ public final class CapacityRecorder {
         }
     }
 
-    /// Forgets every reading, in memory and on disk, whether or not the recorder is sampling. Returns once the
-    /// file is gone. A save queued before the clear runs first and is deleted with the rest, so it cannot bring
-    /// the history back.
-    public func clear() {
+    /// Forgets every reading, in memory and on disk, whether or not the recorder is sampling, and returns true
+    /// once the file and any temporary file beside it are gone. A save queued before the clear runs first and is
+    /// deleted with the rest, so it cannot bring the history back; so does a termination write, which takes its
+    /// history on the same queue.
+    ///
+    /// When something cannot be deleted, nothing is forgotten: the readings stay in memory and the advice is
+    /// unchanged, so what the app shows matches what is still stored. The failure is reported through `trace`,
+    /// and the function returns false so the caller can say so and offer to try again.
+    @discardableResult
+    public func clear() -> Bool {
+        let id = ObjectIdentifier(self)
+        if let fileURL {
+            let failure: Int32? = self.queue.sync {
+                let failure = Self.remove(fileURL)
+                if failure == nil {
+                    // Withdrawn on the write queue: a termination write that runs before this has been deleted
+                    // above, and one that runs after finds nothing to write.
+                    Self.pendingForTermination.set(nil, for: id)
+                }
+                return failure
+            }
+            if let failure {
+                self.trace?(.clearFailed(errno: failure))
+                return false
+            }
+        }
+        Self.pendingForTermination.set(nil, for: id)
         self.history = CapacityHistory()
         self.recordedCount = 0
         self.queuedCount = 0
         self.savedCount = 0
         self.generation += 1
-        Self.pendingForTermination.set(nil, for: ObjectIdentifier(self))
         if self.timer != nil {
             // A fresh timer, so readings from the old one (tagged with the old generation) are dropped.
             self.timer?.cancel()
             self.timer = nil
             self.start()
         }
-        if let fileURL {
-            self.queue.sync {
-                Self.remove(fileURL)
-            }
-        }
         self.onUpdate?()
+        return true
     }
 
     func record(_ sample: CapacitySample, generation: Int? = nil) {
         guard self.timer != nil, generation.map({ $0 == self.generation }) ?? true else { return }
-        self.history.record(sample)
+        self.history.record(sample, at: sample.takenAt)
         self.recordedCount += 1
         if let fileURL {
             Self.pendingForTermination.set(
@@ -156,9 +174,9 @@ public final class CapacityRecorder {
         guard let fileURL else { return }
         let history = self.history
         let generation = self.generation
-        self.queue.async {
+        self.queue.async { [weak self] in
             let failure = Self.persist(history, to: fileURL)
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.finishSave(covering: count, failure: failure, generation: generation)
             }
         }
@@ -197,14 +215,18 @@ public final class CapacityRecorder {
     private nonisolated static func makeSampler(deliver: @escaping @Sendable (CapacitySample) -> Void)
         -> @Sendable () -> Void
     {
-        {
-            if let sample = self.sampleNow() {
+        // One per timer, so each run measures swap traffic from its own first reading.
+        let swapTraffic = SwapTrafficMeter()
+        return {
+            if let sample = self.sampleNow(swapTraffic: swapTraffic) {
                 deliver(sample)
             }
         }
     }
 
-    nonisolated static func sampleNow() -> CapacitySample? {
+    nonisolated static func sampleNow(swapTraffic: SwapTrafficMeter? = nil) -> CapacitySample? {
+        // Taken first, on the sampling queue, so the reading is filed under the time it describes.
+        let takenAt = Date()
         guard let memory = SystemStatsReader.readMemory() else { return nil }
         let disk = DiskSource.read()
         return CapacitySample(
@@ -212,8 +234,46 @@ public final class CapacityRecorder {
             memoryTotal: ProcessInfo.processInfo.physicalMemory,
             pressure: SystemStatsReader.readMemoryPressure(),
             swapUsed: SystemStatsReader.readSwapUsed() ?? 0,
+            // Capacity less what is available for important use, which counts space macOS can reclaim.
             diskUsed: disk.map { $0.total - min($0.total, $0.available) } ?? 0,
-            diskTotal: disk?.total ?? 0)
+            diskTotal: disk?.total ?? 0,
+            swapTraffic: swapTraffic?.next(SwapTrafficMeter.readTotal()),
+            takenAt: takenAt)
+    }
+
+    /// Turns the kernel's running count of bytes swapped in and out into the amount moved between readings.
+    final class SwapTrafficMeter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var previous: UInt64?
+
+        /// Bytes moved since the previous total, or nil for the first total, an unreadable one, or a count that
+        /// went backwards.
+        func next(_ total: UInt64?) -> UInt64? {
+            self.lock.withLock {
+                defer { self.previous = total }
+                guard let total, let previous = self.previous, total >= previous else { return nil }
+                return total - previous
+            }
+        }
+
+        /// Bytes swapped in plus bytes swapped out since boot.
+        static func readTotal() -> UInt64? {
+            var statistics = vm_statistics64_data_t()
+            var count = mach_msg_type_number_t(
+                MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
+            let result = withUnsafeMutablePointer(to: &statistics) { pointer in
+                pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    host_statistics64(MachHost.port, HOST_VM_INFO64, $0, &count)
+                }
+            }
+            guard result == KERN_SUCCESS else { return nil }
+            var pageSize: vm_size_t = 0
+            guard host_page_size(MachHost.port, &pageSize) == KERN_SUCCESS else { return nil }
+            let (pages, overflow) = statistics.swapins.addingReportingOverflow(statistics.swapouts)
+            guard !overflow else { return nil }
+            let (bytes, tooLarge) = pages.multipliedReportingOverflow(by: UInt64(pageSize))
+            return tooLarge ? nil : bytes
+        }
     }
 
     // MARK: - Termination
@@ -236,18 +296,29 @@ public final class CapacityRecorder {
             self.lock.withLock { self.entries[id] = entry }
         }
 
-        /// Hands every pending history to `write` once. Concurrent drains (the SIGTERM handler and an `exit()`
-        /// racing it) run one after the other, so the second waits for the first to finish writing.
+        private func take(_ id: ObjectIdentifier) -> PendingHistory? {
+            self.lock.withLock { self.entries.removeValue(forKey: id) }
+        }
+
+        /// Hands every pending history to `write` once, on its recorder's write queue. Concurrent drains (the
+        /// SIGTERM handler and an `exit()` racing it) run one after the other, so the second waits for the first
+        /// to finish writing.
+        ///
+        /// Each history is taken on that queue, not before: the queue orders it against the recorder's saves and
+        /// its clear. A clear that ran first has withdrawn it, so the termination write cannot restore a deleted
+        /// history; a save queued earlier has already landed, and the history taken is at least as new as it.
         func drain(where include: (PendingHistory) -> Bool = { _ in true }, _ write: (PendingHistory) -> Void) {
             self.drainLock.withLock {
-                let pending = self.lock.withLock {
-                    let taken = self.entries.filter { include($0.value) }
-                    for id in taken.keys {
-                        self.entries[id] = nil
-                    }
-                    return Array(taken.values)
+                let candidates = self.lock.withLock {
+                    self.entries.filter { include($0.value) }.map { (id: $0.key, queue: $0.value.queue) }
                 }
-                pending.forEach(write)
+                for candidate in candidates {
+                    candidate.queue.sync {
+                        if let pending = self.take(candidate.id) {
+                            write(pending)
+                        }
+                    }
+                }
             }
         }
 
@@ -294,12 +365,17 @@ public final class CapacityRecorder {
     /// Writes every recorder's unsaved readings, each after its own queued saves. Called by the SIGTERM handler
     /// and at `exit()`; a recorder that stopped normally has nothing pending.
     /// `url` limits it to one history file, for tests.
-    nonisolated static func savePendingForTermination(url: URL? = nil) {
+    /// Returns the failures, for tests: the process is ending, so there is nobody else to tell.
+    @discardableResult
+    nonisolated static func savePendingForTermination(url: URL? = nil) -> [CapacitySaveFailure] {
+        var failures: [CapacitySaveFailure] = []
+        // `drain` runs `write` on each recorder's queue, already serialized with its saves and clear.
         self.pendingForTermination.drain(where: { url == nil || $0.url == url }) { pending in
-            pending.queue.sync {
-                _ = self.persist(pending.history, to: pending.url)
+            if let failure = self.persist(pending.history, to: pending.url) {
+                failures.append(failure)
             }
         }
+        return failures
     }
 
     // MARK: - Persistence
@@ -316,8 +392,10 @@ public final class CapacityRecorder {
     /// Loads the history, trusting nothing about the file: it must be a regular file owned by this user
     /// and of a sensible size, and buckets with impossible values are dropped.
     nonisolated static func load(from url: URL, now: Date = Date()) -> CapacityHistory? {
-        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed.
-        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        // O_NOFOLLOW: a symbolic link in place of the file is refused rather than followed. O_NONBLOCK: a named
+        // pipe or device in its place opens at once instead of waiting for a writer, and is then refused below.
+        // This runs at launch on the main actor, so it must never wait. Reading a regular file ignores the flag.
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { return nil }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         var status = stat()
@@ -371,15 +449,35 @@ public final class CapacityRecorder {
     }
 
     /// Deletes the history file and any temporary file a failed write left beside it. A symbolic link in the
-    /// file's place is removed, never followed.
-    nonisolated static func remove(_ url: URL) {
-        unlink(url.path)
+    /// file's place is removed, never followed. Returns nil when none of them is left (a file that was already
+    /// missing counts), otherwise the `errno` of the first deletion or folder listing that failed; every other
+    /// file is still attempted.
+    nonisolated static func remove(_ url: URL) -> Int32? {
+        var failure: Int32?
+        func note(_ code: Int32) {
+            if failure == nil, code != ENOENT { failure = code }
+        }
+        if unlink(url.path) != 0 { note(errno) }
         let directory = url.deletingLastPathComponent()
         let prefix = ".\(url.lastPathComponent)."
-        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        for name in leftovers where name.hasPrefix(prefix) && name.hasSuffix(".tmp") {
-            unlink(directory.appendingPathComponent(name).path)
+        let leftovers: [String]
+        do {
+            leftovers = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        } catch {
+            // No folder means no file either; any other listing failure may hide a temporary copy.
+            note(Self.isMissingFile(error) ? ENOENT : (Self.posixCode(of: error).nonZero ?? EIO))
+            return failure
         }
+        for name in leftovers where name.hasPrefix(prefix) && name.hasSuffix(".tmp") {
+            if unlink(directory.appendingPathComponent(name).path) != 0 { note(errno) }
+        }
+        return failure
+    }
+
+    private nonisolated static func isMissingFile(_ error: any Error) -> Bool {
+        let error = error as NSError
+        return (error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError)
+            || self.posixCode(of: error) == ENOENT
     }
 
     /// Whether ``persist(_:to:)`` succeeded.
@@ -501,10 +599,12 @@ public enum CapacityRecorderEvent: Equatable, Sendable, CustomStringConvertible 
     case protectFailed(Item, errno: Int32)
     /// A history file exists but was refused or could not be decoded; the next save replaces it.
     case storedHistoryUnreadable
+    /// Clearing could not delete the history file or a temporary copy, so the history was kept.
+    case clearFailed(errno: Int32)
 
     public var isFailure: Bool {
         switch self {
-        case .saveFailed, .protectFailed, .storedHistoryUnreadable: true
+        case .saveFailed, .protectFailed, .storedHistoryUnreadable, .clearFailed: true
         case .saveRecovered, .protected: false
         }
     }
@@ -523,6 +623,16 @@ public enum CapacityRecorderEvent: Equatable, Sendable, CustomStringConvertible 
                 + "(\(String(cString: strerror(code))))"
         case .storedHistoryUnreadable:
             "Capacity history file was refused or unreadable; the next save replaces it"
+        case let .clearFailed(code):
+            "Capacity history could not be cleared: errno \(code) (\(String(cString: strerror(code)))); "
+                + "the history was kept"
         }
+    }
+}
+
+extension Int32 {
+    /// The value, or nil when it is zero.
+    fileprivate var nonZero: Int32? {
+        self == 0 ? nil : self
     }
 }

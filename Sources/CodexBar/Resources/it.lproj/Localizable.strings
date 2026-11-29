@@ -2901,6 +2901,7 @@
 "dock_capacity_clear_confirm_title" = "Cancellare la cronologia di memoria e disco?";
 "dock_capacity_clear_confirm_button" = "Cancella cronologia";
 "dock_capacity_clear_confirm_message" = "Verranno eliminate tutte le letture di memoria e disco salvate da Token Bar su questo Mac e i consigli ripartiranno da zero. L’operazione non può essere annullata.";
+"dock_capacity_clear_failed" = "Non è stato possibile eliminare parte della cronologia, quindi è stata conservata per intero. Controlla i permessi della cartella di Token Bar e riprova.";
 "dock_show_usage_title" = "Mostra l’utilizzo accanto al Dock";
 "dock_show_usage_subtitle" = "Quota di sessione e settimanale dei tuoi provider. Fai clic per aprire il menu di utilizzo completo.";
 "dock_usage_width" = "Larghezza";

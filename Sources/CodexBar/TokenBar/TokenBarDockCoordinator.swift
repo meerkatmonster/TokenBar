@@ -112,7 +112,7 @@ final class TokenBarDockCoordinator {
             self?.publishCapacityAdvice()
         }
         self.dockSettings.clearCapacityHistoryHandler = { [weak self] in
-            self?.capacityRecorder.clear()
+            self?.capacityRecorder.clear() ?? false
         }
         // `pkill`, `kill` and tools restarting the app send SIGTERM, which skips `applicationWillTerminate` and so
         // `stop()`; without this, readings since the last periodic save were lost.

@@ -2894,6 +2894,7 @@
 "dock_capacity_clear_confirm_title" = "Geheugen- en schijfgeschiedenis wissen?";
 "dock_capacity_clear_confirm_button" = "Wis geschiedenis";
 "dock_capacity_clear_confirm_message" = "Hiermee worden alle geheugen- en schijfmetingen verwijderd die Token Bar op deze Mac heeft opgeslagen, en begint het advies opnieuw. Dit kan niet ongedaan worden gemaakt.";
+"dock_capacity_clear_failed" = "Een deel van de geschiedenis kon niet worden verwijderd, dus alles is bewaard. Controleer de rechten van de Token Bar-map en probeer het opnieuw.";
 "dock_show_usage_title" = "Gebruik naast het Dock tonen";
 "dock_show_usage_subtitle" = "Sessie- en weekquota van je providers. Klik erop voor het volledige gebruiksmenu.";
 "dock_usage_width" = "Breedte";

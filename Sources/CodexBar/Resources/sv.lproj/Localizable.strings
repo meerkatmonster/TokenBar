@@ -2896,6 +2896,7 @@
 "dock_capacity_clear_confirm_title" = "Vill du rensa minnes- och diskhistoriken?";
 "dock_capacity_clear_confirm_button" = "Rensa historik";
 "dock_capacity_clear_confirm_message" = "Alla minnes- och diskmätningar som Token Bar har sparat på den här Macen raderas och råden börjar om från början. Det går inte att ångra.";
+"dock_capacity_clear_failed" = "En del av historiken kunde inte raderas, så allt behölls. Kontrollera behörigheterna för Token Bar-mappen och försök igen.";
 "dock_show_usage_title" = "Visa användning bredvid Dock";
 "dock_show_usage_subtitle" = "Sessions- och veckokvot för dina leverantörer. Klicka för att öppna hela användningsmenyn.";
 "dock_usage_width" = "Bredd";
