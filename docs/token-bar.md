@@ -11,14 +11,25 @@ read_when:
 Token Bar is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keeps everything CodexBar does and adds
 two floating panels beside the macOS Dock:
 
-- **Usage panel** (after the Dock by default): session quota on the left, weekly on the right, one row per
-  provider. Clicking it opens CodexBar's own usage menu above the panel.
-- **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk
-  and volume. Each is optional and ranked in **Settings → Dock**; when the Dock grows, the lowest-ranked widgets
-  hide first.
+- **Usage panel** (after the Dock by default): each provider's shorter quota window on the left and its longer
+  one on the right, one row per provider. The halves are titled with the providers' own window names (Session
+  and Weekly for most), or Primary and Secondary when the providers shown name them differently. Clicking it
+  opens CodexBar's own usage menu above the panel. A row dims when its provider's last refresh failed or its
+  figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
+  ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
+  "reset" rather than a countdown until the next refresh brings new figures.
+- **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
+  volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
+  grows, the lowest-ranked widgets hide first.
 
-It also records memory and disk history and, after a week, says whether more memory or storage would help
-("Is this Mac enough?").
+It also records memory and disk history and, once it holds at least seven days and 24 hours of readings, says
+whether more memory or storage would help ("Is this Mac enough?").
+
+These features run only in a bundle `Scripts/package_tokenbar.sh` produced: it marks the bundle with
+`TokenBarFeatures` in Info.plist. Any other build of this source, such as upstream's `package_app.sh`,
+`compile_and_run.sh` or a bare `swift run CodexBar`, behaves like CodexBar: no panels, no Settings → Dock, no
+capacity recording, and no Calendar or Accessibility requests. For one launch of a development build, set
+`TOKENBAR_FEATURES=1` in its environment (or `0` to switch them off in a packaged Token Bar).
 
 ## Where the code lives
 
@@ -28,19 +39,33 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | --- | --- |
 | `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
-| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name. |
+| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
+| `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
+| `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
+| `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging, and its stubbed test. |
+| `Scripts/tokenbar_dock_test.sh` | Runs the module's tests, with or without Xcode. |
+| `Scripts/tokenbar_verify.sh`, `Scripts/tokenbar_verify.swift` | Checks the panels on a running app. |
 
 Hooks in upstream files, to re-check after every upstream merge:
 
 - `Package.swift`: the `TokenBarDock` targets, and the app's dependency on the module.
-- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`.
+- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`,
+  and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
+  (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater).
 - `Sources/CodexBar/Settings/PreferencesView.swift`, `PreferencesSidebar.swift`, `PreferencesSelection.swift`: the
-  `.dock` settings pane.
+  `.dock` settings pane; the sidebar lists it only when `TokenBarFeatures.isEnabled`.
 - `Sources/CodexBar/StatusItem/StatusItemMenu.swift`: `onCancelTracking`, so a usage menu the Dock panel opened can
   tell a deliberate close from one nobody asked for.
 - `PreferencesAboutPane.swift`, `ShareStatsCardView.swift`, `StatusItemController.swift`: `AppBrand.name` in place of
-  the hard-coded app name.
+  the hard-coded app name. Also `ClaudeProviderImplementation.swift`, `CodexProviderImplementation.swift` and
+  `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
+  holds, so the packaging rename cannot reach them.
+- `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
+  Settings → Dock pane and its widget names) are added to every locale. These are the files most likely to
+  conflict in an upstream merge; keep both sides' keys. The non-English values are unreviewed machine
+  translations. Run `node Scripts/check-app-locales.mjs` after resolving.
+- `AGENTS.md`: the Token Bar fork section.
 - `README.md`: the fork notice at the very top. Everything below it is upstream's README, unchanged.
 - `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
@@ -61,6 +86,10 @@ Scripts/tokenbar_dock_test.sh                         # the module's tests; also
 swift run --disable-sandbox TokenBarDockDemo          # panels with sample usage; see the file header for flags
 ```
 
+With only Command Line Tools installed, add `--build-system native` to the `swift run` line. The demo's
+`--dock-tile-size N` previews another Dock size on the Dock's real edge, bottom or side; it prints the panel
+frames once the first layout has settled.
+
 `swiftformat` and `swiftlint` are not installed on the original development Mac, so `make check` has not been run
 against the fork's code.
 
@@ -70,23 +99,38 @@ against the fork's code.
 Scripts/package_tokenbar.sh release
 ```
 
+The argument is `debug` or `release` (the default); anything else is refused before any work starts.
+
 This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Token Bar.app` in the repository
-root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0, its own app-group prefix, no widget extension, and
-user-facing "CodexBar" text renamed. Technical names such as `CodexBarCLI` and repository URLs are left alone.
+root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0, its own app-group prefix, the `TokenBarFeatures`
+marker, no widget extension, no test or widget resource bundles, no update feed or update key, and user-facing
+"CodexBar" text renamed in every language. The rename also catches the name right next to Chinese, Japanese or
+Korean text, in hyphenated compounds ("CodexBar-owned") and in the Swedish genitive ("CodexBars"). Technical
+names such as `CodexBarCLI`, `CodexBar_CodexBarCore`, `CodexBar.app`, paths and repository URLs are left alone.
+
+Upstream's pipeline runs in full, so expect about 11–12 minutes on an Apple-silicon laptop. It needs full Xcode
+and `python3`; it builds the widget extension with `xcodebuild` (needing `xcodegen` if the generated project is
+missing) even though the rebrand then removes it; it runs `Scripts/verify_packaged_app_launch.sh`, which starts
+the packaged binary several times in a sandbox with a throwaway home folder (with `SWIFT_TESTING=1`, so no panels
+appear and nothing is requested); and it leaves an upstream-branded `CodexBar.app` in the repository root, which
+`TOKENBAR_SKIP_BUILD=1` can reuse.
 
 The rebrand and signing happen in a staging directory under `.build`. Only after the staged bundle passes every
 check does it replace `Token Bar.app` in a single atomic swap, so a failed or interrupted run leaves the previous
 package untouched. The checks are: a strict deep signature verification, the designated requirement (bundle
 identifier and certificate fingerprint), the Info.plist postconditions (bundle identifier, version, build,
-`CodexBarDefaultsDomain`, the Calendar usage description, no `SUFeedURL`, automatic update checks and updates
-off), and the signed app-group entitlement. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
+`CodexBarDefaultsDomain`, the Calendar usage description, `TokenBarFeatures`, no `SUFeedURL` or `SUPublicEDKey`,
+automatic update checks and updates off), no `*Tests.bundle` or widget resource bundle left in the app, and the
+signed app-group entitlement. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
 own resource bundles are renamed; symlinks and paths that resolve elsewhere are skipped, each table is validated
 after parsing, and each file is replaced atomically.
 
 The default signer is the local self-signed **Token Bar Dev** identity in the login keychain. Set
 `TOKENBAR_IDENTITY` to an exact certificate name or its 40-character SHA-1 fingerprint; a name must match exactly
-one fingerprint, and the script stops if two certificates share it. A stable signature lets Keychain and
-Accessibility grants survive rebuilds. `TOKENBAR_IDENTITY=-` selects ad-hoc signing.
+one fingerprint, and the script stops if two certificates share it. A matching certificate that cannot sign
+(expired, revoked) is reported with the reason `security find-identity` gives, not as missing.
+A stable signature lets Keychain and Accessibility grants survive rebuilds. `TOKENBAR_IDENTITY=-` selects
+ad-hoc signing.
 
 ### Signing on your own Mac
 
@@ -109,12 +153,17 @@ Hardened Runtime is off for the local package. The Token Bar Dev certificate has
 with an entitlement lets it start, but the runtime would then also need the calendars and Apple Events
 entitlements, and that startup path has no isolated check. Enable it with a signing identity that has a Team ID.
 
-`TOKENBAR_SKIP_BUILD=1` reuses the repository's `CodexBar.app`, or a bundle at `TOKENBAR_INPUT_APP`. Before
+`TOKENBAR_SKIP_BUILD=1` reuses the repository's `CodexBar.app`, or a bundle at `TOKENBAR_INPUT_APP`; it accepts
+only `0` or `1`, and the configuration argument then has no effect (the script says so). Before
 re-signing, the script verifies the input's existing code seal, its CodexBar bundle metadata, and that the app,
 helpers, and Sparkle executables are Mach-O files of the expected type. An ad-hoc seal proves integrity, not
 origin, so use a build you made.
 
-`TOKENBAR_BUNDLE_ID` accepts dot-separated ASCII letters, digits, and hyphens. `TOKENBAR_VERSION` and
+`TOKENBAR_BUNDLE_ID` accepts two or more dot-separated components of ASCII letters, digits, and hyphens, each
+starting with a letter. Identifiers under `com.steipete` (any case) are refused: they belong to CodexBar, would
+share its preferences and LaunchServices identity, and the runtime ignores `CodexBarDefaultsDomain` there. An
+identifier that contains `.debug` anywhere (`dev.tokenbar.debugger` included) gets the debug app group, because
+that is how `AppGroupSupport` recognises debug builds. `TOKENBAR_VERSION` and
 `TOKENBAR_BUILD` accept one to three dot-separated decimal components. `TOKENBAR_GROUP_PREFIX` accepts ten
 uppercase ASCII letters or digits. The script signs exactly the app group the runtime (`AppGroupSupport`) derives
 for the packaged bundle: the signature's Team ID, or `TOKENBAR_GROUP_PREFIX` for a teamless signature, then
@@ -124,31 +173,93 @@ teamless signature that group container is not verified.
 `Scripts/test_package_tokenbar.sh` exercises the checks against a synthetic bundle with stubbed `codesign`,
 `security`, and `otool`, so it needs no certificate and makes no Keychain access.
 
-Install by replacing `/Applications/Token Bar.app` with the built bundle and relaunching.
+### Install
+
+Quit any running Token Bar first. Its process is named `CodexBar`, so stop it by path (this leaves an official
+CodexBar running):
+
+```bash
+pkill -f "Token Bar.app/Contents/MacOS/CodexBar" || true
+ditto "Token Bar.app" "/Applications/Token Bar.app.new" &&
+  rm -rf "/Applications/Token Bar.app" && mv "/Applications/Token Bar.app.new" "/Applications/Token Bar.app"
+open "/Applications/Token Bar.app"
+```
+
+On a first install the `rm` has nothing to remove. If Token Bar is set to open at login, the login item follows
+the bundle path, so keep it in `/Applications`.
+
+### First launch
+
+A fresh install asks for two things as soon as it starts, before you click anything:
+
+- **Accessibility**, once, so the panels can follow the Dock's ends as it grows and shrinks. Without it the
+  panels park in the screen corners. Token Bar does not ask again if you decline; grant it later in System
+  Settings → Privacy & Security → Accessibility.
+- **Calendars** (full access), because the Calendar widget is on by default. Declining leaves the widget showing
+  "Allow access"; switching the widget off in Settings → Dock stops the request.
+
+A Keychain prompt for Claude Code's credentials appears only on a manual refresh (see below), and macOS asks for
+Screen Recording or Accessibility for your terminal only when you use the verification tool.
+
+### Uninstall and where Token Bar keeps data
+
+Quit Token Bar (as above), then remove what you no longer want:
+
+| What | Where |
+| --- | --- |
+| The app | `/Applications/Token Bar.app` |
+| Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist`; run `defaults delete dev.tokenbar.TokenBar` so the preferences daemon forgets them too |
+| Capacity history | `~/Library/Application Support/Token Bar/` |
+| Click trace | `~/Library/Logs/Token Bar/` |
+| App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID or prefix in place of `TOKENBAR01`) |
+| Permissions | `tccutil reset Accessibility dev.tokenbar.TokenBar` and `tccutil reset Calendar dev.tokenbar.TokenBar` |
+
+These are shared with CodexBar, because Token Bar runs CodexBar's own code; delete them only if CodexBar is not
+installed either: `~/.config/codexbar/` (provider config), `~/Library/Application Support/CodexBar/`,
+`~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
+`com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
+`dev.tokenbar.TokenBar` above.
 
 ## Verify on a running app
 
 ```bash
-Scripts/tokenbar_verify.sh wait-visible 300
+Scripts/tokenbar_verify.sh wait-visible 300            # add usage or widgets to wait for one panel only
 Scripts/tokenbar_verify.sh capture /tmp/dock.png
 Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
+Scripts/tokenbar_verify.sh context-menu usage "Settings"
 ```
 
-The panels are borderless, non-activating windows. They do not appear in the accessibility tree and ignore events
-posted directly to the process, so the tool sends real clicks; the pointer jumps briefly and returns. The panels
-hide with the Dock in full-screen Spaces and on a locked screen, which is why `wait-visible` exits with code 2
-if they stay hidden. `click` and `context-menu` check the exact window ID, owner, and topmost window at the panel's
-center immediately before posting the click. If the original panel moved away from that point, is covered, or is
+The terminal that runs the tool needs Accessibility access for `click`, `context-menu` and `dock`, and Screen
+Recording access for `capture` and for `click`'s screenshot. The tool finds the app by bundle identifier,
+`dev.tokenbar.TokenBar` unless `TOKENBAR_BUNDLE_ID` names another. Never use `context-menu usage "Refresh"`:
+Refresh Now is the action that may raise the Claude Keychain prompt.
+
+The panels are borderless, non-activating windows. Accessibility lists each as a window ("Token Bar Usage",
+"Token Bar Widgets") holding one labelled button whose value is the panel's readout, but that button has no
+press action, and the panels ignore events posted directly to the process, so the tool sends real clicks; the
+pointer jumps briefly and returns. The panels hide with the Dock in full-screen Spaces and on a locked screen.
+`wait-visible` prints, for each panel, whether the window server lists it, whether its center is on a display,
+and whether it is uncovered there (and what covers it), and exits with code 2 if a panel never passes all three.
+It waits for both panels unless given `usage` or `widgets`, so with the widget strip switched off, pass `usage`.
+
+`click` and `context-menu` check the exact window ID, owner, and topmost window at the panel's center
+immediately before posting the click. If the original panel moved away from that point, is covered, or is
 off-display, the tool exits with code 4.
 
 Both commands wait up to 6 seconds for a new Token Bar menu window and print `timeToOpenMs`, measured from mouse-up
-to the first observation. `--timeout seconds` overrides the wait. A timeout exits with code 3. `click` sends Escape
-only while the newly opened menu is still verified as the current menu. `context-menu` invokes a unique, enabled,
+to the first observation. Observation starts at mouse-up and polls every 10 ms at first; the pointer goes back
+60 ms after the click. `--timeout seconds` overrides the wait. A timeout exits with code 3. `click` sends Escape
+only while the newly opened menu is still verified as the current menu, and succeeds only if that menu closes and
+no newly opened Token Bar menu takes its place within 0.4 seconds (the app can rebuild and reopen an open usage
+menu). `context-menu` invokes a unique, enabled,
 case-insensitive title-prefix match through Accessibility. If the menu or item cannot be verified, the tool exits
 with code 7.
 
 `capture <out.png> [usage|widgets]` uses the usage panel's display by default and frames the Dock and panels on that
 display. Menu screenshots are also clamped to the clicked panel's display. Screenshot failures exit with code 5.
+
+Exit codes: 0 success, 1 app not running, 2 panel hidden, 3 menu timeout, 4 unsafe click target, 5 screenshot
+failure, 6 permission unavailable or a system prompt visible, 7 menu or item unverified, 64 invalid arguments.
 
 ### Tracing panel clicks
 
@@ -159,7 +270,8 @@ defaults write dev.tokenbar.TokenBar tokenBarDockClickTracing -bool true    # of
 ```
 
 The setting is checked on every click, so no relaunch is needed. Each step of the click path is appended to
-`~/Library/Logs/Token Bar/dock-click-trace.log` with a timestamp and the milliseconds since the previous step:
+`~/Library/Logs/Token Bar/dock-click-trace.log` with a local timestamp and its UTC offset (as in
+`2026-11-29T10:44:26.928-05:00`, matching `log show`) and the milliseconds since the previous step:
 mouse down and up (with how long each event waited), the click callback, the menu lookup (whether a menu came back
 and how many menus CodexBar believed were open), `menu.update()`, the measured menu size, and the `popUp` call and
 its result. The file keeps its last 300 lines and holds no usage figures, account names, or calendar text. The setting

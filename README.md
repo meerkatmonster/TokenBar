@@ -3,8 +3,10 @@
 > usage panel, and an optional strip of system widgets (CPU, memory, temperature, calendar and more).
 > Start with [docs/token-bar.md](docs/token-bar.md) for what the fork adds and how to build it. There are no
 > prebuilt downloads: build it from source on your own Mac. Everything below this note is CodexBar's own README,
-> and its install links point to upstream CodexBar, not to this fork. Token Bar is not affiliated with or
-> supported by the CodexBar project; please report Token Bar problems here, not upstream.
+> and its install links point to upstream CodexBar, not to this fork. Only `Scripts/package_tokenbar.sh` builds
+> Token Bar; upstream's build scripts in this repository produce a plain CodexBar. Token Bar is not affiliated with
+> or supported by the CodexBar project; please report Token Bar problems in
+> [this repository's issues](https://github.com/meerkatmonster/TokenBar/issues), not upstream.
 
 # CodexBar 🎚️ — May your tokens never run out.
 
