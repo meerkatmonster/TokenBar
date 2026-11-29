@@ -542,6 +542,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !self.isWaitingForConfigPersistence else { return .terminateLater }
+        // Token Bar: asks before quitting while Orca agents are paused.
+        if let reply = self.tokenBarDockCoordinator?.terminationReply() { return reply }
         let serverStop = self.settings?.httpServer.stopForTermination()
         let save = self.settings?.persistPendingConfigForTermination()
         guard save != nil || serverStop != nil else { return .terminateNow }
