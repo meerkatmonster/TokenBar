@@ -38,6 +38,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | Path | What it is |
 | --- | --- |
 | `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
+| `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -49,7 +50,8 @@ The fork is kept additive so `upstream/main` stays mergeable.
 
 Hooks in upstream files, to re-check after every upstream merge:
 
-- `Package.swift`: the `TokenBarDock` targets, and the app's dependency on the module.
+- `Package.swift`: the `TokenBarDock` targets, the `TokenBarPauseKit` and `TokenBarPauseHelper` targets and the
+  helper's product, and the app's dependency on the module.
 - `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`,
   and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
   (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater).
@@ -209,7 +211,7 @@ Quit Token Bar (as above), then remove what you no longer want:
 | --- | --- |
 | The app | `/Applications/Token Bar.app` |
 | Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist`; run `defaults delete dev.tokenbar.TokenBar` so the preferences daemon forgets them too |
-| Capacity history | `~/Library/Application Support/Token Bar/` |
+| Capacity history, pause journal | `~/Library/Application Support/Token Bar/` (`paused.json` exists only while agents are paused) |
 | Click trace | `~/Library/Logs/Token Bar/` |
 | App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID or prefix in place of `TOKENBAR01`) |
 | Permissions | `tccutil reset Accessibility dev.tokenbar.TokenBar` and `tccutil reset Calendar dev.tokenbar.TokenBar` |
@@ -219,6 +221,38 @@ installed either: `~/.config/codexbar/` (provider config), `~/Library/Applicatio
 `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
 `com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
 `dev.tokenbar.TokenBar` above.
+
+## Pause All Agents
+
+The engine (`AgentPauseEngine`, in `Sources/TokenBarDock/AgentPause*.swift`, `AgentProcessTable.swift`,
+`AgentCodeSignature.swift` and `AgentTreeSelection.swift`) freezes Orca's agent process trees with SIGSTOP and
+resumes them with SIGCONT. It selects processes from an allowlist of verified facts, never by name:
+
+- **Chat agents:** a live record in `~/Library/Application Support/orca/provider-processes/*.json` whose start time
+  matches the kernel's to the microsecond, an executable under `orca/agent-runtimes/claude/` or `codex/` signed by
+  Anthropic's or OpenAI's Developer ID team, an Orca-signed parent, and the record's owner (the Orca app) above it.
+- **Terminal agents:** the same runtime check, running in a system shell under `/usr/bin/login` under an
+  Orca-signed process. The shell is stopped first and resumed last.
+- Each agent's descendants are included. Never included: pid 1, Token Bar and its ancestors (a tree containing them is
+  skipped whole), other users' processes, and anything inside Orca's app bundle (helpers, renderers, the daemon, the
+  provider watcher) with everything below it.
+
+Before the first SIGSTOP it writes `~/Library/Application Support/Token Bar/paused.json` (folder 0700, file 0600) and
+starts `Contents/Helpers/TokenBarPauseHelper` in its own session. If Token Bar exits while paused and no new Token
+Bar takes the journal over within about a minute, the helper resumes everything (bottom-up, checking each pid's
+start time) and clears the journal. A quit that chose "Keep Paused" (`prepareForQuit(keepPaused: true)`) makes it
+stand down; the next launch shows PAUSED again. A journal from an earlier boot is discarded at launch.
+
+**If agents ever stay frozen**, resume everything Token Bar recorded:
+
+```bash
+"/Applications/Token Bar.app/Contents/Helpers/TokenBarPauseHelper" --resume-now
+```
+
+Tests: `Scripts/tokenbar_dock_test.sh --filter AgentPause` (synthetic process tables, plus one test that freezes
+and resumes a throwaway `sleep` tree of its own). Two opt-in tests: `TOKENBAR_PAUSE_HELPER=<built helper>` runs the
+crash helper end to end (about a minute), and `TOKENBAR_LIVE_PAUSE_PLAN=1` runs the real allowlist read-only against
+this Mac's Orca and prints counts; neither signals any process it did not start.
 
 ## Verify on a running app
 
