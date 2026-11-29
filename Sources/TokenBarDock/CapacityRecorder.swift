@@ -75,7 +75,7 @@ public final class CapacityRecorder {
         let timer = DispatchSource.makeTimerSource(queue: self.queue)
         timer.schedule(deadline: .now() + 5, repeating: Self.sampleInterval, leeway: .seconds(5))
         timer.setEventHandler(handler: Self.makeSampler { [weak self] sample in
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.record(sample, generation: generation)
             }
         })
@@ -156,9 +156,9 @@ public final class CapacityRecorder {
         guard let fileURL else { return }
         let history = self.history
         let generation = self.generation
-        self.queue.async {
+        self.queue.async { [weak self] in
             let failure = Self.persist(history, to: fileURL)
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.finishSave(covering: count, failure: failure, generation: generation)
             }
         }
