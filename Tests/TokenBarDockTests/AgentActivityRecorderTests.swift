@@ -116,6 +116,24 @@ struct AgentActivityRecorderTests {
     }
 
     @Test
+    func `a peak dated after a clock turned back loses its time, not its count`() {
+        let recorder = Self.recorder()
+        let afternoon = Self.morning.addingTimeInterval(4 * 3600)
+        recorder.record(activeCount: 3, at: afternoon)
+        let earlier = afternoon.addingTimeInterval(-3600)
+        // A smaller count after the clock went back an hour: the 14:00 peak has not happened yet.
+        #expect(recorder.record(activeCount: 2, at: earlier) == OrcaAgentsPeak(count: 3, at: nil))
+        // The same count again shows when it was reached.
+        let again = earlier.addingTimeInterval(3)
+        #expect(recorder.record(activeCount: 3, at: again) == OrcaAgentsPeak(count: 3, at: again))
+        // Once the clock passes the old time, nothing is hidden.
+        let other = Self.recorder()
+        other.record(activeCount: 3, at: afternoon)
+        #expect(other.peak(now: afternoon.addingTimeInterval(60)) == OrcaAgentsPeak(count: 3, at: afternoon))
+        #expect(other.peak(now: earlier).at == nil)
+    }
+
+    @Test
     func `a clock turned back never dates a peak in the future`() {
         let recorder = Self.recorder()
         recorder.record(activeCount: 2, at: Self.morning)
