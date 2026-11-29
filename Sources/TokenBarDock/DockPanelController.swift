@@ -278,7 +278,9 @@ public final class DockPanelController {
         let itemChanges = DockMenuItemChangeCounter(menu: menu)
         let inputBefore = DockInputCounters.current()
         let callStart = ProcessInfo.processInfo.systemUptime
+        let borrowsKeyFocus = self.borrowKeyFocusForMenu()
         let choseItem = menu.popUp(positioning: nil, at: topLeft, in: nil)
+        self.returnKeyFocus(borrowed: borrowsKeyFocus)
         // popUp blocks while the menu tracks, so this measures how long it stayed open.
         let result = DockMenuPopUpResult(
             shown: true,
@@ -290,6 +292,32 @@ public final class DockPanelController {
             "popUp.return result=\(choseItem) ms=\(DockClickTrace.milliseconds(result.duration)) "
                 + "input=\(result.inputEvents) itemChanges=\(result.itemChanges)")
         return result
+    }
+
+    /// Lets a menu this panel opens receive Escape and the arrow keys while the app is inactive.
+    ///
+    /// Key presses go to whichever window holds keyboard focus. The panel never takes it, so with the
+    /// app inactive nothing in this app holds it while the menu tracks; the menu's own window refuses
+    /// key status too (AppKit logs `canBecomeKeyWindow` returning NO for it). Accessibility then reports
+    /// no focused application at all, and whether a key press reaches the menu is down to chance, which
+    /// is how Escape could leave the widget menu open for 11 seconds. A non-activating panel can take
+    /// key focus without making its app frontmost, so the user's app keeps the menu bar and its active
+    /// state; ``returnKeyFocus(borrowed:)`` hands focus straight back once the menu closes.
+    private func borrowKeyFocusForMenu() -> Bool {
+        guard let app = NSApp, !app.isActive else { return false }
+        self.panel.acceptsKeyForMenu = true
+        self.panel.makeKey()
+        DockClickTrace.log("popUp.keyFocus borrowed=\(self.panel.isKeyWindow)")
+        return true
+    }
+
+    private func returnKeyFocus(borrowed: Bool) {
+        guard borrowed else { return }
+        self.panel.acceptsKeyForMenu = false
+        // Resigning gives keyboard focus back to the frontmost app's key window.
+        if self.panel.isKeyWindow {
+            self.panel.resignKey()
+        }
     }
 
     // MARK: - Setup
@@ -619,10 +647,14 @@ extension DockPanelPlacement {
     }
 }
 
-/// Borderless panel that never takes key or main status, so clicking it does not steal focus.
+/// Borderless panel that never takes main status, and takes key only while a menu it opened is
+/// tracking, so clicking it does not steal focus.
 final class DockPanelWindow: NSPanel {
+    /// Set by ``DockPanelController/popUp(menu:)`` for the length of a menu's tracking.
+    var acceptsKeyForMenu = false
+
     override var canBecomeKey: Bool {
-        false
+        self.acceptsKeyForMenu
     }
 
     override var canBecomeMain: Bool {

@@ -41,7 +41,7 @@ struct DockPanelAccessibilityTests {
     }
 
     @Test
-    func `the panel is announced as a floating window`() {
+    func `the panel is a floating window that takes key only for a menu`() {
         let window = DockPanelWindow(
             contentRect: CGRect(x: 0, y: 0, width: 128, height: 72),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -49,6 +49,9 @@ struct DockPanelAccessibilityTests {
             defer: true)
         #expect(window.accessibilitySubrole() == .floatingWindow)
         #expect(!window.canBecomeKey)
+        #expect(!window.canBecomeMain)
+        window.acceptsKeyForMenu = true
+        #expect(window.canBecomeKey)
         #expect(!window.canBecomeMain)
     }
 }
