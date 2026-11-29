@@ -68,6 +68,8 @@ final class TokenBarDockCoordinator {
         guard !self.isStarted else { return }
         self.isStarted = true
         self.installClickTrace()
+        // The Orca agents UI lives in TokenBarDock; its words come from the app's string tables.
+        DockAgentsText.install(lookup: { L($0) }, locale: { codexBarLocalizedResourceLocale() })
 
         self.usagePanel.onClick = { [weak self] in
             self?.presentUsageMenu()
@@ -122,6 +124,7 @@ final class TokenBarDockCoordinator {
         // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
         self.usagePanel.onAgentsClick = { [weak self] target in self?.agents.handleClick(target) }
+        self.usagePanel.onAgentsHover = { [weak self] in self?.agents.pointerEnteredSection() }
         self.agents.start()
 
         self.refreshUsage()
@@ -443,9 +446,14 @@ final class TokenBarDockCoordinator {
 
     /// `CapacityRecorder.saveOnTerminationSignal()` in `start()` also saves the agent peak record on SIGTERM.
     private func makeAgentsController() -> TokenBarAgentsController {
-        TokenBarAgentsController(
+        // One engine for the app's life. It names each agent in the pause menu by matching the agent's working
+        // directory to the feed's latest workspace folders.
+        let workspaces = OrcaWorkspaceDirectory()
+        let engine = AgentPauseEngine(workspaceName: { workspaces.name(forWorkingDirectory: $0) })
+        return TokenBarAgentsController(
             feed: OrcaAgentMonitor(recorder: AgentActivityRecorder()),
-            engine: PlaceholderAgentPauseEngine(),
+            engine: engine,
+            workspaces: workspaces,
             orca: OrcaActions(),
             panel: self.usagePanel,
             settings: { [dockSettings] in

@@ -14,6 +14,9 @@ final class DockUsageContentView: DockPanelContentView {
     /// A click on the AGENTS section, its pause glyph or its Resume control. When nil, those clicks open the
     /// usage menu like any other.
     var onAgentsClick: ((DockAgentsHitTarget) -> Void)?
+    /// The pointer moved onto the AGENTS section (or its badge), so the host can get ready for a click.
+    var onAgentsHover: (() -> Void)?
+    private var isPointerInAgents = false
 
     /// Injectable clock for the pause timer, the reminder and the previews.
     var now: () -> Date = Date.init
@@ -39,7 +42,7 @@ final class DockUsageContentView: DockPanelContentView {
     }
 
     override var accessibilityTitle: String {
-        self.agents == nil ? "Token Bar usage" : "Token Bar usage and Orca agents"
+        DockAgentsText.string(self.agents == nil ? "dock_agents_label_usage" : "dock_agents_label_usage_and_agents")
     }
 
     override var contentDescription: String {
@@ -49,9 +52,12 @@ final class DockUsageContentView: DockPanelContentView {
         return usage + "\n" + DockAgentsFormatting.summary(for: agents, now: now)
     }
 
-    /// The AGENTS section's input, or nil when it is not shown.
+    /// The AGENTS section's input, or nil when it is not shown. A pause that may hold agents always shows, even
+    /// with Orca removed, so the panel keeps saying so and keeps its Resume control.
     var agents: DockAgentsSummary? {
-        guard let agents = self.snapshot.agents, agents.status != .notInstalled else { return nil }
+        guard let agents = self.snapshot.agents, agents.status != .notInstalled || agents.pause != .running else {
+            return nil
+        }
         return agents
     }
 
@@ -117,6 +123,11 @@ final class DockUsageContentView: DockPanelContentView {
 
     private func updateHoveredAgentsTarget() {
         let target = self.hoverLocation.flatMap { self.agentsHitTarget(at: $0) }
+        let inAgents = target != nil
+        if inAgents != self.isPointerInAgents {
+            self.isPointerInAgents = inAgents
+            if inAgents { self.onAgentsHover?() }
+        }
         // Only the two controls react; the section as a whole shares the panel's own hover wash.
         let control = target == .agents && self.sectionLayout?.badge == nil ? nil : target
         guard control != self.hoveredAgentsTarget else { return }
@@ -209,12 +220,13 @@ final class DockUsageContentView: DockPanelContentView {
             return DockAgentsFormatting.morePreview(for: Array(agents.attention.suffix(count)), now: now)
         case .pauseButton:
             if case let .failed(message) = agents.pause {
-                return DockAgentsFormatting.pauseSentence(.failed(message: message), now: now) ?? "Pause problem."
+                return DockAgentsFormatting.pauseSentence(.failed(message: message), now: now)
+                    ?? DockAgentsText.string("dock_agents_pause_problem")
             }
-            return "Pause all agents…"
+            return DockAgentsText.string("dock_agents_tip_pause")
         case .resumeButton:
             let detail = DockAgentsFormatting.pauseSentence(agents.pause, now: now).map { "\n\($0)" } ?? ""
-            return "Resume all agents now" + detail
+            return DockAgentsText.string("dock_agents_tip_resume") + detail
         }
     }
 
@@ -239,16 +251,21 @@ final class DockUsageContentView: DockPanelContentView {
     /// Show agents, pause and resume, beside the panel's own press (usage menu) and show-menu actions.
     override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
         guard let agents, self.onAgentsClick != nil else { return super.accessibilityCustomActions() }
-        var actions = [self.agentsAction("Show Orca agents", target: .agents)]
+        var actions = [self.agentsAction(DockAgentsText.string("dock_agents_action_show"), target: .agents)]
         switch agents.pause {
-        case .paused:
-            actions.append(self.agentsAction("Resume agents", target: .resumeButton))
-            actions.append(self.agentsAction("Pause options", target: .pauseButton))
-        case .running, .failed:
-            if agents.status != .notRunning {
-                actions.append(self.agentsAction("Pause agents…", target: .pauseButton))
-            } else if case .failed = agents.pause {
-                actions.append(self.agentsAction("Pause options", target: .pauseButton))
+        case .paused, .failed:
+            // A pause that went wrong may still hold agents: resuming is always offered, and always safe.
+            actions.append(self.agentsAction(
+                DockAgentsText.string("dock_agents_action_resume"),
+                target: .resumeButton))
+            actions.append(self.agentsAction(
+                DockAgentsText.string("dock_agents_action_pause_options"),
+                target: .pauseButton))
+        case .running:
+            if agents.status != .notRunning, agents.status != .notInstalled {
+                actions.append(self.agentsAction(
+                    DockAgentsText.string("dock_agents_action_pause"),
+                    target: .pauseButton))
             }
         case .pausing, .resuming:
             break

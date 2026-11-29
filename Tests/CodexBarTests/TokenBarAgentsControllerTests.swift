@@ -40,8 +40,11 @@ struct TokenBarAgentsControllerTests {
         private let lock = NSLock()
         private var _calls: [String] = []
         private var _state: AgentPauseState
-        let plan: AgentPausePlan
+        private var _plan: AgentPausePlan
         let pauseFails: Bool
+        /// What `resume()` ends in, and how long it takes.
+        var resumeResult: AgentPauseState = .running
+        var resumeDelay: Duration?
 
         init(
             state: AgentPauseState = .running,
@@ -49,7 +52,7 @@ struct TokenBarAgentsControllerTests {
             pauseFails: Bool = false)
         {
             self._state = state
-            self.plan = plan
+            self._plan = plan
             self.pauseFails = pauseFails
         }
 
@@ -68,41 +71,80 @@ struct TokenBarAgentsControllerTests {
             self.lock.withLock { self._calls }
         }
 
+        var state: AgentPauseState {
+            get { self.lock.withLock { self._state } }
+            set { self.lock.withLock { self._state = newValue } }
+        }
+
+        var planToReturn: AgentPausePlan {
+            get { self.lock.withLock { self._plan } }
+            set { self.lock.withLock { self._plan = newValue } }
+        }
+
         func record(_ call: String) {
             self.lock.withLock { self._calls.append(call) }
         }
 
+        func count(_ call: String) -> Int {
+            self.calls.count { $0 == call }
+        }
+
         func plan() async -> AgentPausePlan {
             self.record("plan")
-            return self.plan
+            return self.planToReturn
         }
 
         func pause(_ plan: AgentPausePlan, duration: AgentPauseDuration) async throws -> AgentPauseState {
-            self.record("pause \(duration)")
+            self.record("pause \(duration) \(plan.targets.map(\.id).joined(separator: ","))")
             if self.pauseFails { throw CancellationError() }
             let state = AgentPauseState.paused(
                 since: Date(timeIntervalSince1970: 1_800_000_000),
                 resumesAt: nil,
                 agentCount: plan.targets.count)
-            self.lock.withLock { self._state = state }
+            self.state = state
             return state
         }
 
         func resume() async -> AgentPauseState {
             self.record("resume")
-            self.lock.withLock { self._state = .running }
-            return .running
+            if let delay = self.resumeDelay {
+                try? await Task.sleep(for: delay)
+            }
+            let result = self.resumeResult
+            self.state = result
+            return result
         }
 
         func currentState() async -> AgentPauseState {
             self.record("currentState")
-            return self.lock.withLock { self._state }
+            return self.state
         }
     }
 
     final class QuitAwareEngine: FakeEngine, AgentPauseQuitHandling, @unchecked Sendable {
-        func keepPausedAfterQuit() async {
+        var keepFails = false
+
+        func keepPausedAfterQuit() async throws {
             self.record("keepPausedAfterQuit")
+            if self.keepFails { throw CocoaError(.fileWriteNoPermission) }
+        }
+    }
+
+    /// Reports its own state changes, like the real engine when a timed pause ends.
+    final class ReportingEngine: FakeEngine, AgentPauseStateReporting, @unchecked Sendable {
+        private let observerLock = NSLock()
+        private var observer: (@Sendable (AgentPauseState) -> Void)?
+
+        func setStateObserver(_ observer: (@Sendable (AgentPauseState) -> Void)?) async {
+            self.record(observer == nil ? "observer off" : "observer on")
+            self.observerLock.withLock { self.observer = observer }
+        }
+
+        /// Changes state behind the controller's back and reports it.
+        func emit(_ state: AgentPauseState) {
+            self.state = state
+            let observer = self.observerLock.withLock { self.observer }
+            observer?(state)
         }
     }
 
@@ -124,9 +166,12 @@ struct TokenBarAgentsControllerTests {
     @MainActor
     final class FakePanel: TokenBarAgentsPanel {
         var menus: [NSMenu] = []
+        /// Runs while the menu is "open", as AppKit's menu tracking would.
+        var whileOpen: (@MainActor (NSMenu) -> Void)?
 
         func popUp(menu: NSMenu) -> DockMenuPopUpResult {
             self.menus.append(menu)
+            self.whileOpen?(menu)
             return .notShown
         }
     }
@@ -145,9 +190,13 @@ struct TokenBarAgentsControllerTests {
         var terminations = 0
         var announcements: [String] = []
         var settingsOpened = 0
+        var problems: [TokenBarAgentsController.QuitProblem] = []
+        var quitAnyway = true
+        let workspaces = OrcaWorkspaceDirectory()
         lazy var controller = TokenBarAgentsController(
             feed: self.feed,
             engine: self.engine,
+            workspaces: self.workspaces,
             orca: self.orca,
             panel: self.panel,
             settings: { [unowned self] in self.settings },
@@ -160,7 +209,11 @@ struct TokenBarAgentsControllerTests {
                 return self.quitChoice
             },
             terminate: { [unowned self] in self.terminations += 1 },
-            announce: { [unowned self] in self.announcements.append($0) })
+            announce: { [unowned self] in self.announcements.append($0) },
+            askAfterQuitProblem: { [unowned self] problem in
+                self.problems.append(problem)
+                return self.quitAnyway
+            })
 
         init(engine: FakeEngine = FakeEngine()) {
             self.engine = engine
@@ -298,7 +351,7 @@ struct TokenBarAgentsControllerTests {
         harness.controller.pause(FakeEngine.samplePlan, duration: .minutes(45))
         #expect(harness.controller.pauseState == .pausing)
         await Self.settle { harness.controller.pauseState.isPaused }
-        #expect(harness.engine.calls.contains("pause minutes(45)"))
+        #expect(harness.engine.calls.contains("pause minutes(45) 1-1"))
         #expect(harness.controller.summary?.pause.isPaused == true)
 
         harness.controller.handleClick(.resumeButton)
@@ -315,7 +368,7 @@ struct TokenBarAgentsControllerTests {
         harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
         await Self.settle { harness.controller.pauseState != .pausing }
 
-        #expect(harness.controller.pauseState == .failed(message: "Agents could not be paused"))
+        #expect(harness.controller.pauseState == .failed(message: "Agents could not be paused."))
         #expect(harness.controller.contextMenuItems().map(\.title).contains("Resume All Agents"))
     }
 
@@ -439,9 +492,303 @@ struct TokenBarAgentsControllerTests {
         let plain = Harness(engine: FakeEngine(state: paused))
         plain.controller.start()
         await Self.settle { plain.controller.pauseState == paused }
+        // An engine that cannot keep agents paused across a quit: the user decides, and Don't Quit stays.
         plain.quitChoice = .keepPausedAndQuit
-        #expect(plain.controller.terminationReply() == nil)
+        plain.quitAnyway = false
+        #expect(plain.controller.terminationReply() == .terminateCancel)
+        await Self.settle { !plain.problems.isEmpty }
+        #expect(plain.problems == [.keepPausedNotSaved])
+        #expect(plain.terminations == 0)
         #expect(!plain.engine.calls.contains("resume"))
+    }
+
+    // MARK: - End-to-end flows
+
+    /// Spins the run loop, as AppKit's menu tracking does, until `condition` holds or a second passes.
+    static func spin(until condition: @MainActor () -> Bool) {
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, !condition() {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
+    }
+
+    static func lines(_ menu: NSMenu) -> [String] {
+        menu.items.map { $0.title.replacingOccurrences(of: "\n", with: " ") }
+    }
+
+    static func choose(_ title: String, in menu: NSMenu?) {
+        guard let item = menu?.items.first(where: { $0.title == title }), let action = item.action,
+              let target = item.target as? NSObject
+        else {
+            Issue.record("no item \(title)")
+            return
+        }
+        target.perform(action, with: item)
+    }
+
+    @Test
+    func `launch with a journal restores the pause, listens to the engine and keeps resume reachable`() async {
+        let failed = AgentPauseState.failed(message: "Some agents could not be resumed.")
+        let engine = ReportingEngine(state: failed)
+        let harness = Harness(engine: engine)
+        harness.settings.showsAgents = false
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == failed }
+
+        #expect(engine.calls.contains("observer on"))
+        #expect(harness.controller.summary?.pause == failed)
+        #expect(harness.feed.starts == 1)
+        #expect(harness.controller.contextMenuItems().map(\.title).contains("Resume All Agents"))
+        // A quit now asks first.
+        harness.quitChoice = .cancel
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        #expect(harness.prompts == 1)
+
+        harness.controller.stop()
+        await Self.settle { engine.calls.contains("observer off") }
+        #expect(engine.calls.contains("observer off"))
+    }
+
+    @Test
+    func `the pause glyph opens the menu at once and the plan fills it in while open`() async {
+        let harness = Harness()
+        harness.controller.start()
+        var firstLines: [String] = []
+        harness.panel.whileOpen = { menu in
+            firstLines = Self.lines(menu)
+            Self.spin { Self.lines(menu).contains { $0.hasPrefix("Pause 1 agent") } }
+        }
+        harness.controller.handleClick(.pauseButton)
+
+        #expect(firstLines.first == "Checking agents…")
+        let menu = harness.panel.menus.first
+        #expect(menu.map(Self.lines)?.first == "Pause 1 agent · 120% CPU · 1.0 GB")
+        #expect(menu?.items.first { $0.title == "Pause Until I Resume" }?.isEnabled == true)
+
+        Self.choose("Pause Until I Resume", in: menu)
+        await Self.settle { harness.controller.pauseState.isPaused }
+        #expect(harness.engine.calls.contains("pause untilResumed 1-1"))
+    }
+
+    @Test
+    func `a measured plan opens the menu filled in, and the pointer measures ahead`() async {
+        let harness = Harness()
+        harness.controller.start()
+        harness.controller.pointerEnteredSection()
+        await Self.settle { harness.controller.plan != nil }
+        // Passing over the section again soon after does not measure again.
+        harness.controller.pointerEnteredSection()
+        #expect(harness.engine.count("plan") == 1)
+
+        harness.controller.handleClick(.pauseButton)
+        #expect(harness.panel.menus.first.map(Self.lines)?.first == "Pause 1 agent · 120% CPU · 1.0 GB")
+    }
+
+    @Test
+    func `pause all from the agents menu and from the context menu opens the pause menu`() async {
+        let harness = Harness()
+        harness.controller.start()
+        harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
+        harness.controller.handleClick(.agents)
+        // Opening the Agents menu measures the plan for the pause menu it leads to.
+        await Self.settle { harness.engine.count("plan") == 1 }
+        #expect(harness.engine.count("plan") == 1)
+        Self.choose("Pause All Agents…", in: harness.panel.menus.first)
+        await Self.settle { harness.panel.menus.count == 2 }
+        #expect(harness.panel.menus.last?.title == "Pause All Agents")
+
+        let pause = harness.controller.contextMenuItems().first { $0.title == "Pause All Agents…" }
+        if let pause, let action = pause.action, let target = pause.target as? NSObject {
+            target.perform(action, with: pause)
+        }
+        await Self.settle { harness.panel.menus.count == 3 }
+        #expect(harness.panel.menus.last?.title == "Pause All Agents")
+        Self.choose("Pause for 45 Minutes", in: harness.panel.menus.last)
+        await Self.settle { harness.controller.pauseState.isPaused }
+        #expect(harness.engine.calls.contains("pause minutes(45) 1-1"))
+    }
+
+    @Test
+    func `a timed pause that ends by itself updates the panel`() async {
+        let engine = ReportingEngine()
+        let harness = Harness(engine: engine)
+        harness.controller.start()
+        await Self.settle { engine.calls.contains("observer on") }
+        harness.controller.pause(FakeEngine.samplePlan, duration: .minutes(15))
+        await Self.settle { harness.controller.pauseState.isPaused }
+        let changes = harness.changes
+
+        // The engine's deadline passes: it resumes on its own and says so.
+        engine.emit(.resuming)
+        engine.emit(.running)
+        await Self.settle { harness.controller.pauseState == .running }
+        #expect(harness.controller.summary?.pause == .running)
+        #expect(harness.changes > changes)
+        #expect(!engine.calls.contains("resume"))
+    }
+
+    @Test
+    func `the helper resuming behind the app's back is noticed on the next tick`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.engine.state = .running
+        harness.controller.tick()
+        await Self.settle { harness.controller.pauseState == .running }
+        #expect(harness.controller.pauseState == .running)
+        #expect(harness.controller.terminationReply() == nil)
+    }
+
+    @Test
+    func `resume works from the panel and from the context menu, once`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        harness.engine.resumeDelay = .milliseconds(50)
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.controller.handleClick(.resumeButton)
+        // A second click while resuming does nothing.
+        harness.controller.handleClick(.resumeButton)
+        #expect(harness.controller.contextMenuItems().map(\.title).contains("Resuming Agents…"))
+        await Self.settle { harness.controller.pauseState == .running }
+        #expect(harness.engine.count("resume") == 1)
+
+        harness.engine.state = paused
+        harness.controller.reconcileWithEngine()
+        await Self.settle { harness.controller.pauseState == paused }
+        let resume = harness.controller.contextMenuItems().first { $0.title == "Resume All Agents" }
+        if let resume, let action = resume.action, let target = resume.target as? NSObject {
+            target.perform(action, with: resume)
+        }
+        await Self.settle { harness.controller.pauseState == .running }
+        #expect(harness.engine.count("resume") == 2)
+    }
+
+    @Test
+    func `orca quitting while agents are paused resumes them`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+        harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
+        #expect(!harness.engine.calls.contains("resume"))
+
+        harness.feed.send(.unavailable(.notRunning, at: Self.now))
+        await Self.settle { harness.controller.pauseState == .running }
+        #expect(harness.engine.count("resume") == 1)
+
+        // Orca not running at launch is not a quit: nothing is resumed.
+        let later = Harness(engine: FakeEngine(state: paused))
+        later.controller.start()
+        await Self.settle { later.controller.pauseState == paused }
+        later.feed.send(.unavailable(.notRunning, at: Self.now))
+        #expect(!later.engine.calls.contains("resume"))
+    }
+
+    @Test
+    func `resume and quit that leaves agents frozen asks before quitting`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        let partial = AgentPauseState.failed(message: "Some agents could not be resumed.")
+        harness.engine.resumeResult = partial
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.quitChoice = .resumeAndQuit
+        harness.quitAnyway = false
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        // A second quit while the first is being carried out neither asks nor quits.
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        await Self.settle { !harness.problems.isEmpty }
+        #expect(harness.problems == [.resumeIncomplete])
+        #expect(harness.terminations == 0)
+        #expect(harness.prompts == 1)
+        #expect(harness.controller.pauseState == partial)
+
+        // Asked again, the user quits anyway.
+        harness.quitAnyway = true
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        await Self.settle { harness.terminations > 0 }
+        #expect(harness.problems == [.resumeIncomplete, .resumeIncomplete])
+        #expect(harness.controller.terminationReply() == nil)
+    }
+
+    @Test
+    func `resume and quit that takes too long asks instead of quitting silently`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        harness.engine.resumeDelay = .seconds(2)
+        harness.controller.resumeBeforeQuitTimeout = 0.05
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.quitChoice = .resumeAndQuit
+        harness.quitAnyway = true
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        await Self.settle { harness.terminations > 0 }
+        #expect(harness.problems == [.resumeIncomplete])
+        #expect(harness.terminations == 1)
+    }
+
+    @Test
+    func `keep paused and quit that cannot be recorded asks before quitting`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let engine = QuitAwareEngine(state: paused)
+        engine.keepFails = true
+        let harness = Harness(engine: engine)
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.quitChoice = .keepPausedAndQuit
+        harness.quitAnyway = true
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        await Self.settle { harness.terminations > 0 }
+        #expect(harness.problems == [.keepPausedNotSaved])
+        #expect(engine.calls.contains("keepPausedAfterQuit"))
+        #expect(!engine.calls.contains("resume"))
+    }
+
+    @Test
+    func `a quit while agents are resuming waits, then asks only if something stayed frozen`() async {
+        let paused = AgentPauseState.paused(since: Self.now, resumesAt: nil, agentCount: 2)
+        let harness = Harness(engine: FakeEngine(state: paused))
+        harness.engine.resumeDelay = .milliseconds(100)
+        harness.controller.start()
+        await Self.settle { harness.controller.pauseState == paused }
+
+        harness.controller.resumeAll()
+        #expect(harness.controller.pauseState == .resuming)
+        #expect(harness.controller.terminationReply() == .terminateCancel)
+        await Self.settle { harness.terminations > 0 }
+        // The resume finished, so the quit went on without a prompt.
+        #expect(harness.terminations == 1)
+        #expect(harness.prompts == 0)
+    }
+
+    @Test
+    func `a result that arrives after stop is dropped`() async {
+        let harness = Harness()
+        harness.engine.resumeDelay = .milliseconds(100)
+        harness.controller.start()
+        harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
+        await Self.settle { harness.controller.pauseState.isPaused }
+        harness.controller.resumeAll()
+        harness.controller.stop()
+        try? await Task.sleep(for: .milliseconds(250))
+        #expect(harness.controller.pauseState == .resuming)
+    }
+
+    @Test
+    func `the feed's workspace folders name agents in the pause plan`() {
+        let harness = Harness()
+        harness.controller.start()
+        var agent = Self.agent("w", .working)
+        agent.workspace.path = OrcaWorkspaceFolder("/Users/example/harbor")
+        harness.feed.send(Self.snapshot([agent]))
+        #expect(harness.workspaces.name(forWorkingDirectory: "/Users/example/harbor/Sources") == "harbor-fix")
     }
 
     // MARK: - Settings

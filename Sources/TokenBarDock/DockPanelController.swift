@@ -134,6 +134,11 @@ public final class DockPanelController {
     public var onAgentsClick: ((DockAgentsHitTarget) -> Void)? {
         didSet { self.wireAgentsClick() }
     }
+    /// The pointer moved onto the usage panel's AGENTS section, so the host can prepare what a click opens (the
+    /// pause menu's plan takes a moment to measure).
+    public var onAgentsHover: (() -> Void)? {
+        didSet { self.wireAgentsClick() }
+    }
     /// Called after the user drags the panel to a new spot, so the host can persist it.
     public var onPlacementChanged: ((DockPanelPlacement) -> Void)?
     /// Context menu for right click.
@@ -458,6 +463,7 @@ public final class DockPanelController {
 
     private func wireAgentsClick() {
         guard let usage = self.contentView as? DockUsageContentView else { return }
+        usage.onAgentsHover = self.onAgentsHover
         guard self.onAgentsClick != nil else {
             usage.onAgentsClick = nil
             return

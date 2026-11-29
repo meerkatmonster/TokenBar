@@ -109,13 +109,37 @@ public struct OrcaWorkspaceRef: Sendable, Equatable, Hashable, Codable {
     /// which the CLI cannot open yet, and when neither form passes validation.
     public var activationSelector: String?
     public var isFolderWorkspace: Bool
+    /// The workspace's absolute folder, validated like the selector's path (absolute, normalized, no control
+    /// characters). Used only on this Mac, to match a paused agent's working directory to its workspace name. Nil
+    /// when Orca did not give a valid one. It prints as a placeholder, so it never reaches a log or a description.
+    public var path: OrcaWorkspaceFolder?
 
-    public init(displayName: String, projectName: String, activationSelector: String?, isFolderWorkspace: Bool) {
+    public init(
+        displayName: String,
+        projectName: String,
+        activationSelector: String?,
+        isFolderWorkspace: Bool,
+        path: OrcaWorkspaceFolder? = nil)
+    {
         self.displayName = displayName
         self.projectName = projectName
         self.activationSelector = activationSelector
         self.isFolderWorkspace = isFolderWorkspace
+        self.path = path
     }
+}
+
+/// A workspace's folder on this Mac. Folder names can echo a prompt (Orca names worktrees after the first message),
+/// so the value prints as a placeholder in descriptions and debug output; read `path` only to compare folders.
+public struct OrcaWorkspaceFolder: Sendable, Hashable, Codable, CustomStringConvertible, CustomDebugStringConvertible {
+    public var path: String
+
+    public init(_ path: String) {
+        self.path = path
+    }
+
+    public var description: String { "<folder>" }
+    public var debugDescription: String { "<folder>" }
 }
 
 /// Whether Token Bar can currently see Orca.

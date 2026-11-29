@@ -37,8 +37,8 @@ public enum OrcaAgentsMenu {
     /// Rows shown per section before the rest move into a "more" submenu, so the menu fits above the Dock.
     static let rowsPerSection = 6
 
-    public static let footer = "Peak counts while Token Bar is running"
-    static let opensWorkspace = "Opens the workspace"
+    public static var footer: String { DockAgentsText.string("dock_agents_menu_footer") }
+    static var opensWorkspace: String { DockAgentsText.string("dock_agents_menu_opens_workspace") }
 
     public static func make(
         snapshot: OrcaAgentsSnapshot,
@@ -49,7 +49,7 @@ public enum OrcaAgentsMenu {
         actions: OrcaAgentsMenuActions)
         -> NSMenu
     {
-        let menu = NSMenu(title: "Orca Agents")
+        let menu = NSMenu(title: DockAgentsText.string("dock_agents_menu_title"))
         menu.autoenablesItems = false
         self.fill(
             menu,
@@ -93,7 +93,7 @@ public enum OrcaAgentsMenu {
         now: Date,
         actions: OrcaAgentsMenuActions)
     {
-        menu.addItem(.sectionHeader(title: "Orca Agents"))
+        menu.addItem(.sectionHeader(title: DockAgentsText.string("dock_agents_menu_title")))
         for line in self.statusLines(snapshot: snapshot, peak: peak, now: now) {
             menu.addItem(AgentMenuParts.note(line))
         }
@@ -109,16 +109,18 @@ public enum OrcaAgentsMenu {
             let ended = includesEnded ? attention.filter(\.state.endedBadly) : []
             if !needsYou.isEmpty {
                 menu.addItem(.separator())
-                menu.addItem(.sectionHeader(title: "Needs You (\(needsYou.count))"))
+                menu.addItem(.sectionHeader(title: DockAgentsText.format("dock_agents_menu_needs_you", needsYou.count)))
                 self.addRows(for: needsYou, to: menu, now: now, actions: actions)
             }
             if !ended.isEmpty {
                 menu.addItem(.separator())
-                menu.addItem(.sectionHeader(title: "Failed or Stopped (\(ended.count))"))
+                menu.addItem(.sectionHeader(title: DockAgentsText.format("dock_agents_menu_ended", ended.count)))
                 self.addRows(for: ended, to: menu, now: now, actions: actions)
             }
             if needsYou.isEmpty, ended.isEmpty, snapshot.status == .ready {
-                menu.addItem(AgentMenuParts.note("Nothing needs you", isDetail: true))
+                menu.addItem(AgentMenuParts.note(
+                    DockAgentsText.string("dock_agents_menu_nothing_needs_you"),
+                    isDetail: true))
             }
 
             let working = snapshot.agents.filter { $0.state == .working || $0.state == .monitoring }
@@ -130,10 +132,10 @@ public enum OrcaAgentsMenu {
         for item in self.pauseItems(pause, actions: actions) {
             menu.addItem(item)
         }
-        menu.addItem(DockMenuItem(title: "Open Orca") {
+        menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_open_orca")) {
             actions.openOrca()
         })
-        menu.addItem(DockMenuItem(title: "Agent Settings…") {
+        menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_settings")) {
             actions.openSettings()
         })
         menu.addItem(.separator())
@@ -150,22 +152,33 @@ public enum OrcaAgentsMenu {
         let peakText = self.peakText(peak)
         switch snapshot.status {
         case .ready:
-            return ["\(snapshot.activeCount) active now · \(peakText)"]
+            return [DockAgentsText.format("dock_agents_menu_active_now", snapshot.activeCount, peakText)]
         case .unreachable:
             let age = AgentMenuFormatting.ago(since: snapshot.takenAt, now: now)
-            return ["Orca is not answering", "Last reading \(age): \(snapshot.activeCount) active · \(peakText)"]
+            return [
+                DockAgentsText.string("dock_agents_menu_not_answering"),
+                DockAgentsText.format("dock_agents_menu_last_reading", age, snapshot.activeCount, peakText),
+            ]
         case .notRunning:
-            return ["Orca is not running", peak.count > 0 ? peakText.capitalizedFirst : nil].compactMap(\.self)
+            return [
+                DockAgentsText.string("dock_agents_menu_not_running"),
+                peak.count > 0 ? peakText.capitalizedFirst : nil,
+            ].compactMap(\.self)
         case .formatChanged:
-            return ["Orca changed how it reports agents", "Token Bar can't read them until it is updated"]
+            return [
+                DockAgentsText.string("dock_agents_menu_format_changed"),
+                DockAgentsText.string("dock_agents_menu_format_changed_detail"),
+            ]
         case .notInstalled:
-            return ["Orca is not installed"]
+            return [DockAgentsText.string("dock_agents_menu_not_installed")]
         }
     }
 
     static func peakText(_ peak: OrcaAgentsPeak) -> String {
-        guard let at = peak.at, peak.count > 0 else { return "peak today \(peak.count)" }
-        return "peak today \(peak.count) at \(AgentMenuFormatting.time(at))"
+        guard let at = peak.at, peak.count > 0 else {
+            return DockAgentsText.format("dock_agents_menu_peak", peak.count)
+        }
+        return DockAgentsText.format("dock_agents_menu_peak_at", peak.count, AgentMenuFormatting.time(at))
     }
 
     private static func addRows(
@@ -180,7 +193,10 @@ public enum OrcaAgentsMenu {
         }
         let rest = agents.dropFirst(shown.count)
         guard !rest.isEmpty else { return }
-        let more = NSMenuItem(title: "\(rest.count) More", action: nil, keyEquivalent: "")
+        let more = NSMenuItem(
+            title: DockAgentsText.format("dock_agents_menu_more", rest.count),
+            action: nil,
+            keyEquivalent: "")
         let submenu = NSMenu(title: more.title)
         submenu.autoenablesItems = false
         for agent in rest {
@@ -192,12 +208,15 @@ public enum OrcaAgentsMenu {
 
     /// The Working submenu, its agents grouped under their workspace.
     private static func workingItem(_ agents: [OrcaAgent], now: Date, actions: OrcaAgentsMenuActions) -> NSMenuItem {
-        let item = NSMenuItem(title: "Working (\(agents.count))", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(
+            title: DockAgentsText.format("dock_agents_menu_working", agents.count),
+            action: nil,
+            keyEquivalent: "")
         guard !agents.isEmpty else {
             item.isEnabled = false
             return item
         }
-        let submenu = NSMenu(title: "Working")
+        let submenu = NSMenu(title: DockAgentsText.string("dock_agents_menu_working_title"))
         submenu.autoenablesItems = false
         for group in self.groupedByWorkspace(agents) {
             if submenu.numberOfItems > 0 {
@@ -235,13 +254,14 @@ public enum OrcaAgentsMenu {
     private static func pauseItems(_ pause: AgentPauseState, actions: OrcaAgentsMenuActions) -> [NSMenuItem] {
         switch pause {
         case .running:
-            return [DockMenuItem(title: "Pause All Agents…") { actions.pauseAll() }]
+            return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { actions.pauseAll() }]
         case .paused, .failed:
             // A failed pause or resume may have left some agents frozen; resuming is always safe.
-            return [DockMenuItem(title: "Resume All Agents") { actions.resumeAll() }]
+            return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) { actions.resumeAll() }]
         case .pausing, .resuming:
             let item = NSMenuItem(
-                title: pause == .pausing ? "Pausing Agents…" : "Resuming Agents…",
+                title: DockAgentsText.string(
+                    pause == .pausing ? "dock_agents_menu_pausing" : "dock_agents_menu_resuming"),
                 action: nil,
                 keyEquivalent: "")
             item.isEnabled = false
@@ -276,7 +296,7 @@ public enum OrcaAgentsMenu {
 
     /// "Claude asks a question · 3 min ago".
     static func detail(for agent: OrcaAgent, now: Date) -> String {
-        var text = "\(self.kindName(agent)) \(self.stateWords(agent.state))"
+        var text = DockAgentsText.format("dock_agents_kind_state", self.kindName(agent), self.stateWords(agent.state))
         if let since = agent.since {
             text += " · \(AgentMenuFormatting.ago(since: since, now: now))"
         }
@@ -287,31 +307,30 @@ public enum OrcaAgentsMenu {
     static func location(_ workspace: OrcaWorkspaceRef) -> String {
         let project = workspace.projectName.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = workspace.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if project.isEmpty || project == name { return name.isEmpty ? "Workspace" : name }
+        if project.isEmpty || project == name {
+            return name.isEmpty ? DockAgentsText.string("dock_agents_workspace") : name
+        }
         if name.isEmpty { return project }
         return "\(project) / \(name)"
     }
 
     static func kindName(_ agent: OrcaAgent) -> String {
-        let kind = switch agent.kind {
-        case .claude: "Claude"
-        case .codex: "Codex"
-        case .other: "Agent"
-        }
-        return agent.isOrchestrationWorker ? "\(kind) worker" : kind
+        let kind = DockAgentsFormatting.kindName(agent.kind)
+        return agent.isOrchestrationWorker ? DockAgentsText.format("dock_agents_kind_worker", kind) : kind
     }
 
     static func stateWords(_ state: OrcaAgentState) -> String {
-        switch state {
-        case .working: "working"
-        case .monitoring: "waiting on a job"
-        case .needsApproval: "wants approval"
-        case .needsAnswer: "asks a question"
-        case .failed: "failed"
-        case .stopped: "stopped"
-        case .finished: "finished"
-        case .unknown: "in an unknown state"
+        let key = switch state {
+        case .working: "dock_agents_menu_state_working"
+        case .monitoring: "dock_agents_menu_state_monitoring"
+        case .needsApproval: "dock_agents_state_approval"
+        case .needsAnswer: "dock_agents_state_asks"
+        case .failed: "dock_agents_state_failed"
+        case .stopped: "dock_agents_state_stopped"
+        case .finished: "dock_agents_state_finished"
+        case .unknown: "dock_agents_menu_state_unknown"
         }
+        return DockAgentsText.string(key)
     }
 
     /// A small dot in the panel's colours. The row's words carry the meaning, so the dot is decoration only.
@@ -373,22 +392,14 @@ enum AgentMenuFormatting {
     /// "just now", "3 min ago", "2 hr ago", "3 days ago". Spelled out, so VoiceOver does not read "3m" as metres.
     static func ago(since: Date, now: Date) -> String {
         let seconds = max(0, now.timeIntervalSince(since))
-        if seconds < 60 { return "just now" }
-        return "\(self.duration(seconds)) ago"
+        if seconds < 60 { return DockAgentsText.string("dock_agents_just_now") }
+        return DockAgentsText.format("dock_agents_ago", self.duration(seconds))
     }
 
     /// "less than a minute", "12 min", "1 hr 5 min", "2 hr", "3 days".
     static func duration(_ seconds: TimeInterval) -> String {
-        let minutes = Int(max(0, seconds) / 60)
-        if minutes < 1 { return "less than a minute" }
-        if minutes < 60 { return "\(minutes) min" }
-        let hours = minutes / 60
-        if hours < 24 {
-            let rest = minutes % 60
-            return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
-        }
-        let days = hours / 24
-        return days == 1 ? "1 day" : "\(days) days"
+        guard seconds >= 60 else { return DockAgentsText.string("dock_agents_less_than_a_minute") }
+        return DockAgentsFormatting.wordDuration(seconds)
     }
 
     /// The user's own short time format, such as "14:05" or "2:05 PM".
@@ -400,13 +411,13 @@ enum AgentMenuFormatting {
 
     /// "720% CPU", "3.0 GB".
     static func cpu(_ percent: Double) -> String {
-        "\(Int(max(0, percent).rounded()))% CPU"
+        DockAgentsText.format("dock_agents_pause_cpu", Int(max(0, percent).rounded()))
     }
 
     static func memory(_ bytes: UInt64) -> String {
         let megabytes = Double(bytes) / 1_048_576
-        if megabytes >= 1024 { return String(format: "%.1f GB", megabytes / 1024) }
-        return String(format: "%.0f MB", megabytes)
+        if megabytes >= 1024 { return DockAgentsText.format("dock_agents_gb", megabytes / 1024) }
+        return DockAgentsText.format("dock_agents_mb", megabytes)
     }
 }
 

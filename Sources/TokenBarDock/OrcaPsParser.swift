@@ -119,12 +119,27 @@ public enum OrcaPsParser {
         let repo = worktreeID[..<separator.lowerBound]
         let path = worktreeID[separator.upperBound...]
         guard self.isUUID(repo), repoID.map({ $0 == repo }) ?? true else { return false }
+        return self.isWorkspacePath(path)
+    }
+
+    /// An absolute, normalized folder path: no empty, `.` or `..` components, no trailing slash, at most
+    /// ``maximumWorktreePathLength`` bytes, and free of control and format characters.
+    static func isWorkspacePath(_ path: Substring) -> Bool {
         guard path.hasPrefix("/"), path.count > 1, path.utf8.count <= self.maximumWorktreePathLength,
               !path.unicodeScalars.contains(where: { $0.properties.generalCategory == .control
                   || $0.properties.generalCategory == .format || $0 == "\u{2028}" || $0 == "\u{2029}" })
         else { return false }
         let components = path.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
         return components.allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
+    }
+
+    /// The workspace's folder: its `path` field when valid, otherwise the path inside a valid worktree ID.
+    static func workspacePath(path: String?, worktreeID: String?, repoID: String?) -> String? {
+        if let path, self.isWorkspacePath(Substring(path)) { return path }
+        guard let worktreeID, self.isWorktreeID(worktreeID, repoID: repoID),
+              let separator = worktreeID.range(of: "::")
+        else { return nil }
+        return String(worktreeID[separator.upperBound...])
     }
 
     /// A terminal handle `orca terminal switch --terminal` accepts: `term_` and up to 128 safe characters.
@@ -173,7 +188,9 @@ public enum OrcaPsParser {
             // back to its worktree ID.
             activationSelector: isFolder ? nil : self.activationSelector(
                 identityKey: worktree.identity?.key, worktreeID: worktree.worktreeId, repoID: worktree.repoId),
-            isFolderWorkspace: isFolder)
+            isFolderWorkspace: isFolder,
+            path: self.workspacePath(path: worktree.path, worktreeID: worktree.worktreeId, repoID: worktree.repoId)
+                .map(OrcaWorkspaceFolder.init))
     }
 
     private static func agent(from row: AgentRow, in workspace: OrcaWorkspaceRef) -> OrcaAgent? {
@@ -284,12 +301,13 @@ public enum OrcaPsParser {
         var repo: String?
         var repoId: String?
         var worktreeId: String?
+        var path: String?
         var displayName: String?
         var identity: Identity?
         var agents: [Lossy<AgentRow>]?
 
         private enum CodingKeys: String, CodingKey {
-            case workspaceKind, repo, repoId, worktreeId, displayName, identity, agents
+            case workspaceKind, repo, repoId, worktreeId, path, displayName, identity, agents
         }
 
         init(from decoder: any Decoder) throws {
@@ -298,6 +316,7 @@ public enum OrcaPsParser {
             self.repo = container.lenient(String.self, .repo)
             self.repoId = container.lenient(String.self, .repoId)
             self.worktreeId = container.lenient(String.self, .worktreeId)
+            self.path = container.lenient(String.self, .path)
             self.displayName = container.lenient(String.self, .displayName)
             self.identity = container.lenient(Identity.self, .identity)
             self.agents = container.lenient([Lossy<AgentRow>].self, .agents)

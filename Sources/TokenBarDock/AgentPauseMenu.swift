@@ -20,38 +20,68 @@ public enum AgentPauseMenu {
     /// Target rows shown before the rest collapse into "… N more", so the menu fits above the Dock.
     static let maximumTargetRows = 6
 
-    public static let explanation = "Pausing frees CPU at once. Memory is freed as the Mac needs it. "
-        + "When agents resume, some work in progress may time out and retry."
+    public static var explanation: String { DockAgentsText.string("dock_agents_pause_explanation") }
 
     /// - Parameters:
-    ///   - plan: What a pause would freeze now. Ignored unless `state` is `.running`.
+    ///   - plan: What a pause would freeze now. Ignored unless `state` is `.running`. Nil while it is still being
+    ///     measured: the menu then opens at once with a "Checking agents…" line and disabled durations, and
+    ///     ``update(_:state:plan:now:text:actions:)`` fills it in.
     public static func make(
         state: AgentPauseState,
-        plan: AgentPausePlan,
+        plan: AgentPausePlan?,
         now: Date = Date(),
-        actions: AgentPauseMenuActions)
+                actions: AgentPauseMenuActions)
         -> NSMenu
     {
-        let menu = NSMenu(title: "Pause All Agents")
+        let menu = NSMenu(title: DockAgentsText.string("dock_agents_pause_title"))
         menu.autoenablesItems = false
+        self.fill(menu, state: state, plan: plan, now: now, actions: actions)
+        return menu
+    }
+
+    /// Rebuilds an open menu, for example once the plan has been measured.
+    public static func update(
+        _ menu: NSMenu,
+        state: AgentPauseState,
+        plan: AgentPausePlan?,
+        now: Date = Date(),
+                actions: AgentPauseMenuActions)
+    {
+        menu.removeAllItems()
+        self.fill(menu, state: state, plan: plan, now: now, actions: actions)
+    }
+
+    private static func fill(
+        _ menu: NSMenu,
+        state: AgentPauseState,
+        plan: AgentPausePlan?,
+        now: Date,
+        actions: AgentPauseMenuActions)
+    {
         switch state {
         case .running:
             self.addPlan(plan, to: menu, actions: actions)
         case .paused, .failed:
             self.addResume(state, to: menu, now: now, actions: actions)
         case .pausing, .resuming:
-            menu.addItem(AgentMenuParts.note(state == .pausing ? "Pausing agents…" : "Resuming agents…"))
+            menu.addItem(AgentMenuParts.note(self.statusLine(state, now: now) ?? ""))
         }
         AgentMenuParts.layOutReadOnlyItems(in: menu)
-        return menu
     }
 
-    private static func addPlan(_ plan: AgentPausePlan, to menu: NSMenu, actions: AgentPauseMenuActions) {
-        menu.addItem(AgentMenuParts.note(self.header(plan)))
-        let canPause = !plan.targets.isEmpty
-        if canPause {
+    private static func addPlan(
+        _ plan: AgentPausePlan?,
+        to menu: NSMenu,
+        actions: AgentPauseMenuActions)
+    {
+        menu.addItem(AgentMenuParts.note(plan.map(self.header) ?? DockAgentsText.string("dock_agents_pause_checking")))
+        let canPause = !(plan?.targets.isEmpty ?? true)
+        if let plan, canPause {
             for (label, value) in self.targetRows(plan) {
                 menu.addItem(AgentMenuParts.row(label, value, isDetail: true))
+            }
+            if plan.midTurnCount > 0 {
+                menu.addItem(AgentMenuParts.note(self.midTurnWarning(plan.midTurnCount), isDetail: true))
             }
         }
         menu.addItem(.separator())
@@ -60,7 +90,7 @@ public enum AgentPauseMenu {
                 actions.pause(duration)
             }
             if index == 0 {
-                AgentMenuParts.setSubtitle("Default", of: item)
+                AgentMenuParts.setSubtitle(DockAgentsText.string("dock_agents_pause_default"), of: item)
             }
             item.isEnabled = canPause
             menu.addItem(item)
@@ -81,13 +111,14 @@ public enum AgentPauseMenu {
         if case let .paused(since, resumesAt, _) = state {
             if let resumesAt {
                 let time = AgentMenuFormatting.time(resumesAt)
-                menu.addItem(AgentMenuParts.note("Resumes on its own at \(time)", isDetail: true))
+                menu.addItem(AgentMenuParts.note(
+                    DockAgentsText.format("dock_agents_pause_resumes_at", time), isDetail: true))
             } else if AgentPauseReminder.isDue(state, now: now) {
                 menu.addItem(AgentMenuParts.note(AgentPauseReminder.text(since: since, now: now), isDetail: true))
             }
         }
         menu.addItem(.separator())
-        menu.addItem(DockMenuItem(title: "Resume All Agents") {
+        menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) {
             actions.resume()
         })
     }
@@ -96,10 +127,18 @@ public enum AgentPauseMenu {
 
     /// "Pause 9 agents · 720% CPU · 7.6 GB", or why nothing can be paused.
     static func header(_ plan: AgentPausePlan) -> String {
-        guard !plan.targets.isEmpty else { return "No Orca agents are running" }
-        let count = plan.targets.count
-        return "Pause \(count) \(count == 1 ? "agent" : "agents") · \(AgentMenuFormatting.cpu(plan.totalCPUPercent))"
-            + " · \(AgentMenuFormatting.memory(plan.totalResidentBytes))"
+        guard !plan.targets.isEmpty else { return DockAgentsText.string("dock_agents_pause_none") }
+        return DockAgentsText.format(
+            "dock_agents_pause_header",
+            DockAgentsText.plural("dock_agents_pause_count", count: plan.targets.count),
+            AgentMenuFormatting.cpu(plan.totalCPUPercent),
+            AgentMenuFormatting.memory(plan.totalResidentBytes))
+    }
+
+    /// Shown when some targets look mid-reply (`AgentPausePlan.midTurnCount`): freezing a streaming reply for more
+    /// than a few minutes can end it with an API error once resumed, and Orca then marks the agent failed.
+    static func midTurnWarning(_ count: Int) -> String {
+        DockAgentsText.plural("dock_agents_mid_reply", count: count)
     }
 
     /// The busiest trees first: "Workspace · Claude" with "330% CPU · 3.0 GB". More than the limit collapse into a
@@ -117,18 +156,15 @@ public enum AgentPauseMenu {
                  + AgentMenuFormatting.memory(target.residentBytes))
         }
         if sorted.count > shown.count {
-            rows.append((label: "… \(sorted.count - shown.count) more", value: ""))
+            rows.append((label: DockAgentsText.format("dock_agents_pause_more_targets", sorted.count - shown.count),
+                         value: ""))
         }
         return rows
     }
 
     static func label(for target: AgentPauseTarget) -> String {
-        let kind = switch target.kind {
-        case .claude: "Claude"
-        case .codex: "Codex"
-        case .other: "Agent"
-        }
-        let surface = target.isTerminalAgent ? "\(kind) in a terminal" : kind
+        let kind = DockAgentsFormatting.kindName(target.kind)
+        let surface = target.isTerminalAgent ? DockAgentsText.format("dock_agents_kind_in_terminal", kind) : kind
         let workspace = target.workspaceName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return workspace.isEmpty ? surface : "\(workspace) · \(surface)"
     }
@@ -137,13 +173,12 @@ public enum AgentPauseMenu {
     public static func title(for duration: AgentPauseDuration) -> String {
         switch duration {
         case .untilResumed:
-            return "Pause Until I Resume"
+            return DockAgentsText.string("dock_agents_pause_until_resumed")
         case let .minutes(minutes):
             if minutes >= 60, minutes % 60 == 0 {
-                let hours = minutes / 60
-                return "Pause for \(hours) \(hours == 1 ? "Hour" : "Hours")"
+                return DockAgentsText.plural("dock_agents_pause_for_hours", count: minutes / 60)
             }
-            return "Pause for \(minutes) \(minutes == 1 ? "Minute" : "Minutes")"
+            return DockAgentsText.plural("dock_agents_pause_for_minutes", count: minutes)
         }
     }
 
@@ -153,14 +188,16 @@ public enum AgentPauseMenu {
         case .running:
             return nil
         case .pausing:
-            return "Pausing agents…"
+            return DockAgentsText.string("dock_agents_pausing_sentence")
         case .resuming:
-            return "Resuming agents…"
+            return DockAgentsText.string("dock_agents_resuming_sentence")
         case let .paused(since, _, count):
-            let agents = count == 1 ? "1 agent" : "\(count) agents"
-            return "\(agents) paused for \(AgentMenuFormatting.duration(now.timeIntervalSince(since)))"
+            return DockAgentsText.format(
+                "dock_agents_paused_for",
+                DockAgentsText.plural("dock_agents_paused_count", count: count),
+                AgentMenuFormatting.duration(now.timeIntervalSince(since)))
         case let .failed(message):
-            return message.isEmpty ? "Pausing or resuming did not finish" : message
+            return message.isEmpty ? DockAgentsText.string("dock_agents_pause_did_not_finish") : message
         }
     }
 }
@@ -182,7 +219,7 @@ public enum AgentPauseReminder {
     }
 
     public static func text(since: Date, now: Date) -> String {
-        "Still paused after \(AgentMenuFormatting.duration(now.timeIntervalSince(since))). Resume when you're ready."
+        DockAgentsText.format("dock_agents_pause_reminder", AgentMenuFormatting.duration(now.timeIntervalSince(since)))
     }
 }
 
@@ -217,7 +254,9 @@ public enum AgentQuitPrompt {
 }
 
 /// Optional for a pause engine: told when the user quits Token Bar on purpose and keeps agents paused, so its crash
-/// helper does not mistake the quit for a crash and resume them a minute later.
+/// helper does not mistake the quit for a crash and resume them a minute later. It throws when that choice could not
+/// be recorded; the app then asks before quitting, because the helper would resume the agents. A non-throwing
+/// implementation also satisfies it.
 public protocol AgentPauseQuitHandling: AnyObject, Sendable {
-    func keepPausedAfterQuit() async
+    func keepPausedAfterQuit() async throws
 }
