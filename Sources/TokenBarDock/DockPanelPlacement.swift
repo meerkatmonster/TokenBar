@@ -67,15 +67,16 @@ public enum DockPanelPlacementResolver {
         geometry: DockGeometry)
         -> Int
     {
+        // A panel that parks in its corner while another panel holds the opposite corner gets half
+        // the edge, so the two never meet.
+        let sharesEdge = !allowsAlternateEnd && !placement.isFree
         // Never longer than the edge itself (on a side Dock, the span between the menu bar and the
         // screen's bottom), whatever the placement or shrink setting.
-        var fitsEdge = max(1, requested)
-        while fitsEdge > 1, geometry.metrics.length(tiles: fitsEdge) > self.maximumLength(geometry: geometry) {
-            fitsEdge -= 1
-        }
-        let requested = min(requested, fitsEdge)
+        let edgeLimit = sharesEdge && geometry.dockBarFrame == nil
+            ? self.sharedCornerLength(geometry: geometry)
+            : self.maximumLength(geometry: geometry)
+        let requested = self.tiles(atMost: requested, fitting: edgeLimit, geometry: geometry)
         let minimum = min(minimum, requested)
-        guard requested > minimum else { return requested }
         if case .free = placement { return requested }
         guard geometry.dockBarFrame != nil else { return minimum }
 
@@ -91,7 +92,20 @@ public enum DockPanelPlacementResolver {
                 return tiles
             }
         }
-        return minimum
+        // No width fits beside the Dock, so the panel rises into its corner, where it must leave
+        // the other corner's panel room.
+        return sharesEdge
+            ? self.tiles(atMost: minimum, fitting: self.sharedCornerLength(geometry: geometry), geometry: geometry)
+            : minimum
+    }
+
+    /// The most tiles, up to `requested` and never fewer than one, whose panel is at most `limit` long.
+    private static func tiles(atMost requested: Int, fitting limit: CGFloat, geometry: DockGeometry) -> Int {
+        var tiles = max(1, requested)
+        while tiles > 1, geometry.metrics.length(tiles: tiles) > limit {
+            tiles -= 1
+        }
+        return tiles
     }
 
     /// Room along the Dock's edge between one end of the Dock and the screen corner, for a panel that
@@ -117,14 +131,21 @@ public enum DockPanelPlacementResolver {
         return max(0, span - 2 * self.screenMargin)
     }
 
+    /// The longest a panel parked in a screen corner may be when another panel parks in the opposite
+    /// corner: half the edge, less the gap between them.
+    public static func sharedCornerLength(geometry: DockGeometry) -> CGFloat {
+        max(0, (self.maximumLength(geometry: geometry) - self.dockGap) / 2)
+    }
+
     /// Room for the widget strip, which drops its lowest-ranked widgets to fit: beside the Dock for the
     /// Dock-end placements, the whole edge for a free one.
     public static func availableWidgetLength(placement: DockPanelPlacement, geometry: DockGeometry) -> CGFloat {
         if case .free = placement {
             return self.maximumLength(geometry: geometry)
         }
-        // Without the Dock's frame its length is unknown; budget for a short strip in the corner.
-        let fallback = min(geometry.metrics.length(tiles: 3), self.maximumLength(geometry: geometry))
+        // Without the Dock's frame its length is unknown; budget for a short strip in the corner that
+        // leaves the opposite corner's panel room.
+        let fallback = min(geometry.metrics.length(tiles: 3), self.sharedCornerLength(geometry: geometry))
         return self.availableLength(placement: placement, geometry: geometry) ?? fallback
     }
 
@@ -166,7 +187,7 @@ public enum DockPanelPlacementResolver {
             allowsAlternateEnd: allowsAlternateEnd,
             obstacles: obstacles,
             geometry: geometry)
-        return self.frame(axisOrigin: resolved.axisOrigin, isRaised: resolved.isRaised, size: size, geometry: geometry)
+        return self.frame(axisOrigin: resolved.axisOrigin, row: resolved.row, size: size, geometry: geometry)
     }
 
     /// Converts a dragged frame back into a placement, snapping to the Dock's ends when close.
@@ -210,7 +231,7 @@ public enum DockPanelPlacementResolver {
         let range = self.axisRange(size: size, geometry: geometry)
         let origin = edge.isHorizontal ? frame.minX : frame.minY
         let clamped = min(range.upperBound, max(range.lowerBound, origin))
-        return self.frame(axisOrigin: clamped, isRaised: false, size: size, geometry: geometry)
+        return self.frame(axisOrigin: clamped, row: 0, size: size, geometry: geometry)
     }
 
     // MARK: - Axis math
@@ -225,9 +246,19 @@ public enum DockPanelPlacementResolver {
 
     private struct Resolved {
         var axisOrigin: CGFloat
-        /// No room at either end of the Dock: the panel sits just beyond the Dock bar instead of on it.
-        var isRaised: Bool
+        /// 0 is the Dock's row. 1 sits just beyond the Dock bar, for a panel with no room beside the
+        /// Dock; each further row stacks one panel thickness beyond that, for free panels that would
+        /// otherwise land on each other.
+        var row: Int
+
+        /// No room at either end of the Dock: the panel sits beyond the Dock bar instead of on it.
+        var isRaised: Bool {
+            self.row > 0
+        }
     }
+
+    /// Rows a free panel may stack into before it gives up looking for a clear spot.
+    private static let maximumRows = 8
 
     /// Allowed origins along the Dock's axis (x for a bottom Dock, y for a side Dock).
     private static func axisRange(size: CGSize, geometry: DockGeometry) -> ClosedRange<CGFloat> {
@@ -278,7 +309,12 @@ public enum DockPanelPlacementResolver {
         case let .free(fraction):
             let clamped = CGFloat(min(1, max(0, fraction.isFinite ? fraction : 0)))
             let progress = isHorizontal ? clamped : 1 - clamped
-            let chosen = range.lowerBound + progress * (range.upperBound - range.lowerBound)
+            var chosen = range.lowerBound + progress * (range.upperBound - range.lowerBound)
+            if geometry.dockBarFrame == nil {
+                // The Dock's length is unknown, so any spot between the corners may be under it. Park
+                // in the nearer corner, as the Dock-end placements do, until the Dock can be read.
+                chosen = progress < 0.5 ? range.lowerBound : range.upperBound
+            }
             return self.clearSpot(near: chosen, size: size, range: range, obstacles: obstacles, geometry: geometry)
         case .dockLeading:
             alternate = .dockTrailing
@@ -290,23 +326,24 @@ public enum DockPanelPlacementResolver {
 
         // Without the Dock's frame there is nothing to hug or avoid: park in the corner.
         guard let preferred = self.dockEndOrigin(for: placement, size: size, geometry: geometry) else {
-            return Resolved(axisOrigin: corner, isRaised: false)
+            return Resolved(axisOrigin: corner, row: 0)
         }
         if range.contains(preferred) {
-            return Resolved(axisOrigin: preferred, isRaised: false)
+            return Resolved(axisOrigin: preferred, row: 0)
         }
         if allowsAlternateEnd,
            let other = self.dockEndOrigin(for: alternate, size: size, geometry: geometry),
            range.contains(other)
         {
-            return Resolved(axisOrigin: other, isRaised: false)
+            return Resolved(axisOrigin: other, row: 0)
         }
-        return Resolved(axisOrigin: corner, isRaised: true)
+        return Resolved(axisOrigin: corner, row: 1)
     }
 
-    /// The free spot nearest `origin` that covers neither the Dock nor another panel on the Dock's
-    /// row. When the edge has no such spot the panel is raised just beyond the Dock bar, as the
-    /// Dock-end placements are, keeping the user's position along the edge.
+    /// The free spot nearest `origin` that covers neither the Dock nor another panel. The Dock's row
+    /// comes first. When it has no such spot the panel rises just beyond the Dock bar, as the
+    /// Dock-end placements do, keeping the user's position along the edge; if another panel already
+    /// holds that row, the search repeats there and then one row further out.
     private static func clearSpot(
         near origin: CGFloat,
         size: CGSize,
@@ -315,21 +352,58 @@ public enum DockPanelPlacementResolver {
         geometry: DockGeometry)
         -> Resolved
     {
+        var lastRow = 0
+        for row in 0..<self.maximumRows {
+            let rowFrame = self.frame(axisOrigin: origin, row: row, size: size, geometry: geometry)
+            // Rows beyond the first raised one must still fit on the screen.
+            if row > 1, !self.crossRange(of: geometry.screenFrame, geometry: geometry)
+                .contains(self.crossRange(of: rowFrame, geometry: geometry))
+            {
+                break
+            }
+            lastRow = row
+            var blockers = self.blockers(in: rowFrame, obstacles: obstacles, geometry: geometry)
+            if row == 0, let bar = geometry.dockBarFrame { blockers.append(bar) }
+            if let spot = self.nearestClearOrigin(
+                to: origin,
+                size: size,
+                range: range,
+                blockers: blockers,
+                geometry: geometry)
+            {
+                return Resolved(axisOrigin: spot, row: row)
+            }
+        }
+        return Resolved(axisOrigin: origin, row: lastRow)
+    }
+
+    /// The obstacles that share any of the band a panel in `rowFrame` would occupy across the Dock's
+    /// axis. Frames closer than a point count too: snapped to a fractional backing scale, they can
+    /// land on the same pixel.
+    private static func blockers(in rowFrame: CGRect, obstacles: [CGRect], geometry: DockGeometry) -> [CGRect] {
+        let band = self.crossRange(of: rowFrame, geometry: geometry)
+        return obstacles.filter { obstacle in
+            let other = self.crossRange(of: obstacle, geometry: geometry)
+            return other.lowerBound < band.upperBound + self.pixelClearance
+                && other.upperBound > band.lowerBound - self.pixelClearance
+        }
+    }
+
+    /// Separation that survives snapping both frames to whole pixels at any backing scale of at least 1.
+    private static let pixelClearance: CGFloat = 1
+
+    /// The origin within `range` nearest `origin` that keeps `dockGap` from every blocker along the
+    /// Dock's axis, or nil when there is none.
+    private static func nearestClearOrigin(
+        to origin: CGFloat,
+        size: CGSize,
+        range: ClosedRange<CGFloat>,
+        blockers: [CGRect],
+        geometry: DockGeometry)
+        -> CGFloat?
+    {
         let isHorizontal = geometry.preferences.edge.isHorizontal
         let length = isHorizontal ? size.width : size.height
-        // The cross-axis band the panel occupies when sitting on the Dock's row.
-        let row = self.frame(axisOrigin: origin, isRaised: false, size: size, geometry: geometry)
-        func crossRange(_ rect: CGRect) -> (CGFloat, CGFloat) {
-            isHorizontal ? (rect.minY, rect.maxY) : (rect.minX, rect.maxX)
-        }
-        let rowBand = crossRange(row)
-
-        var blockers: [CGRect] = []
-        if let bar = geometry.dockBarFrame { blockers.append(bar) }
-        blockers += obstacles.filter { obstacle in
-            let band = crossRange(obstacle)
-            return band.0 < rowBand.1 - 0.5 && band.1 > rowBand.0 + 0.5
-        }
         // Origins that would put the panel within `dockGap` of a blocker, as open intervals.
         let blocked = blockers.map { blocker -> (lower: CGFloat, upper: CGFloat) in
             let start = isHorizontal ? blocker.minX : blocker.minY
@@ -340,34 +414,64 @@ public enum DockPanelPlacementResolver {
             guard candidate >= range.lowerBound - 0.5, candidate <= range.upperBound + 0.5 else { return false }
             return !blocked.contains { candidate > $0.lower + 0.5 && candidate < $0.upper - 0.5 }
         }
-
         if isClear(origin) {
-            return Resolved(axisOrigin: origin, isRaised: false)
+            return origin
         }
         let candidates = blocked.flatMap { [$0.lower, $0.upper] }.filter(isClear)
-        if let nearest = candidates.min(by: { abs($0 - origin) < abs($1 - origin) }) {
-            return Resolved(axisOrigin: min(range.upperBound, max(range.lowerBound, nearest)), isRaised: false)
-        }
-        // Raising clears the Dock bar; without its frame there is nothing to rise above.
-        return Resolved(axisOrigin: origin, isRaised: geometry.dockBarFrame != nil)
+        return candidates.min { abs($0 - origin) < abs($1 - origin) }
+            .map { min(range.upperBound, max(range.lowerBound, $0)) }
     }
 
-    private static func frame(axisOrigin: CGFloat, isRaised: Bool, size: CGSize, geometry: DockGeometry) -> CGRect {
+    /// A frame's extent across the Dock's axis, measured outwards from the Dock's screen edge.
+    private static func crossRange(of rect: CGRect, geometry: DockGeometry) -> ClosedRange<CGFloat> {
+        let screen = geometry.screenFrame
+        switch geometry.preferences.edge {
+        case .bottom: return (rect.minY - screen.minY)...(rect.maxY - screen.minY)
+        case .left: return (rect.minX - screen.minX)...(rect.maxX - screen.minX)
+        case .right: return (screen.maxX - rect.maxX)...(screen.maxX - rect.minX)
+        }
+    }
+
+    /// The panel's frame in a row: on the Dock's row for 0, beyond the Dock bar and any panel on the
+    /// Dock's row for 1, and a panel thickness plus `dockGap` further out for each row after that.
+    private static func frame(axisOrigin: CGFloat, row: Int, size: CGSize, geometry: DockGeometry) -> CGRect {
         let screen = geometry.screenFrame
         let bar = geometry.dockBarFrame
+        let onDockRow = switch geometry.preferences.edge {
+        case .bottom:
+            CGRect(
+                x: axisOrigin,
+                y: bar?.minY ?? (screen.minY + self.fallbackEdgeMargin),
+                width: size.width,
+                height: size.height)
+        case .left:
+            CGRect(
+                x: bar?.minX ?? (screen.minX + self.fallbackEdgeMargin),
+                y: axisOrigin,
+                width: size.width,
+                height: size.height)
+        case .right:
+            CGRect(
+                x: bar.map { $0.maxX - size.width } ?? (screen.maxX - self.fallbackEdgeMargin - size.width),
+                y: axisOrigin,
+                width: size.width,
+                height: size.height)
+        }
+        guard row > 0 else { return onDockRow }
+
+        // Clear both the Dock bar and a panel on its row: a panel sized for a larger icon than the
+        // Dock draws stands further out than the bar does.
+        let rowOuter = self.crossRange(of: onDockRow, geometry: geometry).upperBound
+        let barOuter = bar.map { self.crossRange(of: $0, geometry: geometry).upperBound } ?? rowOuter
+        let thickness = geometry.preferences.edge.isHorizontal ? size.height : size.width
+        let inner = max(rowOuter, barOuter) + self.dockGap + CGFloat(row - 1) * (thickness + self.dockGap)
         switch geometry.preferences.edge {
         case .bottom:
-            var y = bar?.minY ?? (screen.minY + self.fallbackEdgeMargin)
-            if isRaised, let bar { y = bar.maxY + self.dockGap }
-            return CGRect(x: axisOrigin, y: y, width: size.width, height: size.height)
+            return CGRect(x: axisOrigin, y: screen.minY + inner, width: size.width, height: size.height)
         case .left:
-            var x = bar?.minX ?? (screen.minX + self.fallbackEdgeMargin)
-            if isRaised, let bar { x = bar.maxX + self.dockGap }
-            return CGRect(x: x, y: axisOrigin, width: size.width, height: size.height)
+            return CGRect(x: screen.minX + inner, y: axisOrigin, width: size.width, height: size.height)
         case .right:
-            var x = bar.map { $0.maxX - size.width } ?? (screen.maxX - self.fallbackEdgeMargin - size.width)
-            if isRaised, let bar { x = bar.minX - self.dockGap - size.width }
-            return CGRect(x: x, y: axisOrigin, width: size.width, height: size.height)
+            return CGRect(x: screen.maxX - inner - size.width, y: axisOrigin, width: size.width, height: size.height)
         }
     }
 }

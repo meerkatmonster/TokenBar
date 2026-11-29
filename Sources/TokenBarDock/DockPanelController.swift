@@ -232,6 +232,13 @@ public final class DockPanelController {
         self.updateCountdownTimer()
     }
 
+    /// A controller released while shown takes its panel, observer and timer with it.
+    isolated deinit {
+        self.stopObserving()
+        self.countdownTimer?.invalidate()
+        self.panel.orderOut(nil)
+    }
+
     /// Re-reads the Dock and moves the panel if needed.
     public func refreshGeometry(animated: Bool = true) {
         self.relayout(animated: animated)
@@ -277,7 +284,9 @@ public final class DockPanelController {
         let itemChanges = DockMenuItemChangeCounter(menu: menu)
         let inputBefore = DockInputCounters.current()
         let callStart = ProcessInfo.processInfo.systemUptime
+        let borrowsKeyFocus = self.borrowKeyFocusForMenu()
         let choseItem = menu.popUp(positioning: nil, at: topLeft, in: nil)
+        self.returnKeyFocus(borrowed: borrowsKeyFocus)
         // popUp blocks while the menu tracks, so this measures how long it stayed open.
         let result = DockMenuPopUpResult(
             shown: true,
@@ -289,6 +298,32 @@ public final class DockPanelController {
             "popUp.return result=\(choseItem) ms=\(DockClickTrace.milliseconds(result.duration)) "
                 + "input=\(result.inputEvents) itemChanges=\(result.itemChanges)")
         return result
+    }
+
+    /// Lets a menu this panel opens receive Escape and the arrow keys while the app is inactive.
+    ///
+    /// Key presses go to whichever window holds keyboard focus. The panel never takes it, so with the
+    /// app inactive nothing in this app holds it while the menu tracks; the menu's own window refuses
+    /// key status too (AppKit logs `canBecomeKeyWindow` returning NO for it). Accessibility then reports
+    /// no focused application at all, and whether a key press reaches the menu is down to chance, which
+    /// is how Escape could leave the widget menu open for 11 seconds. A non-activating panel can take
+    /// key focus without making its app frontmost, so the user's app keeps the menu bar and its active
+    /// state; ``returnKeyFocus(borrowed:)`` hands focus straight back once the menu closes.
+    private func borrowKeyFocusForMenu() -> Bool {
+        guard let app = NSApp, !app.isActive else { return false }
+        self.panel.acceptsKeyForMenu = true
+        self.panel.makeKey()
+        DockClickTrace.log("popUp.keyFocus borrowed=\(self.panel.isKeyWindow)")
+        return true
+    }
+
+    private func returnKeyFocus(borrowed: Bool) {
+        guard borrowed else { return }
+        self.panel.acceptsKeyForMenu = false
+        // Resigning gives keyboard focus back to the frontmost app's key window.
+        if self.panel.isKeyWindow {
+            self.panel.resignKey()
+        }
     }
 
     // MARK: - Setup
@@ -409,6 +444,9 @@ public final class DockPanelController {
         }
         self.contentView.onDragEnded = { [weak self] in
             self?.dragEnded()
+        }
+        self.contentView.onShowMenu = { [weak self] menu in
+            self?.popUp(menu: menu)
         }
     }
 
@@ -563,7 +601,7 @@ public final class DockPanelController {
 
     private func startObserving() {
         guard self.geometryObserver == nil else { return }
-        self.geometryObserver = self.geometryMonitor.addObserver { [weak self] in
+        self.geometryObserver = self.geometryMonitor.addObserver(owner: self) { [weak self] in
             self?.relayout(animated: true)
         }
     }
@@ -583,7 +621,11 @@ public final class DockPanelController {
         self.countdownTimer?.invalidate()
         self.countdownTimer = nil
         guard needsTimer else { return }
-        let timer = Timer(timeInterval: Self.countdownInterval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.countdownInterval, repeats: true) { [weak self] timer in
+            guard self != nil else {
+                timer.invalidate()
+                return
+            }
             MainActor.assumeIsolated {
                 // Refreshes the tooltip text and redraws.
                 self?.contentView.refreshDescription()
@@ -611,14 +653,24 @@ extension DockPanelPlacement {
     }
 }
 
-/// Borderless panel that never takes key or main status, so clicking it does not steal focus.
+/// Borderless panel that never takes main status, and takes key only while a menu it opened is
+/// tracking, so clicking it does not steal focus.
 final class DockPanelWindow: NSPanel {
+    /// Set by ``DockPanelController/popUp(menu:)`` for the length of a menu's tracking.
+    var acceptsKeyForMenu = false
+
     override var canBecomeKey: Bool {
-        false
+        self.acceptsKeyForMenu
     }
 
     override var canBecomeMain: Bool {
         false
+    }
+
+    /// AppKit reports a borderless, non-activating panel as a system dialog, which is what VoiceOver
+    /// then announces. The panels are small floating windows beside the Dock.
+    override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+        .floatingWindow
     }
 }
 

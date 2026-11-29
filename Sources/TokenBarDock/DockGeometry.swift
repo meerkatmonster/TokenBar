@@ -57,6 +57,11 @@ public struct DockPanelMetrics: Equatable, Sendable {
 
     public static let referenceTileSize: CGFloat = 52
 
+    /// The icon size of a Dock bar `thickness` points thick: the inverse of ``thickness``.
+    public static func tileSize(forThickness thickness: CGFloat) -> CGFloat {
+        thickness * 13 / 18
+    }
+
     /// Scale applied to fonts and insets so the content tracks the Dock size setting.
     public var scale: CGFloat {
         self.tileSize / Self.referenceTileSize
@@ -99,6 +104,8 @@ public struct DockPanelMetrics: Equatable, Sendable {
 public struct DockGeometry: Equatable, Sendable {
     public var screenFrame: CGRect
     public var visibleFrame: CGRect
+    /// The Dock's settings, except that ``DockPreferences/tileSize`` is the icon size the Dock draws
+    /// at rest: smaller than the setting when a long Dock has shrunk its icons to fit.
     public var preferences: DockPreferences
     /// The Dock bar's frame when Accessibility access allows reading it; nil otherwise.
     public var dockBarFrame: CGRect?
@@ -131,53 +138,201 @@ public struct DockGeometry: Equatable, Sendable {
 
 @MainActor
 public enum DockGeometryReader {
-    /// Last gap seen between the screen edge and a resting Dock, per edge. Reused while the Dock is
-    /// hidden (auto-hide, full-screen Spaces), when its reported frame sits off-screen.
-    private static var restingMargins: [DockEdge: CGFloat] = [:]
+    private static let tracker = DockGeometryTracker()
 
     /// Reads the Dock now, blocking on Accessibility. Panels use ``DockGeometryMonitor``, which makes
     /// that call off the main thread; this is for one-off reads such as the demo's simulated Dock.
     public static func current(preferences: DockPreferences = .current()) -> DockGeometry? {
-        self.geometry(observedTopLeftBar: DockAccessibility.dockBarTopLeftFrame(), preferences: preferences)
+        self.tracker.geometry(observedTopLeftBar: DockAccessibility.dockBarTopLeftFrame(), preferences: preferences)
+    }
+}
+
+/// A display as Dock geometry needs it.
+public struct DockScreen: Equatable, Sendable {
+    /// The display's `CGDirectDisplayID`, which outlives rearrangements and resolution changes.
+    public var id: UInt32
+    public var frame: CGRect
+    public var visibleFrame: CGRect
+
+    public init(id: UInt32, frame: CGRect, visibleFrame: CGRect) {
+        self.id = id
+        self.frame = frame
+        self.visibleFrame = visibleFrame
+    }
+
+    @MainActor
+    static var current: [DockScreen] {
+        NSScreen.screens.enumerated().map { index, screen in
+            let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+            return DockScreen(
+                id: number?.uint32Value ?? UInt32(index),
+                frame: screen.frame,
+                visibleFrame: screen.visibleFrame)
+        }
+    }
+}
+
+/// Turns Accessibility readings into ``DockGeometry``, remembering what earlier readings showed.
+///
+/// It remembers, per display and Dock edge, the gap a resting Dock leaves at the screen edge (reused
+/// while the Dock is hidden and its reported frame sits off-screen) and the bar's resting thickness
+/// (a long Dock shrinks its icons below the configured size). It also keeps the last good reading
+/// through short Accessibility failures, so panels stay on the Dock's display instead of jumping to
+/// the primary one and back.
+@MainActor
+public final class DockGeometryTracker {
+    /// How long a failed Accessibility read may reuse the last good Dock frame.
+    public static let accessibilityGracePeriod: TimeInterval = 10
+
+    private struct Key: Hashable {
+        var edge: DockEdge
+        var display: UInt32
+    }
+
+    private struct Thickness {
+        /// The configured icon size the readings were taken at.
+        var configuredTileSize: CGFloat
+        /// A thickness seen at rest twice in a row, so not a frame caught mid-animation.
+        var accepted: CGFloat?
+        /// The latest thickness seen at rest, waiting for a second reading to agree.
+        var candidate: CGFloat?
+    }
+
+    private struct LastReading {
+        var key: Key
+        var screen: DockScreen
+        var restingFrame: CGRect
+        var time: TimeInterval
+    }
+
+    private var restingMargins: [Key: CGFloat] = [:]
+    private var thicknesses: [Key: Thickness] = [:]
+    private var lastReading: LastReading?
+
+    public init() {}
+
+    func geometry(observedTopLeftBar: CGRect?, preferences: DockPreferences) -> DockGeometry? {
+        self.geometry(
+            observedTopLeftBar: observedTopLeftBar,
+            preferences: preferences,
+            screens: DockScreen.current,
+            now: ProcessInfo.processInfo.systemUptime)
     }
 
     /// Builds the geometry from a Dock bar frame already read through Accessibility (top-left origin
-    /// on the primary screen), or nil when it could not be read.
-    static func geometry(observedTopLeftBar: CGRect?, preferences: DockPreferences) -> DockGeometry? {
-        let screens = NSScreen.screens
+    /// on the primary screen, the first of `screens`), or nil when it could not be read.
+    func geometry(
+        observedTopLeftBar: CGRect?,
+        preferences: DockPreferences,
+        screens: [DockScreen],
+        now: TimeInterval)
+        -> DockGeometry?
+    {
         guard let primary = screens.first else { return nil }
         let edge = preferences.edge
 
-        if let observedTopLeftBar,
-           let resolved = DockBarResolver.resolve(
-               observed: DockAccessibility.convertToAppKit(
-                   observedTopLeftBar,
-                   primaryScreenHeight: primary.frame.height),
-               screenFrames: screens.map(\.frame),
-               edge: edge,
-               knownMargin: self.restingMargins[edge])
-        {
-            if resolved.isAtRest {
-                self.restingMargins[edge] = resolved.margin
+        if let observedTopLeftBar {
+            let observed = DockAccessibility.convertToAppKit(
+                observedTopLeftBar,
+                primaryScreenHeight: primary.frame.height)
+            let frames = screens.map(\.frame)
+            // Pick the display first, so the margin remembered for that display is the one applied.
+            if let first = DockBarResolver.resolve(
+                observed: observed,
+                screenFrames: frames,
+                edge: edge,
+                knownMargin: nil)
+            {
+                let screen = screens[first.screenIndex]
+                let key = Key(edge: edge, display: screen.id)
+                let resolved = DockBarResolver.resolve(
+                    observed: observed,
+                    screenFrames: frames,
+                    edge: edge,
+                    knownMargin: self.restingMargins[key]) ?? first
+                if resolved.isAtRest {
+                    self.restingMargins[key] = resolved.margin
+                }
+                self.lastReading = LastReading(key: key, screen: screen, restingFrame: resolved.restingFrame, time: now)
+                return DockGeometry(
+                    screenFrame: screen.frame,
+                    visibleFrame: screen.visibleFrame,
+                    preferences: self.effectivePreferences(
+                        preferences,
+                        key: key,
+                        observedThickness: edge.isHorizontal ? observed.height : observed.width,
+                        isAtRest: resolved.isAtRest),
+                    dockBarFrame: resolved.restingFrame)
             }
-            let screen = screens[resolved.screenIndex]
-            return DockGeometry(
-                screenFrame: screen.frame,
-                visibleFrame: screen.visibleFrame,
-                preferences: preferences,
-                dockBarFrame: resolved.restingFrame)
         }
 
-        let screen = self.reservingScreen(screens: screens, edge: edge) ?? primary
+        // No usable reading. Briefly keep the last one while its display is still there unchanged:
+        // Accessibility fails now and then, and an auto-hiding Dock or a display rearrangement can
+        // leave it with nothing to report for a moment.
+        if let last = self.lastReading, last.key.edge == edge,
+           let screen = screens.first(where: { $0.id == last.screen.id }), screen.frame == last.screen.frame
+        {
+            if now - last.time <= Self.accessibilityGracePeriod {
+                return DockGeometry(
+                    screenFrame: screen.frame,
+                    visibleFrame: screen.visibleFrame,
+                    preferences: self.effectivePreferences(preferences, key: last.key),
+                    dockBarFrame: last.restingFrame)
+            }
+        }
+
+        // Without the real frame, the Dock is on the display that reserves space along its edge, or
+        // else still on the display it was last seen on.
+        let lastScreen = self.lastReading.flatMap { last in
+            last.key.edge == edge ? screens.first(where: { $0.id == last.screen.id }) : nil
+        }
+        let screen = Self.reservingScreen(screens: screens, edge: edge) ?? lastScreen ?? primary
         return DockGeometry(
             screenFrame: screen.frame,
             visibleFrame: screen.visibleFrame,
-            preferences: preferences,
+            preferences: self.effectivePreferences(preferences, key: Key(edge: edge, display: screen.id)),
             dockBarFrame: nil)
     }
 
-    private static func reservingScreen(screens: [NSScreen], edge: DockEdge) -> NSScreen? {
-        // Without the real frame, the Dock is on the screen that reserves space along its edge.
+    /// The preferences with `tileSize` set to the size the Dock actually draws its icons at: the
+    /// configured size, or smaller once a long Dock has visibly shrunk them to fit.
+    ///
+    /// A thickness counts only when the bar was at rest in two readings in a row, so a frame caught
+    /// mid-animation is not used. A thicker bar than the configured size gives is magnification,
+    /// which is transient and never counts.
+    private func effectivePreferences(
+        _ preferences: DockPreferences,
+        key: Key,
+        observedThickness: CGFloat? = nil,
+        isAtRest: Bool = false)
+        -> DockPreferences
+    {
+        let configured = preferences.tileSize
+        var state = self.thicknesses[key] ?? Thickness(configuredTileSize: configured)
+        if state.configuredTileSize != configured {
+            // A new icon size makes earlier readings meaningless.
+            state = Thickness(configuredTileSize: configured)
+        }
+        let configuredThickness = DockPanelMetrics(tileSize: configured).thickness
+        if let observedThickness, isAtRest, observedThickness > 1, observedThickness <= configuredThickness + 1 {
+            if let candidate = state.candidate, abs(candidate - observedThickness) <= 0.5 {
+                state.accepted = observedThickness
+            }
+            state.candidate = observedThickness
+        } else if observedThickness != nil {
+            state.candidate = nil
+        }
+        self.thicknesses[key] = state
+
+        var effective = preferences
+        if let accepted = state.accepted {
+            effective.tileSize = min(configured, DockPreferences.sanitizedTileSize(
+                DockPanelMetrics.tileSize(forThickness: accepted)))
+        }
+        return effective
+    }
+
+    private static func reservingScreen(screens: [DockScreen], edge: DockEdge) -> DockScreen? {
         screens.first { screen in
             let geometry = DockGeometry(
                 screenFrame: screen.frame,
