@@ -31,7 +31,9 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     for relative in (
         "MacOS", "Helpers/CodexBar_CodexBarCore.bundle", "Resources/CodexBar_CodexBarCore.bundle",
         "Resources/KeyboardShortcuts_KeyboardShortcuts.bundle/Contents/Resources/en.lproj", "Resources/en.lproj",
-        "PlugIns", "Frameworks/Sparkle.framework/Versions/B/Updater.app/Contents/MacOS",
+        "PlugIns", "Resources/CodexBar_CodexBarTests.bundle/Contents/Resources/Fixtures",
+        "Resources/CodexBar_CodexBarWidget.bundle/Contents/Resources/en.lproj",
+        "Frameworks/Sparkle.framework/Versions/B/Updater.app/Contents/MacOS",
         "Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc/Contents/MacOS",
         "Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc/Contents/MacOS",
     ):
@@ -55,11 +57,27 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
         "CFBundleExecutable": "CodexBar",
         "CFBundleIdentifier": "com.steipete.codexbar",
         "SUFeedURL": "https://example.invalid",
+        "SUPublicEDKey": "c2FtcGxlIGtleQ==",
         "SUEnableAutomaticChecks": "yes",
         "SUAutomaticallyUpdate": True,
     }
     info_path.write_bytes(plistlib.dumps(original_info))
-    original_strings = '"CodexBar key" = "CodexBar and CodexBarCLI";\n'
+    # Values the rebrand must rename, beside technical names it must keep.
+    renamed_strings = {
+        "CodexBar key": ("CodexBar and CodexBarCLI", "Token Bar and CodexBarCLI"),
+        "open_ja": ("CodexBarを開く", "Token Barを開く"),
+        "open_zh": ("打开CodexBar", "打开Token Bar"),
+        "ko": ("CodexBar가 사용량을 새로 고칩니다", "Token Bar가 사용량을 새로 고칩니다"),
+        "hyphen": ("Blocks CodexBar-owned Keychain access", "Blocks Token Bar-owned Keychain access"),
+        "de": ("Die CodexBar-Nutzung", "Die Token Bar-Nutzung"),
+        "sv": ("CodexBars lokala konfigurationsfil", "Token Bars lokala konfigurationsfil"),
+        "sentence": ("Turn CodexBar on. CodexBar's icon", "Turn Token Bar on. Token Bar's icon"),
+        "technical": (
+            "~/Library/Logs/CodexBar/ CodexBar.app CodexBar_CodexBarCore CodexBarStatus com.steipete.CodexBar",
+            "~/Library/Logs/CodexBar/ CodexBar.app CodexBar_CodexBarCore CodexBarStatus com.steipete.CodexBar",
+        ),
+    }
+    original_strings = "".join(f'"{key}" = "{value}";\n' for key, (value, _) in renamed_strings.items())
     strings = locale / "Localizable.strings"
     strings.write_text(original_strings)
     (locale / "Localizable.strings.bak").write_text("invalid plist; must be ignored")
@@ -88,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     mock_bin = root / "bin"
     mock_bin.mkdir()
     mock = mock_bin / "mock-tool"
-    mock.write_text("""#!/usr/bin/env python3
+    mock.write_text(r"""#!/usr/bin/env python3
 import os
 import plistlib
 import sys
@@ -101,7 +119,10 @@ failure = os.environ.get("MOCK_FAILURE", "")
 fingerprint = "A" * 40
 if tool == "security":
     assert args == ["find-identity", "-p", "codesigning"]
-    print(f'  1) {fingerprint} "Token Bar Dev" (CSSMERR_TP_NOT_TRUSTED)')
+    if failure == "expired":
+        print(f'  1) {fingerprint} "Token Bar Dev" (CSSMERR_TP_CERT_EXPIRED)')
+    else:
+        print(f'  1) {fingerprint} "Token Bar Dev" (CSSMERR_TP_NOT_TRUSTED)')
     if failure == "ambiguous":
         print('  2) ' + "B" * 40 + ' "Token Bar Dev"')
     print('  Valid identities only')
@@ -122,6 +143,8 @@ elif "--verify" in args:
     elif "--verbose=1" in args:
         if failure == "verify":
             sys.exit("mock signature verification failure")
+        if failure == "leftover":
+            (target / "Contents/Resources/CodexBar_CodexBarTests.bundle").mkdir()
         if failure.startswith("plist:"):
             key = failure.removeprefix("plist:")
             path = target / "Contents/Info.plist"
@@ -150,8 +173,8 @@ else:
                        TOKENBAR_INPUT_APP=str(source), MOCK_EXPECTED_ID="A" * 40)
     output = root / "Token Bar.app"
 
-    def run(expected, **overrides):
-        result = subprocess.run([str(scripts / "package_tokenbar.sh")],
+    def run(expected, *arguments, **overrides):
+        result = subprocess.run([str(scripts / "package_tokenbar.sh"), *arguments],
                                 env=dict(environment, **overrides), capture_output=True, text=True)
         if expected is None:
             assert result.returncode == 0, result.stdout + result.stderr
@@ -173,13 +196,20 @@ else:
 
     for key, invalid in (
         ("TOKENBAR_BUNDLE_ID", "dev..bar"), ("TOKENBAR_BUNDLE_ID", 'dev.bar"'),
-        ("TOKENBAR_BUNDLE_ID", ""), ("TOKENBAR_GROUP_PREFIX", "short"),
+        ("TOKENBAR_BUNDLE_ID", ""), ("TOKENBAR_BUNDLE_ID", "-.-"), ("TOKENBAR_BUNDLE_ID", "dev.1bar"),
+        ("TOKENBAR_BUNDLE_ID", "com.steipete.codexbar"), ("TOKENBAR_BUNDLE_ID", "COM.Steipete.CodexBar.child"),
+        ("TOKENBAR_BUNDLE_ID", "com.steipete"), ("TOKENBAR_SKIP_BUILD", "yes"), ("TOKENBAR_SKIP_BUILD", "true"),
+        ("TOKENBAR_GROUP_PREFIX", "short"),
         ("TOKENBAR_GROUP_PREFIX", "TOKENBAR<1"), ("TOKENBAR_VERSION", "1.2-beta"),
         ("TOKENBAR_VERSION", "1.2.3.4"), ("TOKENBAR_BUILD", "1\n2"),
     ):
         run(f"Invalid {key}", **{key: invalid})
         verify_previous_output()
+    run("Invalid configuration 'bogus'", "bogus")
+    run("Expected at most one argument", "release", "extra")
+    verify_previous_output()
     run("Ambiguous code-signing identity", MOCK_FAILURE="ambiguous")
+    run("cannot sign: CSSMERR_TP_CERT_EXPIRED", MOCK_FAILURE="expired")
     run("Code-signing identity not found", TOKENBAR_IDENTITY="Token Bar")
     run("mock input signature verification failure", MOCK_FAILURE="source-seal")
     verify_previous_output()
@@ -198,17 +228,19 @@ else:
     for key in (
         "CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "CodexBarDefaultsDomain",
         "NSCalendarsFullAccessUsageDescription", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUFeedURL",
+        "SUPublicEDKey", "TokenBarFeatures",
     ):
         run(key, MOCK_FAILURE=f"plist:{key}")
         verify_previous_output()
     for failure, expected in (
         ("sign", "mock signing failure"), ("verify", "mock signature verification failure"),
         ("team", "App signature team differs"), ("entitlements", "Signed entitlements disagree"),
+        ("leftover", "Test or widget resources are still in the staged app"),
     ):
         run(expected, MOCK_FAILURE=failure)
         verify_previous_output()
 
-    log = run(None, TOKENBAR_IDENTITY="a" * 40, MOCK_FAILURE="ambiguous",
+    log = run(None, "debug", TOKENBAR_IDENTITY="a" * 40, MOCK_FAILURE="ambiguous",
               TOKENBAR_BUNDLE_ID="dev.tokenbar.debugVariant", TOKENBAR_VERSION="2.3.4", TOKENBAR_BUILD="16",
               TOKENBAR_GROUP_PREFIX="FALLBACK01", MOCK_TEAM="SIGNTEAM01")
     assert "Verified signed app group: SIGNTEAM01.com.steipete.codexbar.debug" in log
@@ -218,12 +250,13 @@ else:
     assert info["CodexBarTeamID"] == "FALLBACK01"
     assert info["CFBundleShortVersionString"] == "2.3.4" and info["CFBundleVersion"] == "16"
     assert info["NSCalendarsFullAccessUsageDescription"] == "Token Bar shows your next calendar event beside the Dock."
-    assert "SUFeedURL" not in info
+    assert "SUFeedURL" not in info and "SUPublicEDKey" not in info
     assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
+    assert info["TokenBarFeatures"] is True
     new_resources = output / "Contents/Resources"
     new_locale = new_resources / "en.lproj"
     assert plistlib.loads((new_locale / strings.name).read_bytes()) == {
-        "CodexBar key": "Token Bar and CodexBarCLI",
+        key: renamed for key, (_, renamed) in renamed_strings.items()
     }
     entry = plistlib.loads((new_locale / "Localizable.stringsdict").read_bytes())["CodexBar key"]
     assert entry["NSStringLocalizedFormatKey"] == "%#@events@ in Token Bar"
@@ -234,6 +267,8 @@ else:
     assert (new_resources / "fr.lproj/Localizable.strings").is_symlink()
     assert (outside / "Localizable.strings").read_text() == original_strings
     assert not (output / "Contents/PlugIns").exists()
+    assert not (new_resources / "CodexBar_CodexBarTests.bundle").exists()
+    assert not (new_resources / "CodexBar_CodexBarWidget.bundle").exists()
     assert info_path.read_bytes() == plistlib.dumps(original_info)
     assert strings.read_text() == original_strings
 

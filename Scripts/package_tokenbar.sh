@@ -3,25 +3,32 @@
 #
 # Builds with the upstream packaging script, then rebrands the result so it can live beside an
 # official CodexBar install: its own bundle identifier, its own app-group prefix, no widget
-# extension, and a stable local signature so Keychain and Accessibility grants survive rebuilds.
+# extension, no test or widget resources, no update feed, and a stable local signature so Keychain
+# and Accessibility grants survive rebuilds. It also marks the bundle with `TokenBarFeatures`, which
+# is what turns the Dock panels on: other builds of this source behave like CodexBar.
 # Everything happens in a stage under .build; the previous output is replaced only after the
 # staged bundle passes signature, Info.plist, and entitlement checks.
 #
-#   Scripts/package_tokenbar.sh [debug|release]
+#   Scripts/package_tokenbar.sh [debug|release]      (default: release)
 #
 # Environment:
 #   TOKENBAR_IDENTITY        exact name or SHA-1 fingerprint (default: "Token Bar Dev"; "-" for ad-hoc)
-#   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar)
+#   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar); not under com.steipete,
+#                            and one containing ".debug" gets the debug app group, as AppGroupSupport does
 #   TOKENBAR_GROUP_PREFIX    app-group fallback prefix for teamless signatures (default: TOKENBAR01)
 #   TOKENBAR_VERSION         marketing version shown in the app (default: 1.0)
 #   TOKENBAR_BUILD           build number (default: 1)
-#   TOKENBAR_SKIP_BUILD=1    reuse an existing CodexBar.app
+#   TOKENBAR_SKIP_BUILD      1 reuses an existing CodexBar.app; 0 (default) builds one
 #   TOKENBAR_INPUT_APP       path to the existing bundle when skipping the build
 set -euo pipefail
 export LC_ALL=C
 
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+(( $# <= 1 )) || die "Expected at most one argument: debug or release."
 CONF="${1:-release}"
+[[ "$CONF" == debug || "$CONF" == release ]] || die "Invalid configuration '$CONF' (expected debug or release)."
 IDENTITY="${TOKENBAR_IDENTITY-Token Bar Dev}"
 BUNDLE_ID="${TOKENBAR_BUNDLE_ID-dev.tokenbar.TokenBar}"
 GROUP_PREFIX="${TOKENBAR_GROUP_PREFIX-TOKENBAR01}"
@@ -31,16 +38,25 @@ SKIP_BUILD="${TOKENBAR_SKIP_BUILD:-0}"
 SOURCE_APP="${TOKENBAR_INPUT_APP-$ROOT/CodexBar.app}"
 OUTPUT="$ROOT/Token Bar.app"
 
-die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-
-bundle_pattern='^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'
+# Every component starts with a letter, as bundle identifiers and defaults domains expect.
+bundle_pattern='^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
 prefix_pattern='^[A-Z0-9]{10}$'
 version_pattern='^[0-9]+(\.[0-9]+){0,2}$'
-[[ "$BUNDLE_ID" =~ $bundle_pattern ]] || die "Invalid TOKENBAR_BUNDLE_ID (expected dot-separated ASCII letters, digits, or hyphens)."
+[[ "$BUNDLE_ID" =~ $bundle_pattern ]] ||
+  die "Invalid TOKENBAR_BUNDLE_ID (expected dot-separated components of ASCII letters, digits, or hyphens, each starting with a letter)."
+# The upstream namespace belongs to CodexBar: such an identifier would share its defaults and LaunchServices
+# identity, and the runtime ignores CodexBarDefaultsDomain declarations there.
+bundle_id_lower=$(printf '%s' "$BUNDLE_ID" | tr '[:upper:]' '[:lower:]')
+[[ "$bundle_id_lower" != com.steipete && "$bundle_id_lower" != com.steipete.* ]] ||
+  die "Invalid TOKENBAR_BUNDLE_ID: com.steipete identifiers belong to CodexBar; choose your own namespace."
 [[ "$GROUP_PREFIX" =~ $prefix_pattern ]] || die "Invalid TOKENBAR_GROUP_PREFIX (expected 10 uppercase ASCII letters or digits)."
 [[ "$VERSION" =~ $version_pattern ]] || die "Invalid TOKENBAR_VERSION (expected 1 to 3 dot-separated decimal components)."
 [[ "$BUILD" =~ $version_pattern ]] || die "Invalid TOKENBAR_BUILD (expected 1 to 3 dot-separated decimal components)."
+[[ "$SKIP_BUILD" == 0 || "$SKIP_BUILD" == 1 ]] || die "Invalid TOKENBAR_SKIP_BUILD (expected 0 or 1)."
 [[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
+if [[ "$SKIP_BUILD" == 1 && $# -eq 1 ]]; then
+  printf 'Note: TOKENBAR_SKIP_BUILD=1 reuses the input bundle as built; the %s argument is not used.\n' "$CONF" >&2
+fi
 
 resolve_identity() {
   if [[ "$IDENTITY" == "-" ]]; then
@@ -48,9 +64,9 @@ resolve_identity() {
     return
   fi
 
-  local identities line fingerprint name selected=""
+  local identities line fingerprint name annotation selected="" unusable=""
   local fingerprint_pattern='^[[:xdigit:]]{40}$'
-  local identity_pattern='^[[:space:]]*[0-9]+\)[[:space:]]+([[:xdigit:]]{40})[[:space:]]+"([^"]+)"([[:space:]]+\(CSSMERR_TP_NOT_TRUSTED\))?[[:space:]]*$'
+  local identity_pattern='^[[:space:]]*[0-9]+\)[[:space:]]+([[:xdigit:]]{40})[[:space:]]+"([^"]+)"([[:space:]]+\(([^)]*)\))?[[:space:]]*$'
   local requested_hash
   requested_hash=$(printf '%s' "$IDENTITY" | tr '[:lower:]' '[:upper:]')
   # A local self-signed certificate can appear only under Matching identities.
@@ -60,15 +76,23 @@ resolve_identity() {
     [[ "$line" =~ $identity_pattern ]] || continue
     fingerprint="${BASH_REMATCH[1]}"
     name="${BASH_REMATCH[2]}"
+    annotation="${BASH_REMATCH[4]}"
     if [[ "$IDENTITY" =~ $fingerprint_pattern ]]; then
       [[ "$fingerprint" == "$requested_hash" ]] || continue
     else
       [[ "$name" == "$IDENTITY" ]] || continue
     fi
+    # A self-signed certificate is reported as not trusted, which codesign accepts. Anything else (expired,
+    # revoked, ...) cannot sign, so say what is wrong with it rather than that it is missing.
+    if [[ -n "$annotation" && "$annotation" != CSSMERR_TP_NOT_TRUSTED ]]; then
+      unusable="$annotation"
+      continue
+    fi
     [[ -z "$selected" || "$selected" == "$fingerprint" ]] ||
       die "Ambiguous code-signing identity '$IDENTITY'; use a SHA-1 fingerprint."
     selected="$fingerprint"
   done <<<"$identities"
+  [[ -n "$selected" || -z "$unusable" ]] || die "Code-signing identity '$IDENTITY' cannot sign: $unusable."
   [[ -n "$selected" ]] || die "Code-signing identity not found: '$IDENTITY'."
   printf '%s\n' "$selected"
 }
@@ -155,9 +179,12 @@ chmod -R -P u+w "$APP"
 xattr -crs "$APP"
 find "$APP" -name '._*' -delete
 
-# The upstream widget and provisioning profile belong to the original bundle identity.
+# The upstream widget and provisioning profile belong to the original bundle identity. The widget's
+# resources and the test target's fixtures are copied in by upstream's packaging but never used here.
 rm -rf "$APP/Contents/PlugIns"
 rm -f "$APP/Contents/embedded.provisionprofile"
+rm -rf "$APP/Contents/Resources/CodexBar_CodexBarWidget.bundle"
+find "$APP/Contents" -name '*Tests.bundle' -prune -exec rm -rf {} +
 
 package_plists() {
   python3 - "$1" "$APP" "$BUNDLE_ID" "$GROUP_PREFIX" "$VERSION" "$BUILD" <<'PY'
@@ -185,7 +212,10 @@ expected = {
     "NSCalendarsFullAccessUsageDescription": "Token Bar shows your next calendar event beside the Dock.",
     "SUEnableAutomaticChecks": False,
     "SUAutomaticallyUpdate": False,
+    "TokenBarFeatures": True,
 }
+# No update feed, and no key to verify updates from upstream's feed.
+absent = ("SUFeedURL", "SUPublicEDKey")
 
 
 def load_plist(path):
@@ -208,8 +238,12 @@ def replace_plist(path, value, fmt):
 
 
 # Match app-owned localization tables, including SwiftPM copies. Preserve lookup keys
-# and technical identifiers, paths, and URLs in translated values.
-name = re.compile(r"(?<![\w/.\\-])CodexBar(?![\w/]|\.app|-)")
+# and technical identifiers (CodexBarCLI, CodexBar_CodexBarCore), paths, and URLs in translated
+# values. The neighbours are checked as ASCII only: Python's \w also matches Han, Kana and Hangul,
+# which sit right against the name in CJK text ("打开CodexBar", "CodexBarを開く", "CodexBar가").
+# Hyphenated compounds ("CodexBar-owned", "CodexBar-Nutzung") and the Swedish genitive
+# ("CodexBars") are renamed too.
+name = re.compile(r"(?<![A-Za-z0-9_/.\\-])CodexBar(?=s(?![A-Za-z0-9_])|(?![A-Za-z0-9_/]|\.app))")
 
 
 def rename(value):
@@ -241,7 +275,8 @@ def validate_table(table, path):
 if mode == "rewrite":
     info = load_plist(info_path)
     info.update(expected)
-    info.pop("SUFeedURL", None)
+    for key in absent:
+        info.pop(key, None)
     replace_plist(info_path, info, plistlib.FMT_XML)
 
     changed = 0
@@ -250,7 +285,6 @@ if mode == "rewrite":
         resources,
         resources / "CodexBar_CodexBar.bundle/Contents/Resources",
         resources / "CodexBar_CodexBarCore.bundle/Contents/Resources",
-        resources / "CodexBar_CodexBarWidget.bundle/Contents/Resources",
         app / "Contents/Helpers/CodexBar_CodexBarCore.bundle/Contents/Resources",
     ):
         if not root.is_dir() or root.resolve() != root:
@@ -281,11 +315,18 @@ for key, value in expected.items():
     actual = info.get(key)
     if type(actual) is not type(value) or actual != value:
         sys.exit(f"ERROR: Unexpected {key} in staged Info.plist")
-if "SUFeedURL" in info:
-    sys.exit("ERROR: SUFeedURL is present in staged Info.plist")
+for key in absent:
+    if key in info:
+        sys.exit(f"ERROR: {key} is present in staged Info.plist")
+leftovers = sorted(
+    str(path.relative_to(app)) for path in (app / "Contents").rglob("*.bundle")
+    if path.name.endswith("Tests.bundle") or path.name == "CodexBar_CodexBarWidget.bundle")
+if leftovers:
+    sys.exit(f"ERROR: Test or widget resources are still in the staged app: {', '.join(leftovers)}")
 if mode == "verify":
     print(f"Verified Info.plist for {bundle_id} version {version} (build {build}): "
-          "defaults domain, Calendar purpose, no update feed, and automatic updates off.")
+          "defaults domain, Calendar purpose, Token Bar features on, no update feed or key, "
+          "automatic updates off, and no test or widget resources.")
 PY
 }
 
