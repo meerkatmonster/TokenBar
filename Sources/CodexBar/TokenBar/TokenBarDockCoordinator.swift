@@ -121,8 +121,7 @@ final class TokenBarDockCoordinator {
         CapacityRecorder.saveOnTerminationSignal()
         // `observePreferences` starts the recorder when the preference allows it, then publishes the advice.
 
-        // Integrator: once `DockPanelController.onAgentsClick` is merged, route it here:
-        // self.usagePanel.onAgentsClick = { [weak self] target in self?.agents.handleClick(target) }
+        self.usagePanel.onAgentsClick = { [weak self] target in self?.agents.handleClick(target) }
         self.agents.start()
 
         self.refreshUsage()
@@ -442,12 +441,10 @@ final class TokenBarDockCoordinator {
 
     // MARK: - Orca agents
 
-    /// Integrator: swap the placeholders for the real feed and pause engine when they are merged. The feed is
-    /// `OrcaAgentMonitor(recorder: AgentActivityRecorder())`; `CapacityRecorder.saveOnTerminationSignal()` in
-    /// `start()` already covers the agent recorder.
+    /// `CapacityRecorder.saveOnTerminationSignal()` in `start()` also saves the agent peak record on SIGTERM.
     private func makeAgentsController() -> TokenBarAgentsController {
         TokenBarAgentsController(
-            feed: PlaceholderOrcaAgentFeed(),
+            feed: OrcaAgentMonitor(recorder: AgentActivityRecorder()),
             engine: PlaceholderAgentPauseEngine(),
             orca: OrcaActions(),
             panel: self.usagePanel,
