@@ -13,9 +13,9 @@ struct AgentProcessUsage: Sendable, Equatable {
 
 /// Everything the pause engine reads about processes. Injected so tests can supply a synthetic table.
 protocol AgentProcessInspecting: Sendable {
-    /// The current user's processes.
-    func processes() -> [KernelProcess]
-    func process(_ pid: Int32) -> KernelProcess?
+    /// The current user's processes, or nil when the kernel could not list them.
+    func processes() -> [KernelProcess]?
+    func lookup(_ pid: Int32) -> ProcessLookupResult
     /// The executable's path (libproc `proc_pidpath`), never the arguments.
     func executablePath(_ pid: Int32) -> String?
     /// The current working directory (libproc `PROC_PIDVNODEPATHINFO`).
@@ -24,26 +24,30 @@ protocol AgentProcessInspecting: Sendable {
 }
 
 extension AgentProcessInspecting {
-    var lookup: InspectorLookup { InspectorLookup(inspector: self) }
+    var processLookup: InspectorLookup { InspectorLookup(inspector: self) }
+
+    func process(_ pid: Int32) -> KernelProcess? {
+        self.lookup(pid).process
+    }
 }
 
 /// Adapts an inspector to the kit's `ProcessLookup`.
 struct InspectorLookup: ProcessLookup {
     let inspector: any AgentProcessInspecting
 
-    func process(_ pid: Int32) -> KernelProcess? {
-        self.inspector.process(pid)
+    func lookup(_ pid: Int32) -> ProcessLookupResult {
+        self.inspector.lookup(pid)
     }
 }
 
 /// Reads the live process table with sysctl and libproc.
 struct SystemAgentProcessInspector: AgentProcessInspecting {
-    func processes() -> [KernelProcess] {
+    func processes() -> [KernelProcess]? {
         KernelProcessTable.processes(uid: getuid())
     }
 
-    func process(_ pid: Int32) -> KernelProcess? {
-        KernelProcessTable.process(pid)
+    func lookup(_ pid: Int32) -> ProcessLookupResult {
+        KernelProcessTable.lookup(pid)
     }
 
     func executablePath(_ pid: Int32) -> String? {
@@ -119,6 +123,11 @@ struct AgentProcessSnapshot: Sendable {
     func parent(of process: KernelProcess) -> KernelProcess? {
         guard process.ppid > 0, process.ppid != process.pid else { return nil }
         return self.byPID[process.ppid]
+    }
+
+    /// How many ancestors `pid` has below pid 1 (its depth in the tree).
+    func depth(of pid: Int32) -> Int {
+        self.ancestors(of: pid).count
     }
 
     /// The ancestors of `pid`, nearest first, stopping before pid 1.

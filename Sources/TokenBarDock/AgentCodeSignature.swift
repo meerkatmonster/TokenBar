@@ -42,17 +42,22 @@ final class SecurityCodeVerifier: AgentCodeVerifying, @unchecked Sendable {
     private var cache: [CacheKey: Bool] = [:]
     private var requirements: [AgentCodeRequirement: SecRequirement] = [:]
 
+    /// An `exec` keeps the pid and start time but replaces the image, so the executable path is part of the key.
     private struct CacheKey: Hashable {
         var identity: ProcessIdentity
+        var path: String
         var requirement: AgentCodeRequirement
     }
 
     func process(_ identity: ProcessIdentity, satisfies requirement: AgentCodeRequirement) -> Bool {
-        let key = CacheKey(identity: identity, requirement: requirement)
+        guard let path = SystemAgentProcessInspector().executablePath(identity.pid) else { return false }
+        let key = CacheKey(identity: identity, path: path, requirement: requirement)
         if let cached = self.lock.withLock({ self.cache[key] }) { return cached }
         let result = self.check(identity, requirement: requirement)
-        // Confirm the pid still names the same process, so the answer is not about a successor.
-        guard KernelProcessTable.process(identity.pid)?.startTime == identity.startTime else { return false }
+        // Confirm the pid still names the same process and image, so the answer is not about a successor.
+        guard KernelProcessTable.process(identity.pid)?.startTime == identity.startTime,
+              SystemAgentProcessInspector().executablePath(identity.pid) == path
+        else { return false }
         self.lock.withLock {
             if self.cache.count > 4096 { self.cache.removeAll() }
             self.cache[key] = result
