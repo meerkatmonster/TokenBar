@@ -2875,6 +2875,7 @@
 "dock_capacity_clear_confirm_title" = "要清除記憶體和磁碟歷史嗎？";
 "dock_capacity_clear_confirm_button" = "清除歷史";
 "dock_capacity_clear_confirm_message" = "這會刪除 Token Bar 在這台 Mac 上儲存的所有記憶體和磁碟讀數，建議將從頭開始。此動作無法復原。";
+"dock_capacity_clear_failed" = "部分歷史記錄無法刪除，因此已全部保留。請檢查 Token Bar 檔案夾的權限，然後再試一次。";
 "dock_show_usage_title" = "在 Dock 旁顯示用量";
 "dock_show_usage_subtitle" = "你的提供者的工作階段與每週配額。按一下即可開啟完整的用量選單。";
 "dock_usage_width" = "寬度";

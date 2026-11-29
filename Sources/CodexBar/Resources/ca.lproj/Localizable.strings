@@ -2899,6 +2899,7 @@
 "dock_capacity_clear_confirm_title" = "Vols esborrar l’historial de memòria i disc?";
 "dock_capacity_clear_confirm_button" = "Esborra l’historial";
 "dock_capacity_clear_confirm_message" = "S’eliminaran totes les lectures de memòria i disc que Token Bar ha desat en aquest Mac i les recomanacions tornaran a començar. Aquesta acció no es pot desfer.";
+"dock_capacity_clear_failed" = "No s’ha pogut suprimir part de l’historial, així que s’ha conservat sencer. Comprova els permisos de la carpeta de Token Bar i torna-ho a provar.";
 "dock_show_usage_title" = "Mostra l’ús al costat del Dock";
 "dock_show_usage_subtitle" = "Quota de sessió i setmanal dels vostres proveïdors. Feu-hi clic per obrir el menú d’ús complet.";
 "dock_usage_width" = "Amplada";

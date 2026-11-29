@@ -2897,6 +2897,7 @@
 "dock_capacity_clear_confirm_title" = "Limpar o histórico de memória e disco?";
 "dock_capacity_clear_confirm_button" = "Limpar Histórico";
 "dock_capacity_clear_confirm_message" = "Isso apaga todas as leituras de memória e disco que o Token Bar armazenou neste Mac, e as recomendações recomeçam do zero. Não é possível desfazer.";
+"dock_capacity_clear_failed" = "Não foi possível apagar parte do histórico, então ele foi mantido por inteiro. Verifique as permissões da pasta do Token Bar e tente novamente.";
 "dock_show_usage_title" = "Mostrar uso ao lado do Dock";
 "dock_show_usage_subtitle" = "Cota da sessão e semanal dos seus provedores. Clique para abrir o menu de uso completo.";
 "dock_usage_width" = "Largura";

@@ -2865,6 +2865,7 @@
 "dock_capacity_clear_confirm_title" = "메모리 및 디스크 기록을 지우시겠습니까?";
 "dock_capacity_clear_confirm_button" = "기록 지우기";
 "dock_capacity_clear_confirm_message" = "Token Bar가 이 Mac에 저장한 모든 메모리 및 디스크 측정값이 삭제되고 조언이 처음부터 다시 시작됩니다. 이 작업은 실행 취소할 수 없습니다.";
+"dock_capacity_clear_failed" = "기록 일부를 삭제할 수 없어 전체를 유지했습니다. Token Bar 폴더의 권한을 확인한 후 다시 시도하세요.";
 "dock_show_usage_title" = "Dock 옆에 사용량 표시";
 "dock_show_usage_subtitle" = "공급자의 세션 및 주간 할당량입니다. 클릭하면 전체 사용량 메뉴가 열립니다.";
 "dock_usage_width" = "너비";

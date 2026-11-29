@@ -259,6 +259,8 @@ private struct TokenBarWorldClockZonePicker: View {
 private struct TokenBarCapacitySection: View {
     @Bindable var model: TokenBarDockSettings
     @State private var isConfirmingClear = false
+    /// Set when the last clear left history behind; the button stays available to try again.
+    @State private var clearFailed = false
 
     var body: some View {
         Section {
@@ -300,6 +302,10 @@ private struct TokenBarCapacitySection: View {
                 // Named explicitly, so the row's other text cannot be merged into or replace the button's name.
                 .accessibilityLabel(Text(L("dock_capacity_clear_button")))
             }
+            if self.clearFailed {
+                Label(L("dock_capacity_clear_failed"), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+            }
         } header: {
             TokenBarSectionHeader(L("dock_section_capacity"))
         } footer: {
@@ -312,7 +318,7 @@ private struct TokenBarCapacitySection: View {
             isPresented: self.$isConfirmingClear,
             actions: {
                 Button(L("dock_capacity_clear_confirm_button"), role: .destructive) {
-                    self.model.clearCapacityHistory()
+                    self.clearFailed = !self.model.clearCapacityHistory()
                 }
                 Button(L("cancel"), role: .cancel) {}
             },

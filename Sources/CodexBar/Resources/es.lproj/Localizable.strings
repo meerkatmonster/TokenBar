@@ -2895,6 +2895,7 @@
 "dock_capacity_clear_confirm_title" = "¿Borrar el historial de memoria y disco?";
 "dock_capacity_clear_confirm_button" = "Borrar historial";
 "dock_capacity_clear_confirm_message" = "Se eliminarán todas las lecturas de memoria y disco que Token Bar ha guardado en este Mac y las recomendaciones empezarán de cero. Esta acción no se puede deshacer.";
+"dock_capacity_clear_failed" = "No se pudo eliminar parte del historial, así que se ha conservado completo. Comprueba los permisos de la carpeta de Token Bar e inténtalo de nuevo.";
 "dock_show_usage_title" = "Mostrar uso junto al Dock";
 "dock_show_usage_subtitle" = "Cuota de sesión y semanal de tus proveedores. Haz clic para abrir el menú de uso completo.";
 "dock_usage_width" = "Ancho";

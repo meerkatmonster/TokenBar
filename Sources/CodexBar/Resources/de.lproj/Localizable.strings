@@ -2895,6 +2895,7 @@
 "dock_capacity_clear_confirm_title" = "Arbeitsspeicher- und Festplattenverlauf löschen?";
 "dock_capacity_clear_confirm_button" = "Verlauf löschen";
 "dock_capacity_clear_confirm_message" = "Dadurch werden alle Arbeitsspeicher- und Festplattenmesswerte gelöscht, die Token Bar auf diesem Mac gespeichert hat, und die Empfehlung beginnt von vorn. Dies kann nicht rückgängig gemacht werden.";
+"dock_capacity_clear_failed" = "Ein Teil des Verlaufs konnte nicht gelöscht werden, daher wurde alles behalten. Prüfe die Berechtigungen des Token-Bar-Ordners und versuche es erneut.";
 "dock_show_usage_title" = "Nutzung neben dem Dock anzeigen";
 "dock_show_usage_subtitle" = "Sitzungs- und Wochenkontingent Ihrer Anbieter. Klicken Sie darauf, um das vollständige Nutzungsmenü zu öffnen.";
 "dock_usage_width" = "Breite";
