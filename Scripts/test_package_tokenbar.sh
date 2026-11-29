@@ -52,6 +52,10 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     for path in executables:
         path.write_text("test Mach-O marker")
         path.chmod(0o755)
+    # A prebuilt pause helper outside the bundle, as SwiftPM would leave it.
+    pause_helper = root / "input/TokenBarPauseHelper"
+    pause_helper.write_text("test Mach-O marker")
+    pause_helper.chmod(0o755)
     original_info = {
         "CFBundlePackageType": "APPL",
         "CFBundleExecutable": "CodexBar",
@@ -114,6 +118,9 @@ from pathlib import Path
 
 tool = Path(sys.argv[0]).name
 args = sys.argv[1:]
+if os.environ.get("MOCK_LOG"):
+    with open(os.environ["MOCK_LOG"], "a") as log:
+        log.write(" ".join([tool, *args]) + "\n")
 target = Path(args[-1])
 failure = os.environ.get("MOCK_FAILURE", "")
 fingerprint = "A" * 40
@@ -157,6 +164,8 @@ elif "-dv" in args:
     team = os.environ.get("MOCK_TEAM", "not set")
     if failure == "team" and target.suffix == ".app":
         team = "OTHERTEAM0"
+    if failure == "helper-team" and target.name == "TokenBarPauseHelper":
+        team = "OTHERTEAM0"
     print(f"TeamIdentifier={team}", file=sys.stderr)
 elif "--entitlements" in args:
     data = (target.parent / "mock-entitlements").read_bytes()
@@ -170,7 +179,8 @@ else:
 
     environment = {key: value for key, value in os.environ.items() if not key.startswith(("TOKENBAR_", "MOCK_"))}
     environment.update(PATH=f"{mock_bin}{os.pathsep}{os.environ['PATH']}", TOKENBAR_SKIP_BUILD="1",
-                       TOKENBAR_INPUT_APP=str(source), MOCK_EXPECTED_ID="A" * 40)
+                       TOKENBAR_INPUT_APP=str(source), TOKENBAR_PAUSE_HELPER=str(pause_helper),
+                       MOCK_EXPECTED_ID="A" * 40)
     output = root / "Token Bar.app"
 
     def run(expected, *arguments, **overrides):
@@ -220,6 +230,11 @@ else:
     executables[2].chmod(0o755)
     run("Expected a Mach-O EXECUTE")
     executables[2].write_text("test Mach-O marker")
+    run("Expected a built TokenBarPauseHelper", TOKENBAR_PAUSE_HELPER=str(root / "missing-helper"))
+    pause_helper.write_text("not a Mach-O")
+    run("Expected a Mach-O EXECUTE")
+    pause_helper.write_text("test Mach-O marker")
+    verify_previous_output()
     strings.write_bytes(plistlib.dumps({"key": 1}))
     run("Invalid localization table")
     strings.write_text(original_strings)
@@ -235,15 +250,32 @@ else:
     for failure, expected in (
         ("sign", "mock signing failure"), ("verify", "mock signature verification failure"),
         ("team", "App signature team differs"), ("entitlements", "Signed entitlements disagree"),
+        ("helper-team", "Pause helper signature team differs"),
         ("leftover", "Test or widget resources are still in the staged app"),
     ):
         run(expected, MOCK_FAILURE=failure)
         verify_previous_output()
 
+    tool_log = root / "tools.log"
     log = run(None, "debug", TOKENBAR_IDENTITY="a" * 40, MOCK_FAILURE="ambiguous",
               TOKENBAR_BUNDLE_ID="dev.tokenbar.debugVariant", TOKENBAR_VERSION="2.3.4", TOKENBAR_BUILD="16",
-              TOKENBAR_GROUP_PREFIX="FALLBACK01", MOCK_TEAM="SIGNTEAM01")
+              TOKENBAR_GROUP_PREFIX="FALLBACK01", MOCK_TEAM="SIGNTEAM01", MOCK_LOG=str(tool_log))
     assert "Verified signed app group: SIGNTEAM01.com.steipete.codexbar.debug" in log
+    assert "embedded pause helper (dev.tokenbar.debugVariant.pause-helper)" in log
+    embedded = output / "Contents/Helpers/TokenBarPauseHelper"
+    assert embedded.read_text() == "test Mach-O marker" and not embedded.is_symlink()
+    assert embedded.stat().st_mode & 0o777 == 0o755
+    assert pause_helper.read_text() == "test Mach-O marker"
+    # The helper is signed with its own identifier and the chosen identity, before the app's outer seal.
+    calls = tool_log.read_text().splitlines()
+    signs = [index for index, line in enumerate(calls) if line.startswith("codesign --force")]
+    helper_sign = [index for index in signs
+                   if "--identifier dev.tokenbar.debugVariant.pause-helper" in calls[index]
+                   and calls[index].endswith("/Contents/Helpers/TokenBarPauseHelper")]
+    app_sign = [index for index in signs if calls[index].endswith("/CodexBar.app")]
+    assert len(helper_sign) == 1 and len(app_sign) == 1 and helper_sign[0] < app_sign[0], calls
+    assert any(line.startswith("codesign --verify --strict -R =identifier \"dev.tokenbar.debugVariant.pause-helper\" "
+                               "and certificate leaf = H\"" + "A" * 40 + "\"") for line in calls), calls
     assert not marker.exists()
     info = plistlib.loads((output / "Contents/Info.plist").read_bytes())
     assert info["CFBundleIdentifier"] == info["CodexBarDefaultsDomain"] == "dev.tokenbar.debugVariant"
