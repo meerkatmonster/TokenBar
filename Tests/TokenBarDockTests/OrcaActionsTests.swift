@@ -81,7 +81,7 @@ struct OrcaActionsTests {
     func `folder workspaces and missing or bad selectors run nothing`() {
         #expect(OrcaActions.command(for: Self.agent(folder: true), cli: Self.cli) == nil)
         #expect(OrcaActions.command(for: Self.agent(selector: nil), cli: Self.cli) == nil)
-        #expect(OrcaActions.command(for: Self.agent(selector: "id:repo::/tmp/x"), cli: Self.cli) == nil)
+        #expect(OrcaActions.command(for: Self.agent(selector: "worktree:/tmp/x"), cli: Self.cli) == nil)
     }
 
     @Test
@@ -93,6 +93,26 @@ struct OrcaActionsTests {
         #expect(!OrcaActions.isValidWorktreeSelector("identity:wt2:remote:0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0"))
         #expect(!OrcaActions.isValidWorktreeSelector("identity:wt2:local:0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1fg"))
         #expect(!OrcaActions.isValidWorktreeSelector("--worktree"))
+    }
+
+    @Test
+    func `a main worktree path selector is accepted and passed as one argument`() {
+        let selector = "id:repo-7f3a::/Users/test/Projects/Light House"
+        #expect(OrcaActions.isValidWorktreeSelector(selector))
+        let command = OrcaActions.command(for: Self.agent(selector: selector), cli: Self.cli)
+        #expect(command?.arguments == ["worktree", "activate", "--environment", "local", "--worktree", selector, "--json"])
+    }
+
+    @Test
+    func `path selectors need a safe repo id and a clean absolute path`() {
+        #expect(!OrcaActions.isValidWorktreeSelector("id:::/Users/test/x"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:repo::relative/path"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:repo::/Users/test/../etc"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:repo::/Users/test/x\n--json"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:re po::/Users/test/x"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:repo:/Users/test/x"))
+        #expect(!OrcaActions.isValidWorktreeSelector("id:repo::/" + String(repeating: "a", count: 4096)))
+        #expect(OrcaActions.isValidWorktreeSelector("id:0f1e2d3c.repo_1::/"))
     }
 
     @Test

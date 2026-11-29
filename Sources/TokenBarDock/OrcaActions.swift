@@ -33,7 +33,7 @@ public protocol OrcaAppControlling: AnyObject {
 ///
 /// - a terminal agent: `orca terminal switch --terminal <term_…> --json`, which focuses its exact pane;
 /// - a chat, or anything else with a workspace selector: `orca worktree activate --environment local --worktree
-///   identity:wt2:local:<uuid> --json`, which shows its workspace (Orca has no external route to a chat tab yet);
+///   <selector> --json`, which shows its workspace (Orca has no external route to a chat tab yet);
 /// - a folder workspace, or anything without a valid selector: nothing to run; Orca is just brought forward.
 ///
 /// Every selector is validated before it reaches an argument list. The command runs off the main thread, with no
@@ -109,8 +109,18 @@ public final class OrcaActions {
             arguments: ["worktree", "activate", "--environment", "local", "--worktree", selector, "--json"])
     }
 
-    /// `identity:wt2:local:` followed by a lowercase UUID, exactly.
+    /// One of the two forms Orca's feed produces:
+    /// - `identity:wt2:local:` followed by a lowercase UUID, exactly;
+    /// - `id:<repoId>::<absolute path>`, for a git main worktree without an identity. The repo ID is 1–128 ASCII
+    ///   letters, digits, `-`, `_` or `.`; the path is absolute, at most 4096 characters, with no control characters
+    ///   and no `..` component.
+    ///
+    /// Either way the selector is passed as one argument after `--worktree`, never through a shell.
     public static func isValidWorktreeSelector(_ selector: String) -> Bool {
+        self.isValidIdentitySelector(selector) || self.isValidPathSelector(selector)
+    }
+
+    static func isValidIdentitySelector(_ selector: String) -> Bool {
         let prefix = "identity:wt2:local:"
         guard selector.hasPrefix(prefix) else { return false }
         let uuid = selector.dropFirst(prefix.count)
@@ -119,6 +129,25 @@ public final class OrcaActions {
         return groups.allSatisfy { group in
             group.unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
         }
+    }
+
+    static func isValidPathSelector(_ selector: String) -> Bool {
+        let prefix = "id:"
+        guard selector.hasPrefix(prefix) else { return false }
+        let rest = selector.dropFirst(prefix.count)
+        guard let separator = rest.range(of: "::") else { return false }
+        let repoID = rest[..<separator.lowerBound]
+        let path = rest[separator.upperBound...]
+        guard (1...128).contains(repoID.count),
+              repoID.unicodeScalars.allSatisfy({ scalar in
+                  scalar.isASCII
+                      && (CharacterSet.alphanumerics.contains(scalar) || scalar == "-" || scalar == "_" || scalar == ".")
+              })
+        else { return false }
+        guard path.hasPrefix("/"), path.count <= 4096,
+              !path.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+        else { return false }
+        return !path.split(separator: "/").contains("..")
     }
 
     /// `term_` followed by 1–128 ASCII letters, digits, `_` or `-`.
