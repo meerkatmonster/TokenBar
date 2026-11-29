@@ -42,6 +42,12 @@ struct AgentPauseEngineTests {
             #expect(terminal.workspaceName == nil)
             #expect(abs(terminal.cpuPercent - 25) < 0.001)
             #expect(abs(plan.totalCPUPercent - 175) < 0.001)
+            // Only the codex agent's own process was busy, so only it looks mid-turn.
+            #expect(chat.leaderCPUPercent == 0)
+            #expect(!chat.isMidTurn)
+            #expect(abs(terminal.leaderCPUPercent - 25) < 0.001)
+            #expect(terminal.isMidTurn)
+            #expect(plan.midTurnCount == 1)
             #expect(!FileManager.default.fileExists(atPath: store.journalURL.path))
         }
     }
@@ -369,8 +375,12 @@ struct AgentPauseEngineTests {
             let signals = RecordingSignals(table: fixture.table)
             let first = fixture.engine(store: store, signals: signals)
             _ = try await first.pause(await first.plan(), duration: .untilResumed)
-            first.prepareForQuit(keepPaused: true)
+            await first.keepPausedAfterQuit()
             #expect(store.readOwner()?.keepPaused == true)
+            guard case .journal = store.readJournal() else {
+                Issue.record("Keep Paused must leave the journal in place")
+                return
+            }
 
             // The chat agent's compiler exits while Token Bar is away.
             fixture.table.remove(205)

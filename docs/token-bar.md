@@ -243,6 +243,15 @@ Bar takes the journal over within about a minute, the helper resumes everything 
 start time) and clears the journal. A quit that chose "Keep Paused" (`prepareForQuit(keepPaused: true)`) makes it
 stand down; the next launch shows PAUSED again. A journal from an earlier boot is discarded at launch.
 
+Known costs, seen when real Claude agents on a throwaway Orca workspace were frozen and resumed:
+
+- A reply that was **streaming** when the agent froze can end with "API Error: The response stopped arriving" after
+  a pause of a few minutes, and Orca then marks the agent failed. This is the main cost. The plan's `midTurnCount`
+  (agents whose own process was using CPU during the plan's sample) is a cheap hint for warning about it.
+- Claude Code's **2-minute Bash tool timeout** fires straight after resuming a longer pause. The command moves to
+  the background and its work survives, but the turn ends early.
+- Orca keeps showing frozen agents as working and does not flag a hang. Work that loops loses nothing.
+
 **If agents ever stay frozen**, resume everything Token Bar recorded:
 
 ```bash

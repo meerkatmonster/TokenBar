@@ -19,6 +19,15 @@ import TokenBarPauseKit
 // - Timed pauses resume at `resumesAt` by the wall clock, checked at least every 15 seconds and straight after wake.
 //   Untimed pauses never resume on their own.
 // - At launch, `currentState()` restores PAUSED from the journal, or clears a journal from an earlier boot.
+// - A process that exits between listing and signalling (ESRCH) counts as already gone; a freeze never stops part-way.
+//
+// Known costs, seen in a live freeze of real agents on a throwaway Orca workspace:
+// - A reply that was streaming when the agent froze can end with "API Error: The response stopped arriving" after a
+//   few minutes' pause, and Orca then marks the agent failed. This is the main cost; `AgentPausePlan.midTurnCount`
+//   gives a cheap hint for warning about it.
+// - Claude Code's 2-minute Bash tool timeout fires straight after resuming a longer pause: the command is moved to the
+//   background and its work survives, but the turn ends early.
+// - Orca keeps showing frozen agents as working and does not flag a hang. Looping work loses nothing.
 
 public enum AgentPauseError: Error, Equatable, LocalizedError {
     case alreadyPaused
@@ -164,6 +173,7 @@ public actor AgentPauseEngine: AgentPausing {
 
         let targets = trees.map { tree -> AgentPauseTarget in
             var cpuNanoseconds: UInt64 = 0
+            var leaderNanoseconds: UInt64 = 0
             var resident: UInt64 = 0
             for member in tree.members {
                 let identity = member.process.identity
@@ -173,6 +183,7 @@ public actor AgentPauseEngine: AgentPausing {
                 resident &+= after.residentBytes
                 if let earlier = before[identity], after.cpuNanoseconds >= earlier.cpuNanoseconds {
                     cpuNanoseconds &+= after.cpuNanoseconds - earlier.cpuNanoseconds
+                    if member.role == .leader { leaderNanoseconds = after.cpuNanoseconds - earlier.cpuNanoseconds }
                 }
             }
             let workspace = self.workspaceName.flatMap { name in
@@ -185,7 +196,8 @@ public actor AgentPauseEngine: AgentPausing {
                 isTerminalAgent: tree.leader.isTerminal,
                 processCount: tree.members.count,
                 cpuPercent: Double(cpuNanoseconds) / Double(elapsed) * 100,
-                residentBytes: resident)
+                residentBytes: resident,
+                leaderCPUPercent: Double(leaderNanoseconds) / Double(elapsed) * 100)
         }
         .sorted { lhs, rhs in
             lhs.cpuPercent != rhs.cpuPercent ? lhs.cpuPercent > rhs.cpuPercent : lhs.id < rhs.id
@@ -366,6 +378,12 @@ public actor AgentPauseEngine: AgentPausing {
     public nonisolated func prepareForQuit(keepPaused: Bool) {
         guard keepPaused, let owner = self.ownIdentity, case .journal = self.store.readJournal() else { return }
         try? self.store.writeOwner(PauseOwnerRecord(pid: owner.pid, startTime: owner.startTime, keepPaused: true))
+    }
+
+    /// "Keep Paused and Quit": the crash helper stands down, the agents stay frozen and the journal stays in place, so
+    /// the next launch restores PAUSED from it. Matches `AgentPauseQuitHandling` (added by the menus branch).
+    public func keepPausedAfterQuit() async {
+        self.prepareForQuit(keepPaused: true)
     }
 
     // MARK: Internals

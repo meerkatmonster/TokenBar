@@ -200,7 +200,8 @@ struct AgentPauseLivePlanTests {
             measureInterval: 0.5)
         let plan = await engine.plan()
         print("Live plan: \(plan.targets.count) targets, \(Int(plan.totalCPUPercent))% CPU, "
-            + "\(plan.totalResidentBytes / 1_048_576) MB")
+            + "\(plan.totalResidentBytes / 1_048_576) MB, \(plan.midTurnCount) look mid-turn; leader CPU: "
+            + plan.targets.map { String(format: "%.1f%%", $0.leaderCPUPercent) }.joined(separator: " "))
     }
 }
 

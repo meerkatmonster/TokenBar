@@ -26,6 +26,17 @@ public struct AgentPauseTarget: Sendable, Equatable, Identifiable {
     public var cpuPercent: Double
     /// Sum over the tree.
     public var residentBytes: UInt64
+    /// The agent process's own CPU during the plan's sample, in percent of one core. An idle agent sits near zero;
+    /// one that is streaming a reply or reading tool output uses more. Added for `isMidTurn`.
+    public var leaderCPUPercent: Double
+
+    /// At or above this leader CPU, the agent is probably mid-turn.
+    public static let midTurnCPUThreshold: Double = 1
+
+    /// A best-effort hint, from the process tree alone, that the agent is in the middle of a turn. Freezing a turn
+    /// that is streaming a reply can end it with an API error after resuming (Orca then marks the agent failed), so
+    /// the pause menu can warn about these targets. The Orca feed's `working` state is the authoritative signal.
+    public var isMidTurn: Bool { self.leaderCPUPercent >= Self.midTurnCPUThreshold }
 
     public init(
         id: String,
@@ -34,7 +45,8 @@ public struct AgentPauseTarget: Sendable, Equatable, Identifiable {
         isTerminalAgent: Bool,
         processCount: Int,
         cpuPercent: Double,
-        residentBytes: UInt64)
+        residentBytes: UInt64,
+        leaderCPUPercent: Double = 0)
     {
         self.id = id
         self.kind = kind
@@ -43,6 +55,7 @@ public struct AgentPauseTarget: Sendable, Equatable, Identifiable {
         self.processCount = processCount
         self.cpuPercent = cpuPercent
         self.residentBytes = residentBytes
+        self.leaderCPUPercent = leaderCPUPercent
     }
 }
 
@@ -58,6 +71,8 @@ public struct AgentPausePlan: Sendable, Equatable {
 
     public var totalCPUPercent: Double { self.targets.reduce(0) { $0 + $1.cpuPercent } }
     public var totalResidentBytes: UInt64 { self.targets.reduce(0) { $0 + $1.residentBytes } }
+    /// Targets that look mid-turn (see `AgentPauseTarget.isMidTurn`).
+    public var midTurnCount: Int { self.targets.count(where: \.isMidTurn) }
 }
 
 /// How long to pause. `untilResumed` is the default.
