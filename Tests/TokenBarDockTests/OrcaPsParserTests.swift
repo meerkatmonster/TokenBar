@@ -7,6 +7,7 @@ enum OrcaFixtures {
     static let marker = "SENSITIVE-MARKER-7f3a"
     static let workspaceUUID = "0b8e7c1a-2d3f-4a5b-9c6d-7e8f90a1b2c3"
     static let otherUUID = "1c9f8d2b-3e4a-4b6c-8d7e-8f9a01b2c3d4"
+    static let repoUUID = "2d0a9e3c-4f5b-4c7d-9e8f-a0b1c2d3e4f5"
 
     /// One agent row with every field Orca sends, sensitive ones holding the marker.
     static func agent(
@@ -74,8 +75,8 @@ enum OrcaFixtures {
     {
         [
             "workspaceKind": kind,
-            "worktreeId": "repo-1::/Users/example/\(repo)",
-            "repoId": "repo-1",
+            "worktreeId": "\(repoUUID)::/Users/example/\(repo)",
+            "repoId": repoUUID,
             "hostId": "local",
             "identity": identity.map { ["key": $0, "executionHostId": "local", "instanceId": "i-1"] as Any }
                 ?? NSNull(),
@@ -316,12 +317,81 @@ struct OrcaPsParserTests {
     }
 
     @Test
-    func `a workspace without an identity cannot be activated`() throws {
+    func `a git workspace without an identity opens by its worktree ID`() throws {
         let agents = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(identity: nil, agents: [
             OrcaFixtures.agent(session: OrcaFixtures.sessionA),
         ])]))
-        #expect(agents[0].workspace.activationSelector == nil)
+        #expect(agents[0].workspace.activationSelector == "id:\(OrcaFixtures.repoUUID)::/Users/example/sample-repo")
         #expect(!agents[0].workspace.isFolderWorkspace)
+    }
+
+    @Test
+    func `a valid identity is preferred over the worktree ID`() throws {
+        let agents = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA),
+        ])]))
+        #expect(agents[0].workspace.activationSelector == "identity:wt2:local:\(OrcaFixtures.workspaceUUID)")
+        // An identity that fails validation falls back to the worktree ID too.
+        let odd = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(identity: "wt2:remote:x", agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA),
+        ])]))
+        #expect(odd[0].workspace.activationSelector?.hasPrefix("id:") == true)
+    }
+
+    @Test
+    func `a folder workspace is never given a selector, even with a worktree ID`() throws {
+        let agents = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(
+            kind: "folder-workspace", identity: nil, agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA)])]))
+        #expect(agents[0].workspace.activationSelector == nil)
+        #expect(agents[0].workspace.isFolderWorkspace)
+    }
+
+    @Test
+    func `a worktree ID without a repo ID field is checked on its own`() throws {
+        var worktree = OrcaFixtures.worktree(
+            identity: nil, agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA)])
+        worktree.removeValue(forKey: "repoId")
+        let agents = try Self.agents(OrcaFixtures.result([worktree]))
+        #expect(agents[0].workspace.activationSelector == "id:\(OrcaFixtures.repoUUID)::/Users/example/sample-repo")
+
+        // A repo ID field that disagrees with the worktree ID's makes it ambiguous.
+        worktree["repoId"] = OrcaFixtures.otherUUID
+        let mismatched = try Self.agents(OrcaFixtures.result([worktree]))
+        #expect(mismatched[0].workspace.activationSelector == nil)
+    }
+
+    @Test
+    func `worktree IDs are validated strictly`() {
+        let repo = OrcaFixtures.repoUUID
+        for good in ["\(repo)::/Users/example/project", "\(repo)::/Volumes/Work Disk/naïve repo", "\(repo)::/a"] {
+            #expect(OrcaPsParser.isWorktreeID(good, repoID: repo), "\(good)")
+            #expect(OrcaPsParser.activationSelector(identityKey: nil, worktreeID: good, repoID: repo) == "id:\(good)")
+        }
+        let bad = [
+            "repo-1::/Users/example/project",
+            "\(repo)/Users/example/project",
+            "\(repo)::Users/example/project",
+            "\(repo)::relative",
+            "\(repo)::/",
+            "\(repo)::",
+            "\(repo)::/Users/example/",
+            "\(repo)::/Users//example",
+            "\(repo)::/Users/./example",
+            "\(repo)::/Users/../etc",
+            "\(repo)::/Users/example\nidentity:wt2:local:\(OrcaFixtures.workspaceUUID)",
+            "\(repo)::/Users/example\rx",
+            "\(repo)::/Users/exa\u{0}mple",
+            "\(repo)::/Users/exa\u{7F}mple",
+            "\(repo)::/Users/exa\u{202E}mple",
+            "\(repo)::/Users/exa\u{2028}mple",
+            "\(repo)::/" + String(repeating: "a", count: 1024),
+            "::/Users/example",
+        ]
+        for value in bad {
+            #expect(!OrcaPsParser.isWorktreeID(value, repoID: nil), "\(value.debugDescription)")
+            #expect(OrcaPsParser.activationSelector(identityKey: nil, worktreeID: value, repoID: nil) == nil)
+        }
+        #expect(OrcaPsParser.isWorktreeID("\(repo)::/" + String(repeating: "a", count: 1023), repoID: nil))
     }
 
     // MARK: State mapping

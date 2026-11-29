@@ -95,10 +95,36 @@ public enum OrcaPsParser {
 
     // MARK: Selector validation
 
-    /// `identity:wt2:local:<uuid>`, the only workspace selector Token Bar will hand to `orca worktree activate`.
-    public static func activationSelector(identityKey: String?) -> String? {
-        guard let key = identityKey, self.isLocalIdentityKey(key) else { return nil }
-        return "identity:\(key)"
+    /// The workspace selector Token Bar hands to `orca worktree activate --worktree`: `identity:wt2:local:<uuid>`
+    /// when the workspace has a valid identity, otherwise `id:<repoId>::<absolute path>` when its worktree ID passes
+    /// ``isWorktreeID(_:repoID:)``, otherwise nil. Nothing else is ever passed.
+    public static func activationSelector(
+        identityKey: String?,
+        worktreeID: String? = nil,
+        repoID: String? = nil) -> String?
+    {
+        if let key = identityKey, self.isLocalIdentityKey(key) { return "identity:\(key)" }
+        if let worktreeID, self.isWorktreeID(worktreeID, repoID: repoID) { return "id:\(worktreeID)" }
+        return nil
+    }
+
+    /// The longest worktree path accepted: `PATH_MAX`.
+    static let maximumWorktreePathLength = 1024
+
+    /// `<repoId>::<absolute path>`, Orca's worktree ID, accepted only when it is unambiguous: the repo ID is a UUID
+    /// (and equals `repoID` when the row names one), and the path is absolute, normalized (no empty, `.` or `..`
+    /// components, no trailing slash), at most ``maximumWorktreePathLength`` bytes, and free of control characters.
+    static func isWorktreeID(_ worktreeID: String, repoID: String?) -> Bool {
+        guard let separator = worktreeID.range(of: "::") else { return false }
+        let repo = worktreeID[..<separator.lowerBound]
+        let path = worktreeID[separator.upperBound...]
+        guard self.isUUID(repo), repoID.map({ $0 == repo }) ?? true else { return false }
+        guard path.hasPrefix("/"), path.count > 1, path.utf8.count <= self.maximumWorktreePathLength,
+              !path.unicodeScalars.contains(where: { $0.properties.generalCategory == .control
+                  || $0.properties.generalCategory == .format || $0 == "\u{2028}" || $0 == "\u{2029}" })
+        else { return false }
+        let components = path.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
+        return components.allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 
     /// A terminal handle `orca terminal switch --terminal` accepts: `term_` and up to 128 safe characters.
@@ -143,8 +169,10 @@ public enum OrcaPsParser {
         return OrcaWorkspaceRef(
             displayName: worktree.displayName ?? project,
             projectName: project,
-            // Folder workspaces cannot be activated from the CLI yet; a missing or odd identity cannot either.
-            activationSelector: isFolder ? nil : self.activationSelector(identityKey: worktree.identity?.key),
+            // Folder workspaces cannot be activated from the CLI yet. A git workspace without a valid identity falls
+            // back to its worktree ID.
+            activationSelector: isFolder ? nil : self.activationSelector(
+                identityKey: worktree.identity?.key, worktreeID: worktree.worktreeId, repoID: worktree.repoId),
             isFolderWorkspace: isFolder)
     }
 
@@ -254,18 +282,22 @@ public enum OrcaPsParser {
     struct Worktree: Decodable, Sendable {
         var workspaceKind: String?
         var repo: String?
+        var repoId: String?
+        var worktreeId: String?
         var displayName: String?
         var identity: Identity?
         var agents: [Lossy<AgentRow>]?
 
         private enum CodingKeys: String, CodingKey {
-            case workspaceKind, repo, displayName, identity, agents
+            case workspaceKind, repo, repoId, worktreeId, displayName, identity, agents
         }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.workspaceKind = container.lenient(String.self, .workspaceKind)
             self.repo = container.lenient(String.self, .repo)
+            self.repoId = container.lenient(String.self, .repoId)
+            self.worktreeId = container.lenient(String.self, .worktreeId)
             self.displayName = container.lenient(String.self, .displayName)
             self.identity = container.lenient(Identity.self, .identity)
             self.agents = container.lenient([Lossy<AgentRow>].self, .agents)

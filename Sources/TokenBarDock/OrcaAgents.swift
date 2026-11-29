@@ -104,8 +104,9 @@ public struct OrcaWorkspaceRef: Sendable, Equatable, Hashable, Codable {
     public var displayName: String
     /// The project (repository) name.
     public var projectName: String
-    /// The `--worktree` selector for `orca worktree activate`, validated as `identity:wt2:local:<uuid>`.
-    /// Nil for folder workspaces, which the CLI cannot open yet.
+    /// The `--worktree` selector for `orca worktree activate`, validated as either `identity:wt2:local:<uuid>` or,
+    /// for a git workspace Orca lists without an identity, `id:<repoId>::<absolute path>`. Nil for folder workspaces,
+    /// which the CLI cannot open yet, and when neither form passes validation.
     public var activationSelector: String?
     public var isFolderWorkspace: Bool
 
