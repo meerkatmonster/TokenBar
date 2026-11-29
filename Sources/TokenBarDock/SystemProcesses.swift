@@ -25,7 +25,24 @@ public enum SystemProcessSampler {
     /// `ucomm` is the kernel's own process name. Unlike `comm`, it never makes `ps` fetch a process's
     /// argument buffer, which can hold secrets. The kernel truncates it to 16 characters ("Wispr Flow
     /// Helper (Renderer)" reads as "Wispr Flow Helpe"); `topLists` restores full names for the rows shown.
+    ///
+    /// This waits for `ps`; never call it on the main thread. The menu uses ``sample(timeout:completion:)``.
     public static func sample() -> [SystemProcessUsage] {
+        self.run(timeout: nil) ?? []
+    }
+
+    /// Runs `ps` on a background queue and passes what it found to `completion`, also on a background queue:
+    /// nil when `ps` failed or was still running after `timeout` seconds, in which case it is stopped.
+    public static func sample(
+        timeout: TimeInterval,
+        completion: @escaping @Sendable ([SystemProcessUsage]?) -> Void)
+    {
+        DispatchQueue.global(qos: .userInitiated).async {
+            completion(self.run(timeout: timeout))
+        }
+    }
+
+    private static func run(timeout: TimeInterval?) -> [SystemProcessUsage]? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/ps")
         process.arguments = ["-Ao", "pid=,pcpu=,rss=,ucomm="]
@@ -35,11 +52,21 @@ public enum SystemProcessSampler {
         do {
             try process.run()
         } catch {
-            return []
+            return nil
         }
+        let deadline = timeout.map { timeout in
+            let box = RunningProcess(process)
+            let item = DispatchWorkItem { box.stop() }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: item)
+            return item
+        }
+        // Ends when `ps` exits or is stopped, either of which closes its end of the pipe.
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        guard process.terminationStatus == 0, let output = String(data: data, encoding: .utf8) else { return [] }
+        deadline?.cancel()
+        guard process.terminationReason == .exit, process.terminationStatus == 0,
+              let output = String(data: data, encoding: .utf8)
+        else { return nil }
         return self.parse(output)
     }
 
@@ -52,6 +79,8 @@ public enum SystemProcessSampler {
                   let pid = Int32(fields[0]),
                   // `ps` prints a decimal comma in some locales.
                   let cpu = Double(fields[1].replacingOccurrences(of: ",", with: ".")),
+                  // "nan", "inf" and negative numbers parse, but are not readings; they would break sorting.
+                  cpu.isFinite, cpu >= 0,
                   let kilobytes = UInt64(fields[2])
             else { return nil }
             let name = fields[3].trimmingCharacters(in: .whitespaces)
@@ -122,5 +151,20 @@ public enum SystemProcessSampler {
         let bytes = buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }
         let name = (String(decoding: bytes, as: UTF8.self) as NSString).lastPathComponent
         return name.isEmpty || name == "/" ? nil : name
+    }
+}
+
+/// A `ps` run the deadline may stop from another queue.
+private final class RunningProcess: @unchecked Sendable {
+    private let process: Process
+
+    init(_ process: Process) {
+        self.process = process
+    }
+
+    func stop() {
+        if self.process.isRunning {
+            self.process.terminate()
+        }
     }
 }
