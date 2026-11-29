@@ -177,6 +177,74 @@ struct CapacityAdvisorTests {
     }
 
     @Test
+    func `no recommendation names the current size or one below demand`() {
+        let gigabyte = Double(Self.gigabyte)
+        // Already the largest size: nothing to recommend.
+        #expect(CapacityAdvisor.recommendedMemory(demandBytes: 100 * gigabyte, currentGigabytes: 512) == nil)
+        #expect(CapacityAdvisor.recommendedDisk(usedBytes: 7_900_000_000_000, currentGigabytes: 8000) == nil)
+        // Full headroom is out of reach but the largest size holds the demand: that size, not the smallest step.
+        #expect(CapacityAdvisor.recommendedMemory(demandBytes: 450 * gigabyte, currentGigabytes: 192) == 512)
+        // Even the largest size is below the demand itself.
+        #expect(CapacityAdvisor.recommendedMemory(demandBytes: 600 * gigabyte, currentGigabytes: 192) == nil)
+        // 3.9 TB used on a 4 TB disk wants 6.24 TB: 8 TB. 5.6 TB on 6 TB wants 8.96 TB: 8 TB is the largest step.
+        #expect(CapacityAdvisor.recommendedDisk(usedBytes: 3_900_000_000_000, currentGigabytes: 4000) == 8000)
+        #expect(CapacityAdvisor.recommendedDisk(usedBytes: 5_600_000_000_000, currentGigabytes: 6000) == 8000)
+    }
+
+    @Test
+    func `memory short at the largest size says so instead of naming a size`() {
+        let advice = Self.advise(Self.history(days: 7, totalGigabytes: 512, usedGigabytes: 500, elevatedShare: 0.5))
+        #expect(advice.memory.verdict == .upgrade)
+        #expect(advice.memory.recommendedGigabytes == nil)
+        #expect(advice.memory.headline == "Short on memory, and 512 GB is already the largest size")
+        #expect(advice.summary == "This Mac is regularly short on memory, and no larger memory size would cover it.")
+    }
+
+    @Test
+    func `memory beyond the largest size says the largest falls short`() {
+        // 192 GB with 450 GB of demand: 512 GB holds it, with less than the usual headroom, and says so.
+        let near = Self.advise(Self.history(
+            days: 7, totalGigabytes: 192, usedGigabytes: 180, elevatedShare: 0.5, swapGigabytes: 270))
+        #expect(near.memory.recommendedGigabytes == 512)
+        #expect(near.memory.details.contains {
+            $0.hasPrefix("512 GB is the largest size: it covers the busiest hours, with less headroom")
+        })
+        let beyond = Self.advise(Self.history(
+            days: 7, totalGigabytes: 192, usedGigabytes: 190, elevatedShare: 0.5, swapGigabytes: 400))
+        #expect(beyond.memory.recommendedGigabytes == nil)
+        #expect(beyond.memory.headline == "Short on memory, beyond the largest size (512 GB)")
+    }
+
+    @Test
+    func `a full disk at the largest size says so instead of naming a size`() {
+        let advice = Self.advise(Self.history(
+            days: 7, diskTotal: 8_000_000_000_000, diskUsedStart: 7_600_000_000_000))
+        #expect(advice.disk.verdict == .upgrade)
+        #expect(advice.disk.recommendedGigabytes == nil)
+        #expect(advice.disk.headline == "Short on storage, and 8 TB is already the largest size")
+        #expect(advice.summary
+            == "This Mac is running out of disk space, and no larger built-in storage size is available.")
+        let partial = Self.advise(Self.history(
+            days: 7, diskTotal: 6_000_000_000_000, diskUsedStart: 5_600_000_000_000))
+        #expect(partial.disk.recommendedGigabytes == 8000)
+        #expect(partial.disk.details.contains("8 TB is the largest size: it would be about 70% full."))
+    }
+
+    @Test
+    func `terabytes read the same in the headline and the details`() {
+        #expect(CapacityAdvisor.diskSize(3997) == "4 TB")
+        #expect(CapacityAdvisor.decimalGigabytes(3_997_000_000_000) == "4 TB")
+        #expect(CapacityAdvisor.diskSize(3500) == "3.5 TB")
+        #expect(CapacityAdvisor.diskSize(1000) == "1 TB")
+        #expect(CapacityAdvisor.diskSize(500) == "500 GB")
+        #expect(CapacityAdvisor.decimalGigabytes(999_600_000_000) == "1 TB")
+        let advice = Self.advise(Self.history(
+            days: 14, diskTotal: 3_997_000_000_000, diskUsedStart: 3_700_000_000_000))
+        #expect(advice.disk.headline == "Consider 8 TB of storage (this Mac has 4 TB)")
+        #expect(advice.disk.details.first == "3.7 TB of 4 TB used (93%), not counting space macOS can free up.")
+    }
+
+    @Test
     func `old disk readings are not advice about the disk now`() {
         // The disk was last read five days ago; memory readings continued since.
         let buckets = Self.history(days: 20, diskUsedStart: 480_000_000_000).buckets.map { bucket in

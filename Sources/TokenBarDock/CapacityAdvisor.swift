@@ -251,13 +251,23 @@ public struct CapacityAdvice: Equatable, Sendable {
         if !self.isRecording {
             return "Recording is off, so this advice uses only history recorded earlier and is not being updated."
         }
+        // An upgrade finding without a size means no larger size covers the shortage: say so, not "more would help".
+        let memoryHelps = self.memory.recommendedGigabytes != nil
+        let diskHelps = self.disk.recommendedGigabytes != nil
         return switch (self.memory.verdict, self.disk.verdict) {
-        case (.upgrade, .upgrade):
+        case (.upgrade, .upgrade) where memoryHelps && diskHelps:
             "This Mac is regularly short on both memory and disk space. A model with more of each would help."
-        case (.upgrade, _):
+        case (.upgrade, .upgrade):
+            "This Mac is regularly short on both memory and disk space, and the largest sizes available would not "
+                + "cover all of it."
+        case (.upgrade, _) where memoryHelps:
             "This Mac is regularly short on memory. A model with more memory would help."
-        case (_, .upgrade):
+        case (.upgrade, _):
+            "This Mac is regularly short on memory, and no larger memory size would cover it."
+        case (_, .upgrade) where diskHelps:
             "This Mac is running out of disk space. More storage would help."
+        case (_, .upgrade):
+            "This Mac is running out of disk space, and no larger built-in storage size is available."
         case (.collecting, _), (_, .collecting):
             "Still learning how you use this Mac. Advice appears after about a week of use."
         case (.tight, _), (_, .tight):
@@ -374,7 +384,22 @@ public enum CapacityAdvisor {
             || criticalShare >= self.upgradeCriticalShare
             || heavySwapShare >= self.heavySwapDayShare
         if needsUpgrade {
-            let recommended = self.recommendedMemory(demandBytes: demand, currentGigabytes: totalGigabytes)
+            let needed = demand / self.gigabyte * self.memoryHeadroom
+            guard let recommended = self.recommendedMemory(demandBytes: demand, currentGigabytes: totalGigabytes)
+            else {
+                let largest = self.memoryTiers.last ?? totalGigabytes
+                let headline = totalGigabytes >= largest
+                    ? "Short on memory, and \(totalGigabytes) GB is already the largest size"
+                    : "Short on memory, beyond the largest size (\(largest) GB)"
+                return CapacityFinding(
+                    verdict: .upgrade,
+                    headline: headline,
+                    details: details + ["No larger memory size covers the busiest hours."])
+            }
+            if Double(recommended) < needed {
+                details.append("\(recommended) GB is the largest size: it covers the busiest hours, with less "
+                    + "headroom than the \(self.gigabytes(needed * self.gigabyte)) suggested.")
+            }
             return CapacityFinding(
                 verdict: .upgrade,
                 headline: "Consider \(recommended) GB of memory (this Mac has \(totalGigabytes) GB)",
@@ -393,11 +418,16 @@ public enum CapacityAdvisor {
             details: details)
     }
 
-    /// The smallest size Apple sells that covers measured demand with headroom, and is a real step up.
-    static func recommendedMemory(demandBytes: Double, currentGigabytes: Int) -> Int {
-        let target = demandBytes / self.gigabyte * self.memoryHeadroom
-        let fits = self.memoryTiers.first { Double($0) >= target && $0 > currentGigabytes }
-        return fits ?? self.memoryTiers.first { $0 > currentGigabytes } ?? currentGigabytes
+    /// The smallest size Apple sells that covers measured demand with headroom and is a real step up. When none
+    /// leaves full headroom, the largest size, provided it still holds the demand itself. Nil when no larger size
+    /// does: the current size or one below the demand would not help.
+    static func recommendedMemory(demandBytes: Double, currentGigabytes: Int) -> Int? {
+        let demand = demandBytes / self.gigabyte
+        let larger = self.memoryTiers.filter { $0 > currentGigabytes }
+        if let fits = larger.first(where: { Double($0) >= demand * self.memoryHeadroom }) {
+            return fits
+        }
+        return larger.last.flatMap { Double($0) >= demand ? $0 : nil }
     }
 
     // MARK: - Disk
@@ -421,8 +451,11 @@ public enum CapacityAdvisor {
         let usedShare = used / total
         let totalGigabytes = Int((total / self.decimalGigabyte).rounded())
 
+        // "Used" is the capacity less what macOS would make available for new files, which counts space it can
+        // reclaim (caches, purgeable files), so it can read lower than the disk's own figure.
         var details = [
-            "\(self.decimalGigabytes(used)) of \(self.decimalGigabytes(total)) used (\(self.percent(usedShare))).",
+            "\(self.decimalGigabytes(used)) of \(self.decimalGigabytes(total)) used (\(self.percent(usedShare))), "
+                + "not counting space macOS can free up.",
         ]
 
         // Growth per day across the window, and how long the free space lasts at that rate.
@@ -444,10 +477,22 @@ public enum CapacityAdvisor {
 
         let fillsSoon = (daysUntilFull ?? .infinity) < 90
         if usedShare >= self.diskUpgradeShare || (usedShare >= self.diskTightShare && fillsSoon) {
-            let recommended = self.recommendedDisk(usedBytes: used, currentGigabytes: totalGigabytes)
+            guard let recommended = self.recommendedDisk(usedBytes: used, currentGigabytes: totalGigabytes) else {
+                return CapacityFinding(
+                    verdict: .upgrade,
+                    headline: "Short on storage, and \(self.diskSize(totalGigabytes)) is already the largest size",
+                    details: details + ["No larger built-in storage is available: free up space or add external "
+                        + "storage."])
+            }
+            let recommendedBytes = Double(recommended) * self.decimalGigabyte
+            if used * self.diskHeadroom > recommendedBytes {
+                details.append("\(self.diskSize(recommended)) is the largest size: it would be about "
+                    + "\(self.percent(used / recommendedBytes)) full.")
+            }
             return CapacityFinding(
                 verdict: .upgrade,
-                headline: "Consider \(self.diskSize(recommended)) of storage (this Mac has \(self.diskSize(totalGigabytes)))",
+                headline: "Consider \(self.diskSize(recommended)) of storage "
+                    + "(this Mac has \(self.diskSize(totalGigabytes)))",
                 details: details,
                 recommendedGigabytes: recommended)
         }
@@ -463,11 +508,13 @@ public enum CapacityAdvisor {
             details: details)
     }
 
-    static func recommendedDisk(usedBytes: Double, currentGigabytes: Int) -> Int {
+    /// The smallest size Apple sells that keeps the disk about 60% full and is a real step up; when none does,
+    /// the largest larger size. Nil when there is no larger size.
+    static func recommendedDisk(usedBytes: Double, currentGigabytes: Int) -> Int? {
         let target = usedBytes / self.decimalGigabyte * self.diskHeadroom
         // Marketed sizes are nominal: a "500 GB" disk reports slightly under 500.
-        let fits = self.diskTiers.first { Double($0) >= target && Double($0) > Double(currentGigabytes) * 1.1 }
-        return fits ?? self.diskTiers.first { Double($0) > Double(currentGigabytes) * 1.1 } ?? currentGigabytes
+        let larger = self.diskTiers.filter { Double($0) > Double(currentGigabytes) * 1.1 }
+        return larger.first { Double($0) >= target } ?? larger.last
     }
 
     // MARK: - Helpers
@@ -485,14 +532,19 @@ public enum CapacityAdvisor {
         return value >= 10 ? String(format: "%.0f GB", value) : String(format: "%.1f GB", value)
     }
 
-    private static func decimalGigabytes(_ bytes: Double) -> String {
+    /// Storage in decimal units, as disks are sold and as Finder shows them. Terabytes keep one decimal, dropped
+    /// when it is zero, so a headline size and the detail describing the same disk read alike.
+    static func decimalGigabytes(_ bytes: Double) -> String {
         let value = bytes / self.decimalGigabyte
-        if value >= 1000 { return String(format: "%.1f TB", value / 1000) }
+        if value.rounded() >= 1000 {
+            let terabytes = String(format: "%.1f", value / 1000)
+            return (terabytes.hasSuffix(".0") ? String(terabytes.dropLast(2)) : terabytes) + " TB"
+        }
         return value >= 10 ? String(format: "%.0f GB", value) : String(format: "%.1f GB", value)
     }
 
-    private static func diskSize(_ gigabytes: Int) -> String {
-        gigabytes >= 1000 ? "\(gigabytes / 1000) TB" : "\(gigabytes) GB"
+    static func diskSize(_ gigabytes: Int) -> String {
+        self.decimalGigabytes(Double(gigabytes) * self.decimalGigabyte)
     }
 
     private static func percent(_ share: Double) -> String {
