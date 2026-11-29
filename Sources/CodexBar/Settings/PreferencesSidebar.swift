@@ -81,6 +81,7 @@ struct SettingsSidebarView: View {
 
     private var availableAppPanes: [SettingsSidebarAppPane] {
         Self.appPanes.filter { $0.pane != .debug || self.settings.debugMenuEnabled }
+            .filter { $0.pane != .dock || TokenBarFeatures.isEnabled }
     }
 
     private var filteredAppPanes: [SettingsSidebarAppPane] {
