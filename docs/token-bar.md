@@ -174,7 +174,15 @@ lives in the app's own defaults domain, so a build with another bundle identifie
 - **Temperature** comes from private IOKit sensor calls, looked up at runtime. If a future macOS removes them,
   only that reading disappears.
 - **Network download** can read low: on some Macs the Wi-Fi interface reports no received bytes, so the widget
-  falls back to the tunnel interface's counters.
+  falls back to the tunnel interface's counters. When neither counts while upload traffic moves, the widget shows
+  "–" and the menu says "unavailable" rather than 0 KB/s.
+- **Widget sampling** reads only the sensors the widgets on screen need, and stops while the displays sleep, the
+  screen is locked, the user session is switched away, or the strip is hidden (full-screen Spaces). A strip of
+  clocks and the calendar reads no sensor. The widget menu takes a full reading and runs `ps` in the background
+  when it opens.
+- **Calendar access** is never requested at launch, although the Calendar widget is on by default. The system
+  prompt appears when the user turns the widget on, or chooses "Allow Calendar Access…" in the widget menu. Calendar
+  data is read only while the widget is on screen.
 - **Capacity history** is stored at `~/Library/Application Support/Token Bar/capacity-history.json` (folder 0700,
   file 0600, tightened at launch). The first reading after launch is saved within seconds, then every ten
   readings, on quit, and on SIGTERM; `SIGKILL` or a crash can lose up to ten minutes. Failed saves are retried and
