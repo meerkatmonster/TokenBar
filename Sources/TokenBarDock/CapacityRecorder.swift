@@ -152,7 +152,7 @@ public final class CapacityRecorder {
 
     func record(_ sample: CapacitySample, generation: Int? = nil) {
         guard self.timer != nil, generation.map({ $0 == self.generation }) ?? true else { return }
-        self.history.record(sample)
+        self.history.record(sample, at: sample.takenAt)
         self.recordedCount += 1
         if let fileURL {
             Self.pendingForTermination.set(
@@ -215,14 +215,18 @@ public final class CapacityRecorder {
     private nonisolated static func makeSampler(deliver: @escaping @Sendable (CapacitySample) -> Void)
         -> @Sendable () -> Void
     {
-        {
-            if let sample = self.sampleNow() {
+        // One per timer, so each run measures swap traffic from its own first reading.
+        let swapTraffic = SwapTrafficMeter()
+        return {
+            if let sample = self.sampleNow(swapTraffic: swapTraffic) {
                 deliver(sample)
             }
         }
     }
 
-    nonisolated static func sampleNow() -> CapacitySample? {
+    nonisolated static func sampleNow(swapTraffic: SwapTrafficMeter? = nil) -> CapacitySample? {
+        // Taken first, on the sampling queue, so the reading is filed under the time it describes.
+        let takenAt = Date()
         guard let memory = SystemStatsReader.readMemory() else { return nil }
         let disk = DiskSource.read()
         return CapacitySample(
@@ -230,8 +234,46 @@ public final class CapacityRecorder {
             memoryTotal: ProcessInfo.processInfo.physicalMemory,
             pressure: SystemStatsReader.readMemoryPressure(),
             swapUsed: SystemStatsReader.readSwapUsed() ?? 0,
+            // Capacity less what is available for important use, which counts space macOS can reclaim.
             diskUsed: disk.map { $0.total - min($0.total, $0.available) } ?? 0,
-            diskTotal: disk?.total ?? 0)
+            diskTotal: disk?.total ?? 0,
+            swapTraffic: swapTraffic?.next(SwapTrafficMeter.readTotal()),
+            takenAt: takenAt)
+    }
+
+    /// Turns the kernel's running count of bytes swapped in and out into the amount moved between readings.
+    final class SwapTrafficMeter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var previous: UInt64?
+
+        /// Bytes moved since the previous total, or nil for the first total, an unreadable one, or a count that
+        /// went backwards.
+        func next(_ total: UInt64?) -> UInt64? {
+            self.lock.withLock {
+                defer { self.previous = total }
+                guard let total, let previous = self.previous, total >= previous else { return nil }
+                return total - previous
+            }
+        }
+
+        /// Bytes swapped in plus bytes swapped out since boot.
+        static func readTotal() -> UInt64? {
+            var statistics = vm_statistics64_data_t()
+            var count = mach_msg_type_number_t(
+                MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
+            let result = withUnsafeMutablePointer(to: &statistics) { pointer in
+                pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    host_statistics64(MachHost.port, HOST_VM_INFO64, $0, &count)
+                }
+            }
+            guard result == KERN_SUCCESS else { return nil }
+            var pageSize: vm_size_t = 0
+            guard host_page_size(MachHost.port, &pageSize) == KERN_SUCCESS else { return nil }
+            let (pages, overflow) = statistics.swapins.addingReportingOverflow(statistics.swapouts)
+            guard !overflow else { return nil }
+            let (bytes, tooLarge) = pages.multipliedReportingOverflow(by: UInt64(pageSize))
+            return tooLarge ? nil : bytes
+        }
     }
 
     // MARK: - Termination

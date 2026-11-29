@@ -21,6 +21,7 @@ struct CapacityAdvisorTests {
         elevatedShare: Double = 0,
         criticalShare: Double = 0,
         swapGigabytes: Double = 0,
+        swapTrafficGigabytesPerHour: Double? = nil,
         diskTotal: UInt64 = 500_000_000_000,
         diskUsedStart: UInt64 = 200_000_000_000,
         diskGrowthPerDay: UInt64 = 0)
@@ -41,7 +42,8 @@ struct CapacityAdvisorTests {
                     pressureCriticalSamples: Int(criticalShare * 100),
                     swapUsedPeak: UInt64(swapGigabytes * Double(Self.gigabyte)),
                     diskUsed: diskUsedStart + diskGrowthPerDay * UInt64(day),
-                    diskTotal: diskTotal))
+                    diskTotal: diskTotal,
+                    swapTrafficBytes: swapTrafficGigabytesPerHour.map { UInt64($0 * Double(Self.gigabyte)) }))
             }
         }
         return CapacityHistory(buckets: buckets)
@@ -98,10 +100,74 @@ struct CapacityAdvisorTests {
 
     @Test
     func `heavy swapping on most days recommends more memory even without pressure`() {
-        let advice = Self.advise(Self.history(days: 10, usedGigabytes: 23, swapGigabytes: 9))
+        // Half a gigabyte moved to or from swap in each of eight hours: 4 GB of swapping a day.
+        let advice = Self.advise(Self.history(
+            days: 10, usedGigabytes: 23, swapGigabytes: 9, swapTrafficGigabytesPerHour: 0.5))
         #expect(advice.memory.verdict == .upgrade)
         // 32 GB of demand with headroom is about 38 GB: the next size up is 48.
         #expect(advice.memory.recommendedGigabytes == 48)
+        // Readings fall on both sides of midnight, so the day count includes partial days.
+        #expect(advice.memory.details.contains { $0.hasPrefix("Heavy swapping on") })
+    }
+
+    @Test(arguments: [nil, 0.0] as [Double?])
+    func `swap that stays allocated without swapping is not a reason to upgrade`(trafficPerHour: Double?) {
+        // 3 GB left in swap by an earlier workload, every day, with no pressure. Nil traffic is history recorded
+        // before traffic was measured; zero is a Mac that measured it and found none.
+        let advice = Self.advise(Self.history(days: 7, swapGigabytes: 3, swapTrafficGigabytesPerHour: trafficPerHour))
+        #expect(advice.memory.verdict == .comfortable)
+        #expect(advice.memory.recommendedGigabytes == nil)
+        #expect(!advice.memory.details.contains { $0.hasPrefix("Heavy swapping") })
+    }
+
+    @Test
+    func `in older history allocated swap counts as swapping only under memory pressure`() {
+        // Pressure on 5% of readings is below the upgrade mark alone; with 9 GB in swap at the same time it is not.
+        let advice = Self.advise(Self.history(days: 7, elevatedShare: 0.05, swapGigabytes: 9))
+        #expect(advice.memory.verdict == .upgrade)
+        // Readings fall on both sides of midnight, so the day count includes partial days.
+        #expect(advice.memory.details.contains { $0.hasPrefix("Heavy swapping on") })
+        // Measured traffic replaces the guess: the same allocation with none moving is only tight.
+        let measured = Self.advise(Self.history(
+            days: 7, elevatedShare: 0.05, swapGigabytes: 9, swapTrafficGigabytesPerHour: 0))
+        #expect(measured.memory.verdict == .tight)
+    }
+
+    @Test
+    func `demand counts memory and swap at the same reading, not their separate peaks`() throws {
+        var history = CapacityHistory()
+        let hour = CapacityHistory.hourStart(for: Self.now)
+        history.record(
+            CapacitySample(memoryUsed: 20 * Self.gigabyte, memoryTotal: 24 * Self.gigabyte, swapUsed: 0),
+            at: hour.addingTimeInterval(60))
+        history.record(
+            CapacitySample(
+                memoryUsed: 4 * Self.gigabyte, memoryTotal: 24 * Self.gigabyte, swapUsed: 10 * Self.gigabyte),
+            at: hour.addingTimeInterval(120))
+        let bucket = try #require(history.buckets.first)
+        #expect(bucket.demand == 20 * Self.gigabyte)
+        // Older history kept only the peaks; their sum stands in, and a new reading starts from it.
+        let legacy = CapacityBucket(
+            hour: hour, sampleCount: 1, memoryUsedSum: Double(20 * Self.gigabyte), memoryUsedPeak: 20 * Self.gigabyte,
+            memoryTotal: 24 * Self.gigabyte, swapUsedPeak: 10 * Self.gigabyte)
+        #expect(legacy.demand == 30 * Self.gigabyte)
+        var continued = CapacityHistory(buckets: [legacy])
+        continued.record(
+            CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: 24 * Self.gigabyte), at: hour.addingTimeInterval(60))
+        #expect(continued.buckets.first?.demandPeak == 30 * Self.gigabyte)
+    }
+
+    @Test
+    func `swap traffic is the change in the kernel's running count`() {
+        let meter = CapacityRecorder.SwapTrafficMeter()
+        #expect(meter.next(1000) == nil)
+        #expect(meter.next(1500) == 500)
+        #expect(meter.next(1500) == 0)
+        // A count that went backwards or could not be read gives no figure, and the next one starts again.
+        #expect(meter.next(1200) == nil)
+        #expect(meter.next(nil) == nil)
+        #expect(meter.next(2000) == nil)
+        #expect(meter.next(2100) == 100)
     }
 
     @Test
@@ -110,70 +176,6 @@ struct CapacityAdvisorTests {
         #expect(CapacityAdvisor.recommendedMemory(demandBytes: 10 * Double(Self.gigabyte), currentGigabytes: 16) == 24)
         #expect(CapacityAdvisor.recommendedMemory(demandBytes: 70 * Double(Self.gigabyte), currentGigabytes: 64) == 96)
         #expect(CapacityAdvisor.recommendedMemory(demandBytes: 9 * Double(Self.gigabyte), currentGigabytes: 8) == 16)
-    }
-
-    @Test
-    func `a nearly full disk recommends more storage`() {
-        let advice = Self.advise(Self.history(days: 14, diskUsedStart: 465_000_000_000))
-        #expect(advice.disk.verdict == .upgrade)
-        // 465 GB used wants about 744 GB to sit at 60% full: the next size is 1 TB.
-        #expect(advice.disk.recommendedGigabytes == 1000)
-        #expect(advice.disk.headline == "Consider 1 TB of storage (this Mac has 500 GB)")
-    }
-
-    @Test
-    func `a disk filling quickly is flagged before it is full`() {
-        // 80% full and growing 2 GB a day: about 50 days of room left.
-        let advice = Self.advise(Self.history(
-            days: 20,
-            diskUsedStart: 362_000_000_000,
-            diskGrowthPerDay: 2_000_000_000))
-        #expect(advice.disk.verdict == .upgrade)
-        // 38 GB gained over a little more than 19 days: just under 60 GB a month.
-        #expect(advice.disk.details.contains("Growing by about 59 GB a month."))
-        #expect(advice.disk.details.contains { $0.contains("fills in about") })
-    }
-
-    @Test
-    func `a steady half full disk is plenty`() {
-        let advice = Self.advise(Self.history(days: 14))
-        #expect(advice.disk.headline == "500 GB of storage is plenty")
-        #expect(advice.disk.details.contains("Usage has been steady."))
-    }
-
-    @Test
-    func `disk advice counts only the days that have disk readings`() {
-        // Six recorded hours a day, all inside one UTC calendar day, so test days match calendar days.
-        // Two weeks of memory readings, but the disk was read on only the last seven of those days.
-        let buckets = Self.history(days: 14, hoursPerDay: 6).buckets.map { bucket in
-            var copy = bucket
-            if bucket.hour < Self.now.addingTimeInterval(-7 * 86400 + 3600) {
-                copy.diskUsed = 0
-                copy.diskTotal = 0
-            }
-            return copy
-        }
-        let advice = Self.advise(CapacityHistory(buckets: buckets))
-        #expect(advice.memory.details.contains("Based on 14 days of use."))
-        #expect(advice.disk.verdict == .comfortable)
-        #expect(advice.disk.details.contains("Based on 7 days of use."))
-    }
-
-    @Test
-    func `sparse disk readings are not enough for disk advice`() {
-        // Memory every day for two weeks; disk readings on only three of those days.
-        let buckets = Self.history(days: 14, hoursPerDay: 6, diskUsedStart: 480_000_000_000).buckets.map { bucket in
-            var copy = bucket
-            if bucket.hour < Self.now.addingTimeInterval(-3 * 86400 + 3600) {
-                copy.diskUsed = 0
-                copy.diskTotal = 0
-            }
-            return copy
-        }
-        let advice = Self.advise(CapacityHistory(buckets: buckets))
-        #expect(advice.memory.verdict == .comfortable)
-        #expect(advice.disk.verdict == .collecting)
-        #expect(advice.disk.details == ["3 of 7 days of disk readings recorded so far."])
     }
 
     @Test
@@ -242,6 +244,70 @@ struct CapacityAdvisorTests {
             days: 14, diskTotal: 3_997_000_000_000, diskUsedStart: 3_700_000_000_000))
         #expect(advice.disk.headline == "Consider 8 TB of storage (this Mac has 4 TB)")
         #expect(advice.disk.details.first == "3.7 TB of 4 TB used (93%), not counting space macOS can free up.")
+    }
+
+    @Test
+    func `a nearly full disk recommends more storage`() {
+        let advice = Self.advise(Self.history(days: 14, diskUsedStart: 465_000_000_000))
+        #expect(advice.disk.verdict == .upgrade)
+        // 465 GB used wants about 744 GB to sit at 60% full: the next size is 1 TB.
+        #expect(advice.disk.recommendedGigabytes == 1000)
+        #expect(advice.disk.headline == "Consider 1 TB of storage (this Mac has 500 GB)")
+    }
+
+    @Test
+    func `a disk filling quickly is flagged before it is full`() {
+        // 80% full and growing 2 GB a day: about 50 days of room left.
+        let advice = Self.advise(Self.history(
+            days: 20,
+            diskUsedStart: 362_000_000_000,
+            diskGrowthPerDay: 2_000_000_000))
+        #expect(advice.disk.verdict == .upgrade)
+        // 38 GB gained over a little more than 19 days: just under 60 GB a month.
+        #expect(advice.disk.details.contains("Growing by about 59 GB a month."))
+        #expect(advice.disk.details.contains { $0.contains("fills in about") })
+    }
+
+    @Test
+    func `a steady half full disk is plenty`() {
+        let advice = Self.advise(Self.history(days: 14))
+        #expect(advice.disk.headline == "500 GB of storage is plenty")
+        #expect(advice.disk.details.contains("Usage has been steady."))
+    }
+
+    @Test
+    func `disk advice counts only the days that have disk readings`() {
+        // Six recorded hours a day, all inside one UTC calendar day, so test days match calendar days.
+        // Two weeks of memory readings, but the disk was read on only the last seven of those days.
+        let buckets = Self.history(days: 14, hoursPerDay: 6).buckets.map { bucket in
+            var copy = bucket
+            if bucket.hour < Self.now.addingTimeInterval(-7 * 86400 + 3600) {
+                copy.diskUsed = 0
+                copy.diskTotal = 0
+            }
+            return copy
+        }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.memory.details.contains("Based on 14 days of use."))
+        #expect(advice.disk.verdict == .comfortable)
+        #expect(advice.disk.details.contains("Based on 7 days of use."))
+    }
+
+    @Test
+    func `sparse disk readings are not enough for disk advice`() {
+        // Memory every day for two weeks; disk readings on only three of those days.
+        let buckets = Self.history(days: 14, hoursPerDay: 6, diskUsedStart: 480_000_000_000).buckets.map { bucket in
+            var copy = bucket
+            if bucket.hour < Self.now.addingTimeInterval(-3 * 86400 + 3600) {
+                copy.diskUsed = 0
+                copy.diskTotal = 0
+            }
+            return copy
+        }
+        let advice = Self.advise(CapacityHistory(buckets: buckets))
+        #expect(advice.memory.verdict == .comfortable)
+        #expect(advice.disk.verdict == .collecting)
+        #expect(advice.disk.details == ["3 of 7 days of disk readings recorded so far."])
     }
 
     @Test
@@ -319,6 +385,90 @@ struct CapacityAdvisorTests {
     }
 
     @Test
+    func `a reading for an hour before the oldest bucket is filed first`() {
+        var history = CapacityHistory()
+        let hour = CapacityHistory.hourStart(for: Self.now)
+        let sample = CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: 24 * Self.gigabyte)
+        history.record(sample, at: hour.addingTimeInterval(7200))
+        history.record(sample, at: hour)
+        history.record(sample, at: hour.addingTimeInterval(3600))
+        #expect(history.buckets.map(\.hour) == [hour, hour.addingTimeInterval(3600), hour.addingTimeInterval(7200)])
+    }
+
+    @Test
+    func `the latest reading of an hour sets its disk figures, whatever order they arrive in`() {
+        var history = CapacityHistory()
+        let hour = CapacityHistory.hourStart(for: Self.now)
+        let memory = 24 * Self.gigabyte
+        history.record(
+            CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: memory, diskUsed: 300, diskTotal: 1000),
+            at: hour.addingTimeInterval(1800))
+        // The clock is turned back: this reading is older and must not replace the newer disk figure.
+        history.record(
+            CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: memory, diskUsed: 100, diskTotal: 1000),
+            at: hour.addingTimeInterval(600))
+        #expect(history.buckets.count == 1)
+        #expect(history.buckets.first?.diskUsed == 300)
+        #expect(history.buckets.first?.firstSampleAt == hour.addingTimeInterval(600))
+        #expect(history.buckets.first?.lastSampleAt == hour.addingTimeInterval(1800))
+    }
+
+    @Test
+    func `stored records of one hour combine into one bucket`() {
+        let hour = CapacityHistory.hourStart(for: Self.now)
+        let first = CapacityBucket(
+            hour: hour, sampleCount: 2, memoryUsedSum: 4, memoryUsedPeak: 3, memoryTotal: 10,
+            pressureElevatedSamples: 1, swapUsedPeak: 5, diskUsed: 20, diskTotal: 100,
+            firstSampleAt: hour.addingTimeInterval(60), lastSampleAt: hour.addingTimeInterval(120),
+            swapTrafficBytes: 7)
+        let second = CapacityBucket(
+            hour: hour, sampleCount: 3, memoryUsedSum: 6, memoryUsedPeak: 2, memoryTotal: 10,
+            pressureElevatedSamples: 2, pressureCriticalSamples: 1, swapUsedPeak: 1, diskUsed: 30, diskTotal: 100,
+            firstSampleAt: hour.addingTimeInterval(30), lastSampleAt: hour.addingTimeInterval(900))
+        let history = CapacityHistory(buckets: [first, second])
+        #expect(history.buckets.count == 1)
+        let merged = history.buckets[0]
+        #expect(merged.sampleCount == 5)
+        #expect(merged.memoryUsedSum == 10)
+        #expect(merged.memoryUsedPeak == 3)
+        #expect(merged.pressureElevatedSamples == 3)
+        #expect(merged.pressureCriticalSamples == 1)
+        #expect(merged.swapUsedPeak == 5)
+        // The record whose last reading is newer has the hour's disk figures.
+        #expect(merged.diskUsed == 30)
+        #expect(merged.firstSampleAt == hour.addingTimeInterval(30))
+        #expect(merged.lastSampleAt == hour.addingTimeInterval(900))
+        #expect(merged.swapTrafficBytes == 7)
+        #expect(merged.isValid(now: Self.now))
+    }
+
+    @Test
+    func `history saved before the new fields loads and keeps recording`() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("capacity-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("history.json")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let hour = CapacityHistory.hourStart(for: Self.now).addingTimeInterval(-3600)
+        let json = """
+        {"buckets":[{"hour":\(hour.timeIntervalSince1970),"sampleCount":2,"memoryUsedSum":8,"memoryUsedPeak":5,
+        "memoryTotal":10,"pressureElevatedSamples":0,"pressureCriticalSamples":0,"swapUsedPeak":3,"diskUsed":1,
+        "diskTotal":2}]}
+        """
+        try Data(json.utf8).write(to: url)
+        var history = try #require(CapacityRecorder.load(from: url, now: Self.now))
+        let bucket = try #require(history.buckets.first)
+        #expect(bucket.firstSampleAt == nil)
+        #expect(bucket.swapTrafficBytes == nil)
+        #expect(bucket.demand == 8)
+        history.record(CapacitySample(memoryUsed: 1, memoryTotal: 10, swapTraffic: 4), at: hour.addingTimeInterval(60))
+        #expect(history.buckets.count == 1)
+        #expect(history.buckets.first?.swapTrafficBytes == 4)
+        #expect(CapacityRecorder.write(history, to: url))
+        #expect(CapacityRecorder.load(from: url, now: Self.now) == history)
+    }
+
+    @Test
     func `history older than the retention period is dropped`() {
         var history = CapacityHistory()
         let sample = CapacitySample(memoryUsed: Self.gigabyte, memoryTotal: 24 * Self.gigabyte)
@@ -378,6 +528,11 @@ struct CapacityAdvisorTests {
         #expect(sample.memoryTotal > 0)
         #expect(sample.memoryUsed <= sample.memoryTotal)
         #expect(sample.diskUsed <= sample.diskTotal)
+        // The kernel's swap counters are readable, so a second reading of a run reports the traffic between them.
+        #expect(CapacityRecorder.SwapTrafficMeter.readTotal() != nil)
+        let meter = CapacityRecorder.SwapTrafficMeter()
+        #expect(CapacityRecorder.sampleNow(swapTraffic: meter)?.swapTraffic == nil)
+        #expect(CapacityRecorder.sampleNow(swapTraffic: meter)?.swapTraffic != nil)
     }
 
     @MainActor
