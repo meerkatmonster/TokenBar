@@ -2971,6 +2971,7 @@
 "dock_agents_quit_keep" = "Tetap Dijeda dan Keluar";
 "dock_agents_quit_cancel" = "Batal";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3100,6 +3101,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ selama %2$@";
 "dock_agents_no_agents_active" = "tidak ada agen aktif";
+"dock_agents_partial_sentence" = "Daftar sebagian: beberapa ruang kerja tidak dapat dibaca, jadi jumlahnya mungkin lebih tinggi.";
+"dock_agents_updated_sentence" = "Terakhir diperbarui %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca tidak merespons; jawaban terakhirnya %@.";
+"dock_agents_menu_partial" = "Daftar sebagian: beberapa ruang kerja tidak dapat dibaca";
+"dock_agents_menu_updated" = "Diperbarui %@";
+"dock_agents_engine_none_paused" = "Tidak ada agen yang dapat dijeda.";
+"dock_agents_engine_partial_pause" = "Beberapa agen tidak dapat dijeda. Lanjutkan memulai lagi agen yang dijeda.";
+"dock_agents_engine_partial_resume" = "Beberapa agen tidak dapat dilanjutkan. Pilih Lanjutkan untuk mencoba lagi.";
+"dock_agents_engine_busy_resume" = "Token Bar masih menyelesaikan jeda. Pilih Lanjutkan lagi sebentar lagi.";
+"dock_agents_engine_unreadable" = "Token Bar tidak dapat membaca catatan agen yang dijeda, jadi tidak tahu mana yang harus dilanjutkan. Memulai ulang Mac akan melanjutkannya.";
+"dock_agents_engine_unsafe" = "Token Bar tidak dapat menggunakan catatan agen yang dijeda dengan aman.";
+"dock_agents_error_already_paused" = "Agen sudah dijeda. Lanjutkan dulu.";
+"dock_agents_error_nothing" = "Tidak ada agen berjalan yang dapat dijeda.";
+"dock_agents_error_journal" = "Token Bar tidak dapat menyimpan catatan agen yang dijeda, jadi tidak ada yang dijeda.";
+"dock_agents_error_recovery" = "Token Bar tidak dapat memulai pembantu keamanannya, jadi tidak ada yang dijeda. Menginstal ulang Token Bar mungkin membantu.";
+"dock_agents_error_busy" = "Token Bar masih menyelesaikan jeda atau lanjutan sebelumnya. Coba lagi sebentar lagi.";
+"dock_agents_pause_error_title" = "Agen tidak dijeda";
+"dock_agents_pause_no_helper" = "Build ini tidak memiliki pembantu keamanan, jadi tidak dapat menjeda agen. Kemas Token Bar untuk memakai Jeda semua agen.";
 "dock_agents_quit_resume_failed_title" = "Beberapa agen tidak berlanjut";
 "dock_agents_quit_resume_failed_message" = "Untuk sementara mereka tetap dijeda. Jika kamu keluar, pembantu Token Bar akan melanjutkannya dalam sekitar satu menit.";
 "dock_agents_quit_keep_failed_title" = "Token Bar tidak dapat menjaga agen tetap dijeda";

@@ -2974,6 +2974,7 @@
 "dock_agents_quit_keep" = "Keep Paused and Quit";
 "dock_agents_quit_cancel" = "Cancel";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3103,6 +3104,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ for %2$@";
 "dock_agents_no_agents_active" = "no agents active";
+"dock_agents_partial_sentence" = "Partial list: some workspaces could not be read, so the counts may be higher.";
+"dock_agents_updated_sentence" = "Last updated %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca is not responding; its last answer was %@.";
+"dock_agents_menu_partial" = "Partial list: some workspaces could not be read";
+"dock_agents_menu_updated" = "Updated %@";
+"dock_agents_engine_none_paused" = "No agents could be paused.";
+"dock_agents_engine_partial_pause" = "Some agents could not be paused. Resume restarts the ones that were.";
+"dock_agents_engine_partial_resume" = "Some agents could not be resumed. Choose Resume to try again.";
+"dock_agents_engine_busy_resume" = "Token Bar is still finishing a pause. Choose Resume again in a moment.";
+"dock_agents_engine_unreadable" = "Token Bar cannot read its record of paused agents, so it cannot tell which to resume. Restarting the Mac resumes them.";
+"dock_agents_engine_unsafe" = "Token Bar cannot use its record of paused agents safely.";
+"dock_agents_error_already_paused" = "Agents are already paused. Resume them first.";
+"dock_agents_error_nothing" = "No running agents were found to pause.";
+"dock_agents_error_journal" = "Token Bar could not save its record of paused agents, so nothing was paused.";
+"dock_agents_error_recovery" = "Token Bar could not start its safety helper, so nothing was paused. Reinstalling Token Bar may fix this.";
+"dock_agents_error_busy" = "Token Bar is still finishing a previous pause or resume. Try again in a moment.";
+"dock_agents_pause_error_title" = "Agents were not paused";
+"dock_agents_pause_no_helper" = "This build has no safety helper, so it cannot pause agents. Package Token Bar to use Pause All Agents.";
 "dock_agents_quit_resume_failed_title" = "Some agents did not resume";
 "dock_agents_quit_resume_failed_message" = "They stay paused for now. If you quit, Token Bar's helper resumes them in about a minute.";
 "dock_agents_quit_keep_failed_title" = "Token Bar could not keep your agents paused";

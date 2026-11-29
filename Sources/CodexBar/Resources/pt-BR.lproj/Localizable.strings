@@ -2969,6 +2969,7 @@
 "dock_agents_quit_keep" = "Manter pausados e encerrar";
 "dock_agents_quit_cancel" = "Cancelar";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3098,6 +3099,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ há %2$@";
 "dock_agents_no_agents_active" = "nenhum agente ativo";
+"dock_agents_partial_sentence" = "Lista parcial: alguns espaços de trabalho não puderam ser lidos, então os números podem ser maiores.";
+"dock_agents_updated_sentence" = "Última atualização %@.";
+"dock_agents_unreachable_unknown_sentence" = "O Orca não responde; a última resposta foi %@.";
+"dock_agents_menu_partial" = "Lista parcial: alguns espaços de trabalho não puderam ser lidos";
+"dock_agents_menu_updated" = "Atualizado %@";
+"dock_agents_engine_none_paused" = "Nenhum agente pôde ser pausado.";
+"dock_agents_engine_partial_pause" = "Alguns agentes não puderam ser pausados. Retomar reinicia os que foram.";
+"dock_agents_engine_partial_resume" = "Alguns agentes não puderam ser retomados. Escolha Retomar para tentar de novo.";
+"dock_agents_engine_busy_resume" = "O Token Bar ainda está terminando uma pausa. Escolha Retomar de novo em instantes.";
+"dock_agents_engine_unreadable" = "O Token Bar não consegue ler o registro de agentes pausados, então não sabe quais retomar. Reiniciar o Mac os retoma.";
+"dock_agents_engine_unsafe" = "O Token Bar não consegue usar o registro de agentes pausados com segurança.";
+"dock_agents_error_already_paused" = "Os agentes já estão pausados. Retome-os primeiro.";
+"dock_agents_error_nothing" = "Nenhum agente em execução foi encontrado para pausar.";
+"dock_agents_error_journal" = "O Token Bar não conseguiu salvar o registro de agentes pausados, então nada foi pausado.";
+"dock_agents_error_recovery" = "O Token Bar não conseguiu iniciar o auxiliar de segurança, então nada foi pausado. Reinstalar o Token Bar pode resolver.";
+"dock_agents_error_busy" = "O Token Bar ainda está terminando uma pausa ou retomada anterior. Tente de novo em instantes.";
+"dock_agents_pause_error_title" = "Os agentes não foram pausados";
+"dock_agents_pause_no_helper" = "Esta compilação não tem o auxiliar de segurança e não pode pausar agentes. Empacote o Token Bar para usar Pausar todos os agentes.";
 "dock_agents_quit_resume_failed_title" = "Alguns agentes não foram retomados";
 "dock_agents_quit_resume_failed_message" = "Eles continuam pausados por enquanto. Se você sair, o auxiliar do Token Bar os retomará em cerca de um minuto.";
 "dock_agents_quit_keep_failed_title" = "O Token Bar não conseguiu manter seus agentes pausados";

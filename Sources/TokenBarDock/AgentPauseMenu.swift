@@ -30,12 +30,13 @@ public enum AgentPauseMenu {
         state: AgentPauseState,
         plan: AgentPausePlan?,
         now: Date = Date(),
+        unavailableReason: String? = nil,
                 actions: AgentPauseMenuActions)
         -> NSMenu
     {
         let menu = NSMenu(title: DockAgentsText.string("dock_agents_pause_title"))
         menu.autoenablesItems = false
-        self.fill(menu, state: state, plan: plan, now: now, actions: actions)
+        self.fill(menu, state: state, plan: plan, now: now, unavailableReason: unavailableReason, actions: actions)
         return menu
     }
 
@@ -45,10 +46,11 @@ public enum AgentPauseMenu {
         state: AgentPauseState,
         plan: AgentPausePlan?,
         now: Date = Date(),
+        unavailableReason: String? = nil,
                 actions: AgentPauseMenuActions)
     {
         menu.removeAllItems()
-        self.fill(menu, state: state, plan: plan, now: now, actions: actions)
+        self.fill(menu, state: state, plan: plan, now: now, unavailableReason: unavailableReason, actions: actions)
     }
 
     private static func fill(
@@ -56,11 +58,12 @@ public enum AgentPauseMenu {
         state: AgentPauseState,
         plan: AgentPausePlan?,
         now: Date,
+        unavailableReason: String?,
         actions: AgentPauseMenuActions)
     {
         switch state {
         case .running:
-            self.addPlan(plan, to: menu, actions: actions)
+            self.addPlan(plan, to: menu, unavailableReason: unavailableReason, actions: actions)
         case .paused, .failed:
             self.addResume(state, to: menu, now: now, actions: actions)
         case .pausing, .resuming:
@@ -69,13 +72,19 @@ public enum AgentPauseMenu {
         AgentMenuParts.layOutReadOnlyItems(in: menu)
     }
 
+    /// - Parameter unavailableReason: Why pausing cannot start at all (a build without the crash helper); the plan
+    ///   still shows, and the durations stay disabled.
     private static func addPlan(
         _ plan: AgentPausePlan?,
         to menu: NSMenu,
+        unavailableReason: String?,
         actions: AgentPauseMenuActions)
     {
         menu.addItem(AgentMenuParts.note(plan.map(self.header) ?? DockAgentsText.string("dock_agents_pause_checking")))
-        let canPause = !(plan?.targets.isEmpty ?? true)
+        if let unavailableReason {
+            menu.addItem(AgentMenuParts.note(unavailableReason, isDetail: true))
+        }
+        let canPause = !(plan?.targets.isEmpty ?? true) && unavailableReason == nil
         if let plan, canPause {
             for (label, value) in self.targetRows(plan) {
                 menu.addItem(AgentMenuParts.row(label, value, isDetail: true))
@@ -254,9 +263,8 @@ public enum AgentQuitPrompt {
 }
 
 /// Optional for a pause engine: told when the user quits Token Bar on purpose and keeps agents paused, so its crash
-/// helper does not mistake the quit for a crash and resume them a minute later. It throws when that choice could not
-/// be recorded; the app then asks before quitting, because the helper would resume the agents. A non-throwing
-/// implementation also satisfies it.
+/// helper does not mistake the quit for a crash and resume them a minute later. It returns false when that choice
+/// could not be recorded; the app then asks before quitting, because the helper would resume the agents.
 public protocol AgentPauseQuitHandling: AnyObject, Sendable {
-    func keepPausedAfterQuit() async throws
+    func keepPausedForQuit() async -> Bool
 }

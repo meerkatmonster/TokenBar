@@ -468,6 +468,19 @@ public enum DockAgentsFormatting {
                 self.countsSentence(active: agents.activeCount, peak: agents.peakToday)))
         }
 
+        if !agents.isCountKnown {
+            lines[lines.count - 1] = DockAgentsText.format(
+                "dock_agents_unreachable_unknown_sentence",
+                self.spokenAgo(now.timeIntervalSince(agents.takenAt)))
+        } else if agents.isHeldOver, agents.status == .ready {
+            lines.append(DockAgentsText.format(
+                "dock_agents_updated_sentence",
+                self.spokenAgo(now.timeIntervalSince(agents.takenAt))))
+        }
+        if !agents.isComplete, agents.isCountKnown {
+            lines.append(self.text("dock_agents_partial_sentence"))
+        }
+
         let attention = agents.attention
         if !attention.isEmpty {
             var items = attention.prefix(self.summaryItemLimit).map { self.attentionSentence(for: $0, now: now) }

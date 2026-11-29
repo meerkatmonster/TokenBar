@@ -2968,6 +2968,8 @@
 "dock_agents_quit_keep" = "Laisser en pause et quitter";
 "dock_agents_quit_cancel" = "Annuler";
 
+
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3097,6 +3099,24 @@
 "dock_agents_mb" = "%.0f Mo";
 "dock_agents_paused_for" = "%1$@ depuis %2$@";
 "dock_agents_no_agents_active" = "aucun agent actif";
+"dock_agents_partial_sentence" = "Liste partielle : certains espaces de travail n’ont pas pu être lus, les chiffres peuvent donc être plus élevés.";
+"dock_agents_updated_sentence" = "Dernière mise à jour %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca ne répond pas ; dernière réponse %@.";
+"dock_agents_menu_partial" = "Liste partielle : certains espaces de travail n’ont pas pu être lus";
+"dock_agents_menu_updated" = "Mis à jour %@";
+"dock_agents_engine_none_paused" = "Aucun agent n’a pu être mis en pause.";
+"dock_agents_engine_partial_pause" = "Certains agents n’ont pas pu être mis en pause. Reprendre relance ceux qui l’ont été.";
+"dock_agents_engine_partial_resume" = "Certains agents n’ont pas pu reprendre. Choisissez Reprendre pour réessayer.";
+"dock_agents_engine_busy_resume" = "Token Bar termine encore une pause. Choisissez Reprendre à nouveau dans un instant.";
+"dock_agents_engine_unreadable" = "Token Bar ne peut pas lire sa liste d’agents en pause et ne sait donc pas lesquels reprendre. Redémarrer le Mac les relance.";
+"dock_agents_engine_unsafe" = "Token Bar ne peut pas utiliser sa liste d’agents en pause en toute sécurité.";
+"dock_agents_error_already_paused" = "Les agents sont déjà en pause. Reprenez-les d’abord.";
+"dock_agents_error_nothing" = "Aucun agent en cours n’a été trouvé à mettre en pause.";
+"dock_agents_error_journal" = "Token Bar n’a pas pu enregistrer sa liste d’agents en pause ; rien n’a été mis en pause.";
+"dock_agents_error_recovery" = "Token Bar n’a pas pu lancer son assistant de sécurité ; rien n’a été mis en pause. Réinstaller Token Bar peut régler le problème.";
+"dock_agents_error_busy" = "Token Bar termine encore une pause ou une reprise précédente. Réessayez dans un instant.";
+"dock_agents_pause_error_title" = "Les agents n’ont pas été mis en pause";
+"dock_agents_pause_no_helper" = "Cette version n’a pas d’assistant de sécurité et ne peut pas mettre les agents en pause. Empaquetez Token Bar pour utiliser cette fonction.";
 "dock_agents_quit_resume_failed_title" = "Certains agents n’ont pas repris";
 "dock_agents_quit_resume_failed_message" = "Ils restent en pause pour l’instant. Si vous quittez, l’assistant de Token Bar les reprendra dans une minute environ.";
 "dock_agents_quit_keep_failed_title" = "Token Bar n’a pas pu garder vos agents en pause";

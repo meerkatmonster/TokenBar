@@ -26,7 +26,7 @@ struct AgentsIntegrationTests {
 
     static func parse(_ worktrees: [[String: Any]]) throws -> [OrcaAgent] {
         let data = try JSONSerialization.data(withJSONObject: ["worktrees": worktrees])
-        guard case let .agents(agents) = OrcaPsParser.parse(data) else {
+        guard case let .agents(agents, _) = OrcaPsParser.parse(data) else {
             Issue.record("expected agents")
             return []
         }
@@ -296,5 +296,39 @@ struct AgentsIntegrationTests {
             #expect(value.one.contains("%d") && value.other.contains("%d"), "\(key)")
             #expect(DockAgentsText.catalog[key] == nil, "\(key) is in both tables")
         }
+    }
+
+    @Test
+    func `the engine's failure messages and errors have translatable text`() {
+        #expect(DockAgentsText.engineMessageKeys[AgentPauseEngine.unreadableMessage] == "dock_agents_engine_unreadable")
+        for (english, key) in DockAgentsText.engineMessageKeys {
+            #expect(DockAgentsText.catalog[key] == english, "\(key)")
+            #expect(DockAgentsText.localized(.failed(message: english)) == .failed(message: english))
+        }
+        let unknown = AgentPauseState.failed(message: "A newer engine's words.")
+        #expect(DockAgentsText.localized(unknown) == unknown)
+        for error in [AgentPauseError.alreadyPaused, .nothingToPause, .journalUnavailable, .recoveryUnavailable, .busy] {
+            #expect(DockAgentsText.message(for: error) == error.errorDescription)
+        }
+    }
+
+    @Test
+    func `a lost count draws dashes, and partial or held-over counts draw dimmed`() {
+        var summary = Self.summary(.unreachable)
+        summary.isCountKnown = false
+        let view = Self.view(tiles: 6, agents: summary)
+        #expect(view.agentsCountText(7, summary: summary) == nil)
+        #expect(DockAgentsFormatting.summary(for: summary, now: Self.now).contains("last answer was"))
+
+        var partial = Self.summary(.ready)
+        partial.isComplete = false
+        #expect(partial.isDimmed)
+        #expect(DockAgentsFormatting.summary(for: partial, now: Self.now).contains("Partial list"))
+        var held = Self.summary(.ready)
+        held.isHeldOver = true
+        #expect(held.isDimmed)
+        #expect(DockAgentsFormatting.summary(for: held, now: Self.now).contains("Last updated just now."))
+        #expect(!Self.summary(.ready).isDimmed)
+        #expect(!Self.summary(.unreachable, pause: .paused(since: Self.now, resumesAt: nil, agentCount: 1)).isDimmed)
     }
 }

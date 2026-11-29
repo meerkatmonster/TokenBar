@@ -11,7 +11,8 @@ struct TokenBarAgentsControllerTests {
     // MARK: - Fakes
 
     @MainActor
-    final class FakeFeed: OrcaAgentFeeding {
+    final class FakeFeed: OrcaAgentFeeding, OrcaAgentReadingProviding {
+        var reading: OrcaAgentMonitor.Reading = .none
         var starts = 0
         var stops = 0
         var refreshes = 0
@@ -42,6 +43,9 @@ struct TokenBarAgentsControllerTests {
         private var _state: AgentPauseState
         private var _plan: AgentPausePlan
         let pauseFails: Bool
+        /// Thrown by `pause(_:duration:)`, after moving to `stateAfterFailure` when set.
+        var pauseError: (any Error)?
+        var stateAfterFailure: AgentPauseState?
         /// What `resume()` ends in, and how long it takes.
         var resumeResult: AgentPauseState = .running
         var resumeDelay: Duration?
@@ -97,6 +101,10 @@ struct TokenBarAgentsControllerTests {
         func pause(_ plan: AgentPausePlan, duration: AgentPauseDuration) async throws -> AgentPauseState {
             self.record("pause \(duration) \(plan.targets.map(\.id).joined(separator: ","))")
             if self.pauseFails { throw CancellationError() }
+            if let error = self.pauseError {
+                if let failed = self.stateAfterFailure { self.state = failed }
+                throw error
+            }
             let state = AgentPauseState.paused(
                 since: Date(timeIntervalSince1970: 1_800_000_000),
                 resumesAt: nil,
@@ -124,9 +132,9 @@ struct TokenBarAgentsControllerTests {
     final class QuitAwareEngine: FakeEngine, AgentPauseQuitHandling, @unchecked Sendable {
         var keepFails = false
 
-        func keepPausedAfterQuit() async throws {
-            self.record("keepPausedAfterQuit")
-            if self.keepFails { throw CocoaError(.fileWriteNoPermission) }
+        func keepPausedForQuit() async -> Bool {
+            self.record("keepPausedForQuit")
+            return !self.keepFails
         }
     }
 
@@ -197,11 +205,14 @@ struct TokenBarAgentsControllerTests {
         var settingsOpened = 0
         var problems: [TokenBarAgentsController.QuitProblem] = []
         var quitAnyway = true
+        var pauseErrors: [String] = []
+        var canPause = true
         let workspaces = OrcaWorkspaceDirectory()
         lazy var controller = TokenBarAgentsController(
             feed: self.feed,
             engine: self.engine,
             workspaces: self.workspaces,
+            canPause: self.canPause,
             orca: self.orca,
             panel: self.panel,
             settings: { [unowned self] in self.settings },
@@ -219,7 +230,8 @@ struct TokenBarAgentsControllerTests {
                 self.problems.append(problem)
                 return self.quitAnyway
             },
-            scheduleAfterMenus: { action in Task { @MainActor in action() } })
+            scheduleAfterMenus: { action in Task { @MainActor in action() } },
+            showPauseError: { [unowned self] in self.pauseErrors.append($0) })
 
         init(engine: FakeEngine = FakeEngine()) {
             self.engine = engine
@@ -368,14 +380,85 @@ struct TokenBarAgentsControllerTests {
     }
 
     @Test
-    func `a pause that fails is reported and can still be resumed`() async {
+    func `a pause that froze nothing stays running and says why`() async {
         let harness = Harness(engine: FakeEngine(pauseFails: true))
         harness.controller.start()
         harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
         await Self.settle { harness.controller.pauseState != .pausing }
 
-        #expect(harness.controller.pauseState == .failed(message: "Agents could not be paused."))
+        #expect(harness.controller.pauseState == .running)
+        #expect(harness.pauseErrors == ["Agents could not be paused."])
+        #expect(harness.controller.terminationReply() == nil)
+
+        // The engine's own refusals are explained in its words, translated.
+        let refusing = FakeEngine()
+        refusing.pauseError = AgentPauseError.recoveryUnavailable
+        let other = Harness(engine: refusing)
+        other.controller.start()
+        other.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
+        await Self.settle { !other.pauseErrors.isEmpty }
+        #expect(other.pauseErrors == [DockAgentsText.message(for: .recoveryUnavailable)])
+        #expect(other.controller.pauseState == .running)
+    }
+
+    @Test
+    func `a pause that froze some agents before failing shows the failure and offers resume`() async {
+        let engine = FakeEngine()
+        engine.pauseError = AgentPauseError.busy
+        engine.stateAfterFailure = .failed(
+            message: "Some agents could not be paused. Resume restarts the ones that were.")
+        let harness = Harness(engine: engine)
+        harness.controller.start()
+        harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
+        await Self.settle { harness.controller.pauseState != .pausing }
+
+        #expect(harness.controller.pauseState
+            == .failed(message: "Some agents could not be paused. Resume restarts the ones that were."))
+        #expect(harness.pauseErrors.isEmpty)
         #expect(harness.controller.contextMenuItems().map(\.title).contains("Resume All Agents"))
+    }
+
+    @Test
+    func `a build without the crash helper explains why it cannot pause`() async {
+        let harness = Harness()
+        harness.canPause = false
+        harness.controller.start()
+        harness.controller.pointerEnteredSection()
+        await Self.settle { harness.controller.plan != nil }
+        harness.controller.handleClick(.pauseButton)
+
+        let menu = harness.panel.menus.first
+        #expect(menu.map(Self.lines)?.contains { $0.hasPrefix("This build has no safety helper") } == true)
+        #expect(menu?.items.first { $0.title == "Pause Until I Resume" }?.isEnabled == false)
+    }
+
+    @Test
+    func `partial, held over and lost readings are shown honestly`() {
+        let harness = Harness()
+        harness.controller.start()
+        harness.feed.reading = OrcaAgentMonitor.Reading(
+            source: .socket, lastSuccessAt: Self.now, isComplete: false, isHeldOver: false)
+        harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
+        var summary = harness.controller.summary
+        #expect(summary?.isComplete == false)
+        #expect(summary?.isDimmed == true)
+        #expect(summary.map { DockAgentsFormatting.summary(for: $0, now: Self.now) }?.contains("Partial list") == true)
+
+        harness.feed.reading = OrcaAgentMonitor.Reading(
+            source: .cli, lastSuccessAt: Self.now, isComplete: true, isHeldOver: true)
+        harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
+        summary = harness.controller.summary
+        #expect(summary?.isHeldOver == true)
+        #expect(summary?.isCountKnown == true)
+        harness.controller.handleClick(.agents)
+        #expect(harness.panel.menus.last.map(Self.lines)?.contains("Updated just now") == true)
+
+        // Orca stopped answering and its last list was dropped: the count is unknown, not zero.
+        harness.feed.reading = OrcaAgentMonitor.Reading(
+            source: nil, lastSuccessAt: Self.now, isComplete: false, isHeldOver: false)
+        harness.feed.send(.unavailable(.unreachable, at: Self.now))
+        summary = harness.controller.summary
+        #expect(summary?.isCountKnown == false)
     }
 
     @Test
@@ -492,7 +575,7 @@ struct TokenBarAgentsControllerTests {
         aware.quitChoice = .keepPausedAndQuit
         #expect(aware.controller.terminationReply() == .terminateCancel)
         await Self.settle { aware.terminations > 0 }
-        #expect(aware.engine.calls.contains("keepPausedAfterQuit"))
+        #expect(aware.engine.calls.contains("keepPausedForQuit"))
         #expect(!aware.engine.calls.contains("resume"))
 
         let plain = Harness(engine: FakeEngine(state: paused))
@@ -751,7 +834,7 @@ struct TokenBarAgentsControllerTests {
         #expect(harness.controller.terminationReply() == .terminateCancel)
         await Self.settle { harness.terminations > 0 }
         #expect(harness.problems == [.keepPausedNotSaved])
-        #expect(engine.calls.contains("keepPausedAfterQuit"))
+        #expect(engine.calls.contains("keepPausedForQuit"))
         #expect(!engine.calls.contains("resume"))
     }
 

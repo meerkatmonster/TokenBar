@@ -2969,6 +2969,7 @@
 "dock_agents_quit_keep" = "一時停止のまま終了";
 "dock_agents_quit_cancel" = "キャンセル";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3098,6 +3099,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@（%2$@）";
 "dock_agents_no_agents_active" = "稼働中のエージェントなし";
+"dock_agents_partial_sentence" = "一部のリスト: 読み取れないワークスペースがあったため、実際の数はもっと多い可能性があります。";
+"dock_agents_updated_sentence" = "最終更新 %@。";
+"dock_agents_unreachable_unknown_sentence" = "Orca が応答しません。最後の応答は %@ です。";
+"dock_agents_menu_partial" = "一部のリスト: 読み取れないワークスペースがあります";
+"dock_agents_menu_updated" = "更新 %@";
+"dock_agents_engine_none_paused" = "エージェントを一時停止できませんでした。";
+"dock_agents_engine_partial_pause" = "一部のエージェントを一時停止できませんでした。再開すると停止したものが再開します。";
+"dock_agents_engine_partial_resume" = "一部のエージェントを再開できませんでした。もう一度「再開」を選んでください。";
+"dock_agents_engine_busy_resume" = "Token Bar はまだ一時停止を完了しています。しばらくしてからもう一度「再開」を選んでください。";
+"dock_agents_engine_unreadable" = "Token Bar は一時停止中のエージェントの記録を読み取れないため、どれを再開すべきかわかりません。Mac を再起動すると再開されます。";
+"dock_agents_engine_unsafe" = "Token Bar は一時停止中のエージェントの記録を安全に使用できません。";
+"dock_agents_error_already_paused" = "エージェントはすでに一時停止中です。先に再開してください。";
+"dock_agents_error_nothing" = "一時停止できる実行中のエージェントが見つかりません。";
+"dock_agents_error_journal" = "Token Bar は一時停止中のエージェントの記録を保存できなかったため、何も停止していません。";
+"dock_agents_error_recovery" = "Token Bar は安全用ヘルパーを起動できなかったため、何も停止していません。Token Bar を再インストールすると直る場合があります。";
+"dock_agents_error_busy" = "Token Bar はまだ前回の一時停止または再開を完了しています。しばらくしてからもう一度お試しください。";
+"dock_agents_pause_error_title" = "エージェントは一時停止されませんでした";
+"dock_agents_pause_no_helper" = "このビルドには安全用ヘルパーがないため、エージェントを一時停止できません。この機能を使うには Token Bar をパッケージ化してください。";
 "dock_agents_quit_resume_failed_title" = "再開できなかったエージェントがあります";
 "dock_agents_quit_resume_failed_message" = "現時点では一時停止のままです。終了すると、約1分後に Token Bar のヘルパーが再開します。";
 "dock_agents_quit_keep_failed_title" = "エージェントを一時停止のままにできませんでした";

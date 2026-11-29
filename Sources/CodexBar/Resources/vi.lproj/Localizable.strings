@@ -2970,6 +2970,7 @@
 "dock_agents_quit_keep" = "Giữ tạm dừng và thoát";
 "dock_agents_quit_cancel" = "Hủy";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3099,6 +3100,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ trong %2$@";
 "dock_agents_no_agents_active" = "không có tác tử hoạt động";
+"dock_agents_partial_sentence" = "Danh sách chưa đủ: không đọc được một số không gian làm việc, nên con số có thể cao hơn.";
+"dock_agents_updated_sentence" = "Cập nhật lần cuối %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca không phản hồi; lần trả lời cuối là %@.";
+"dock_agents_menu_partial" = "Danh sách chưa đủ: không đọc được một số không gian làm việc";
+"dock_agents_menu_updated" = "Đã cập nhật %@";
+"dock_agents_engine_none_paused" = "Không tạm dừng được tác tử nào.";
+"dock_agents_engine_partial_pause" = "Một số tác tử không tạm dừng được. Tiếp tục sẽ chạy lại những tác tử đã tạm dừng.";
+"dock_agents_engine_partial_resume" = "Một số tác tử không tiếp tục được. Chọn Tiếp tục để thử lại.";
+"dock_agents_engine_busy_resume" = "Token Bar vẫn đang hoàn tất một lần tạm dừng. Chọn Tiếp tục lại sau giây lát.";
+"dock_agents_engine_unreadable" = "Token Bar không đọc được danh sách tác tử đã tạm dừng nên không biết cần tiếp tục tác tử nào. Khởi động lại máy Mac sẽ tiếp tục chúng.";
+"dock_agents_engine_unsafe" = "Token Bar không thể dùng danh sách tác tử đã tạm dừng một cách an toàn.";
+"dock_agents_error_already_paused" = "Tác tử đã được tạm dừng. Hãy tiếp tục chúng trước.";
+"dock_agents_error_nothing" = "Không tìm thấy tác tử đang chạy để tạm dừng.";
+"dock_agents_error_journal" = "Token Bar không lưu được danh sách tác tử đã tạm dừng nên chưa tạm dừng gì.";
+"dock_agents_error_recovery" = "Token Bar không khởi động được trình trợ giúp an toàn nên chưa tạm dừng gì. Cài lại Token Bar có thể khắc phục.";
+"dock_agents_error_busy" = "Token Bar vẫn đang hoàn tất lần tạm dừng hoặc tiếp tục trước. Hãy thử lại sau giây lát.";
+"dock_agents_pause_error_title" = "Chưa tạm dừng tác tử";
+"dock_agents_pause_no_helper" = "Bản dựng này không có trình trợ giúp an toàn nên không thể tạm dừng tác tử. Hãy đóng gói Token Bar để dùng Tạm dừng mọi tác tử.";
 "dock_agents_quit_resume_failed_title" = "Một số tác tử chưa tiếp tục";
 "dock_agents_quit_resume_failed_message" = "Hiện chúng vẫn tạm dừng. Nếu bạn thoát, trình trợ giúp của Token Bar sẽ tiếp tục chúng sau khoảng một phút.";
 "dock_agents_quit_keep_failed_title" = "Token Bar không giữ được tác tử ở trạng thái tạm dừng";

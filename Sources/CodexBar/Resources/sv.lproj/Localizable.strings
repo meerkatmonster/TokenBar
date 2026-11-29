@@ -2968,6 +2968,7 @@
 "dock_agents_quit_keep" = "Behåll pausade och avsluta";
 "dock_agents_quit_cancel" = "Avbryt";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3097,6 +3098,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ i %2$@";
 "dock_agents_no_agents_active" = "inga aktiva agenter";
+"dock_agents_partial_sentence" = "Ofullständig lista: vissa arbetsytor kunde inte läsas, så siffrorna kan vara högre.";
+"dock_agents_updated_sentence" = "Senast uppdaterad %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca svarar inte; senaste svaret kom %@.";
+"dock_agents_menu_partial" = "Ofullständig lista: vissa arbetsytor kunde inte läsas";
+"dock_agents_menu_updated" = "Uppdaterad %@";
+"dock_agents_engine_none_paused" = "Inga agenter kunde pausas.";
+"dock_agents_engine_partial_pause" = "Vissa agenter kunde inte pausas. Återuppta startar de som pausades.";
+"dock_agents_engine_partial_resume" = "Vissa agenter kunde inte återupptas. Välj Återuppta för att försöka igen.";
+"dock_agents_engine_busy_resume" = "Token Bar slutför fortfarande en paus. Välj Återuppta igen om en stund.";
+"dock_agents_engine_unreadable" = "Token Bar kan inte läsa sin lista över pausade agenter och vet därför inte vilka som ska återupptas. En omstart av datorn återupptar dem.";
+"dock_agents_engine_unsafe" = "Token Bar kan inte använda sin lista över pausade agenter på ett säkert sätt.";
+"dock_agents_error_already_paused" = "Agenterna är redan pausade. Återuppta dem först.";
+"dock_agents_error_nothing" = "Inga agenter som körs hittades att pausa.";
+"dock_agents_error_journal" = "Token Bar kunde inte spara sin lista över pausade agenter, så inget pausades.";
+"dock_agents_error_recovery" = "Token Bar kunde inte starta sitt säkerhetshjälpprogram, så inget pausades. Att installera om Token Bar kan lösa det.";
+"dock_agents_error_busy" = "Token Bar slutför fortfarande en tidigare paus eller återupptagning. Försök igen om en stund.";
+"dock_agents_pause_error_title" = "Agenterna pausades inte";
+"dock_agents_pause_no_helper" = "Den här versionen saknar säkerhetshjälpprogrammet och kan inte pausa agenter. Paketera Token Bar för att använda Pausa alla agenter.";
 "dock_agents_quit_resume_failed_title" = "Vissa agenter återupptogs inte";
 "dock_agents_quit_resume_failed_message" = "De förblir pausade tills vidare. Om du avslutar återupptar Token Bars hjälpprogram dem efter ungefär en minut.";
 "dock_agents_quit_keep_failed_title" = "Token Bar kunde inte hålla dina agenter pausade";

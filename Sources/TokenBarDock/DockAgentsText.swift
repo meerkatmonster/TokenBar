@@ -59,6 +59,36 @@ public enum DockAgentsText {
         return String(format: format, locale: locale(), arguments: [count])
     }
 
+    // MARK: Pause engine wording
+
+    /// The engine's plain-English failure messages, by the key that translates each. A message not listed (a newer
+    /// engine) is shown as it is.
+    static let engineMessageKeys: [String: String] = [
+        "No agents could be paused.": "dock_agents_engine_none_paused",
+        "Some agents could not be paused. Resume restarts the ones that were.": "dock_agents_engine_partial_pause",
+        "Some agents could not be resumed. Choose Resume to try again.": "dock_agents_engine_partial_resume",
+        "Token Bar is still finishing a pause. Choose Resume again in a moment.": "dock_agents_engine_busy_resume",
+        AgentPauseEngine.unreadableMessage: "dock_agents_engine_unreadable",
+        "Token Bar cannot use its record of paused agents safely.": "dock_agents_engine_unsafe",
+    ]
+
+    /// `state` with a failure message in the app's language.
+    public static func localized(_ state: AgentPauseState) -> AgentPauseState {
+        guard case let .failed(message) = state, let key = self.engineMessageKeys[message] else { return state }
+        return .failed(message: self.string(key))
+    }
+
+    /// Why a pause was refused, in the app's language.
+    public static func message(for error: AgentPauseError) -> String {
+        switch error {
+        case .alreadyPaused: self.string("dock_agents_error_already_paused")
+        case .nothingToPause: self.string("dock_agents_error_nothing")
+        case .journalUnavailable: self.string("dock_agents_error_journal")
+        case .recoveryUnavailable: self.string("dock_agents_error_recovery")
+        case .busy: self.string("dock_agents_error_busy")
+        }
+    }
+
     // MARK: Catalog
 
     /// Every plain string, by key, in English. Formats use `%@` for text and `%d` for numbers.
@@ -204,6 +234,31 @@ public enum DockAgentsText {
         "dock_agents_mb": "%.0f MB",
         "dock_agents_paused_for": "%1$@ for %2$@",
         "dock_agents_no_agents_active": "no agents active",
+
+        // Freshness of Orca's answer
+        "dock_agents_partial_sentence": "Partial list: some workspaces could not be read, so the counts may be higher.",
+        "dock_agents_updated_sentence": "Last updated %@.",
+        "dock_agents_unreachable_unknown_sentence": "Orca is not responding; its last answer was %@.",
+        "dock_agents_menu_partial": "Partial list: some workspaces could not be read",
+        "dock_agents_menu_updated": "Updated %@",
+
+        // Pause engine messages and errors
+        "dock_agents_engine_none_paused": "No agents could be paused.",
+        "dock_agents_engine_partial_pause": "Some agents could not be paused. Resume restarts the ones that were.",
+        "dock_agents_engine_partial_resume": "Some agents could not be resumed. Choose Resume to try again.",
+        "dock_agents_engine_busy_resume": "Token Bar is still finishing a pause. Choose Resume again in a moment.",
+        "dock_agents_engine_unreadable": "Token Bar cannot read its record of paused agents, so it cannot tell which "
+            + "to resume. Restarting the Mac resumes them.",
+        "dock_agents_engine_unsafe": "Token Bar cannot use its record of paused agents safely.",
+        "dock_agents_error_already_paused": "Agents are already paused. Resume them first.",
+        "dock_agents_error_nothing": "No running agents were found to pause.",
+        "dock_agents_error_journal": "Token Bar could not save its record of paused agents, so nothing was paused.",
+        "dock_agents_error_recovery": "Token Bar could not start its safety helper, so nothing was paused. "
+            + "Reinstalling Token Bar may fix this.",
+        "dock_agents_error_busy": "Token Bar is still finishing a previous pause or resume. Try again in a moment.",
+        "dock_agents_pause_error_title": "Agents were not paused",
+        "dock_agents_pause_no_helper": "This build has no safety helper, so it cannot pause agents. Package Token Bar "
+            + "to use Pause All Agents.",
     ]
 
     /// Count phrases, in English: the singular and the general form. The count is the only argument; the app's

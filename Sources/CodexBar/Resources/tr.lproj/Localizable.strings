@@ -2972,6 +2972,7 @@
 "dock_agents_quit_keep" = "Duraklatılmış Bırak ve Çık";
 "dock_agents_quit_cancel" = "Vazgeç";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3101,6 +3102,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%2$@ süredir %1$@";
 "dock_agents_no_agents_active" = "etkin ajan yok";
+"dock_agents_partial_sentence" = "Eksik liste: bazı çalışma alanları okunamadı, sayılar daha yüksek olabilir.";
+"dock_agents_updated_sentence" = "Son güncelleme %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca yanıt vermiyor; son yanıtı %@ geldi.";
+"dock_agents_menu_partial" = "Eksik liste: bazı çalışma alanları okunamadı";
+"dock_agents_menu_updated" = "Güncellendi: %@";
+"dock_agents_engine_none_paused" = "Hiçbir ajan duraklatılamadı.";
+"dock_agents_engine_partial_pause" = "Bazı ajanlar duraklatılamadı. Sürdür, duraklatılanları yeniden başlatır.";
+"dock_agents_engine_partial_resume" = "Bazı ajanlar sürdürülemedi. Yeniden denemek için Sürdür'ü seç.";
+"dock_agents_engine_busy_resume" = "Token Bar hâlâ bir duraklatmayı bitiriyor. Birazdan Sürdür'ü yeniden seç.";
+"dock_agents_engine_unreadable" = "Token Bar duraklatılan ajanların kaydını okuyamıyor, bu yüzden hangilerini sürdüreceğini bilmiyor. Mac'i yeniden başlatmak onları sürdürür.";
+"dock_agents_engine_unsafe" = "Token Bar duraklatılan ajanların kaydını güvenle kullanamıyor.";
+"dock_agents_error_already_paused" = "Ajanlar zaten duraklatıldı. Önce onları sürdür.";
+"dock_agents_error_nothing" = "Duraklatılacak çalışan ajan bulunamadı.";
+"dock_agents_error_journal" = "Token Bar duraklatılan ajanların kaydını kaydedemedi, bu yüzden hiçbir şey duraklatılmadı.";
+"dock_agents_error_recovery" = "Token Bar güvenlik yardımcısını başlatamadı, bu yüzden hiçbir şey duraklatılmadı. Token Bar'ı yeniden yüklemek sorunu çözebilir.";
+"dock_agents_error_busy" = "Token Bar hâlâ önceki bir duraklatma veya sürdürmeyi bitiriyor. Birazdan yeniden dene.";
+"dock_agents_pause_error_title" = "Ajanlar duraklatılmadı";
+"dock_agents_pause_no_helper" = "Bu derlemede güvenlik yardımcısı yok, bu yüzden ajanları duraklatamaz. Tüm ajanları duraklatmak için Token Bar'ı paketle.";
 "dock_agents_quit_resume_failed_title" = "Bazı ajanlar sürdürülemedi";
 "dock_agents_quit_resume_failed_message" = "Şimdilik duraklatılmış kalıyorlar. Çıkarsan, Token Bar yardımcısı onları yaklaşık bir dakika içinde sürdürür.";
 "dock_agents_quit_keep_failed_title" = "Token Bar ajanlarını duraklatılmış tutamadı";

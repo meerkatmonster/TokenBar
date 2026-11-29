@@ -2967,6 +2967,7 @@
 "dock_agents_quit_keep" = "Pausiert lassen und beenden";
 "dock_agents_quit_cancel" = "Abbrechen";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3096,6 +3097,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ seit %2$@";
 "dock_agents_no_agents_active" = "keine Agenten aktiv";
+"dock_agents_partial_sentence" = "Unvollständige Liste: Einige Workspaces ließen sich nicht lesen, die Zahlen können also höher sein.";
+"dock_agents_updated_sentence" = "Zuletzt aktualisiert %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca antwortet nicht; die letzte Antwort kam %@.";
+"dock_agents_menu_partial" = "Unvollständige Liste: Einige Workspaces ließen sich nicht lesen";
+"dock_agents_menu_updated" = "Aktualisiert %@";
+"dock_agents_engine_none_paused" = "Es konnten keine Agenten pausiert werden.";
+"dock_agents_engine_partial_pause" = "Einige Agenten konnten nicht pausiert werden. Fortsetzen startet die pausierten wieder.";
+"dock_agents_engine_partial_resume" = "Einige Agenten konnten nicht fortgesetzt werden. Wähle erneut Fortsetzen.";
+"dock_agents_engine_busy_resume" = "Token Bar schließt noch eine Pause ab. Wähle gleich noch einmal Fortsetzen.";
+"dock_agents_engine_unreadable" = "Token Bar kann seine Liste pausierter Agenten nicht lesen und weiß daher nicht, welche fortzusetzen sind. Ein Neustart des Mac setzt sie fort.";
+"dock_agents_engine_unsafe" = "Token Bar kann seine Liste pausierter Agenten nicht sicher verwenden.";
+"dock_agents_error_already_paused" = "Die Agenten sind bereits pausiert. Setze sie zuerst fort.";
+"dock_agents_error_nothing" = "Es wurden keine laufenden Agenten zum Pausieren gefunden.";
+"dock_agents_error_journal" = "Token Bar konnte seine Liste pausierter Agenten nicht speichern, daher wurde nichts pausiert.";
+"dock_agents_error_recovery" = "Token Bar konnte seinen Sicherheitshelfer nicht starten, daher wurde nichts pausiert. Eine Neuinstallation von Token Bar kann helfen.";
+"dock_agents_error_busy" = "Token Bar schließt noch eine vorherige Pause oder Fortsetzung ab. Versuche es gleich noch einmal.";
+"dock_agents_pause_error_title" = "Agenten wurden nicht pausiert";
+"dock_agents_pause_no_helper" = "Diesem Build fehlt der Sicherheitshelfer, daher kann er keine Agenten pausieren. Packe Token Bar, um „Alle Agenten pausieren“ zu nutzen.";
 "dock_agents_quit_resume_failed_title" = "Einige Agenten wurden nicht fortgesetzt";
 "dock_agents_quit_resume_failed_message" = "Sie bleiben vorerst pausiert. Wenn du beendest, setzt der Helfer von Token Bar sie nach etwa einer Minute fort.";
 "dock_agents_quit_keep_failed_title" = "Token Bar konnte deine Agenten nicht pausiert lassen";

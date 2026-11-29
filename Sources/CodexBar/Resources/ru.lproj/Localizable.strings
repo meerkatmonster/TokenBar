@@ -2970,6 +2970,7 @@
 "dock_agents_quit_keep" = "Оставить на паузе и выйти";
 "dock_agents_quit_cancel" = "Отмена";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3099,6 +3100,24 @@
 "dock_agents_mb" = "%.0f МБ";
 "dock_agents_paused_for" = "%1$@ уже %2$@";
 "dock_agents_no_agents_active" = "активных агентов нет";
+"dock_agents_partial_sentence" = "Неполный список: часть рабочих пространств не удалось прочитать, поэтому чисел может быть больше.";
+"dock_agents_updated_sentence" = "Обновлено %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca не отвечает; последний ответ был %@.";
+"dock_agents_menu_partial" = "Неполный список: часть рабочих пространств не удалось прочитать";
+"dock_agents_menu_updated" = "Обновлено %@";
+"dock_agents_engine_none_paused" = "Не удалось поставить на паузу ни одного агента.";
+"dock_agents_engine_partial_pause" = "Некоторых агентов не удалось поставить на паузу. «Продолжить» возобновит тех, кто на паузе.";
+"dock_agents_engine_partial_resume" = "Некоторых агентов не удалось возобновить. Выберите «Продолжить», чтобы повторить.";
+"dock_agents_engine_busy_resume" = "Token Bar ещё завершает паузу. Выберите «Продолжить» ещё раз чуть позже.";
+"dock_agents_engine_unreadable" = "Token Bar не может прочитать список агентов на паузе и не знает, кого возобновить. Перезагрузка Mac возобновит их.";
+"dock_agents_engine_unsafe" = "Token Bar не может безопасно использовать список агентов на паузе.";
+"dock_agents_error_already_paused" = "Агенты уже на паузе. Сначала возобновите их.";
+"dock_agents_error_nothing" = "Не найдено запущенных агентов для паузы.";
+"dock_agents_error_journal" = "Token Bar не смог сохранить список агентов на паузе, поэтому ничего не поставлено на паузу.";
+"dock_agents_error_recovery" = "Token Bar не смог запустить защитного помощника, поэтому ничего не поставлено на паузу. Переустановка Token Bar может помочь.";
+"dock_agents_error_busy" = "Token Bar ещё завершает предыдущую паузу или возобновление. Повторите чуть позже.";
+"dock_agents_pause_error_title" = "Агенты не поставлены на паузу";
+"dock_agents_pause_no_helper" = "В этой сборке нет защитного помощника, поэтому она не может ставить агентов на паузу. Соберите пакет Token Bar, чтобы использовать эту функцию.";
 "dock_agents_quit_resume_failed_title" = "Некоторые агенты не возобновились";
 "dock_agents_quit_resume_failed_message" = "Пока они остаются на паузе. Если вы выйдете, помощник Token Bar возобновит их примерно через минуту.";
 "dock_agents_quit_keep_failed_title" = "Token Bar не смог оставить агентов на паузе";

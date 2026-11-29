@@ -2973,6 +2973,7 @@
 "dock_agents_quit_cancel" = "Anuluj";
 
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3102,6 +3103,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ od %2$@";
 "dock_agents_no_agents_active" = "brak aktywnych agentów";
+"dock_agents_partial_sentence" = "Niepełna lista: części obszarów roboczych nie udało się odczytać, więc liczby mogą być wyższe.";
+"dock_agents_updated_sentence" = "Ostatnia aktualizacja %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca nie odpowiada; ostatnia odpowiedź była %@.";
+"dock_agents_menu_partial" = "Niepełna lista: części obszarów roboczych nie udało się odczytać";
+"dock_agents_menu_updated" = "Zaktualizowano %@";
+"dock_agents_engine_none_paused" = "Nie udało się wstrzymać żadnego agenta.";
+"dock_agents_engine_partial_pause" = "Nie udało się wstrzymać niektórych agentów. Wznów uruchomi ponownie wstrzymanych.";
+"dock_agents_engine_partial_resume" = "Nie udało się wznowić niektórych agentów. Wybierz Wznów, aby spróbować ponownie.";
+"dock_agents_engine_busy_resume" = "Token Bar wciąż kończy wstrzymywanie. Za chwilę wybierz ponownie Wznów.";
+"dock_agents_engine_unreadable" = "Token Bar nie może odczytać listy wstrzymanych agentów, więc nie wie, których wznowić. Ponowne uruchomienie Maca je wznowi.";
+"dock_agents_engine_unsafe" = "Token Bar nie może bezpiecznie użyć listy wstrzymanych agentów.";
+"dock_agents_error_already_paused" = "Agenci są już wstrzymani. Najpierw ich wznów.";
+"dock_agents_error_nothing" = "Nie znaleziono działających agentów do wstrzymania.";
+"dock_agents_error_journal" = "Token Bar nie mógł zapisać listy wstrzymanych agentów, więc nic nie wstrzymano.";
+"dock_agents_error_recovery" = "Token Bar nie mógł uruchomić pomocnika bezpieczeństwa, więc nic nie wstrzymano. Ponowna instalacja Token Bar może pomóc.";
+"dock_agents_error_busy" = "Token Bar wciąż kończy poprzednie wstrzymanie lub wznowienie. Spróbuj ponownie za chwilę.";
+"dock_agents_pause_error_title" = "Agenci nie zostali wstrzymani";
+"dock_agents_pause_no_helper" = "Ta kompilacja nie ma pomocnika bezpieczeństwa, więc nie może wstrzymywać agentów. Spakuj Token Bar, aby korzystać z tej funkcji.";
 "dock_agents_quit_resume_failed_title" = "Niektórzy agenci nie zostali wznowieni";
 "dock_agents_quit_resume_failed_message" = "Na razie pozostają wstrzymani. Jeśli zakończysz, pomocnik Token Bar wznowi ich po około minucie.";
 "dock_agents_quit_keep_failed_title" = "Token Bar nie mógł utrzymać wstrzymania agentów";

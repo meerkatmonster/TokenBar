@@ -106,7 +106,7 @@ struct AgentPauseMenuTests {
     }
 
     @Test
-    func `the menu explains what pausing frees and what may retry`() {
+    func `the menu explains what pausing frees and what a long pause can cost`() {
         let menu = Self.menu(.running, plan: Self.plan([Self.target("a", cpu: 1, gigabytes: 1)]))
         let notes = menu.items.compactMap { item -> String? in
             guard let item = item as? SystemStatsReadOnlyItem, case let .note(text, _) = item.content else {
@@ -117,7 +117,8 @@ struct AgentPauseMenuTests {
         #expect(notes.contains(AgentPauseMenu.explanation))
         #expect(AgentPauseMenu.explanation.contains("CPU at once"))
         #expect(AgentPauseMenu.explanation.contains("as the Mac needs it"))
-        #expect(AgentPauseMenu.explanation.contains("retry"))
+        // The known cost: a streaming reply can end with an error and need another prompt.
+        #expect(AgentPauseMenu.explanation.contains("need another prompt"))
     }
 
     @Test

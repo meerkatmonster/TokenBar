@@ -36,8 +36,16 @@ protocol AgentPauseStateReporting: AgentPausing {
 
 extension AgentPauseEngine: AgentPauseStateReporting {}
 
-/// "Keep Paused and Quit" reaches the engine's `keepPausedAfterQuit()` through this.
+/// "Keep Paused and Quit" reaches the engine's `keepPausedForQuit()` through this.
 extension AgentPauseEngine: AgentPauseQuitHandling {}
+
+/// A feed that says what stands behind each snapshot: whether the list is complete and whether it is held over.
+@MainActor
+protocol OrcaAgentReadingProviding: AnyObject {
+    var reading: OrcaAgentMonitor.Reading { get }
+}
+
+extension OrcaAgentMonitor: OrcaAgentReadingProviding {}
 
 /// The Orca choices from Settings → Dock that the controller reads.
 struct TokenBarAgentsSettings: Equatable {
@@ -76,6 +84,12 @@ final class TokenBarAgentsController {
     private let scheduleAfterMenus: @MainActor (@escaping @MainActor () -> Void) -> Void
 
     private(set) var snapshot: OrcaAgentsSnapshot?
+    /// What stands behind `snapshot`, for feeds that say.
+    private(set) var reading: OrcaAgentMonitor.Reading = .none
+    /// False in a build without the crash helper, where the engine refuses to pause; the pause menu says why.
+    private let canPause: Bool
+    /// Says why a pause was refused before anything was frozen.
+    private let showPauseError: @MainActor (String) -> Void
     private(set) var peak: OrcaAgentsPeak = .none
     private(set) var pauseState: AgentPauseState = .running
     private(set) var isFeedRunning = false
@@ -118,6 +132,7 @@ final class TokenBarAgentsController {
         feed: OrcaAgentFeeding,
         engine: AgentPausing,
         workspaces: OrcaWorkspaceDirectory = OrcaWorkspaceDirectory(),
+        canPause: Bool = true,
         orca: TokenBarOrcaOpening,
         panel: TokenBarAgentsPanel?,
         settings: @escaping @MainActor () -> TokenBarAgentsSettings,
@@ -131,11 +146,14 @@ final class TokenBarAgentsController {
         announce: @escaping @MainActor (String) -> Void = TokenBarAgentsController.postAnnouncement,
         askAfterQuitProblem: @escaping @MainActor (QuitProblem) -> Bool = TokenBarAgentsController.runQuitProblemAlert,
         scheduleAfterMenus: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void = TokenBarAgentsController
-            .performOnRunLoop)
+            .performOnRunLoop,
+        showPauseError: @escaping @MainActor (String) -> Void = TokenBarAgentsController.runPauseErrorAlert)
     {
         self.feed = feed
         self.engine = engine
         self.workspaces = workspaces
+        self.canPause = canPause
+        self.showPauseError = showPauseError
         self.orca = orca
         self.panel = panel
         self.settings = settings
@@ -203,7 +221,7 @@ final class TokenBarAgentsController {
         case .pausing, .resuming: return
         case .running, .paused, .failed: break
         }
-        guard state != self.pauseState else { return }
+        guard DockAgentsText.localized(state) != self.pauseState else { return }
         self.setPauseState(state)
     }
 
@@ -239,6 +257,7 @@ final class TokenBarAgentsController {
         let orcaWasRunning = self.snapshot.map { Self.isOrcaRunning($0.status) } ?? false
         self.snapshot = snapshot
         self.peak = peak
+        self.reading = (self.feed as? OrcaAgentReadingProviding)?.reading ?? .none
         self.workspaces.update(from: snapshot)
         self.refreshOpenAgentsMenu()
         self.onChange()
@@ -281,7 +300,12 @@ final class TokenBarAgentsController {
             peakAt: self.peak.at,
             attention: attention,
             pause: self.pauseState,
-            takenAt: snapshot.takenAt)
+            takenAt: snapshot.takenAt,
+            isComplete: self.reading.isComplete,
+            // Orca stopped answering long enough ago that its last list was dropped: the count is unknown.
+            isCountKnown: !(snapshot.status == .unreachable && snapshot.agents.isEmpty && !self.reading.isHeldOver
+                && self.reading.source == nil),
+            isHeldOver: self.reading.isHeldOver)
     }
 
     /// Routes a click on the AGENTS section (`DockPanelController.onAgentsClick`).
@@ -307,6 +331,7 @@ final class TokenBarAgentsController {
             snapshot: content.snapshot,
             peak: content.peak,
             pause: content.pause,
+            freshness: content.freshness,
             includesEnded: content.includesEnded,
             now: self.now(),
             actions: self.agentsMenuActions)
@@ -324,6 +349,7 @@ final class TokenBarAgentsController {
         var snapshot: OrcaAgentsSnapshot
         var peak: OrcaAgentsPeak
         var pause: AgentPauseState
+        var freshness: OrcaAgentsMenuFreshness
         var includesEnded: Bool
 
         static func == (lhs: Self, rhs: Self) -> Bool {
@@ -331,6 +357,7 @@ final class TokenBarAgentsController {
             lhs.snapshot.status == rhs.snapshot.status && lhs.snapshot.agents == rhs.snapshot.agents
                 && (lhs.snapshot.status != .unreachable || lhs.snapshot.takenAt == rhs.snapshot.takenAt)
                 && lhs.peak == rhs.peak && lhs.pause == rhs.pause && lhs.includesEnded == rhs.includesEnded
+                && lhs.freshness == rhs.freshness
         }
     }
 
@@ -340,6 +367,9 @@ final class TokenBarAgentsController {
                                                     at: self.now()),
             peak: self.peak,
             pause: self.pauseState,
+            freshness: OrcaAgentsMenuFreshness(
+                isComplete: self.reading.isComplete,
+                isHeldOver: self.reading.isHeldOver),
             includesEnded: self.settings().includesEnded)
     }
 
@@ -353,6 +383,7 @@ final class TokenBarAgentsController {
             snapshot: content.snapshot,
             peak: content.peak,
             pause: content.pause,
+            freshness: content.freshness,
             includesEnded: content.includesEnded,
             now: self.now(),
             actions: self.agentsMenuActions)
@@ -400,6 +431,7 @@ final class TokenBarAgentsController {
             state: self.pauseState,
             plan: plan,
             now: self.now(),
+            unavailableReason: self.canPause ? nil : DockAgentsText.string("dock_agents_pause_no_helper"),
             actions: self.pauseMenuActions)
         self.pauseMenu = menu
         self.pauseMenuShowsPlan = plan
@@ -452,6 +484,7 @@ final class TokenBarAgentsController {
             state: self.pauseState,
             plan: plan,
             now: self.now(),
+            unavailableReason: self.canPause ? nil : DockAgentsText.string("dock_agents_pause_no_helper"),
             actions: self.pauseMenuActions)
         self.pauseMenuShowsPlan = plan
     }
@@ -481,7 +514,14 @@ final class TokenBarAgentsController {
             } catch {
                 // The engine knows what, if anything, it froze before failing.
                 let current = await engine.currentState()
-                state = current == .running ? .failed(message: Self.pauseFailedMessage(error)) : current
+                guard current == .running else {
+                    self?.finishOperation(generation, state: current)
+                    return
+                }
+                // Nothing is frozen: stay running, and say why.
+                guard let self, self.finishOperation(generation, state: .running) else { return }
+                self.showPauseError(Self.pauseFailedMessage(error))
+                return
             }
             self?.finishOperation(generation, state: state)
         }
@@ -509,19 +549,22 @@ final class TokenBarAgentsController {
         return self.generation
     }
 
-    /// Applies an operation's result, unless a newer request or `stop()` came after it.
-    private func finishOperation(_ generation: Int, state: AgentPauseState) {
-        guard self.isStarted, generation == self.generation else { return }
+    /// Applies an operation's result, unless a newer request or `stop()` came after it. True when applied.
+    @discardableResult
+    private func finishOperation(_ generation: Int, state: AgentPauseState) -> Bool {
+        guard self.isStarted, generation == self.generation else { return false }
         self.operationInFlight = false
         self.setPauseState(state)
+        return true
     }
 
-    /// The engine's own words when it has them; they never name agents or workspaces.
+    /// Why a pause was refused, in the app's language; never names agents or workspaces.
     private static func pauseFailedMessage(_ error: any Error) -> String {
-        (error as? LocalizedError)?.errorDescription ?? DockAgentsText.string("dock_agents_pause_failed")
+        (error as? AgentPauseError).map(DockAgentsText.message(for:)) ?? DockAgentsText.string("dock_agents_pause_failed")
     }
 
     private func setPauseState(_ state: AgentPauseState) {
+        let state = DockAgentsText.localized(state)
         let wasPaused = self.pauseState.isPaused
         self.pauseState = state
         if !state.isPaused || !wasPaused {
@@ -721,14 +764,7 @@ final class TokenBarAgentsController {
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let saved = await Self.value(within: self.resumeBeforeQuitTimeout) { () -> Bool in
-                do {
-                    try await handler.keepPausedAfterQuit()
-                    return true
-                } catch {
-                    return false
-                }
-            }
+            let saved = await Self.value(within: self.resumeBeforeQuitTimeout) { await handler.keepPausedForQuit() }
             if saved == true {
                 self.approveQuit()
             } else {
@@ -813,6 +849,15 @@ final class TokenBarAgentsController {
         stay.keyEquivalent = "\u{1b}"
         NSApp.activate()
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    static func runPauseErrorAlert(_ message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = DockAgentsText.string("dock_agents_pause_error_title")
+        alert.informativeText = message
+        NSApp.activate()
+        alert.runModal()
     }
 
     static func performOnRunLoop(_ action: @escaping @MainActor () -> Void) {

@@ -212,6 +212,12 @@ public struct DockAgentsSummary: Sendable, Equatable {
     public var pause: AgentPauseState
     /// When the snapshot behind this summary was taken, for staleness.
     public var takenAt: Date
+    /// False when Orca left workspaces or agents out of its answer: the counts are then a lower bound.
+    public var isComplete: Bool
+    /// False when there is no usable count (Orca stopped answering long enough ago that the last list was dropped).
+    public var isCountKnown: Bool
+    /// True when the counts come from an earlier answer, dated `takenAt`, not from this poll.
+    public var isHeldOver: Bool
 
     public init(
         status: OrcaFeedStatus,
@@ -220,7 +226,10 @@ public struct DockAgentsSummary: Sendable, Equatable {
         peakAt: Date?,
         attention: [OrcaAgent],
         pause: AgentPauseState,
-        takenAt: Date)
+        takenAt: Date,
+        isComplete: Bool = true,
+        isCountKnown: Bool = true,
+        isHeldOver: Bool = false)
     {
         self.status = status
         self.activeCount = activeCount
@@ -229,6 +238,16 @@ public struct DockAgentsSummary: Sendable, Equatable {
         self.attention = attention
         self.pause = pause
         self.takenAt = takenAt
+        self.isComplete = isComplete
+        self.isCountKnown = isCountKnown
+        self.isHeldOver = isHeldOver
+    }
+
+    /// Whether the figures are drawn dimmed, like a provider row whose figures are out of date: Orca is not
+    /// answering, the list is partial, or it was held over from an earlier answer. A pause is never dimmed.
+    public var isDimmed: Bool {
+        guard !self.pause.isPaused else { return false }
+        return self.status == .unreachable || !self.isComplete || self.isHeldOver
     }
 }
 

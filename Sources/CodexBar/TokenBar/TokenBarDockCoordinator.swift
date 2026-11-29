@@ -454,6 +454,8 @@ final class TokenBarDockCoordinator {
             feed: OrcaAgentMonitor(recorder: AgentActivityRecorder()),
             engine: engine,
             workspaces: workspaces,
+            // The engine refuses to pause without its crash helper, which only a packaged app carries.
+            canPause: AgentPauseEngine.bundledHelperURL() != nil,
             orca: OrcaActions(),
             panel: self.usagePanel,
             settings: { [dockSettings] in

@@ -2966,6 +2966,7 @@
 "dock_agents_quit_keep" = "Gepauzeerd laten en stoppen";
 "dock_agents_quit_cancel" = "Annuleer";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3095,6 +3096,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@, al %2$@";
 "dock_agents_no_agents_active" = "geen agents actief";
+"dock_agents_partial_sentence" = "Onvolledige lijst: sommige werkruimtes konden niet worden gelezen, dus de aantallen kunnen hoger zijn.";
+"dock_agents_updated_sentence" = "Laatst bijgewerkt %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca reageert niet; het laatste antwoord was %@.";
+"dock_agents_menu_partial" = "Onvolledige lijst: sommige werkruimtes konden niet worden gelezen";
+"dock_agents_menu_updated" = "Bijgewerkt %@";
+"dock_agents_engine_none_paused" = "Er konden geen agents worden gepauzeerd.";
+"dock_agents_engine_partial_pause" = "Sommige agents konden niet worden gepauzeerd. Hervatten start de gepauzeerde weer.";
+"dock_agents_engine_partial_resume" = "Sommige agents konden niet worden hervat. Kies Hervat om het opnieuw te proberen.";
+"dock_agents_engine_busy_resume" = "Token Bar rondt nog een pauze af. Kies zo meteen opnieuw Hervat.";
+"dock_agents_engine_unreadable" = "Token Bar kan zijn lijst met gepauzeerde agents niet lezen en weet dus niet welke te hervatten. Een herstart van de Mac hervat ze.";
+"dock_agents_engine_unsafe" = "Token Bar kan zijn lijst met gepauzeerde agents niet veilig gebruiken.";
+"dock_agents_error_already_paused" = "De agents zijn al gepauzeerd. Hervat ze eerst.";
+"dock_agents_error_nothing" = "Er zijn geen draaiende agents gevonden om te pauzeren.";
+"dock_agents_error_journal" = "Token Bar kon zijn lijst met gepauzeerde agents niet bewaren, dus er is niets gepauzeerd.";
+"dock_agents_error_recovery" = "Token Bar kon zijn veiligheidshelper niet starten, dus er is niets gepauzeerd. Token Bar opnieuw installeren kan helpen.";
+"dock_agents_error_busy" = "Token Bar rondt nog een vorige pauze of hervatting af. Probeer het zo meteen opnieuw.";
+"dock_agents_pause_error_title" = "Agents zijn niet gepauzeerd";
+"dock_agents_pause_no_helper" = "Deze build heeft geen veiligheidshelper en kan dus geen agents pauzeren. Verpak Token Bar om Alle agents pauzeren te gebruiken.";
 "dock_agents_quit_resume_failed_title" = "Sommige agents zijn niet hervat";
 "dock_agents_quit_resume_failed_message" = "Ze blijven voorlopig gepauzeerd. Als je stopt, hervat de helper van Token Bar ze na ongeveer een minuut.";
 "dock_agents_quit_keep_failed_title" = "Token Bar kon je agents niet gepauzeerd houden";

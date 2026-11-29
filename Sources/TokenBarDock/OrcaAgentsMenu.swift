@@ -2,6 +2,21 @@ import AppKit
 
 // MARK: - Agents menu
 
+/// How current and complete the Agents menu's list is.
+public struct OrcaAgentsMenuFreshness: Equatable, Sendable {
+    /// False when Orca left workspaces or agents out: the counts are a lower bound.
+    public var isComplete: Bool
+    /// True when the list is held over from an earlier answer (dated by the snapshot's `takenAt`).
+    public var isHeldOver: Bool
+
+    public init(isComplete: Bool, isHeldOver: Bool) {
+        self.isComplete = isComplete
+        self.isHeldOver = isHeldOver
+    }
+
+    public static let live = OrcaAgentsMenuFreshness(isComplete: true, isHeldOver: false)
+}
+
 /// What the Agents menu's commands do. The app supplies them; the menu itself never touches Orca or the pause engine.
 public struct OrcaAgentsMenuActions {
     /// Opens the agent's exact terminal, or its workspace for a chat.
@@ -44,6 +59,7 @@ public enum OrcaAgentsMenu {
         snapshot: OrcaAgentsSnapshot,
         peak: OrcaAgentsPeak,
         pause: AgentPauseState,
+        freshness: OrcaAgentsMenuFreshness = .live,
         includesEnded: Bool = true,
         now: Date = Date(),
         actions: OrcaAgentsMenuActions)
@@ -56,6 +72,7 @@ public enum OrcaAgentsMenu {
             snapshot: snapshot,
             peak: peak,
             pause: pause,
+            freshness: freshness,
             includesEnded: includesEnded,
             now: now,
             actions: actions)
@@ -69,6 +86,7 @@ public enum OrcaAgentsMenu {
         snapshot: OrcaAgentsSnapshot,
         peak: OrcaAgentsPeak,
         pause: AgentPauseState,
+        freshness: OrcaAgentsMenuFreshness = .live,
         includesEnded: Bool = true,
         now: Date = Date(),
         actions: OrcaAgentsMenuActions)
@@ -79,6 +97,7 @@ public enum OrcaAgentsMenu {
             snapshot: snapshot,
             peak: peak,
             pause: pause,
+            freshness: freshness,
             includesEnded: includesEnded,
             now: now,
             actions: actions)
@@ -89,6 +108,7 @@ public enum OrcaAgentsMenu {
         snapshot: OrcaAgentsSnapshot,
         peak: OrcaAgentsPeak,
         pause: AgentPauseState,
+        freshness: OrcaAgentsMenuFreshness,
         includesEnded: Bool,
         now: Date,
         actions: OrcaAgentsMenuActions)
@@ -96,6 +116,9 @@ public enum OrcaAgentsMenu {
         menu.addItem(.sectionHeader(title: DockAgentsText.string("dock_agents_menu_title")))
         for line in self.statusLines(snapshot: snapshot, peak: peak, now: now) {
             menu.addItem(AgentMenuParts.note(line))
+        }
+        for line in self.freshnessLines(freshness, status: snapshot.status, takenAt: snapshot.takenAt, now: now) {
+            menu.addItem(AgentMenuParts.note(line, isDetail: true))
         }
         if let line = AgentPauseMenu.statusLine(pause, now: now) {
             menu.addItem(AgentMenuParts.note(line))
@@ -172,6 +195,23 @@ public enum OrcaAgentsMenu {
         case .notInstalled:
             return [DockAgentsText.string("dock_agents_menu_not_installed")]
         }
+    }
+
+    /// "Updated 2 min ago" for a list held over from an earlier answer, and "Partial list…" when Orca left some out.
+    static func freshnessLines(
+        _ freshness: OrcaAgentsMenuFreshness,
+        status: OrcaFeedStatus,
+        takenAt: Date,
+        now: Date) -> [String]
+    {
+        var lines: [String] = []
+        if freshness.isHeldOver, status == .ready {
+            lines.append(DockAgentsText.format("dock_agents_menu_updated", AgentMenuFormatting.ago(since: takenAt, now: now)))
+        }
+        if !freshness.isComplete, status == .ready || status == .unreachable {
+            lines.append(DockAgentsText.string("dock_agents_menu_partial"))
+        }
+        return lines
     }
 
     static func peakText(_ peak: OrcaAgentsPeak) -> String {

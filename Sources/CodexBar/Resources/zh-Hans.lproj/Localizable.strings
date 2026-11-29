@@ -2961,6 +2961,7 @@
 "dock_agents_quit_keep" = "保持暂停并退出";
 "dock_agents_quit_cancel" = "取消";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3090,6 +3091,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@，已 %2$@";
 "dock_agents_no_agents_active" = "没有活跃的代理";
+"dock_agents_partial_sentence" = "列表不完整：部分工作区无法读取，实际数量可能更多。";
+"dock_agents_updated_sentence" = "上次更新于%@。";
+"dock_agents_unreachable_unknown_sentence" = "Orca 无响应；上次回复于%@。";
+"dock_agents_menu_partial" = "列表不完整：部分工作区无法读取";
+"dock_agents_menu_updated" = "更新于%@";
+"dock_agents_engine_none_paused" = "无法暂停任何代理。";
+"dock_agents_engine_partial_pause" = "部分代理无法暂停。恢复会重新启动已暂停的代理。";
+"dock_agents_engine_partial_resume" = "部分代理无法恢复。选择“恢复”再试一次。";
+"dock_agents_engine_busy_resume" = "Token Bar 仍在完成暂停。请稍后再选择“恢复”。";
+"dock_agents_engine_unreadable" = "Token Bar 无法读取已暂停代理的记录，因此不知道该恢复哪些代理。重新启动 Mac 会恢复它们。";
+"dock_agents_engine_unsafe" = "Token Bar 无法安全地使用已暂停代理的记录。";
+"dock_agents_error_already_paused" = "代理已暂停。请先恢复它们。";
+"dock_agents_error_nothing" = "未找到可暂停的运行中代理。";
+"dock_agents_error_journal" = "Token Bar 无法保存已暂停代理的记录，因此未暂停任何内容。";
+"dock_agents_error_recovery" = "Token Bar 无法启动安全辅助程序，因此未暂停任何内容。重新安装 Token Bar 可能会解决。";
+"dock_agents_error_busy" = "Token Bar 仍在完成上一次暂停或恢复。请稍后再试。";
+"dock_agents_pause_error_title" = "代理未暂停";
+"dock_agents_pause_no_helper" = "此版本没有安全辅助程序，因此无法暂停代理。请打包 Token Bar 以使用“暂停所有代理”。";
 "dock_agents_quit_resume_failed_title" = "部分代理未能恢复";
 "dock_agents_quit_resume_failed_message" = "它们目前仍在暂停。如果你退出，Token Bar 的辅助程序会在约一分钟后恢复它们。";
 "dock_agents_quit_keep_failed_title" = "Token Bar 无法让代理保持暂停";

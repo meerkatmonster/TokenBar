@@ -391,7 +391,7 @@ extension DockUsageContentView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()
         defer { context.restoreGState() }
-        if summary.status == .unreachable, !summary.pause.isPaused {
+        if summary.isDimmed {
             // The same dimming as a provider row whose figures are out of date.
             context.setAlpha(0.45)
         }
@@ -435,9 +435,10 @@ extension DockUsageContentView {
 
     /// The active count as drawn: a dash while Orca cannot be read.
     func agentsCountText(_ count: Int, summary: DockAgentsSummary) -> String? {
+        guard summary.isCountKnown else { return nil }
         switch summary.status {
-        case .notRunning, .formatChanged, .notInstalled: nil
-        case .ready, .unreachable: count > 99 ? "99+" : "\(count)"
+        case .notRunning, .formatChanged, .notInstalled: return nil
+        case .ready, .unreachable: return count > 99 ? "99+" : "\(count)"
         }
     }
 
@@ -838,7 +839,7 @@ extension DockUsageContentView {
         let pill = CGRect(x: rect.maxX - content.width, y: rect.minY, width: content.width, height: rect.height)
         context.saveGState()
         defer { context.restoreGState() }
-        if summary.status == .unreachable, !summary.pause.isPaused {
+        if summary.isDimmed {
             context.setAlpha(0.45)
         }
 

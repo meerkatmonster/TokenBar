@@ -2973,6 +2973,7 @@
 "dock_agents_quit_keep" = "متوقف بماند و خروج";
 "dock_agents_quit_cancel" = "لغو";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3102,6 +3103,24 @@
 "dock_agents_mb" = "%.0f مگابایت";
 "dock_agents_paused_for" = "%1$@ از %2$@ پیش";
 "dock_agents_no_agents_active" = "هیچ عاملی فعال نیست";
+"dock_agents_partial_sentence" = "فهرست ناقص: برخی فضاهای کاری خوانده نشدند، پس شمارش‌ها ممکن است بیشتر باشند.";
+"dock_agents_updated_sentence" = "آخرین به‌روزرسانی %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca پاسخ نمی‌دهد؛ آخرین پاسخش %@ بود.";
+"dock_agents_menu_partial" = "فهرست ناقص: برخی فضاهای کاری خوانده نشدند";
+"dock_agents_menu_updated" = "به‌روزشده %@";
+"dock_agents_engine_none_paused" = "هیچ عاملی مکث نشد.";
+"dock_agents_engine_partial_pause" = "برخی عامل‌ها مکث نشدند. ادامه، عامل‌های مکث‌شده را دوباره راه می‌اندازد.";
+"dock_agents_engine_partial_resume" = "برخی عامل‌ها ادامه نیافتند. برای تلاش دوباره «ادامه» را انتخاب کنید.";
+"dock_agents_engine_busy_resume" = "Token Bar هنوز در حال تمام کردن یک مکث است. کمی بعد دوباره «ادامه» را انتخاب کنید.";
+"dock_agents_engine_unreadable" = "Token Bar نمی‌تواند فهرست عامل‌های مکث‌شده را بخواند و نمی‌داند کدام را ادامه دهد. راه‌اندازی دوبارهٔ مک آن‌ها را ادامه می‌دهد.";
+"dock_agents_engine_unsafe" = "Token Bar نمی‌تواند فهرست عامل‌های مکث‌شده را با اطمینان به کار ببرد.";
+"dock_agents_error_already_paused" = "عامل‌ها از قبل مکث شده‌اند. اول آن‌ها را ادامه دهید.";
+"dock_agents_error_nothing" = "هیچ عامل در حال اجرایی برای مکث پیدا نشد.";
+"dock_agents_error_journal" = "Token Bar نتوانست فهرست عامل‌های مکث‌شده را ذخیره کند، پس چیزی مکث نشد.";
+"dock_agents_error_recovery" = "Token Bar نتوانست دستیار ایمنی‌اش را اجرا کند، پس چیزی مکث نشد. نصب دوبارهٔ Token Bar ممکن است مشکل را حل کند.";
+"dock_agents_error_busy" = "Token Bar هنوز در حال تمام کردن مکث یا ادامهٔ قبلی است. کمی بعد دوباره امتحان کنید.";
+"dock_agents_pause_error_title" = "عامل‌ها مکث نشدند";
+"dock_agents_pause_no_helper" = "این نسخه دستیار ایمنی ندارد، پس نمی‌تواند عامل‌ها را مکث کند. برای استفاده از مکث همهٔ عامل‌ها، Token Bar را بسته‌بندی کنید.";
 "dock_agents_quit_resume_failed_title" = "برخی عامل‌ها ادامه نیافتند";
 "dock_agents_quit_resume_failed_message" = "فعلاً مکث می‌مانند. اگر خارج شوید، دستیار Token Bar حدود یک دقیقه بعد آن‌ها را ادامه می‌دهد.";
 "dock_agents_quit_keep_failed_title" = "Token Bar نتوانست عامل‌ها را در مکث نگه دارد";

@@ -2971,6 +2971,7 @@
 "dock_agents_quit_keep" = "คงการหยุดและออก";
 "dock_agents_quit_cancel" = "ยกเลิก";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3100,6 +3101,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ นาน %2$@";
 "dock_agents_no_agents_active" = "ไม่มีเอเจนต์ทำงาน";
+"dock_agents_partial_sentence" = "รายการไม่ครบ: อ่านพื้นที่ทำงานบางส่วนไม่ได้ จำนวนจริงอาจสูงกว่านี้";
+"dock_agents_updated_sentence" = "อัปเดตล่าสุด %@";
+"dock_agents_unreachable_unknown_sentence" = "Orca ไม่ตอบสนอง คำตอบล่าสุดเมื่อ %@";
+"dock_agents_menu_partial" = "รายการไม่ครบ: อ่านพื้นที่ทำงานบางส่วนไม่ได้";
+"dock_agents_menu_updated" = "อัปเดตเมื่อ %@";
+"dock_agents_engine_none_paused" = "หยุดเอเจนต์ไม่ได้เลย";
+"dock_agents_engine_partial_pause" = "หยุดเอเจนต์บางตัวไม่ได้ ทำต่อจะเริ่มตัวที่หยุดไว้อีกครั้ง";
+"dock_agents_engine_partial_resume" = "ให้เอเจนต์บางตัวทำต่อไม่ได้ เลือกทำต่อเพื่อลองอีกครั้ง";
+"dock_agents_engine_busy_resume" = "Token Bar ยังหยุดไม่เสร็จ เลือกทำต่ออีกครั้งในอีกสักครู่";
+"dock_agents_engine_unreadable" = "Token Bar อ่านรายการเอเจนต์ที่หยุดไว้ไม่ได้ จึงไม่รู้ว่าต้องให้ตัวไหนทำต่อ การรีสตาร์ท Mac จะให้ทำต่อ";
+"dock_agents_engine_unsafe" = "Token Bar ใช้รายการเอเจนต์ที่หยุดไว้อย่างปลอดภัยไม่ได้";
+"dock_agents_error_already_paused" = "เอเจนต์หยุดอยู่แล้ว ให้ทำต่อก่อน";
+"dock_agents_error_nothing" = "ไม่พบเอเจนต์ที่กำลังทำงานให้หยุด";
+"dock_agents_error_journal" = "Token Bar บันทึกรายการเอเจนต์ที่หยุดไม่ได้ จึงไม่ได้หยุดอะไร";
+"dock_agents_error_recovery" = "Token Bar เริ่มตัวช่วยความปลอดภัยไม่ได้ จึงไม่ได้หยุดอะไร การติดตั้ง Token Bar ใหม่อาจช่วยได้";
+"dock_agents_error_busy" = "Token Bar ยังหยุดหรือทำต่อครั้งก่อนไม่เสร็จ ลองอีกครั้งในอีกสักครู่";
+"dock_agents_pause_error_title" = "ไม่ได้หยุดเอเจนต์";
+"dock_agents_pause_no_helper" = "บิลด์นี้ไม่มีตัวช่วยความปลอดภัย จึงหยุดเอเจนต์ไม่ได้ แพ็กเกจ Token Bar เพื่อใช้หยุดเอเจนต์ทั้งหมด";
 "dock_agents_quit_resume_failed_title" = "เอเจนต์บางตัวไม่ได้ทำต่อ";
 "dock_agents_quit_resume_failed_message" = "ตอนนี้ยังหยุดอยู่ หากคุณออก ตัวช่วยของ Token Bar จะให้ทำต่อในราวหนึ่งนาที";
 "dock_agents_quit_keep_failed_title" = "Token Bar คงสถานะหยุดของเอเจนต์ไว้ไม่ได้";

@@ -2971,6 +2971,7 @@
 "dock_agents_quit_keep" = "Mantén en pausa i surt";
 "dock_agents_quit_cancel" = "Cancel·la";
 
+
 /* Orca agents UI */
 "dock_agents_kind_claude" = "Claude";
 "dock_agents_kind_codex" = "Codex";
@@ -3100,6 +3101,24 @@
 "dock_agents_mb" = "%.0f MB";
 "dock_agents_paused_for" = "%1$@ des de fa %2$@";
 "dock_agents_no_agents_active" = "cap agent actiu";
+"dock_agents_partial_sentence" = "Llista parcial: no s’han pogut llegir alguns espais de treball, així que les xifres poden ser més altes.";
+"dock_agents_updated_sentence" = "Darrera actualització %@.";
+"dock_agents_unreachable_unknown_sentence" = "Orca no respon; la darrera resposta va ser %@.";
+"dock_agents_menu_partial" = "Llista parcial: no s’han pogut llegir alguns espais de treball";
+"dock_agents_menu_updated" = "Actualitzat %@";
+"dock_agents_engine_none_paused" = "No s’ha pogut pausar cap agent.";
+"dock_agents_engine_partial_pause" = "No s’han pogut pausar alguns agents. Reprèn reinicia els que s’han pausat.";
+"dock_agents_engine_partial_resume" = "No s’han pogut reprendre alguns agents. Tria Reprèn per tornar-ho a provar.";
+"dock_agents_engine_busy_resume" = "Token Bar encara està acabant una pausa. Torna a triar Reprèn d’aquí a un moment.";
+"dock_agents_engine_unreadable" = "Token Bar no pot llegir el registre d’agents en pausa, així que no sap quins reprendre. Reiniciar el Mac els reprèn.";
+"dock_agents_engine_unsafe" = "Token Bar no pot fer servir el registre d’agents en pausa amb seguretat.";
+"dock_agents_error_already_paused" = "Els agents ja estan en pausa. Reprèn-los primer.";
+"dock_agents_error_nothing" = "No s’ha trobat cap agent en execució per pausar.";
+"dock_agents_error_journal" = "Token Bar no ha pogut desar el registre d’agents en pausa, així que no s’ha pausat res.";
+"dock_agents_error_recovery" = "Token Bar no ha pogut iniciar l’assistent de seguretat, així que no s’ha pausat res. Reinstal·lar Token Bar ho pot solucionar.";
+"dock_agents_error_busy" = "Token Bar encara està acabant una pausa o represa anterior. Torna-ho a provar d’aquí a un moment.";
+"dock_agents_pause_error_title" = "No s’han pausat els agents";
+"dock_agents_pause_no_helper" = "Aquesta compilació no té l’assistent de seguretat i no pot pausar agents. Empaqueta Token Bar per fer servir Pausa tots els agents.";
 "dock_agents_quit_resume_failed_title" = "Alguns agents no s’han reprès";
 "dock_agents_quit_resume_failed_message" = "De moment continuen en pausa. Si surts, l’assistent de Token Bar els reprendrà d’aquí a un minut aproximadament.";
 "dock_agents_quit_keep_failed_title" = "Token Bar no ha pogut mantenir els agents en pausa";
