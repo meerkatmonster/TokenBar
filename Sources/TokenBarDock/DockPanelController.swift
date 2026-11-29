@@ -128,6 +128,12 @@ public final class DockPanelController {
 
     /// Left click on the panel. The host usually answers with ``popUp(menu:)``.
     public var onClick: (() -> Void)?
+    /// A click on the usage panel's AGENTS section (or its compact badge), its pause glyph or its Resume control.
+    /// Also run by the panel's accessibility actions for showing agents, pausing and resuming. While nil, those
+    /// clicks fall through to ``onClick``. The host usually answers with ``popUp(menu:)``.
+    public var onAgentsClick: ((DockAgentsHitTarget) -> Void)? {
+        didSet { self.wireAgentsClick() }
+    }
     /// Called after the user drags the panel to a new spot, so the host can persist it.
     public var onPlacementChanged: ((DockPanelPlacement) -> Void)?
     /// Context menu for right click.
@@ -450,6 +456,18 @@ public final class DockPanelController {
         }
     }
 
+    private func wireAgentsClick() {
+        guard let usage = self.contentView as? DockUsageContentView else { return }
+        guard self.onAgentsClick != nil else {
+            usage.onAgentsClick = nil
+            return
+        }
+        usage.onAgentsClick = { [weak self] target in
+            DockClickTrace.log("onAgentsClick panel=\(self.map { "\($0.content)" } ?? "gone") target=\(target)")
+            self?.onAgentsClick?(target)
+        }
+    }
+
     // MARK: - Layout
 
     private func relayout(animated: Bool) {
@@ -613,11 +631,15 @@ public final class DockPanelController {
     }
 
     /// Reset countdowns are drawn as text, and rows dim as their figures age, so both need a periodic redraw
-    /// while visible.
+    /// while visible. So do the pause's elapsed or remaining time and its reminder, and the waiting times the
+    /// AGENTS section's accessibility value reads out.
     private func updateCountdownTimer() {
-        let needsTimer = self.isVisible && self.snapshot.providers.contains { provider in
+        let agentsNeedTimer = self.snapshot.agents.map { agents in
+            agents.pause != .running || !agents.attention.isEmpty || agents.status == .unreachable
+        } ?? false
+        let needsTimer = self.isVisible && (agentsNeedTimer || self.snapshot.providers.contains { provider in
             provider.session?.resetsAt != nil || provider.weekly?.resetsAt != nil || provider.updatedAt != nil
-        }
+        })
         guard needsTimer != (self.countdownTimer != nil) else { return }
         self.countdownTimer?.invalidate()
         self.countdownTimer = nil
