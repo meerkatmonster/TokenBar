@@ -21,6 +21,9 @@ class DockPanelContentView: NSView {
     var onDragMoved: ((CGSize) -> Void)?
     var onDragEnded: (() -> Void)?
     var menuProvider: (() -> NSMenu?)?
+    /// Shows a context menu opened without a mouse event (VoiceOver, Switch Control, Voice Control).
+    /// Falls back to popping it up at the panel when unset.
+    var onShowMenu: ((NSMenu) -> Void)?
 
     private var isHovered = false { didSet { if self.isHovered != oldValue { self.needsDisplay = true } } }
     private var isPressed = false { didSet { if self.isPressed != oldValue { self.needsDisplay = true } } }
@@ -152,6 +155,38 @@ class DockPanelContentView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         DockClickTrace.log("contextMenu view=\(self.traceName) type=\(event.type.rawValue)")
         return self.menuProvider?() ?? super.menu(for: event)
+    }
+
+    // MARK: - Accessibility
+
+    /// VoiceOver, Switch Control and Voice Control press the panel like a click.
+    override func accessibilityPerformPress() -> Bool {
+        guard self.onClick != nil else { return false }
+        DockClickTrace.log("accessibilityPress view=\(self.traceName)")
+        // A click usually opens a menu, which blocks while it tracks; answer the assistive app first.
+        Task { @MainActor [weak self] in
+            self?.onClick?()
+        }
+        return true
+    }
+
+    /// The right-click menu, for assistive technologies that cannot right-click.
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard self.menuProvider != nil else { return false }
+        DockClickTrace.log("accessibilityShowMenu view=\(self.traceName)")
+        Task { @MainActor [weak self] in
+            self?.showContextMenu()
+        }
+        return true
+    }
+
+    func showContextMenu() {
+        guard let menu = self.menuProvider?() else { return }
+        if let onShowMenu {
+            onShowMenu(menu)
+        } else {
+            menu.popUp(positioning: nil, at: CGPoint(x: self.bounds.minX, y: self.bounds.maxY), in: self)
+        }
     }
 
     // MARK: - Drawing

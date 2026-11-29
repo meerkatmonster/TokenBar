@@ -411,6 +411,9 @@ public final class DockPanelController {
         self.contentView.onDragEnded = { [weak self] in
             self?.dragEnded()
         }
+        self.contentView.onShowMenu = { [weak self] menu in
+            self?.popUp(menu: menu)
+        }
     }
 
     // MARK: - Layout
@@ -624,6 +627,12 @@ final class DockPanelWindow: NSPanel {
 
     override var canBecomeMain: Bool {
         false
+    }
+
+    /// AppKit reports a borderless, non-activating panel as a system dialog, which is what VoiceOver
+    /// then announces. The panels are small floating windows beside the Dock.
+    override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+        .floatingWindow
     }
 }
 
