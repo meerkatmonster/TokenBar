@@ -8,13 +8,14 @@ import TokenBarDock
 //       [--placement leading|trailing|free:0.5] [--providers N] [--seconds N] [--used] [--low]
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
-//       [--agents idle|busy|many|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed]
+//       [--agents idle|busy|many|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
 //
 // With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
 // previews another Dock size on the Dock's real edge, bottom or side. Usage numbers are sample data; the widget
 // strip at the Dock's other end is live. The layout is printed once the panels have settled. `--agents` adds the
-// Orca AGENTS section with a sample summary (fictitious workspaces); clicks on it print the part that was hit and
-// open a menu with the section's preview text.
+// Orca AGENTS section with a sample summary (fictitious workspaces); `all` steps through every sample, three seconds
+// each, printing `agents=<name>` as each appears. Clicks on the section print the part that was hit and open a menu
+// with the section's preview text.
 
 struct DemoOptions {
     var tiles = 2
@@ -35,6 +36,8 @@ struct DemoOptions {
     var worldClockZone = DockWorldClock.defaultTimeZoneIdentifier
     /// A sample for the AGENTS section, by name.
     var agents: DemoAgents?
+    /// Step through every AGENTS sample.
+    var cyclesAgents = false
 
     init(arguments: [String]) {
         var iterator = arguments.dropFirst().makeIterator()
@@ -54,7 +57,8 @@ struct DemoOptions {
             case "--match-dock-size": self.matchesDockSize = true
             case "--agents":
                 let name = iterator.next() ?? ""
-                self.agents = DemoAgents(rawValue: name)
+                self.cyclesAgents = name == "all"
+                self.agents = self.cyclesAgents ? DemoAgents.allCases.first : DemoAgents(rawValue: name)
                 if self.agents == nil {
                     let names = DemoAgents.allCases.map(\.rawValue).joined(separator: ", ")
                     FileHandle.standardError.write(Data("Unknown agents sample \(name); use one of \(names)\n".utf8))
@@ -162,6 +166,9 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
             ])
         }
         self.logLayoutOnceSettled()
+        if self.options.cyclesAgents {
+            self.showAgentsSample(at: 0)
+        }
 
         if let seconds = self.options.seconds {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
@@ -222,6 +229,18 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
             providers: Array(providers),
             showsUsed: self.options.showsUsed,
             agents: self.options.agents?.summary(now: now))
+    }
+
+    private func showAgentsSample(at index: Int) {
+        let sample = DemoAgents.allCases[index % DemoAgents.allCases.count]
+        var snapshot = self.controller.snapshot
+        snapshot.agents = sample.summary(now: Date())
+        self.controller.snapshot = snapshot
+        print("agents=\(sample.rawValue)")
+        fflush(stdout)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            self?.showAgentsSample(at: index + 1)
+        }
     }
 
     /// Stands in for the app's Agents and pause menus: the section's preview text, one line per item.
