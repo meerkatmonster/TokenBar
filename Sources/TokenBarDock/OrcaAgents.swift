@@ -206,3 +206,40 @@ public struct DockAgentsSummary: Sendable, Equatable {
         self.takenAt = takenAt
     }
 }
+
+// MARK: - Feed and panel interfaces
+
+/// Today's peak of concurrently active agents, counted while Token Bar runs.
+public struct OrcaAgentsPeak: Sendable, Equatable {
+    public var count: Int
+    public var at: Date?
+
+    public init(count: Int, at: Date?) {
+        self.count = count
+        self.at = at
+    }
+
+    public static let none = OrcaAgentsPeak(count: 0, at: nil)
+}
+
+/// The Orca feed as the app sees it: polls Orca, records the daily peak, and delivers both on the main actor.
+@MainActor
+public protocol OrcaAgentFeeding: AnyObject {
+    /// Starts polling. `onUpdate` receives every new snapshot with today's peak.
+    func start(onUpdate: @escaping @MainActor (OrcaAgentsSnapshot, OrcaAgentsPeak) -> Void)
+    /// Stops polling and saves the peak record.
+    func stop()
+    /// Polls now, for example when the Agents menu opens.
+    func refreshNow()
+}
+
+/// Which part of the usage panel's AGENTS section a click landed on. The panel reports it through
+/// `DockPanelController.onAgentsClick`; a click anywhere else keeps opening the usage menu.
+public enum DockAgentsHitTarget: Sendable, Equatable {
+    /// The section body, or the compact badge: opens the Agents menu.
+    case agents
+    /// The pause glyph in the section header: opens the pause menu.
+    case pauseButton
+    /// The Resume control shown while paused: resumes at once, without a menu.
+    case resumeButton
+}
