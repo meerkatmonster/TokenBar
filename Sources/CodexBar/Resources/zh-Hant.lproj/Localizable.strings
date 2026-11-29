@@ -2934,3 +2934,15 @@
 "dock_widget_disk_summary" = "啟動磁碟已用空間";
 "dock_widget_volume_summary" = "輸出音量";
 "dock_widget_world_clock_summary" = "另一個時區的時間";
+"dock_section_orca_agents" = "Orca 代理程式";
+"dock_show_orca_agents_title" = "顯示 Orca 代理程式";
+"dock_show_orca_agents_subtitle" = "在用量面板中加入代理程式區塊：目前活躍的代理程式、今日高峰，以及需要你處理的代理程式。工作區名稱只會出現在提示與選單中。";
+"dock_orca_include_ended_title" = "包含失敗與已停止的代理程式";
+"dock_orca_include_ended_subtitle" = "列出上次執行失敗或已停止的代理程式，直到你在 Orca 中查看過它們。";
+"dock_orca_not_installed" = "此 Mac 未安裝 Orca。";
+"dock_orca_agents_footer" = "Token Bar 會從此 Mac 上的 Orca 讀取代理程式狀態。它從不讀取提示或回覆，也不會將任何內容傳送到任何地方。「暫停所有代理程式」會凍結代理程式，立即釋放 CPU；記憶體會在 Mac 需要時釋放。";
+"dock_agents_quit_title" = "結束前要恢復 Orca 代理程式嗎？";
+"dock_agents_quit_message" = "部分 Orca 代理程式已暫停。如果保持暫停，它們會一直處於凍結狀態，直到你再次開啟 Token Bar 並恢復它們。";
+"dock_agents_quit_resume" = "恢復並結束";
+"dock_agents_quit_keep" = "保持暫停並結束";
+"dock_agents_quit_cancel" = "取消";

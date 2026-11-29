@@ -26,11 +26,36 @@ final class TokenBarDockSettings {
     /// owns the recorder.
     @ObservationIgnored var clearCapacityHistoryHandler: (@MainActor () -> Bool)?
 
+    /// The usage panel's AGENTS section and the Agents menu. On by default when Orca is installed; saved only once
+    /// the user changes it, so installing Orca later turns it on.
+    var showsOrcaAgents: Bool {
+        didSet {
+            guard self.showsOrcaAgents != oldValue else { return }
+            self.defaults.set(self.showsOrcaAgents, forKey: Self.showsOrcaAgentsKey)
+        }
+    }
+
+    /// Lists agents whose last run failed or stopped, until the user has looked at them in Orca.
+    var includesEndedOrcaAgents: Bool {
+        didSet {
+            guard self.includesEndedOrcaAgents != oldValue else { return }
+            self.defaults.set(self.includesEndedOrcaAgents, forKey: Self.includesEndedOrcaAgentsKey)
+        }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    static let showsOrcaAgentsKey = "tokenBarDockShowsOrcaAgents"
+    static let includesEndedOrcaAgentsKey = "tokenBarDockIncludesEndedOrcaAgents"
+
+    init(defaults: UserDefaults = .standard, isOrcaInstalled: () -> Bool = { OrcaActions.isInstalled }) {
         self.defaults = defaults
         self.preferences = DockPanelPreferences.load(from: defaults)
+        self.showsOrcaAgents = defaults.object(forKey: Self.showsOrcaAgentsKey) == nil
+            ? isOrcaInstalled()
+            : defaults.bool(forKey: Self.showsOrcaAgentsKey)
+        self.includesEndedOrcaAgents = defaults.object(forKey: Self.includesEndedOrcaAgentsKey) == nil
+            || defaults.bool(forKey: Self.includesEndedOrcaAgentsKey)
     }
 
     /// Whether the clear action has anything to act on: a recorder to clear.

@@ -2924,3 +2924,15 @@
 "dock_widget_disk_summary" = "시동 디스크 사용 공간";
 "dock_widget_volume_summary" = "출력 음량";
 "dock_widget_world_clock_summary" = "다른 시간대의 시간";
+"dock_section_orca_agents" = "Orca 에이전트";
+"dock_show_orca_agents_title" = "Orca 에이전트 표시";
+"dock_show_orca_agents_subtitle" = "사용량 패널에 에이전트 섹션을 추가합니다: 지금 활성 상태인 에이전트, 오늘의 최고치, 사용자의 응답이 필요한 에이전트. 작업 공간 이름은 도움말과 메뉴에만 표시됩니다.";
+"dock_orca_include_ended_title" = "실패 및 중지된 에이전트 포함";
+"dock_orca_include_ended_subtitle" = "마지막 실행이 실패했거나 중지된 에이전트를 Orca에서 확인할 때까지 표시합니다.";
+"dock_orca_not_installed" = "이 Mac에 Orca가 설치되어 있지 않습니다.";
+"dock_orca_agents_footer" = "Token Bar는 이 Mac의 Orca에서 에이전트 상태를 읽습니다. 프롬프트나 응답은 절대 읽지 않으며 어디에도 아무것도 보내지 않습니다. 모든 에이전트 일시 정지는 에이전트를 멈춰 CPU를 즉시 확보하며, 메모리는 Mac이 필요할 때 확보됩니다.";
+"dock_agents_quit_title" = "종료하기 전에 Orca 에이전트를 재개하시겠습니까?";
+"dock_agents_quit_message" = "일부 Orca 에이전트가 일시 정지되어 있습니다. 일시 정지된 상태로 두면 Token Bar를 다시 열어 재개할 때까지 멈춘 상태로 유지됩니다.";
+"dock_agents_quit_resume" = "재개하고 종료";
+"dock_agents_quit_keep" = "일시 정지 유지하고 종료";
+"dock_agents_quit_cancel" = "취소";

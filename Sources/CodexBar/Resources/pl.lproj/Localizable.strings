@@ -2959,3 +2959,15 @@
 "dock_widget_disk_summary" = "Zajęte miejsce na dysku startowym";
 "dock_widget_volume_summary" = "Głośność wyjścia";
 "dock_widget_world_clock_summary" = "Godzina w innej strefie czasowej";
+"dock_section_orca_agents" = "Agenci Orca";
+"dock_show_orca_agents_title" = "Pokazuj agentów Orca";
+"dock_show_orca_agents_subtitle" = "Dodaje do panelu użycia sekcję agentów: aktywnych teraz, dzisiejszy szczyt i tych, którzy cię potrzebują. Nazwy obszarów roboczych pojawiają się tylko w podpowiedziach i menu.";
+"dock_orca_include_ended_title" = "Uwzględniaj agentów zakończonych błędem i zatrzymanych";
+"dock_orca_include_ended_subtitle" = "Pokazuje agentów, których ostatnie uruchomienie zakończyło się błędem lub zostało zatrzymane, dopóki nie zobaczysz ich w Orca.";
+"dock_orca_not_installed" = "Orca nie jest zainstalowana na tym Macu.";
+"dock_orca_agents_footer" = "Token Bar odczytuje stan agentów z Orca na tym Macu. Nigdy nie czyta poleceń ani odpowiedzi i niczego nigdzie nie wysyła. Wstrzymaj wszystkich agentów zamraża agentów, by od razu zwolnić procesor; pamięć zwalnia się, gdy Mac jej potrzebuje.";
+"dock_agents_quit_title" = "Wznowić agentów Orca przed zakończeniem?";
+"dock_agents_quit_message" = "Niektórzy agenci Orca są wstrzymani. Jeśli pozostaną wstrzymani, będą zamrożeni, dopóki nie otworzysz ponownie Token Bar i ich nie wznowisz.";
+"dock_agents_quit_resume" = "Wznów i zakończ";
+"dock_agents_quit_keep" = "Pozostaw wstrzymane i zakończ";
+"dock_agents_quit_cancel" = "Anuluj";

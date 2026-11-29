@@ -2960,3 +2960,15 @@
 "dock_widget_disk_summary" = "المساحة المستخدمة على قرص بدء التشغيل";
 "dock_widget_volume_summary" = "مستوى صوت الإخراج";
 "dock_widget_world_clock_summary" = "الوقت في منطقة زمنية أخرى";
+"dock_section_orca_agents" = "وكلاء Orca";
+"dock_show_orca_agents_title" = "إظهار وكلاء Orca";
+"dock_show_orca_agents_subtitle" = "يضيف قسم الوكلاء إلى لوحة الاستخدام: الوكلاء النشطون الآن، وذروة اليوم، ومن يحتاج إليك منهم. تظهر أسماء مساحات العمل في التلميحات والقوائم فقط.";
+"dock_orca_include_ended_title" = "تضمين الوكلاء الفاشلين والمتوقفين";
+"dock_orca_include_ended_subtitle" = "يعرض الوكلاء الذين فشل آخر تشغيل لهم أو توقف حتى تطّلع عليهم في Orca.";
+"dock_orca_not_installed" = "Orca غير مثبّت على هذا الـ Mac.";
+"dock_orca_agents_footer" = "يقرأ Token Bar حالات الوكلاء من Orca على هذا الـ Mac. لا يقرأ أبدًا الطلبات أو الردود ولا يرسل أي شيء إلى أي مكان. يجمّد «إيقاف جميع الوكلاء مؤقتًا» الوكلاء لتحرير المعالج فورًا؛ وتُحرَّر الذاكرة حين يحتاج إليها الـ Mac.";
+"dock_agents_quit_title" = "هل تريد استئناف وكلاء Orca قبل الإنهاء؟";
+"dock_agents_quit_message" = "بعض وكلاء Orca متوقفون مؤقتًا. إذا أبقيتهم متوقفين، فسيظلون مجمّدين حتى تفتح Token Bar مجددًا وتستأنفهم.";
+"dock_agents_quit_resume" = "استئناف وإنهاء";
+"dock_agents_quit_keep" = "الإبقاء متوقفًا والإنهاء";
+"dock_agents_quit_cancel" = "إلغاء";

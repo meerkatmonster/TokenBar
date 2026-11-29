@@ -2957,3 +2957,15 @@
 "dock_widget_disk_summary" = "Dung lượng đã dùng trên ổ đĩa khởi động";
 "dock_widget_volume_summary" = "Âm lượng đầu ra";
 "dock_widget_world_clock_summary" = "Giờ ở múi giờ khác";
+"dock_section_orca_agents" = "Tác tử Orca";
+"dock_show_orca_agents_title" = "Hiện tác tử Orca";
+"dock_show_orca_agents_subtitle" = "Thêm mục Tác tử vào bảng sử dụng: các tác tử đang hoạt động, mức cao nhất hôm nay và những tác tử cần bạn. Tên không gian làm việc chỉ xuất hiện trong chú giải và menu.";
+"dock_orca_include_ended_title" = "Bao gồm tác tử thất bại và đã dừng";
+"dock_orca_include_ended_subtitle" = "Liệt kê các tác tử có lần chạy gần nhất bị thất bại hoặc đã dừng cho đến khi bạn xem chúng trong Orca.";
+"dock_orca_not_installed" = "Orca chưa được cài đặt trên máy Mac này.";
+"dock_orca_agents_footer" = "Token Bar đọc trạng thái tác tử từ Orca trên máy Mac này. Ứng dụng không bao giờ đọc lời nhắc hay phản hồi và không gửi gì đi đâu cả. Tạm dừng tất cả tác tử sẽ đóng băng tác tử để giải phóng CPU ngay lập tức; bộ nhớ được giải phóng khi máy Mac cần.";
+"dock_agents_quit_title" = "Tiếp tục các tác tử Orca trước khi thoát?";
+"dock_agents_quit_message" = "Một số tác tử Orca đang tạm dừng. Nếu giữ tạm dừng, chúng sẽ bị đóng băng cho đến khi bạn mở lại Token Bar và tiếp tục chúng.";
+"dock_agents_quit_resume" = "Tiếp tục và thoát";
+"dock_agents_quit_keep" = "Giữ tạm dừng và thoát";
+"dock_agents_quit_cancel" = "Hủy";

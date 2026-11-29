@@ -62,6 +62,8 @@ struct TokenBarDockPane: View {
                     .foregroundStyle(.secondary)
             }
 
+            TokenBarOrcaAgentsSection(model: self.model)
+
             Section {
                 Picker(L("dock_size"), selection: self.$model.preferences.matchesDockSize) {
                     Text(L("dock_size_readable")).tag(false)
@@ -391,6 +393,44 @@ private struct TokenBarCapacityFindingRow: View {
         case .tight: .orange
         case .upgrade: .red
         case .off: .secondary
+        }
+    }
+}
+
+/// Orca agent activity in the usage panel, and what Pause All Agents does. Usable before Orca is installed, so the
+/// choice is ready when it is.
+private struct TokenBarOrcaAgentsSection: View {
+    @Bindable var model: TokenBarDockSettings
+    @State private var isOrcaInstalled = OrcaActions.isInstalled
+
+    var body: some View {
+        Section {
+            Toggle(isOn: self.$model.showsOrcaAgents) {
+                SettingsRowLabel(
+                    L("dock_show_orca_agents_title"),
+                    subtitle: L("dock_show_orca_agents_subtitle"))
+            }
+            .tokenBarAccessibilityName(L("dock_show_orca_agents_title"), help: L("dock_show_orca_agents_subtitle"))
+            Toggle(isOn: self.$model.includesEndedOrcaAgents) {
+                SettingsRowLabel(
+                    L("dock_orca_include_ended_title"),
+                    subtitle: L("dock_orca_include_ended_subtitle"))
+            }
+            .tokenBarAccessibilityName(L("dock_orca_include_ended_title"), help: L("dock_orca_include_ended_subtitle"))
+            .disabled(!self.model.showsOrcaAgents)
+            if !self.isOrcaInstalled {
+                Label(L("dock_orca_not_installed"), systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            TokenBarSectionHeader(L("dock_section_orca_agents"))
+        } footer: {
+            Text(L("dock_orca_agents_footer"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .onAppear {
+            self.isOrcaInstalled = OrcaActions.isInstalled
         }
     }
 }
