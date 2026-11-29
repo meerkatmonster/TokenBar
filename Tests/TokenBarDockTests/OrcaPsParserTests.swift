@@ -139,7 +139,7 @@ enum OrcaFixtures {
 
 struct OrcaPsParserTests {
     private static func agents(_ object: Any) throws -> [OrcaAgent] {
-        guard case let .agents(agents)? = OrcaPsParser.parse(OrcaFixtures.data(object)) else {
+        guard case let .agents(agents, _)? = OrcaPsParser.parse(OrcaFixtures.data(object)) else {
             Issue.record("expected agents")
             return []
         }
@@ -240,7 +240,101 @@ struct OrcaPsParserTests {
         #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([OrcaFixtures.worktree(agents: [renamed])])))
             == .formatChanged)
         // No worktrees at all is simply nothing running.
-        #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([]))) == .agents([]))
+        #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([]))) == .agents([], complete: true))
+    }
+
+    // MARK: Coverage
+
+    private static func completeness(_ result: [String: Any]) -> Bool? {
+        // Both sources: the runtime's envelope (which the CLI prints too) and a bare result.
+        let enveloped = OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.envelope(result: result)))
+        let bare = OrcaPsParser.parse(OrcaFixtures.data(result))
+        #expect(enveloped == bare)
+        guard case let .agents(_, complete)? = bare else { return nil }
+        return complete
+    }
+
+    @Test
+    func `a full listing is complete`() {
+        #expect(Self.completeness(OrcaFixtures.fullResult) == true)
+        // Workspaces with no agents list an empty array, which is complete.
+        #expect(Self.completeness(OrcaFixtures.result([OrcaFixtures.worktree(agents: [])])) == true)
+    }
+
+    @Test
+    func `a renamed or retyped agents field everywhere is a format change, not zero agents`() {
+        for replace in [{ (row: inout [String: Any]) in row["sessions"] = row.removeValue(forKey: "agents") },
+                        { (row: inout [String: Any]) in row["agents"] = ["count": 2] }]
+        {
+            var first = OrcaFixtures.worktree(agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA)])
+            var second = OrcaFixtures.worktree(name: "Second", agents: [])
+            replace(&first)
+            replace(&second)
+            #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([first, second]))) == .formatChanged)
+        }
+    }
+
+    @Test
+    func `workspaces or rows left out make the reading incomplete`() {
+        var retyped = OrcaFixtures.worktree(name: "Odd", agents: [])
+        retyped["agents"] = "unknown"
+        let withOddWorkspace = OrcaFixtures.result([
+            OrcaFixtures.worktree(agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA)]), retyped,
+        ])
+        #expect(Self.completeness(withOddWorkspace) == false)
+
+        var noState = OrcaFixtures.agent(session: OrcaFixtures.sessionB)
+        noState.removeValue(forKey: "state")
+        #expect(Self.completeness(OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA), noState,
+        ])])) == false)
+
+        let unreadableWorkspace = OrcaFixtures.result([
+            OrcaFixtures.worktree(agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA)]),
+        ])
+        var withString = unreadableWorkspace
+        withString["worktrees"] = (unreadableWorkspace["worktrees"] as! [Any]) + ["not a workspace"]
+        #expect(Self.completeness(withString) == false)
+    }
+
+    @Test
+    func `a truncated listing is incomplete`() {
+        var truncated = OrcaFixtures.fullResult
+        truncated["truncated"] = true
+        #expect(Self.completeness(truncated) == false)
+
+        var short = OrcaFixtures.fullResult
+        short["totalCount"] = 40
+        #expect(Self.completeness(short) == false)
+
+        // A `truncated` flag Token Bar cannot read is not taken as "nothing left out".
+        var odd = OrcaFixtures.fullResult
+        odd["truncated"] = "no"
+        #expect(Self.completeness(odd) == false)
+
+        var absent = OrcaFixtures.fullResult
+        absent.removeValue(forKey: "truncated")
+        absent.removeValue(forKey: "totalCount")
+        #expect(Self.completeness(absent) == true)
+    }
+
+    // MARK: Identity casing
+
+    @Test
+    func `an uppercase identity is never offered, so the action side and the parser agree`() throws {
+        let upper = "wt2:local:" + OrcaFixtures.workspaceUUID.uppercased()
+        #expect(OrcaPsParser.activationSelector(identityKey: upper) == nil)
+        // It falls through to the worktree ID, passed verbatim.
+        let agents = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(identity: upper, agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA),
+        ])]))
+        let selector = try #require(agents.first?.workspace.activationSelector)
+        #expect(selector == "id:\(OrcaFixtures.repoUUID)::/Users/example/sample-repo")
+        // Every identity selector the parser produces is lowercase hex, as `OrcaActions` requires.
+        let lower = try #require(
+            OrcaPsParser.activationSelector(identityKey: "wt2:local:\(OrcaFixtures.workspaceUUID)"))
+        let uuid = lower.dropFirst("identity:wt2:local:".count)
+        #expect(uuid.unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) || $0 == "-" })
     }
 
     @Test

@@ -5,7 +5,9 @@ import Foundation
 
 /// What one reading of Orca produced.
 public enum OrcaFetchResult: Sendable, Equatable {
-    case agents([OrcaAgent])
+    /// Orca's agents. `complete` is false when Orca left workspaces out or some rows could not be read, so the
+    /// count is a lower bound.
+    case agents([OrcaAgent], complete: Bool = true)
     /// Orca is installed but not running (no runtime, or its process is gone).
     case notRunning
     /// Orca answered with a shape Token Bar does not understand.
@@ -35,10 +37,15 @@ public protocol OrcaFeedTransport: Sendable {
 /// every 3 s for 30 s while Orca starts up); Orca quitting polls at once.
 ///
 /// Failures: after 3 consecutive socket failures it also runs Orca's CLI, at most once per 60 s. While Orca does not
-/// answer, the last agents are kept, as `.unreachable`, for up to two polls; then the list empties. A changed format
-/// (confirmed by the CLI when the socket reports it) shows `.formatChanged`.
+/// answer, the last agents are kept, as `.unreachable` and dated when they were read, for up to two polls; then the
+/// list empties, which means the count is unknown (not zero). A changed format, once the CLI confirms it, shows
+/// `.formatChanged` until Orca answers in a shape Token Bar reads again or stops running.
 ///
-/// Polling pauses while the display sleeps or the session is locked or switched away; the next reading after that
+/// ``reading`` says what stands behind the current snapshot (its source, whether it is complete, whether it is a
+/// held-over list, and when Orca last answered); it is updated before each delivery.
+///
+/// Polling pauses while the display sleeps or the session is locked or switched away, starting from the state the
+/// system is in when the monitor starts; a reading begun before a pause or resume is dropped, and the next reading
 /// seeds the peak afresh (see ``AgentActivityRecorder``).
 @MainActor
 public final class OrcaAgentMonitor: OrcaAgentFeeding {
@@ -54,6 +61,8 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
             _ completion: @escaping @MainActor (OrcaFetchResult) -> Void) -> Void
         /// Whether to observe NSWorkspace launches, display sleep and session locks.
         public var observesSystemEvents: Bool
+        /// The display and session state right now, read when the monitor starts (observers only see changes).
+        public var currentSystemState: @MainActor () -> SystemState
 
         public init(
             now: @escaping @MainActor () -> Date,
@@ -61,12 +70,14 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
             background: @escaping @MainActor (
                 @escaping @Sendable () -> OrcaFetchResult,
                 @escaping @MainActor (OrcaFetchResult) -> Void) -> Void,
-            observesSystemEvents: Bool)
+            observesSystemEvents: Bool,
+            currentSystemState: @escaping @MainActor () -> SystemState = { SystemState() })
         {
             self.now = now
             self.schedule = schedule
             self.background = background
             self.observesSystemEvents = observesSystemEvents
+            self.currentSystemState = currentSystemState
         }
 
         public static var live: Environment {
@@ -88,8 +99,59 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
                         }
                     }
                 },
-                observesSystemEvents: true)
+                observesSystemEvents: true,
+                currentSystemState: { SystemState.live() })
         }
+    }
+
+    /// Whether the display sleeps and the session is locked or switched away.
+    public struct SystemState: Sendable, Equatable {
+        public var displayAsleep: Bool
+        public var sessionLocked: Bool
+        public var sessionInactive: Bool
+
+        public init(displayAsleep: Bool = false, sessionLocked: Bool = false, sessionInactive: Bool = false) {
+            self.displayAsleep = displayAsleep
+            self.sessionLocked = sessionLocked
+            self.sessionInactive = sessionInactive
+        }
+
+        /// From the window server: the main display's sleep state and the console session's dictionary.
+        public static func live() -> SystemState {
+            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+            return SystemState(
+                displayAsleep: CGDisplayIsAsleep(CGMainDisplayID()) != 0,
+                sessionLocked: session?["CGSSessionScreenIsLocked"] as? Bool == true,
+                sessionInactive: session.map { $0[kCGSessionOnConsoleKey as String] as? Bool == false } ?? false)
+        }
+    }
+
+    /// What stands behind the current snapshot.
+    public struct Reading: Sendable, Equatable {
+        public enum Source: Sendable, Equatable {
+            /// Orca's runtime socket.
+            case socket
+            /// Orca's CLI, the fallback, read at most once a minute.
+            case cli
+        }
+
+        /// Where the agents shown came from; nil when none are shown.
+        public var source: Source?
+        /// When Orca last answered with a usable list (the agents shown, when there are any); nil if it never has.
+        public var lastSuccessAt: Date?
+        /// False when that list left workspaces or agents out: counts and the peak are then lower bounds.
+        public var isComplete: Bool
+        /// True when the agents shown are a list held over from an earlier poll, not this poll's.
+        public var isHeldOver: Bool
+
+        public init(source: Source?, lastSuccessAt: Date?, isComplete: Bool, isHeldOver: Bool) {
+            self.source = source
+            self.lastSuccessAt = lastSuccessAt
+            self.isComplete = isComplete
+            self.isHeldOver = isHeldOver
+        }
+
+        public static let none = Reading(source: nil, lastSuccessAt: nil, isComplete: true, isHeldOver: false)
     }
 
     /// System events that change how the monitor polls.
@@ -121,6 +183,7 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
 
     public private(set) var snapshot: OrcaAgentsSnapshot
     public private(set) var peak: OrcaAgentsPeak = .none
+    public private(set) var reading: Reading = .none
 
     private let transport: any OrcaFeedTransport
     private let recorder: AgentActivityRecorder
@@ -128,19 +191,21 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
 
     private var onUpdate: (@MainActor (OrcaAgentsSnapshot, OrcaAgentsPeak) -> Void)?
     private var isStarted = false
-    /// Bumped by `stop()`, so a reading still in flight is dropped.
+    /// Bumped by `stop()`, and at every pause and resume, so a reading still in flight is dropped.
     private var generation = 0
     private var isPolling = false
-    private var pollsAgainWhenDone = false
+    /// A poll asked for while one was running: nil for none, true when it was a refresh that ignores a pause.
+    private var queuedPollIsForced: Bool?
     private var cancelScheduledPoll: (@MainActor () -> Void)?
     private var pauseReasons: Set<PauseReason> = []
     private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     private var consecutiveSocketFailures = 0
     private var lastFallbackAttempt: Date?
-    private var fallbackReportedFormatChange = false
+    /// The CLI confirmed that Orca's format changed; it stands until a readable answer or Orca stops running.
+    private var formatChangeConfirmed = false
     /// The last agents Orca reported, and when.
-    private var lastGood: (agents: [OrcaAgent], at: Date, viaFallback: Bool)?
+    private var lastGood: (agents: [OrcaAgent], at: Date, viaFallback: Bool, complete: Bool)?
     private var missedPolls = 0
     private var launchGraceUntil: Date?
 
@@ -167,6 +232,12 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         self.onUpdate = onUpdate
         guard !self.isStarted else { return }
         self.isStarted = true
+        // Observers report changes only, and none ran while stopped: start from the system's current state.
+        let state = self.environment.currentSystemState()
+        self.pauseReasons = []
+        if state.displayAsleep { self.pauseReasons.insert(.displayAsleep) }
+        if state.sessionLocked { self.pauseReasons.insert(.sessionLocked) }
+        if state.sessionInactive { self.pauseReasons.insert(.sessionInactive) }
         if self.environment.observesSystemEvents {
             self.observeSystemEvents()
         }
@@ -178,7 +249,9 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         self.isStarted = false
         self.generation += 1
         self.isPolling = false
-        self.pollsAgainWhenDone = false
+        self.queuedPollIsForced = nil
+        self.pauseReasons = []
+        self.launchGraceUntil = nil
         self.cancelScheduledPoll?()
         self.cancelScheduledPoll = nil
         for observer in self.observers {
@@ -233,13 +306,22 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         guard !wasPaused else { return }
         self.cancelScheduledPoll?()
         self.cancelScheduledPoll = nil
+        self.fence()
         // Nothing is seen while paused, so the next reading must not assume agents stayed as they were.
         self.recorder.markGap()
     }
 
     private func resume(_ reason: PauseReason) {
         guard self.pauseReasons.remove(reason) != nil, !self.isPaused else { return }
+        self.fence()
         self.poll()
+    }
+
+    /// Drops any reading in flight and any queued poll: they belong to the other side of a pause boundary.
+    private func fence() {
+        self.generation += 1
+        self.isPolling = false
+        self.queuedPollIsForced = nil
     }
 
     private func observeSystemEvents() {
@@ -271,7 +353,7 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
     private func poll(force: Bool = false) {
         guard self.isStarted, force || !self.isPaused else { return }
         guard !self.isPolling else {
-            self.pollsAgainWhenDone = true
+            self.queuedPollIsForced = (self.queuedPollIsForced ?? false) || force
             return
         }
         self.cancelScheduledPoll?()
@@ -296,7 +378,6 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         switch result {
         case .agents:
             self.consecutiveSocketFailures = 0
-            self.fallbackReportedFormatChange = false
         case .notRunning:
             self.consecutiveSocketFailures = 0
         case .failed, .formatChanged:
@@ -306,7 +387,7 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
                 let transport = self.transport
                 self.environment.background({ transport.fetchFromCLI() }, { [weak self] fallback in
                     guard let self, generation == self.generation, self.isStarted else { return }
-                    self.fallbackReportedFormatChange = fallback == .formatChanged
+                    if fallback == .formatChanged { self.formatChangeConfirmed = true }
                     // A fallback that also failed leaves the socket's reading to speak for this poll.
                     self.finishPoll(fallback == .failed ? result : fallback, viaFallback: fallback != .failed)
                 })
@@ -326,48 +407,67 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
     private func finishPoll(_ result: OrcaFetchResult, viaFallback: Bool) {
         self.isPolling = false
         self.ingest(result, viaFallback: viaFallback)
-        if self.pollsAgainWhenDone {
-            self.pollsAgainWhenDone = false
-            self.poll(force: true)
-        } else {
-            self.scheduleNextPoll()
+        if let force = self.queuedPollIsForced {
+            self.queuedPollIsForced = nil
+            // A queued scheduled poll still respects a pause; only a refresh someone asked for runs through it.
+            if force || !self.isPaused {
+                self.poll(force: force)
+                return
+            }
         }
+        self.scheduleNextPoll()
     }
 
     /// Turns one reading into a snapshot, records the peak, and delivers both.
     func ingest(_ result: OrcaFetchResult, viaFallback: Bool) {
         let now = self.environment.now()
         let snapshot: OrcaAgentsSnapshot
+        let source: Reading.Source = viaFallback ? .cli : .socket
         switch result {
-        case let .agents(agents):
-            self.lastGood = (agents, now, viaFallback)
+        case let .agents(agents, complete):
+            self.lastGood = (agents, now, viaFallback, complete)
             self.missedPolls = 0
+            self.formatChangeConfirmed = false
             snapshot = OrcaAgentsSnapshot(status: .ready, agents: agents, takenAt: now)
+            // An incomplete list still proves at least this many agents were active together.
             self.peak = self.recorder.record(agents, at: now)
+            self.reading = Reading(source: source, lastSuccessAt: now, isComplete: complete, isHeldOver: false)
         case .notRunning:
             self.lastGood = nil
             self.missedPolls = 0
             self.lastFallbackAttempt = nil
-            self.fallbackReportedFormatChange = false
+            // A new runtime will be read afresh.
+            self.formatChangeConfirmed = false
             let installed = self.transport.isInstalled()
             snapshot = .unavailable(installed ? .notRunning : .notInstalled, at: now)
             // Nothing runs without Orca: a known zero, so the day can still roll over.
             self.peak = self.recorder.record([], at: now)
+            self.reading = Reading(source: nil, lastSuccessAt: nil, isComplete: true, isHeldOver: false)
         case .failed, .formatChanged:
-            if let lastGood, lastGood.viaFallback, now.timeIntervalSince(lastGood.at) >= 0,
-               now.timeIntervalSince(lastGood.at) < Cadence.fallback + Cadence.idle
+            let lastSuccessAt = self.lastGood?.at
+            if self.formatChangeConfirmed {
+                // Confirmed by the CLI: neither a transport failure nor an older fallback list hides it.
+                self.missedPolls += 1
+                self.recorder.markGap()
+                snapshot = OrcaAgentsSnapshot(status: .formatChanged, agents: [], takenAt: lastSuccessAt ?? now)
+                self.reading = Reading(source: nil, lastSuccessAt: lastSuccessAt, isComplete: false, isHeldOver: false)
+            } else if let lastGood, lastGood.viaFallback, now.timeIntervalSince(lastGood.at) >= 0,
+                      now.timeIntervalSince(lastGood.at) < Cadence.fallback + Cadence.idle
             {
-                // Running on the fallback: its reading stands until the next fallback run is allowed.
+                // Running on the fallback: its list stands, dated when it was read, until the CLI may run again.
                 snapshot = OrcaAgentsSnapshot(status: .ready, agents: lastGood.agents, takenAt: lastGood.at)
+                self.reading = Reading(
+                    source: .cli, lastSuccessAt: lastGood.at, isComplete: lastGood.complete, isHeldOver: true)
             } else {
                 self.missedPolls += 1
                 self.recorder.markGap()
-                let formatChanged = result == .formatChanged && self.fallbackReportedFormatChange
-                let kept = self.missedPolls <= Self.pollsKeptWhenUnreachable ? self.lastGood?.agents ?? [] : []
+                let kept = self.missedPolls <= Self.pollsKeptWhenUnreachable ? self.lastGood : nil
+                // Dated when Orca last answered: an emptied list is an unknown count, not a reading of zero now.
                 snapshot = OrcaAgentsSnapshot(
-                    status: formatChanged ? .formatChanged : .unreachable,
-                    agents: formatChanged ? [] : kept,
-                    takenAt: kept.isEmpty || formatChanged ? now : self.lastGood?.at ?? now)
+                    status: .unreachable, agents: kept?.agents ?? [], takenAt: lastSuccessAt ?? now)
+                self.reading = Reading(
+                    source: kept.map { $0.viaFallback ? .cli : .socket }, lastSuccessAt: lastSuccessAt,
+                    isComplete: kept?.complete ?? false, isHeldOver: kept != nil)
             }
             self.peak = self.recorder.peak(now: now)
         }
@@ -444,7 +544,7 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
                 self.lock.withLock { self.verifiedRuntimeID = endpoint.runtimeID }
             }
             switch OrcaPsParser.agents(from: try self.client.worktreePS()) {
-            case let .agents(agents): return .agents(agents)
+            case let .agents(agents, complete): return .agents(agents, complete: complete)
             case .formatChanged: return .formatChanged
             }
         } catch {
@@ -460,7 +560,7 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
         guard let appURL = self.applicationURL(), let cli = Self.cliURL(inApp: appURL) else { return .failed }
         guard let output = Self.run(cli, arguments: ["worktree", "ps", "--json"]) else { return .failed }
         switch OrcaPsParser.parse(output) {
-        case let .agents(agents)?: return .agents(agents)
+        case let .agents(agents, complete)?: return .agents(agents, complete: complete)
         case .formatChanged?: return .formatChanged
         case nil: return .failed
         }

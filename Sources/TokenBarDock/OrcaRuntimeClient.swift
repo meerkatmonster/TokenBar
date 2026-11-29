@@ -39,7 +39,8 @@ public final class OrcaRuntimeClient: Sendable {
 
     /// What the process table says about the runtime's pid.
     public enum ProcessCheck: Sendable, Equatable {
-        case alive(uid: uid_t)
+        /// A live process, its owner, and when it started (nil when the table does not say).
+        case alive(uid: uid_t, startedAt: Date?)
         case gone
     }
 
@@ -78,6 +79,9 @@ public final class OrcaRuntimeClient: Sendable {
         let deadline = Deadline(seconds: self.configuration.timeout)
         let descriptor = try Self.connect(to: endpoint.socketPath, deadline: deadline)
         defer { close(descriptor) }
+        // The path checks say who could have bound the socket; this says who is actually listening. The token goes
+        // only to the process the runtime file names, running as this user.
+        try Self.verifyPeer(of: descriptor, expectedPID: endpoint.pid)
 
         let requestID = UUID().uuidString.lowercased()
         var request = try Self.request(id: requestID, method: method, token: endpoint.authToken)
@@ -147,10 +151,18 @@ public final class OrcaRuntimeClient: Sendable {
         guard let data = try? handle.read(upToCount: Self.maximumRuntimeFileSize + 1),
               data.count <= Self.maximumRuntimeFileSize
         else { throw .untrustedRuntimeFile }
+        // Its folder must be as private as the socket's: whoever can replace the file chooses the socket.
+        do throws(OrcaRuntimeError) {
+            try Self.verifyFolderChain(of: (path as NSString).deletingLastPathComponent)
+        } catch {
+            throw .untrustedRuntimeFile
+        }
         guard let file = try? JSONDecoder().decode(RuntimeFile.self, from: data) else { throw .unexpectedFormat }
-        // The file outlives a crashed Orca: a pid that is gone (or reused by someone else's process) means
-        // Orca is not running.
-        guard file.pid > 1, self.checkProcess(file.pid) == .alive(uid: getuid()) else { throw .notRunning }
+        // The file outlives a crashed Orca: a pid that is gone, someone else's, or reused by a process started after
+        // the runtime was published means Orca is not running.
+        guard file.pid > 1, case let .alive(uid, processStart) = self.checkProcess(file.pid), uid == getuid(),
+              Self.isRuntimeProcess(startedAt: processStart, runtimeStartedAt: file.startedAt)
+        else { throw .notRunning }
         guard let socket = file.transports.first(where: { $0.kind == "unix" })?.endpoint else {
             throw .unexpectedFormat
         }
@@ -167,6 +179,21 @@ public final class OrcaRuntimeClient: Sendable {
         var pid: pid_t
         var transports: [Transport]
         var authToken: String
+        /// When the runtime was published, in epoch milliseconds.
+        var startedAt: Double?
+    }
+
+    /// How much later than the runtime's own start time its process may appear to have started (clock granularity).
+    static let processStartTolerance: TimeInterval = 5
+
+    /// Whether a process that started at `startedAt` can be the one that published a runtime at `runtimeStartedAt`:
+    /// a process started after the runtime came up is a later process that reused the pid.
+    static func isRuntimeProcess(startedAt: Date?, runtimeStartedAt: Double?) -> Bool {
+        guard let startedAt, let runtimeStartedAt, runtimeStartedAt.isFinite, runtimeStartedAt > 0 else {
+            return true
+        }
+        let runtime = Date(timeIntervalSince1970: runtimeStartedAt / 1000)
+        return startedAt <= runtime.addingTimeInterval(self.processStartTolerance)
     }
 
     /// Whether `pid` is a live process and whose it is, from the process table. No signal is sent.
@@ -177,14 +204,18 @@ public final class OrcaRuntimeClient: Sendable {
         guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0, size > 0,
               info.kp_proc.p_pid == pid, info.kp_proc.p_stat != SZOMB
         else { return .gone }
-        return .alive(uid: info.kp_eproc.e_ucred.cr_uid)
+        let start = info.kp_proc.p_un.__p_starttime
+        let startedAt = start.tv_sec > 0
+            ? Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
+            : nil
+        return .alive(uid: info.kp_eproc.e_ucred.cr_uid, startedAt: startedAt)
     }
 
     // MARK: Socket trust
 
-    /// The socket must be a socket this user owns that nobody else can write, in a folder this user owns that
-    /// nobody else can write, whose own parent nobody but this user or root can rename it out of. That rules out a
-    /// listener planted by another user, including in a shared folder such as `/tmp`.
+    /// The socket must be a socket this user owns that nobody else can write, in a folder chain only this user and
+    /// root control (see ``verifyFolderChain(of:)``). That rules out a listener planted by another user, including in
+    /// a shared folder such as `/tmp`. The connected peer is checked as well (``verifyPeer(of:expectedPID:)``).
     static func verifySocket(at path: String) throws(OrcaRuntimeError) {
         guard path.hasPrefix("/"), path.utf8.count < Self.maximumSocketPathLength else { throw .untrustedSocket }
         let uid = getuid()
@@ -195,15 +226,45 @@ public final class OrcaRuntimeClient: Sendable {
         guard socket.st_mode & S_IFMT == S_IFSOCK, socket.st_uid == uid, socket.st_mode & 0o022 == 0 else {
             throw .untrustedSocket
         }
-        let directory = (path as NSString).deletingLastPathComponent
+        try self.verifyFolderChain(of: (path as NSString).deletingLastPathComponent)
+    }
+
+    /// The folder must be a real folder (not a link) this user owns that nobody else can write. Every folder above
+    /// it, after resolving links such as `/tmp`, must belong to this user or root and be writable by nobody else
+    /// unless it is sticky (as `/private/tmp` is), so nobody else can rename or replace anything along the way.
+    static func verifyFolderChain(of directory: String) throws(OrcaRuntimeError) {
+        let uid = getuid()
         var folder = stat()
-        guard lstat(directory, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR, folder.st_uid == uid,
-              folder.st_mode & 0o022 == 0
+        guard directory.hasPrefix("/"), lstat(directory, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR,
+              folder.st_uid == uid, folder.st_mode & 0o022 == 0
         else { throw .untrustedSocket }
-        let parent = (directory as NSString).deletingLastPathComponent
-        var grandparent = stat()
-        guard stat(parent, &grandparent) == 0, grandparent.st_uid == uid || grandparent.st_uid == 0 else {
+        guard let resolved = realpath((directory as NSString).deletingLastPathComponent, nil) else {
             throw .untrustedSocket
+        }
+        var ancestor = String(cString: resolved)
+        free(resolved)
+        while true {
+            var status = stat()
+            guard lstat(ancestor, &status) == 0, status.st_mode & S_IFMT == S_IFDIR,
+                  status.st_uid == uid || status.st_uid == 0,
+                  status.st_mode & 0o022 == 0 || status.st_mode & S_ISVTX != 0
+            else { throw .untrustedSocket }
+            if ancestor == "/" { return }
+            ancestor = (ancestor as NSString).deletingLastPathComponent
+        }
+    }
+
+    /// The process at the other end must be `expectedPID`, running as this user, before the token is sent.
+    static func verifyPeer(of descriptor: Int32, expectedPID: pid_t) throws(OrcaRuntimeError) {
+        var credentials = xucred()
+        var length = socklen_t(MemoryLayout<xucred>.size)
+        guard getsockopt(descriptor, SOL_LOCAL, LOCAL_PEERCRED, &credentials, &length) == 0,
+              credentials.cr_version == XUCRED_VERSION, credentials.cr_uid == getuid()
+        else { throw .untrustedPeer }
+        var pid: pid_t = 0
+        length = socklen_t(MemoryLayout<pid_t>.size)
+        guard getsockopt(descriptor, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0, pid == expectedPID else {
+            throw .untrustedPeer
         }
     }
 
@@ -437,6 +498,8 @@ public enum OrcaRuntimeError: Error, Equatable, Sendable, CustomStringConvertibl
     case untrustedRuntimeFile
     /// The socket or its folder is not this user's, or others can write to it.
     case untrustedSocket
+    /// The process listening on the socket is not the runtime the file names, or not this user's.
+    case untrustedPeer
     case connectFailed(errno: Int32)
     case timedOut
     case responseTooLarge
@@ -474,6 +537,7 @@ public enum OrcaRuntimeError: Error, Equatable, Sendable, CustomStringConvertibl
         case .notRunning: "Orca is not running"
         case .untrustedRuntimeFile: "Orca's runtime file is not private to this user"
         case .untrustedSocket: "Orca's runtime socket is not private to this user"
+        case .untrustedPeer: "Orca's runtime socket is held by another process"
         case let .connectFailed(code): "could not connect to Orca: errno \(code)"
         case .timedOut: "Orca did not answer in time"
         case .responseTooLarge: "Orca's answer was larger than the limit"

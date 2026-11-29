@@ -79,9 +79,11 @@ public final class AgentActivityRecorder {
     // MARK: Readings
 
     /// Today's peak as of `now`.
+    /// After the clock was turned back, a peak can be dated later than `now`; that time is impossible, so it is left
+    /// out (the count stands) until a reading of the same count dates it again.
     public func peak(now: Date = Date()) -> OrcaAgentsPeak {
         guard let day = self.history.day(Self.dayKey(for: now, calendar: self.calendar)) else { return .none }
-        return OrcaAgentsPeak(count: day.peak, at: day.at)
+        return OrcaAgentsPeak(count: day.peak, at: day.at > now ? nil : day.at)
     }
 
     /// Records one reading of Orca's agents and returns today's peak. The first reading after launch, or after
@@ -110,12 +112,12 @@ public final class AgentActivityRecorder {
             earliest = max(dayStart, last.at)
             // Midnight passed between the two readings: the agents active then carry into the new day.
             if last.at < dayStart, last.count > 0 {
-                changed = self.history.raise(today, to: last.count, at: dayStart) || changed
+                changed = self.history.raise(today, to: last.count, at: dayStart, now: now) || changed
             }
         }
         if count > 0 {
             let at = min(now, max(earliest, together ?? now))
-            changed = self.history.raise(today, to: count, at: at) || changed
+            changed = self.history.raise(today, to: count, at: at, now: now) || changed
         }
         self.lastReading = (count, now)
         if changed {
@@ -296,11 +298,14 @@ public struct AgentActivityHistory: Codable, Equatable, Sendable {
         self.days.last { $0.day == key }
     }
 
-    /// Raises `key`'s peak to `count` dated `at`, if that is higher. Returns whether anything changed.
-    mutating func raise(_ key: String, to count: Int, at: Date) -> Bool {
+    /// Raises `key`'s peak to `count` dated `at`, if that is higher. A peak dated after `now` (the clock was turned
+    /// back) is re-dated by a reading of the same count, since that reading shows when the count was reached.
+    /// Returns whether anything changed.
+    mutating func raise(_ key: String, to count: Int, at: Date, now: Date = .distantFuture) -> Bool {
         let count = min(count, Self.maximumPeak)
         if let index = self.days.firstIndex(where: { $0.day == key }) {
-            guard count > self.days[index].peak else { return false }
+            let stored = self.days[index]
+            guard count > stored.peak || (count == stored.peak && stored.at > now && at <= now) else { return false }
             self.days[index].peak = count
             self.days[index].at = at
             return true
