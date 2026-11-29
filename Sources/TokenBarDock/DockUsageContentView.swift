@@ -1,69 +1,315 @@
 import AppKit
 
-/// Draws the usage readout: session quotas on one half, weekly on the other.
+/// Draws the usage readout: session quotas on one half, weekly on the other, and the Orca AGENTS section when the
+/// snapshot carries one.
 @MainActor
 final class DockUsageContentView: DockPanelContentView {
     var snapshot: DockPanelSnapshot = .empty {
-        didSet { self.refreshDescription() }
+        didSet {
+            self.updateHoveredAgentsTarget()
+            self.refreshDescription()
+        }
+    }
+
+    /// A click on the AGENTS section, its pause glyph or its Resume control. When nil, those clicks open the
+    /// usage menu like any other.
+    var onAgentsClick: ((DockAgentsHitTarget) -> Void)?
+
+    /// Injectable clock for the pause timer, the reminder and the previews.
+    var now: () -> Date = Date.init
+
+    /// The section part under the pointer, for hover feedback.
+    private(set) var hoveredAgentsTarget: DockAgentsHitTarget?
+    private var hoverLocation: CGPoint?
+    /// What each hover-preview rectangle stands for, by the tag AppKit returned.
+    fileprivate var toolTipParts: [NSView.ToolTipTag: DockUsageToolTipPart] = [:]
+
+    override var metrics: DockPanelMetrics {
+        didSet { if self.metrics != oldValue { self.refreshDescription() } }
+    }
+
+    override var edge: DockEdge {
+        didSet { if self.edge != oldValue { self.refreshDescription() } }
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize != self.frame.size
+        super.setFrameSize(newSize)
+        if changed { self.refreshDescription() }
     }
 
     override var accessibilityTitle: String {
-        "Token Bar usage"
+        self.agents == nil ? "Token Bar usage" : "Token Bar usage and Orca agents"
     }
 
     override var contentDescription: String {
-        DockUsageFormatting.summary(for: self.snapshot)
+        let now = self.now()
+        let usage = DockUsageFormatting.summary(for: self.snapshot, now: now)
+        guard let agents else { return usage }
+        return usage + "\n" + DockAgentsFormatting.summary(for: agents, now: now)
+    }
+
+    /// The AGENTS section's input, or nil when it is not shown.
+    var agents: DockAgentsSummary? {
+        guard let agents = self.snapshot.agents, agents.status != .notInstalled else { return nil }
+        return agents
+    }
+
+    /// Where everything goes at the current size. Nil while the panel is too small to draw.
+    var sectionLayout: DockUsageSectionLayout? {
+        guard let content = self.contentRect else { return nil }
+        return DockUsageSectionLayout(
+            bounds: self.bounds,
+            content: content,
+            metrics: self.metrics,
+            edge: self.edge,
+            isCompact: self.isCompact,
+            showsAgents: self.agents != nil,
+            badgeWidth: self.agents.map { self.agentsBadgeContent(for: $0).width } ?? 0,
+            hairline: self.hairline)
+    }
+
+    /// The inside of the full or narrow section, when one is shown.
+    func agentsSectionLayout(in layout: DockUsageSectionLayout) -> DockAgentsSectionLayout? {
+        guard let agents, let style = layout.agentsStyle, style != .badge,
+              let section = layout.agentsSection, let region = layout.agentsRegion
+        else { return nil }
+        return DockAgentsSectionLayout(
+            section: section,
+            region: region,
+            style: style,
+            summary: agents,
+            bounds: self.bounds,
+            metrics: self.metrics,
+            edge: self.edge)
+    }
+
+    // MARK: - Click routing
+
+    /// Which part of the AGENTS section `point` (view coordinates) falls on; nil outside it.
+    func agentsHitTarget(at point: CGPoint) -> DockAgentsHitTarget? {
+        guard let agents, let layout = self.sectionLayout else { return nil }
+        if let badgeHit = layout.badgeHitRect {
+            guard badgeHit.contains(point) else { return nil }
+            return agents.pause.isPaused ? .pauseButton : .agents
+        }
+        guard let region = layout.agentsRegion, region.contains(point) else { return nil }
+        if let inner = self.agentsSectionLayout(in: layout) {
+            if inner.glyphHitRect?.contains(point) == true { return .pauseButton }
+            if inner.resumeHitRect?.contains(point) == true { return .resumeButton }
+        }
+        return .agents
+    }
+
+    override func handleClick(at point: CGPoint?) {
+        if let point, let onAgentsClick, let target = self.agentsHitTarget(at: point) {
+            DockClickTrace.log("agentsClick target=\(target)")
+            onAgentsClick(target)
+            return
+        }
+        super.handleClick(at: point)
+    }
+
+    override func hoverLocationChanged(_ point: CGPoint?) {
+        self.hoverLocation = point
+        self.updateHoveredAgentsTarget()
+    }
+
+    private func updateHoveredAgentsTarget() {
+        let target = self.hoverLocation.flatMap { self.agentsHitTarget(at: $0) }
+        // Only the two controls react; the section as a whole shares the panel's own hover wash.
+        let control = target == .agents && self.sectionLayout?.badge == nil ? nil : target
+        guard control != self.hoveredAgentsTarget else { return }
+        self.hoveredAgentsTarget = control
+        self.needsDisplay = true
+    }
+
+    // MARK: - Hover previews
+
+    /// The hover-preview rectangles, which never overlap, and what each one describes.
+    var toolTipRegions: [(rect: CGRect, part: DockUsageToolTipPart)] {
+        guard self.agents != nil, let layout = self.sectionLayout else { return [] }
+        var specific: [(CGRect, DockUsageToolTipPart)] = []
+        let agentsArea: CGRect
+        if let badgeHit = layout.badgeHitRect {
+            agentsArea = badgeHit.intersection(self.bounds)
+        } else if let region = layout.agentsRegion {
+            agentsArea = region.intersection(self.bounds)
+            if let inner = self.agentsSectionLayout(in: layout) {
+                if let glyph = inner.glyphHitRect {
+                    specific.append((glyph.intersection(self.bounds), .pauseButton))
+                }
+                if let resume = inner.resumeHitRect {
+                    specific.append((resume.intersection(self.bounds), .resumeButton))
+                }
+                for (row, content) in zip(inner.rows, inner.rowContents) {
+                    let part: DockUsageToolTipPart
+                    switch content {
+                    case let .attention(index): part = .attention(index)
+                    case let .more(count): part = .more(count)
+                    case .active, .peak, .frozen, .pauseTime, .resume: continue
+                    }
+                    // Rows reach across the whole region so the preview does not flicker between them.
+                    let gap = 1 * self.metrics.scale
+                    let rect = CGRect(x: region.minX, y: row.minY - gap, width: region.width, height: row.height
+                        + gap * 2)
+                    specific.append((rect, part))
+                }
+            }
+        } else {
+            return []
+        }
+        var regions: [(rect: CGRect, part: DockUsageToolTipPart)] = []
+        var taken: [CGRect] = []
+        for (rect, part) in specific where !rect.isEmpty {
+            for piece in Self.subtracting(taken, from: [rect]) {
+                regions.append((piece, part))
+            }
+            taken.append(rect)
+        }
+        for piece in Self.subtracting(taken, from: [agentsArea]) {
+            regions.append((piece, .agents))
+        }
+        for piece in Self.subtracting([agentsArea], from: [self.bounds]) {
+            regions.append((piece, .usage))
+        }
+        return regions.filter { $0.rect.width > 0.01 && $0.rect.height > 0.01 }
+    }
+
+    override func applyToolTips(description: String) {
+        self.toolTip = nil
+        self.removeAllToolTips()
+        self.toolTipParts = [:]
+        let regions = self.toolTipRegions
+        guard !regions.isEmpty else {
+            super.applyToolTips(description: description)
+            return
+        }
+        for region in regions {
+            let tag = self.addToolTip(region.rect, owner: self, userData: nil)
+            self.toolTipParts[tag] = region.part
+        }
+    }
+
+    /// The preview for one part of the panel, built when AppKit asks so ages are current.
+    func toolTipText(for part: DockUsageToolTipPart) -> String {
+        let now = self.now()
+        guard let agents else { return DockUsageFormatting.summary(for: self.snapshot, now: now) }
+        switch part {
+        case .usage:
+            return DockUsageFormatting.summary(for: self.snapshot, now: now)
+        case .agents:
+            return DockAgentsFormatting.summary(for: agents, now: now)
+        case let .attention(index):
+            guard agents.attention.indices.contains(index) else {
+                return DockAgentsFormatting.summary(for: agents, now: now)
+            }
+            return DockAgentsFormatting.attentionPreview(for: agents.attention[index], now: now)
+        case let .more(count):
+            return DockAgentsFormatting.morePreview(for: Array(agents.attention.suffix(count)), now: now)
+        case .pauseButton:
+            if case let .failed(message) = agents.pause {
+                return DockAgentsFormatting.pauseSentence(.failed(message: message), now: now) ?? "Pause problem."
+            }
+            return "Pause all agents…"
+        case .resumeButton:
+            let detail = DockAgentsFormatting.pauseSentence(agents.pause, now: now).map { "\n\($0)" } ?? ""
+            return "Resume all agents now" + detail
+        }
+    }
+
+    /// `rects` with every rectangle in `holes` cut out, as non-overlapping rectangles.
+    static func subtracting(_ holes: [CGRect], from rects: [CGRect]) -> [CGRect] {
+        holes.reduce(rects) { pieces, hole in
+            pieces.flatMap { piece -> [CGRect] in
+                let cut = piece.intersection(hole)
+                guard !cut.isNull, cut.width > 0, cut.height > 0 else { return [piece] }
+                return [
+                    CGRect(x: piece.minX, y: cut.maxY, width: piece.width, height: piece.maxY - cut.maxY),
+                    CGRect(x: piece.minX, y: piece.minY, width: piece.width, height: cut.minY - piece.minY),
+                    CGRect(x: piece.minX, y: cut.minY, width: cut.minX - piece.minX, height: cut.height),
+                    CGRect(x: cut.maxX, y: cut.minY, width: piece.maxX - cut.maxX, height: cut.height),
+                ].filter { $0.width > 0 && $0.height > 0 }
+            }
+        }
+    }
+
+    // MARK: - Accessibility actions
+
+    /// Show agents, pause and resume, beside the panel's own press (usage menu) and show-menu actions.
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        guard let agents, self.onAgentsClick != nil else { return super.accessibilityCustomActions() }
+        var actions = [self.agentsAction("Show Orca agents", target: .agents)]
+        switch agents.pause {
+        case .paused:
+            actions.append(self.agentsAction("Resume agents", target: .resumeButton))
+            actions.append(self.agentsAction("Pause options", target: .pauseButton))
+        case .running, .failed:
+            if agents.status != .notRunning {
+                actions.append(self.agentsAction("Pause agents…", target: .pauseButton))
+            } else if case .failed = agents.pause {
+                actions.append(self.agentsAction("Pause options", target: .pauseButton))
+            }
+        case .pausing, .resuming:
+            break
+        }
+        return actions
+    }
+
+    private func agentsAction(_ name: String, target: DockAgentsHitTarget) -> NSAccessibilityCustomAction {
+        NSAccessibilityCustomAction(name: name) { [weak self] in
+            guard let self, self.onAgentsClick != nil else { return false }
+            DockClickTrace.log("accessibilityAgentsAction target=\(target)")
+            // The action usually opens a menu, which blocks while it tracks; answer the assistive app first.
+            Task { @MainActor [weak self] in
+                self?.onAgentsClick?(target)
+            }
+            return true
+        }
     }
 
     // MARK: - Drawing
 
     override func drawContent(in content: CGRect) {
-        let scale = self.metrics.scale
+        guard let layout = self.sectionLayout else { return }
+        let agents = self.agents
         guard !self.snapshot.providers.isEmpty else {
-            self.drawCenteredMessage(self.snapshot.emptyText, in: content)
+            self.drawCenteredMessage(self.snapshot.emptyText, in: layout.usage)
+            if let agents {
+                self.drawSeparators(layout)
+                self.drawAgentsSection(layout, summary: agents, now: self.now())
+            }
             return
         }
         if self.isCompact {
-            self.drawCompactGrid(in: content)
-            return
+            self.drawCompactGrid(in: layout.usage)
+        } else if let session = layout.session, let weekly = layout.weekly {
+            self.drawSeparators(layout)
+            let reserve = layout.badge.map { $0.width + 3 * self.metrics.scale }
+            // When the badge leaves its half too little room for the title, both halves shrink to initials, so
+            // they still match.
+            var initials = false
+            if let reserve, let half = layout.badgeHalf {
+                let title = half == .session ? self.snapshot.sessionTitle : self.snapshot.weeklyTitle
+                let width = (half == .session ? session : weekly).width - reserve
+                initials = self.headerText(title).size().width > width
+            }
+            self.drawHalf(.session, title: self.snapshot.sessionTitle, in: session,
+                          trailingReserve: layout.badgeHalf == .session ? reserve : nil,
+                          reservesHeader: layout.badge != nil, initials: initials)
+            self.drawHalf(.weekly, title: self.snapshot.weeklyTitle, in: weekly,
+                          trailingReserve: layout.badgeHalf == .weekly ? reserve : nil,
+                          reservesHeader: layout.badge != nil, initials: initials)
         }
-
-        let gap = (self.edge.isHorizontal ? 12 : 10) * scale
-        let sessionRect: CGRect
-        let weeklyRect: CGRect
-        if self.edge.isHorizontal {
-            let width = (content.width - gap) / 2
-            sessionRect = CGRect(x: content.minX, y: content.minY, width: width, height: content.height)
-            weeklyRect = CGRect(x: content.maxX - width, y: content.minY, width: width, height: content.height)
-        } else {
-            // Side Docks stack the halves: session on top, weekly below.
-            let height = (content.height - gap) / 2
-            sessionRect = CGRect(x: content.minX, y: content.maxY - height, width: content.width, height: height)
-            weeklyRect = CGRect(x: content.minX, y: content.minY, width: content.width, height: height)
+        if let agents {
+            self.drawAgentsSection(layout, summary: agents, now: self.now())
         }
-
-        self.drawSeparator(in: content)
-        self.drawHalf(.session, title: self.snapshot.sessionTitle, in: sessionRect)
-        self.drawHalf(.weekly, title: self.snapshot.weeklyTitle, in: weeklyRect)
     }
 
-    private func drawSeparator(in content: CGRect) {
-        let hairline = self.hairline
+    private func drawSeparators(_ layout: DockUsageSectionLayout) {
         NSColor.labelColor.withAlphaComponent(0.14).setFill()
-        if self.edge.isHorizontal {
-            let height = content.height * 0.72
-            CGRect(
-                x: content.midX - hairline / 2,
-                y: content.midY - height / 2,
-                width: hairline,
-                height: height).fill()
-        } else {
-            let width = content.width * 0.72
-            CGRect(
-                x: content.midX - width / 2,
-                y: content.midY - hairline / 2,
-                width: width,
-                height: hairline).fill()
+        for separator in layout.separators {
+            separator.fill()
         }
     }
 
@@ -81,7 +327,7 @@ final class DockUsageContentView: DockPanelContentView {
         ]
 
         // Column headers shrink to their initials: "S" and "W".
-        let headerHeight = (9 * scale).rounded(.up)
+        let headerHeight = DockUsageSectionLayout.headerHeight(metrics: self.metrics)
         for column in columns {
             let header = self.headerText(String(column.title.prefix(1)))
             header.draw(at: CGPoint(
@@ -143,18 +389,39 @@ final class DockUsageContentView: DockPanelContentView {
         }
     }
 
-    private func drawHalf(_ kind: DockUsageWindowKind, title: String, in rect: CGRect) {
+    /// - Parameters:
+    ///   - trailingReserve: room kept free at the header's right end for the agents badge. The title shrinks to
+    ///     its initial when it would not fit beside it.
+    ///   - reservesHeader: keeps the header row even when the Dock is too small for header text, so the badge
+    ///     never overlaps a row.
+    ///   - initials: draws only the title's initial, as the one-icon grid does.
+    private func drawHalf(
+        _ kind: DockUsageWindowKind,
+        title: String,
+        in rect: CGRect,
+        trailingReserve: CGFloat? = nil,
+        reservesHeader: Bool = false,
+        initials: Bool = false)
+    {
         let scale = self.metrics.scale
         var rowsRect = rect
 
         // The header is the first thing to go when the Dock is set very small.
-        if self.metrics.tileSize >= 34 {
-            let headerHeight = (9 * scale).rounded(.up)
-            let header = self.headerText(title)
-            NSGraphicsContext.saveGraphicsState()
-            NSBezierPath(rect: rect).addClip()
-            header.draw(at: CGPoint(x: rect.minX, y: rect.maxY - headerHeight))
-            NSGraphicsContext.restoreGraphicsState()
+        let showsHeader = self.metrics.tileSize >= DockUsageSectionLayout.headerMinimumTileSize
+        if showsHeader || reservesHeader {
+            let headerHeight = DockUsageSectionLayout.headerHeight(metrics: self.metrics)
+            if showsHeader {
+                let available = rect.width - (trailingReserve ?? 0)
+                var header = self.headerText(title)
+                if initials || header.size().width > available {
+                    header = self.headerText(String(title.prefix(1)))
+                }
+                NSGraphicsContext.saveGraphicsState()
+                NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: max(0, available), height: rect.height))
+                    .addClip()
+                header.draw(at: CGPoint(x: rect.minX, y: rect.maxY - headerHeight))
+                NSGraphicsContext.restoreGraphicsState()
+            }
             rowsRect.size.height -= headerHeight + 3 * scale
         }
 
@@ -327,5 +594,26 @@ struct DockPanelRowLayout: Equatable {
         self.columnGap = columnGap
         self.columnWidth = (availableWidth - CGFloat(usedColumns - 1) * columnGap) / CGFloat(usedColumns)
         self.isLarge = visibleCount == 1
+    }
+}
+
+/// A part of the usage panel with a hover preview of its own.
+enum DockUsageToolTipPart: Equatable {
+    case usage
+    case agents
+    case attention(Int)
+    case more(Int)
+    case pauseButton
+    case resumeButton
+}
+
+extension DockUsageContentView: NSViewToolTipOwner {
+    func view(
+        _ view: NSView,
+        stringForToolTip tag: NSView.ToolTipTag,
+        point: NSPoint,
+        userData data: UnsafeMutableRawPointer?) -> String
+    {
+        self.toolTipText(for: self.toolTipParts[tag] ?? .usage)
     }
 }

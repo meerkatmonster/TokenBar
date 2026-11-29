@@ -28,6 +28,8 @@ class DockPanelContentView: NSView {
     private var isHovered = false { didSet { if self.isHovered != oldValue { self.needsDisplay = true } } }
     private var isPressed = false { didSet { if self.isPressed != oldValue { self.needsDisplay = true } } }
     private var dragStartLocation: CGPoint?
+    /// Where the current press began, in view coordinates, so a click can be routed by where it landed.
+    private var pressLocation: CGPoint?
     private var isDragging = false
     private var hoverTrackingArea: NSTrackingArea?
 
@@ -63,11 +65,25 @@ class DockPanelContentView: NSView {
     /// Call after the data behind ``contentDescription`` changes. Also used for periodic redraws.
     func refreshDescription() {
         let description = self.contentDescription
-        self.toolTip = description.isEmpty ? nil : description
+        self.applyToolTips(description: description)
         self.setAccessibilityLabel(self.accessibilityTitle)
         self.setAccessibilityValue(description)
         self.needsDisplay = true
     }
+
+    /// Sets the hover text. Subclasses that give parts of the panel their own previews override this.
+    func applyToolTips(description: String) {
+        self.toolTip = description.isEmpty ? nil : description
+    }
+
+    /// A click that was not a drag. `point` is where the press began, in view coordinates; nil when an assistive
+    /// app pressed the panel. Subclasses route clicks on parts of the panel; the default opens the panel's menu.
+    func handleClick(at point: CGPoint?) {
+        self.onClick?()
+    }
+
+    /// The pointer moved over the panel (`point`), or left it (nil). For hover feedback on parts of the panel.
+    func hoverLocationChanged(_ point: CGPoint?) {}
 
     /// True when the panel has narrowed to a single Dock icon and should show its compact readout.
     var isCompact: Bool {
@@ -95,7 +111,7 @@ class DockPanelContentView: NSView {
         }
         let area = NSTrackingArea(
             rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: self,
             userInfo: nil)
         self.addTrackingArea(area)
@@ -108,6 +124,11 @@ class DockPanelContentView: NSView {
 
     override func mouseExited(with event: NSEvent) {
         self.isHovered = false
+        self.hoverLocationChanged(nil)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        self.hoverLocationChanged(self.convert(event.locationInWindow, from: nil))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -117,6 +138,7 @@ class DockPanelContentView: NSView {
                 + "windowVisible=\(self.window?.isVisible ?? false) appActive=\(NSApp?.isActive ?? false) "
                 + "previousStillDown=\(self.dragStartLocation != nil)")
         self.dragStartLocation = NSEvent.mouseLocation
+        self.pressLocation = self.convert(event.locationInWindow, from: nil)
         self.isDragging = false
         self.isPressed = true
     }
@@ -142,13 +164,15 @@ class DockPanelContentView: NSView {
                 + "hadMouseDown=\(self.dragStartLocation != nil) wasDragging=\(self.isDragging) "
                 + "onClick=\(self.onClick == nil ? "nil" : "set")")
         let wasDragging = self.isDragging
+        let pressLocation = self.pressLocation
         self.dragStartLocation = nil
+        self.pressLocation = nil
         self.isDragging = false
         self.isPressed = false
         if wasDragging {
             self.onDragEnded?()
         } else {
-            self.onClick?()
+            self.handleClick(at: pressLocation)
         }
     }
 
@@ -165,7 +189,7 @@ class DockPanelContentView: NSView {
         DockClickTrace.log("accessibilityPress view=\(self.traceName)")
         // A click usually opens a menu, which blocks while it tracks; answer the assistive app first.
         Task { @MainActor [weak self] in
-            self?.onClick?()
+            self?.handleClick(at: nil)
         }
         return true
     }
@@ -192,16 +216,21 @@ class DockPanelContentView: NSView {
     // MARK: - Drawing
 
     override final func draw(_ dirtyRect: NSRect) {
-        let scale = self.metrics.scale
         self.drawInteractionWash()
+        guard let content = self.contentRect else { return }
+        self.drawContent(in: content)
+    }
 
+    /// The Dock-matched rectangle the readout draws in; nil when the panel is too small to draw anything.
+    var contentRect: CGRect? {
+        let scale = self.metrics.scale
         let insetAlongAxis = self.metrics.barPadding + 2 * scale
         let insetAcrossAxis = max(4, self.metrics.barPadding - 1 * scale)
         let content = self.edge.isHorizontal
             ? self.bounds.insetBy(dx: insetAlongAxis, dy: insetAcrossAxis)
             : self.bounds.insetBy(dx: insetAcrossAxis, dy: insetAlongAxis)
-        guard content.width > 8, content.height > 8 else { return }
-        self.drawContent(in: content)
+        guard content.width > 8, content.height > 8 else { return nil }
+        return content
     }
 
     private func drawInteractionWash() {
@@ -234,12 +263,16 @@ class DockPanelContentView: NSView {
             options: [.usesLineFragmentOrigin])
     }
 
-    func headerText(_ title: String) -> NSAttributedString {
+    func headerText(_ title: String, color: NSColor = .secondaryLabelColor) -> NSAttributedString {
         NSAttributedString(string: title.uppercased(), attributes: [
-            .font: NSFont.systemFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold),
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .font: self.headerFont,
+            .foregroundColor: color,
             .kern: 0.5 * self.metrics.scale,
         ])
+    }
+
+    var headerFont: NSFont {
+        NSFont.systemFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold)
     }
 
     /// A rounded meter: a faint track with `fraction` of it filled.

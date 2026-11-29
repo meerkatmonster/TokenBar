@@ -217,3 +217,231 @@ public enum DockUsageFormatting {
         }.joined(separator: "\n")
     }
 }
+
+// MARK: - Orca agents
+
+/// Words and sentences for the usage panel's AGENTS section: what it draws, its hover previews and what VoiceOver
+/// reads. Workspace names appear only in the previews and the spoken text, never in what is drawn.
+public enum DockAgentsFormatting {
+    /// How many attention items the section's summary names before it says "and N more".
+    public static let summaryItemLimit = 3
+
+    /// The agent kind as drawn and spoken.
+    public static func kindName(_ kind: OrcaAgentKind) -> String {
+        switch kind {
+        case .claude: "Claude"
+        case .codex: "Codex"
+        case .other: "Agent"
+        }
+    }
+
+    /// The single word drawn on an attention row. Empty for states that never need attention.
+    public static func stateWord(_ state: OrcaAgentState) -> String {
+        switch state {
+        case .needsAnswer: "asks"
+        case .needsApproval: "approve"
+        case .failed: "failed"
+        case .stopped: "stopped"
+        case .working, .monitoring, .finished, .unknown: ""
+        }
+    }
+
+    /// The state in words, after the agent kind: "Claude asks a question".
+    public static func statePhrase(_ state: OrcaAgentState) -> String {
+        switch state {
+        case .needsAnswer: "asks a question"
+        case .needsApproval: "wants approval"
+        case .failed: "failed"
+        case .stopped: "stopped"
+        case .working: "is working"
+        case .monitoring: "is monitoring a job"
+        case .finished: "finished"
+        case .unknown: "is in a state Token Bar does not know"
+        }
+    }
+
+    /// "Workspace (Project)", or just the workspace when the two names match.
+    public static func workspaceLabel(_ workspace: OrcaWorkspaceRef) -> String {
+        let name = workspace.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let project = workspace.projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return project.isEmpty ? "an unnamed workspace" : project }
+        if project.isEmpty || project.caseInsensitiveCompare(name) == .orderedSame { return name }
+        return "\(name) (\(project))"
+    }
+
+    /// A short duration for drawing: `<1m`, `12m`, `1h 5m`, `2d 3h`.
+    public static func shortDuration(_ interval: TimeInterval) -> String {
+        guard interval >= 60 else { return "<1m" }
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        return DockUsageFormatting.countdown(to: now.addingTimeInterval(interval), now: now)
+    }
+
+    /// A duration in words: `under a minute`, `3 min`, `1 hr 5 min`, `2 days`.
+    public static func spokenDuration(_ interval: TimeInterval) -> String {
+        let minutes = Int(max(0, interval) / 60)
+        if minutes < 1 { return "under a minute" }
+        if minutes < 60 { return "\(minutes) min" }
+        let hours = minutes / 60
+        if hours < 24 {
+            let rest = minutes % 60
+            return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
+        }
+        let days = hours / 24
+        return days == 1 ? "1 day" : "\(days) days"
+    }
+
+    /// How long the agent has been in its state: "waiting 3 min", "failed 12 min ago". Nil when unknown.
+    public static func waitDescription(for agent: OrcaAgent, now: Date = Date()) -> String? {
+        guard let since = agent.since else { return nil }
+        let interval = now.timeIntervalSince(since)
+        switch agent.state {
+        case .needsAnswer, .needsApproval: return "waiting \(self.spokenDuration(interval))"
+        case .failed: return "failed \(self.spokenAgo(interval))"
+        case .stopped: return "stopped \(self.spokenAgo(interval))"
+        case .working, .monitoring, .finished, .unknown: return "for \(self.spokenDuration(interval))"
+        }
+    }
+
+    private static func spokenAgo(_ interval: TimeInterval) -> String {
+        interval < 60 ? "just now" : "\(self.spokenDuration(interval)) ago"
+    }
+
+    /// One attention item in a sentence: "Claude asks a question in Alpha (Project), waiting 3 min".
+    public static func attentionSentence(for agent: OrcaAgent, now: Date = Date()) -> String {
+        var text = "\(self.kindName(agent.kind)) \(self.statePhrase(agent.state)) in "
+            + self.workspaceLabel(agent.workspace)
+        if let wait = self.waitDescription(for: agent, now: now) {
+            text += ", \(wait)"
+        }
+        return text
+    }
+
+    /// The hover preview for one attention row: what, where, and for how long.
+    public static func attentionPreview(for agent: OrcaAgent, now: Date = Date()) -> String {
+        var lines = ["\(self.kindName(agent.kind)) \(self.statePhrase(agent.state))"]
+        lines.append(self.workspaceLabel(agent.workspace))
+        if let wait = self.waitDescription(for: agent, now: now) {
+            lines.append(wait.prefix(1).uppercased() + wait.dropFirst())
+        }
+        if case .chat = agent.surface, agent.state.needsUser {
+            lines.append("Opens its workspace in Orca")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// "need you" when every item waits on the user, otherwise "need attention"; singular for one.
+    public static func attentionVerb(for agents: [OrcaAgent]) -> String {
+        let one = agents.count == 1
+        if agents.allSatisfy(\.state.needsUser) {
+            return one ? "needs you" : "need you"
+        }
+        return one ? "needs attention" : "need attention"
+    }
+
+    /// The hover preview for the "+N more" row: the items it stands for.
+    public static func morePreview(for hidden: [OrcaAgent], now: Date = Date()) -> String {
+        guard !hidden.isEmpty else { return "" }
+        let limit = 5
+        var lines = ["\(hidden.count) more \(self.attentionVerb(for: hidden)):"]
+        lines += hidden.prefix(limit).map { self.attentionSentence(for: $0, now: now) }
+        if hidden.count > limit {
+            lines.append("and \(hidden.count - limit) more")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// True once an untimed pause has lasted ``AgentPauseDuration/reminderAfter``.
+    public static func isPauseReminderDue(_ pause: AgentPauseState, now: Date = Date()) -> Bool {
+        guard case let .paused(since, resumesAt, _) = pause, resumesAt == nil else { return false }
+        return now.timeIntervalSince(since) >= AgentPauseDuration.reminderAfter
+    }
+
+    /// The time drawn beside PAUSED: elapsed for an untimed pause, what is left for a timed one.
+    /// The second element is a shorter form for tight spaces.
+    public static func pauseTime(_ pause: AgentPauseState, now: Date = Date()) -> (full: String, short: String)? {
+        guard case let .paused(since, resumesAt, _) = pause else { return nil }
+        if let resumesAt {
+            let left = resumesAt.timeIntervalSince(now)
+            guard left > 0 else { return ("resuming", "…") }
+            let text = self.shortDuration(max(60, left))
+            return ("\(text) left", text)
+        }
+        let text = self.shortDuration(now.timeIntervalSince(since))
+        return (text, text)
+    }
+
+    /// The pause in a sentence, or nil while agents run normally.
+    public static func pauseSentence(_ pause: AgentPauseState, now: Date = Date()) -> String? {
+        switch pause {
+        case .running:
+            return nil
+        case .pausing:
+            return "Pausing agents…"
+        case .resuming:
+            return "Resuming agents…"
+        case let .failed(message):
+            let detail = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return detail.isEmpty ? "Pause problem." : "Pause problem: \(detail)"
+        case let .paused(since, resumesAt, agentCount):
+            let frozen = agentCount == 1 ? "1 agent frozen" : "\(agentCount) agents frozen"
+            let elapsed = self.spokenDuration(now.timeIntervalSince(since))
+            if let resumesAt {
+                let left = resumesAt.timeIntervalSince(now)
+                let resume = left > 0 ? "resumes in \(self.spokenDuration(max(60, left)))" : "resuming now"
+                return "Agents paused for \(elapsed): \(frozen); \(resume)."
+            }
+            if self.isPauseReminderDue(pause, now: now) {
+                return "Agents still paused after \(elapsed): \(frozen). Resume when you are ready."
+            }
+            return "Agents paused for \(elapsed): \(frozen), until you resume."
+        }
+    }
+
+    /// Active count and today's peak in a sentence: "7 agents active, peak 12 today."
+    public static func countsSentence(active: Int, peak: Int) -> String {
+        let activeText = switch active {
+        case 0: "no agents active"
+        case 1: "1 agent active"
+        default: "\(active) agents active"
+        }
+        return peak > 0 ? "\(activeText), peak \(peak) today." : "\(activeText)."
+    }
+
+    /// The section's hover preview and spoken text: the pause, the counts, and the first few attention items
+    /// with their workspaces.
+    public static func summary(for agents: DockAgentsSummary, now: Date = Date()) -> String {
+        var lines: [String] = []
+        if let pause = self.pauseSentence(agents.pause, now: now) {
+            lines.append(pause)
+        }
+        let peakText = agents.peakToday > 0 ? " Peak \(agents.peakToday) today." : ""
+        switch agents.status {
+        case .notInstalled:
+            lines.append("Orca is not installed.")
+            return lines.joined(separator: "\n")
+        case .notRunning:
+            lines.append("Orca is not running.\(peakText)")
+            return lines.joined(separator: "\n")
+        case .formatChanged:
+            lines.append("Orca changed its data format, so agent activity cannot be read.\(peakText)")
+            return lines.joined(separator: "\n")
+        case .unreachable:
+            let age = DockUsageFormatting.age(since: agents.takenAt, now: now)
+            lines.append("Orca is not responding. As of \(age): "
+                + self.countsSentence(active: agents.activeCount, peak: agents.peakToday))
+        case .ready:
+            lines.append("Orca: " + self.countsSentence(active: agents.activeCount, peak: agents.peakToday))
+        }
+
+        let attention = agents.attention
+        if !attention.isEmpty {
+            var items = attention.prefix(self.summaryItemLimit).map { self.attentionSentence(for: $0, now: now) }
+            if attention.count > self.summaryItemLimit {
+                items.append("and \(attention.count - self.summaryItemLimit) more")
+            }
+            lines.append("\(attention.count) \(self.attentionVerb(for: attention)): " + items.joined(separator: "; ")
+                + ".")
+        }
+        return lines.joined(separator: "\n")
+    }
+}
