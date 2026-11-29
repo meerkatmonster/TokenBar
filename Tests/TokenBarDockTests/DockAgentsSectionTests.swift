@@ -68,6 +68,8 @@ struct DockAgentsSectionTests {
         let metrics = DockPanelMetrics(tileSize: tileSize)
         let view = DockUsageContentView(frame: CGRect(origin: .zero, size: metrics.size(tiles: tiles, edge: edge)))
         view.now = { Self.now }
+        // Tests have no run loop to defer to; a task gives the same order.
+        view.scheduleAgentsAction = { action in Task { @MainActor in action() } }
         view.metrics = metrics
         view.edge = edge
         view.snapshot = DockPanelSnapshot(providers: [Self.provider], agents: agents)

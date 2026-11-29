@@ -72,6 +72,8 @@ final class TokenBarAgentsController {
     private let announce: @MainActor (String) -> Void
     /// Asks whether to quit anyway after the quit prompt's choice could not be carried out. True quits.
     private let askAfterQuitProblem: @MainActor (QuitProblem) -> Bool
+    /// Runs work after menus close: the run loop in the app, a task in tests.
+    private let scheduleAfterMenus: @MainActor (@escaping @MainActor () -> Void) -> Void
 
     private(set) var snapshot: OrcaAgentsSnapshot?
     private(set) var peak: OrcaAgentsPeak = .none
@@ -96,6 +98,8 @@ final class TokenBarAgentsController {
     /// The pause menu while it is open, so a newer plan can fill it in.
     private var pauseMenu: NSMenu?
     private var pauseMenuShowsPlan: AgentPausePlan?
+    /// Clears `pauseMenu` when AppKit closes the menu.
+    private var pauseMenuObserver: MenuCloseObserver?
     /// The Agents menu while it is open, so newer readings can reach it.
     private var agentsMenu: NSMenu?
     private var agentsMenuContent: AgentsMenuContent?
@@ -125,7 +129,9 @@ final class TokenBarAgentsController {
             .runQuitAlert,
         terminate: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
         announce: @escaping @MainActor (String) -> Void = TokenBarAgentsController.postAnnouncement,
-        askAfterQuitProblem: @escaping @MainActor (QuitProblem) -> Bool = TokenBarAgentsController.runQuitProblemAlert)
+        askAfterQuitProblem: @escaping @MainActor (QuitProblem) -> Bool = TokenBarAgentsController.runQuitProblemAlert,
+        scheduleAfterMenus: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void = TokenBarAgentsController
+            .performOnRunLoop)
     {
         self.feed = feed
         self.engine = engine
@@ -141,6 +147,7 @@ final class TokenBarAgentsController {
         self.terminate = terminate
         self.announce = announce
         self.askAfterQuitProblem = askAfterQuitProblem
+        self.scheduleAfterMenus = scheduleAfterMenus
     }
 
     // MARK: - Lifecycle
@@ -358,7 +365,7 @@ final class TokenBarAgentsController {
             },
             pauseAll: { [weak self] in
                 // Opens after the Agents menu has closed.
-                Task { @MainActor [weak self] in
+                self?.afterMenusClose { [weak self] in
                     self?.presentPauseMenu()
                 }
             },
@@ -396,11 +403,23 @@ final class TokenBarAgentsController {
             actions: self.pauseMenuActions)
         self.pauseMenu = menu
         self.pauseMenuShowsPlan = plan
-        defer {
-            self.pauseMenu = nil
-            self.pauseMenuShowsPlan = nil
+        let observer = MenuCloseObserver { [weak self, weak menu] in
+            guard let self, self.pauseMenu === menu else { return }
+            self.pauseMenuClosed()
         }
-        self.panel?.popUp(menu: menu)
+        menu.delegate = observer
+        self.pauseMenuObserver = observer
+        // Blocks while the menu tracks; a plan that arrives meanwhile fills it in through `refreshOpenPauseMenu`.
+        let result = self.panel?.popUp(menu: menu)
+        if result?.shown != true, self.pauseMenu === menu {
+            self.pauseMenuClosed()
+        }
+    }
+
+    private func pauseMenuClosed() {
+        self.pauseMenu = nil
+        self.pauseMenuShowsPlan = nil
+        self.pauseMenuObserver = nil
     }
 
     /// Measures a new plan unless one younger than `maximumAge` exists or one is being measured. Never blocks: the
@@ -562,6 +581,12 @@ final class TokenBarAgentsController {
         self.reconcileWithEngine()
     }
 
+    /// Runs `action` once AppKit has left every menu's tracking loop, from the run loop rather than from a Swift task:
+    /// a menu opened inside a task would block other main-actor work (such as a plan arriving) while it tracks.
+    private func afterMenusClose(_ action: @escaping @MainActor () -> Void) {
+        self.scheduleAfterMenus(action)
+    }
+
     /// Takes the engine's current state when no request of the controller's own is running.
     func reconcileWithEngine() {
         guard !self.operationInFlight else { return }
@@ -593,7 +618,7 @@ final class TokenBarAgentsController {
             if installed {
                 items.append(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { [weak self] in
                     // Opens after the context menu has closed.
-                    Task { @MainActor [weak self] in
+                    self?.afterMenusClose { [weak self] in
                         self?.presentPauseMenu()
                     }
                 })
@@ -790,6 +815,12 @@ final class TokenBarAgentsController {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    static func performOnRunLoop(_ action: @escaping @MainActor () -> Void) {
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated { action() }
+        }
+    }
+
     static func postAnnouncement(_ text: String) {
         NSAccessibility.post(
             element: NSApp as Any,
@@ -798,5 +829,21 @@ final class TokenBarAgentsController {
                 .announcement: text,
                 .priority: NSAccessibilityPriorityLevel.medium.rawValue,
             ])
+    }
+}
+
+/// Tells its owner when AppKit closes a menu.
+@MainActor
+private final class MenuCloseObserver: NSObject, NSMenuDelegate {
+    private let onClose: @MainActor () -> Void
+
+    init(onClose: @escaping @MainActor () -> Void) {
+        self.onClose = onClose
+    }
+
+    nonisolated func menuDidClose(_ menu: NSMenu) {
+        MainActor.assumeIsolated {
+            self.onClose()
+        }
     }
 }

@@ -166,13 +166,18 @@ struct TokenBarAgentsControllerTests {
     @MainActor
     final class FakePanel: TokenBarAgentsPanel {
         var menus: [NSMenu] = []
-        /// Runs while the menu is "open", as AppKit's menu tracking would.
-        var whileOpen: (@MainActor (NSMenu) -> Void)?
+        /// True leaves each menu "open" until the test closes it, as a user would by choosing or dismissing.
+        var keepsMenusOpen = false
 
         func popUp(menu: NSMenu) -> DockMenuPopUpResult {
             self.menus.append(menu)
-            self.whileOpen?(menu)
-            return .notShown
+            return DockMenuPopUpResult(
+                shown: self.keepsMenusOpen, choseItem: false, inputEvents: 0, itemChanges: 0, duration: 0)
+        }
+
+        func close(_ menu: NSMenu?) {
+            guard let menu else { return }
+            menu.delegate?.menuDidClose?(menu)
         }
     }
 
@@ -213,7 +218,8 @@ struct TokenBarAgentsControllerTests {
             askAfterQuitProblem: { [unowned self] problem in
                 self.problems.append(problem)
                 return self.quitAnyway
-            })
+            },
+            scheduleAfterMenus: { action in Task { @MainActor in action() } })
 
         init(engine: FakeEngine = FakeEngine()) {
             self.engine = engine
@@ -338,7 +344,7 @@ struct TokenBarAgentsControllerTests {
         let harness = Harness()
         harness.controller.start()
         harness.controller.handleClick(.pauseButton)
-        await Self.settle { !harness.panel.menus.isEmpty }
+        await Self.settle { harness.engine.calls.contains("plan") }
 
         #expect(harness.engine.calls.contains("plan"))
         #expect(harness.panel.menus.map(\.title) == ["Pause All Agents"])
@@ -504,14 +510,6 @@ struct TokenBarAgentsControllerTests {
 
     // MARK: - End-to-end flows
 
-    /// Spins the run loop, as AppKit's menu tracking does, until `condition` holds or a second passes.
-    static func spin(until condition: @MainActor () -> Bool) {
-        let deadline = Date().addingTimeInterval(1)
-        while Date() < deadline, !condition() {
-            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-    }
-
     static func lines(_ menu: NSMenu) -> [String] {
         menu.items.map { $0.title.replacingOccurrences(of: "\n", with: " ") }
     }
@@ -552,22 +550,27 @@ struct TokenBarAgentsControllerTests {
     @Test
     func `the pause glyph opens the menu at once and the plan fills it in while open`() async {
         let harness = Harness()
+        harness.panel.keepsMenusOpen = true
         harness.controller.start()
-        var firstLines: [String] = []
-        harness.panel.whileOpen = { menu in
-            firstLines = Self.lines(menu)
-            Self.spin { Self.lines(menu).contains { $0.hasPrefix("Pause 1 agent") } }
-        }
         harness.controller.handleClick(.pauseButton)
 
-        #expect(firstLines.first == "Checking agents…")
         let menu = harness.panel.menus.first
+        #expect(menu.map(Self.lines)?.first == "Checking agents…")
+        #expect(menu?.items.first { $0.title == "Pause Until I Resume" }?.isEnabled == false)
+        await Self.settle { menu.map(Self.lines)?.first?.hasPrefix("Pause 1 agent") == true }
         #expect(menu.map(Self.lines)?.first == "Pause 1 agent · 120% CPU · 1.0 GB")
         #expect(menu?.items.first { $0.title == "Pause Until I Resume" }?.isEnabled == true)
 
+        // A second click while it is open opens nothing more.
+        harness.controller.handleClick(.pauseButton)
+        #expect(harness.panel.menus.count == 1)
+
         Self.choose("Pause Until I Resume", in: menu)
+        harness.panel.close(menu)
         await Self.settle { harness.controller.pauseState.isPaused }
         #expect(harness.engine.calls.contains("pause untilResumed 1-1"))
+        harness.controller.handleClick(.pauseButton)
+        #expect(harness.panel.menus.count == 2)
     }
 
     @Test
@@ -614,6 +617,7 @@ struct TokenBarAgentsControllerTests {
         let harness = Harness(engine: engine)
         harness.controller.start()
         await Self.settle { engine.calls.contains("observer on") }
+        harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
         harness.controller.pause(FakeEngine.samplePlan, duration: .minutes(15))
         await Self.settle { harness.controller.pauseState.isPaused }
         let changes = harness.changes

@@ -14,6 +14,13 @@ final class DockUsageContentView: DockPanelContentView {
     /// A click on the AGENTS section, its pause glyph or its Resume control. When nil, those clicks open the
     /// usage menu like any other.
     var onAgentsClick: ((DockAgentsHitTarget) -> Void)?
+    /// Runs an accessibility action's work after the assistive app has its answer. Tests replace it.
+    var scheduleAgentsAction: (@escaping @MainActor () -> Void) -> Void = { action in
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated { action() }
+        }
+    }
+
     /// The pointer moved onto the AGENTS section (or its badge), so the host can get ready for a click.
     var onAgentsHover: (() -> Void)?
     private var isPointerInAgents = false
@@ -277,8 +284,9 @@ final class DockUsageContentView: DockPanelContentView {
         NSAccessibilityCustomAction(name: name) { [weak self] in
             guard let self, self.onAgentsClick != nil else { return false }
             DockClickTrace.log("accessibilityAgentsAction target=\(target)")
-            // The action usually opens a menu, which blocks while it tracks; answer the assistive app first.
-            Task { @MainActor [weak self] in
+            // The action usually opens a menu, which blocks while it tracks; answer the assistive app first. The run
+            // loop, not a Swift task, runs it, so main-actor work can still update the menu while it is open.
+            self.scheduleAgentsAction { [weak self] in
                 self?.onAgentsClick?(target)
             }
             return true
