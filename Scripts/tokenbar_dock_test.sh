@@ -14,6 +14,7 @@ CLT_TESTING_LIBS="/Library/Developer/CommandLineTools/Library/Developer/usr/lib"
 
 mkdir -p "$WORK/Sources" "$WORK/Tests"
 ln -sfn "$ROOT/Sources/TokenBarDock" "$WORK/Sources/TokenBarDock"
+ln -sfn "$ROOT/Sources/TokenBarPauseKit" "$WORK/Sources/TokenBarPauseKit"
 ln -sfn "$ROOT/Tests/TokenBarDockTests" "$WORK/Tests/TokenBarDockTests"
 cat > "$WORK/Package.swift" <<'PACKAGE'
 // swift-tools-version: 6.2
@@ -24,12 +25,17 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(
+            name: "TokenBarPauseKit",
+            path: "Sources/TokenBarPauseKit",
+            swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
+        .target(
             name: "TokenBarDock",
+            dependencies: ["TokenBarPauseKit"],
             path: "Sources/TokenBarDock",
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .testTarget(
             name: "TokenBarDockTests",
-            dependencies: ["TokenBarDock"],
+            dependencies: ["TokenBarDock", "TokenBarPauseKit"],
             path: "Tests/TokenBarDockTests",
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
     ])
