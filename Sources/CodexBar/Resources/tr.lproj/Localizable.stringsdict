@@ -77,5 +77,229 @@
       <string>%ld günlük geçmiş saklanıyor</string>
     </dict>
   </dict>
+  <key>dock_agents_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d dk</string>
+      <key>other</key>
+      <string>%d dk</string>
+    </dict>
+  </dict>
+  <key>dock_agents_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d sa</string>
+      <key>other</key>
+      <string>%d sa</string>
+    </dict>
+  </dict>
+  <key>dock_agents_days</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d gün</string>
+      <key>other</key>
+      <string>%d gün</string>
+    </dict>
+  </dict>
+  <key>dock_agents_active_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ajan etkin</string>
+      <key>other</key>
+      <string>%d ajan etkin</string>
+    </dict>
+  </dict>
+  <key>dock_agents_frozen_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ajan donduruldu</string>
+      <key>other</key>
+      <string>%d ajan donduruldu</string>
+    </dict>
+  </dict>
+  <key>dock_agents_paused_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ajan duraklatıldı</string>
+      <key>other</key>
+      <string>%d ajan duraklatıldı</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_you</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d tane daha seni bekliyor</string>
+      <key>other</key>
+      <string>%d tane daha seni bekliyor</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_attention</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d tane daha ilgi bekliyor</string>
+      <key>other</key>
+      <string>%d tane daha ilgi bekliyor</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_you_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d seni bekliyor</string>
+      <key>other</key>
+      <string>%d seni bekliyor</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_attention_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ilgi bekliyor</string>
+      <key>other</key>
+      <string>%d ilgi bekliyor</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ajanı duraklat</string>
+      <key>other</key>
+      <string>%d ajanı duraklat</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d dakika duraklat</string>
+      <key>other</key>
+      <string>%d dakika duraklat</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d saat duraklat</string>
+      <key>other</key>
+      <string>%d saat duraklat</string>
+    </dict>
+  </dict>
+  <key>dock_agents_mid_reply</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ajan şu an yanıt veriyor: sürdürüldükten sonra yanıtı hatayla bitip yeni bir istem gerektirebilir.</string>
+      <key>other</key>
+      <string>%d ajan şu an yanıt veriyor: sürdürüldükten sonra yanıtları hatayla bitip yeni bir istem gerektirebilir.</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

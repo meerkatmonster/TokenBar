@@ -77,5 +77,229 @@
       <string>%ld Tage Verlauf gespeichert</string>
     </dict>
   </dict>
+  <key>dock_agents_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Min.</string>
+      <key>other</key>
+      <string>%d Min.</string>
+    </dict>
+  </dict>
+  <key>dock_agents_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Std.</string>
+      <key>other</key>
+      <string>%d Std.</string>
+    </dict>
+  </dict>
+  <key>dock_agents_days</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Tag</string>
+      <key>other</key>
+      <string>%d Tage</string>
+    </dict>
+  </dict>
+  <key>dock_agents_active_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Agent aktiv</string>
+      <key>other</key>
+      <string>%d Agenten aktiv</string>
+    </dict>
+  </dict>
+  <key>dock_agents_frozen_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Agent angehalten</string>
+      <key>other</key>
+      <string>%d Agenten angehalten</string>
+    </dict>
+  </dict>
+  <key>dock_agents_paused_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Agent pausiert</string>
+      <key>other</key>
+      <string>%d Agenten pausiert</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_you</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d weiterer braucht dich</string>
+      <key>other</key>
+      <string>%d weitere brauchen dich</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_attention</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d weiterer braucht Aufmerksamkeit</string>
+      <key>other</key>
+      <string>%d weitere brauchen Aufmerksamkeit</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_you_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d braucht dich</string>
+      <key>other</key>
+      <string>%d brauchen dich</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_attention_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d braucht Aufmerksamkeit</string>
+      <key>other</key>
+      <string>%d brauchen Aufmerksamkeit</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Agent pausieren</string>
+      <key>other</key>
+      <string>%d Agenten pausieren</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Minute pausieren</string>
+      <key>other</key>
+      <string>%d Minuten pausieren</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Stunde pausieren</string>
+      <key>other</key>
+      <string>%d Stunden pausieren</string>
+    </dict>
+  </dict>
+  <key>dock_agents_mid_reply</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d Agent antwortet gerade: Seine Antwort kann nach dem Fortsetzen mit einem Fehler enden und einen neuen Prompt brauchen.</string>
+      <key>other</key>
+      <string>%d Agenten antworten gerade: Ihre Antworten können nach dem Fortsetzen mit einem Fehler enden und einen neuen Prompt brauchen.</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

@@ -97,5 +97,285 @@
       <string>Збережено історію за %ld дня</string>
     </dict>
   </dict>
+  <key>dock_agents_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d хв</string>
+      <key>few</key>
+      <string>%d хв</string>
+      <key>many</key>
+      <string>%d хв</string>
+      <key>other</key>
+      <string>%d хв</string>
+    </dict>
+  </dict>
+  <key>dock_agents_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d год</string>
+      <key>few</key>
+      <string>%d год</string>
+      <key>many</key>
+      <string>%d год</string>
+      <key>other</key>
+      <string>%d год</string>
+    </dict>
+  </dict>
+  <key>dock_agents_days</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d день</string>
+      <key>few</key>
+      <string>%d дні</string>
+      <key>many</key>
+      <string>%d днів</string>
+      <key>other</key>
+      <string>%d дня</string>
+    </dict>
+  </dict>
+  <key>dock_agents_active_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d агент активний</string>
+      <key>few</key>
+      <string>%d агенти активні</string>
+      <key>many</key>
+      <string>%d агентів активні</string>
+      <key>other</key>
+      <string>%d агента активні</string>
+    </dict>
+  </dict>
+  <key>dock_agents_frozen_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d агент заморожений</string>
+      <key>few</key>
+      <string>%d агенти заморожені</string>
+      <key>many</key>
+      <string>%d агентів заморожені</string>
+      <key>other</key>
+      <string>%d агента заморожені</string>
+    </dict>
+  </dict>
+  <key>dock_agents_paused_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d агент на паузі</string>
+      <key>few</key>
+      <string>%d агенти на паузі</string>
+      <key>many</key>
+      <string>%d агентів на паузі</string>
+      <key>other</key>
+      <string>%d агента на паузі</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_you</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Ще %d чекає на вас</string>
+      <key>few</key>
+      <string>Ще %d чекають на вас</string>
+      <key>many</key>
+      <string>Ще %d чекають на вас</string>
+      <key>other</key>
+      <string>Ще %d чекають на вас</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_attention</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Ще %d потребує уваги</string>
+      <key>few</key>
+      <string>Ще %d потребують уваги</string>
+      <key>many</key>
+      <string>Ще %d потребують уваги</string>
+      <key>other</key>
+      <string>Ще %d потребують уваги</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_you_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d чекає на вас</string>
+      <key>few</key>
+      <string>%d чекають на вас</string>
+      <key>many</key>
+      <string>%d чекають на вас</string>
+      <key>other</key>
+      <string>%d чекають на вас</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_attention_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d потребує уваги</string>
+      <key>few</key>
+      <string>%d потребують уваги</string>
+      <key>many</key>
+      <string>%d потребують уваги</string>
+      <key>other</key>
+      <string>%d потребують уваги</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Пауза для %d агента</string>
+      <key>few</key>
+      <string>Пауза для %d агентів</string>
+      <key>many</key>
+      <string>Пауза для %d агентів</string>
+      <key>other</key>
+      <string>Пауза для %d агента</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Пауза на %d хвилину</string>
+      <key>few</key>
+      <string>Пауза на %d хвилини</string>
+      <key>many</key>
+      <string>Пауза на %d хвилин</string>
+      <key>other</key>
+      <string>Пауза на %d хвилини</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Пауза на %d годину</string>
+      <key>few</key>
+      <string>Пауза на %d години</string>
+      <key>many</key>
+      <string>Пауза на %d годин</string>
+      <key>other</key>
+      <string>Пауза на %d години</string>
+    </dict>
+  </dict>
+  <key>dock_agents_mid_reply</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d агент зараз відповідає: після відновлення його відповідь може завершитися помилкою й потребувати нового запиту.</string>
+      <key>few</key>
+      <string>%d агенти зараз відповідають: після відновлення їхні відповіді можуть завершитися помилкою й потребувати нового запиту.</string>
+      <key>many</key>
+      <string>%d агентів зараз відповідають: після відновлення їхні відповіді можуть завершитися помилкою й потребувати нового запиту.</string>
+      <key>other</key>
+      <string>%d агента зараз відповідають: після відновлення їхні відповіді можуть завершитися помилкою й потребувати нового запиту.</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

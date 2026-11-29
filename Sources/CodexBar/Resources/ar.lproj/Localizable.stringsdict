@@ -117,5 +117,325 @@
       <string>السجل المخزّن: %ld يوم</string>
     </dict>
   </dict>
+  <key>dock_agents_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>%d دقيقة</string>
+      <key>one</key>
+      <string>دقيقة واحدة</string>
+      <key>two</key>
+      <string>دقيقتان</string>
+      <key>few</key>
+      <string>%d دقائق</string>
+      <key>many</key>
+      <string>%d دقيقة</string>
+      <key>other</key>
+      <string>%d دقيقة</string>
+    </dict>
+  </dict>
+  <key>dock_agents_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>%d ساعة</string>
+      <key>one</key>
+      <string>ساعة واحدة</string>
+      <key>two</key>
+      <string>ساعتان</string>
+      <key>few</key>
+      <string>%d ساعات</string>
+      <key>many</key>
+      <string>%d ساعة</string>
+      <key>other</key>
+      <string>%d ساعة</string>
+    </dict>
+  </dict>
+  <key>dock_agents_days</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>%d يوم</string>
+      <key>one</key>
+      <string>يوم واحد</string>
+      <key>two</key>
+      <string>يومان</string>
+      <key>few</key>
+      <string>%d أيام</string>
+      <key>many</key>
+      <string>%d يومًا</string>
+      <key>other</key>
+      <string>%d يوم</string>
+    </dict>
+  </dict>
+  <key>dock_agents_active_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>لا وكلاء نشطون</string>
+      <key>one</key>
+      <string>وكيل واحد نشط</string>
+      <key>two</key>
+      <string>وكيلان نشطان</string>
+      <key>few</key>
+      <string>%d وكلاء نشطون</string>
+      <key>many</key>
+      <string>%d وكيلًا نشطًا</string>
+      <key>other</key>
+      <string>%d وكيل نشط</string>
+    </dict>
+  </dict>
+  <key>dock_agents_frozen_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>لا وكلاء مجمّدون</string>
+      <key>one</key>
+      <string>وكيل واحد مجمّد</string>
+      <key>two</key>
+      <string>وكيلان مجمّدان</string>
+      <key>few</key>
+      <string>%d وكلاء مجمّدون</string>
+      <key>many</key>
+      <string>%d وكيلًا مجمّدًا</string>
+      <key>other</key>
+      <string>%d وكيل مجمّد</string>
+    </dict>
+  </dict>
+  <key>dock_agents_paused_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>لا وكلاء متوقفون</string>
+      <key>one</key>
+      <string>وكيل واحد متوقف</string>
+      <key>two</key>
+      <string>وكيلان متوقفان</string>
+      <key>few</key>
+      <string>%d وكلاء متوقفون</string>
+      <key>many</key>
+      <string>%d وكيلًا متوقفًا</string>
+      <key>other</key>
+      <string>%d وكيل متوقف</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_you</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>واحد آخر يحتاجك</string>
+      <key>two</key>
+      <string>اثنان آخران يحتاجانك</string>
+      <key>few</key>
+      <string>%d أخرى تحتاجك</string>
+      <key>many</key>
+      <string>%d أخرى تحتاجك</string>
+      <key>other</key>
+      <string>%d أخرى تحتاجك</string>
+    </dict>
+  </dict>
+  <key>dock_agents_more_need_attention</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>واحد آخر يحتاج انتباهًا</string>
+      <key>two</key>
+      <string>اثنان آخران يحتاجان انتباهًا</string>
+      <key>few</key>
+      <string>%d أخرى تحتاج انتباهًا</string>
+      <key>many</key>
+      <string>%d أخرى تحتاج انتباهًا</string>
+      <key>other</key>
+      <string>%d أخرى تحتاج انتباهًا</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_you_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>واحد يحتاجك</string>
+      <key>two</key>
+      <string>اثنان يحتاجانك</string>
+      <key>few</key>
+      <string>%d تحتاجك</string>
+      <key>many</key>
+      <string>%d تحتاجك</string>
+      <key>other</key>
+      <string>%d تحتاجك</string>
+    </dict>
+  </dict>
+  <key>dock_agents_need_attention_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>واحد يحتاج انتباهًا</string>
+      <key>two</key>
+      <string>اثنان يحتاجان انتباهًا</string>
+      <key>few</key>
+      <string>%d تحتاج انتباهًا</string>
+      <key>many</key>
+      <string>%d تحتاج انتباهًا</string>
+      <key>other</key>
+      <string>%d تحتاج انتباهًا</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_count</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>إيقاف وكيل واحد</string>
+      <key>two</key>
+      <string>إيقاف وكيلين</string>
+      <key>few</key>
+      <string>إيقاف %d وكلاء</string>
+      <key>many</key>
+      <string>إيقاف %d وكيلًا</string>
+      <key>other</key>
+      <string>إيقاف %d وكيل</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_minutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>إيقاف لمدة دقيقة</string>
+      <key>two</key>
+      <string>إيقاف لمدة دقيقتين</string>
+      <key>few</key>
+      <string>إيقاف لمدة %d دقائق</string>
+      <key>many</key>
+      <string>إيقاف لمدة %d دقيقة</string>
+      <key>other</key>
+      <string>إيقاف لمدة %d دقيقة</string>
+    </dict>
+  </dict>
+  <key>dock_agents_pause_for_hours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>إيقاف لمدة ساعة</string>
+      <key>two</key>
+      <string>إيقاف لمدة ساعتين</string>
+      <key>few</key>
+      <string>إيقاف لمدة %d ساعات</string>
+      <key>many</key>
+      <string>إيقاف لمدة %d ساعة</string>
+      <key>other</key>
+      <string>إيقاف لمدة %d ساعة</string>
+    </dict>
+  </dict>
+  <key>dock_agents_mid_reply</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>وكيل واحد يرد الآن: قد ينتهي رده الحالي بخطأ بعد الاستئناف ويحتاج إلى طلب جديد.</string>
+      <key>two</key>
+      <string>وكيلان يردان الآن: قد ينتهي ردهما الحالي بخطأ بعد الاستئناف ويحتاج إلى طلب جديد.</string>
+      <key>few</key>
+      <string>%d وكلاء يردون الآن: قد تنتهي ردودهم الحالية بخطأ بعد الاستئناف وتحتاج إلى طلب جديد.</string>
+      <key>many</key>
+      <string>%d وكيلًا يردون الآن: قد تنتهي ردودهم الحالية بخطأ بعد الاستئناف وتحتاج إلى طلب جديد.</string>
+      <key>other</key>
+      <string>%d وكيل يردون الآن: قد تنتهي ردودهم الحالية بخطأ بعد الاستئناف وتحتاج إلى طلب جديد.</string>
+    </dict>
+  </dict>
 </dict>
 </plist>
