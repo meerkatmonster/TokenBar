@@ -38,6 +38,7 @@ let package = Package(
             .executable(name: "CodexBarClaudeWatchdog", targets: ["CodexBarClaudeWatchdog"]),
             .executable(name: "CodexBarWidget", targets: ["CodexBarWidget"]),
             .executable(name: "CodexBarClaudeWebProbe", targets: ["CodexBarClaudeWebProbe"]),
+            .executable(name: "TokenBarPauseHelper", targets: ["TokenBarPauseHelper"]),
         ])
         #endif
 
@@ -183,9 +184,26 @@ let package = Package(
         targets.append(contentsOf: [
             // Token Bar: the floating usage panel that sits beside the system Dock. AppKit-only with no
             // package dependencies, so it builds with Command Line Tools and stays easy to merge upstream.
+            // Token Bar: the pause journal, kernel process lookup and resume logic shared by the Dock module's pause
+            // engine and the crash helper. Foundation and Darwin only.
+            .target(
+                name: "TokenBarPauseKit",
+                dependencies: [],
+                path: "Sources/TokenBarPauseKit",
+                swiftSettings: [
+                    .enableUpcomingFeature("StrictConcurrency"),
+                ]),
+            // Token Bar: resumes paused agents if the app dies while they are frozen. Embedded in Contents/Helpers.
+            .executableTarget(
+                name: "TokenBarPauseHelper",
+                dependencies: ["TokenBarPauseKit"],
+                path: "Sources/TokenBarPauseHelper",
+                swiftSettings: [
+                    .enableUpcomingFeature("StrictConcurrency"),
+                ]),
             .target(
                 name: "TokenBarDock",
-                dependencies: [],
+                dependencies: ["TokenBarPauseKit"],
                 path: "Sources/TokenBarDock",
                 swiftSettings: [
                     .enableUpcomingFeature("StrictConcurrency"),
@@ -200,7 +218,7 @@ let package = Package(
                 ]),
             .testTarget(
                 name: "TokenBarDockTests",
-                dependencies: ["TokenBarDock"],
+                dependencies: ["TokenBarDock", "TokenBarPauseKit"],
                 path: "Tests/TokenBarDockTests",
                 swiftSettings: [
                     .enableUpcomingFeature("StrictConcurrency"),

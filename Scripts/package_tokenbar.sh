@@ -8,6 +8,8 @@
 # is what turns the Dock panels on: other builds of this source behave like CodexBar.
 # Everything happens in a stage under .build; the previous output is replaced only after the
 # staged bundle passes signature, Info.plist, and entitlement checks.
+# It also embeds TokenBarPauseHelper in Contents/Helpers, signed with the same identity: the crash helper that
+# resumes paused Orca agents if Token Bar dies while they are frozen.
 #
 #   Scripts/package_tokenbar.sh [debug|release]      (default: release)
 #
@@ -20,6 +22,7 @@
 #   TOKENBAR_BUILD           build number (default: 1)
 #   TOKENBAR_SKIP_BUILD      1 reuses an existing CodexBar.app; 0 (default) builds one
 #   TOKENBAR_INPUT_APP       path to the existing bundle when skipping the build
+#   TOKENBAR_PAUSE_HELPER    path to a built TokenBarPauseHelper to embed (default: build it with SwiftPM)
 set -euo pipefail
 export LC_ALL=C
 
@@ -101,6 +104,32 @@ CODESIGN_ID=$(resolve_identity)
 if [[ "$SKIP_BUILD" != "1" ]]; then
   CODEXBAR_SIGNING=adhoc APP_TEAM_ID="$GROUP_PREFIX" "$ROOT/Scripts/package_app.sh" "$CONF"
 fi
+
+# The pause helper: built for the same architectures as the app (ARCHES, default the host's).
+build_pause_helper() {
+  local arch bin
+  local -a arches slices=()
+  read -r -a arches <<<"${ARCHES:-$(uname -m)}"
+  for arch in "${arches[@]}"; do
+    swift build -c "$CONF" --arch "$arch" --product TokenBarPauseHelper >&2 ||
+      die "Unable to build TokenBarPauseHelper for $arch."
+    bin=$(swift build -c "$CONF" --arch "$arch" --show-bin-path) || die "Unable to locate the $arch build products."
+    slices+=("$bin/TokenBarPauseHelper")
+  done
+  if (( ${#slices[@]} == 1 )); then
+    printf '%s\n' "${slices[0]}"
+    return
+  fi
+  mkdir -p "$ROOT/.build/tokenbar-pause-helper"
+  lipo -create -output "$ROOT/.build/tokenbar-pause-helper/TokenBarPauseHelper" "${slices[@]}" ||
+    die "Unable to combine the TokenBarPauseHelper slices."
+  printf '%s\n' "$ROOT/.build/tokenbar-pause-helper/TokenBarPauseHelper"
+}
+PAUSE_HELPER="${TOKENBAR_PAUSE_HELPER-}"
+if [[ -z "$PAUSE_HELPER" ]]; then
+  PAUSE_HELPER=$(cd "$ROOT" && build_pause_helper)
+fi
+[[ -f "$PAUSE_HELPER" && ! -L "$PAUSE_HELPER" ]] || die "Expected a built TokenBarPauseHelper at '$PAUSE_HELPER'."
 while [[ "$SOURCE_APP" == */ && "$SOURCE_APP" != / ]]; do
   SOURCE_APP="${SOURCE_APP%/}"
 done
@@ -163,6 +192,7 @@ require_macho() {
 require_macho "$APP/Contents/MacOS/CodexBar" EXECUTE
 require_macho "$APP/Contents/Helpers/CodexBarCLI" EXECUTE
 require_macho "$APP/Contents/Helpers/CodexBarClaudeWatchdog" EXECUTE
+require_macho "$PAUSE_HELPER" EXECUTE
 
 source "$ROOT/Scripts/sparkle_signing_paths.sh"
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
@@ -178,6 +208,14 @@ printf 'Verified CodexBar, helpers, and Sparkle bundle layout.\n'
 chmod -R -P u+w "$APP"
 xattr -crs "$APP"
 find "$APP" -name '._*' -delete
+
+# The crash helper Token Bar starts in its own session when it pauses agents.
+PAUSE_HELPER_APP="$APP/Contents/Helpers/TokenBarPauseHelper"
+PAUSE_HELPER_ID="$BUNDLE_ID.pause-helper"
+rm -f "$PAUSE_HELPER_APP"
+cp "$PAUSE_HELPER" "$PAUSE_HELPER_APP"
+chmod 755 "$PAUSE_HELPER_APP"
+require_macho "$PAUSE_HELPER_APP" EXECUTE
 
 # The upstream widget and provisioning profile belong to the original bundle identity. The widget's
 # resources and the test target's fixtures are copied in by upstream's packaging but never used here.
@@ -362,6 +400,7 @@ done <<<"$SPARKLE_TARGETS"
 for helper in CodexBarCLI CodexBar_CodexBarCore.bundle CodexBarClaudeWatchdog; do
   sign "$APP/Contents/Helpers/$helper"
 done
+sign --identifier "$PAUSE_HELPER_ID" "$PAUSE_HELPER_APP"
 
 # AppGroupSupport prefers the signature's team. The CLI is already signed by the
 # chosen identity, so use its team to derive the pending app signature's group.
@@ -385,9 +424,16 @@ if [[ "$CODESIGN_ID" != "-" ]]; then
 fi
 codesign --verify --deep --strict --verbose=1 "$APP"
 codesign --verify --strict -R "=$requirement" "$APP"
-printf 'Verified the app signing requirement.\n'
+helper_requirement="identifier \"$PAUSE_HELPER_ID\""
+if [[ "$CODESIGN_ID" != "-" ]]; then
+  helper_requirement+=" and certificate leaf = H\"$CODESIGN_ID\""
+fi
+codesign --verify --strict -R "=$helper_requirement" "$PAUSE_HELPER_APP"
+printf 'Verified the app signing requirement and the embedded pause helper (%s).\n' "$PAUSE_HELPER_ID"
 package_plists verify
 [[ "$(signature_team "$APP")" == "$TEAM" ]] || die "App signature team differs from the signed helper's team."
+[[ "$(signature_team "$PAUSE_HELPER_APP")" == "$TEAM" ]] ||
+  die "Pause helper signature team differs from the app's team."
 codesign --display --entitlements - --xml "$APP" > "$STAGE/signed-entitlements.plist" 2>"$STAGE/codesign.err" ||
   die "Unable to read the signed entitlements: $(cat "$STAGE/codesign.err")"
 python3 - "$STAGE/signed-entitlements.plist" "$GROUP_ID" <<'PY'
