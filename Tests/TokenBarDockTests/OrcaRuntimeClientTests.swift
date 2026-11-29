@@ -12,6 +12,8 @@ final class FakeOrcaRuntime: @unchecked Sendable {
     static let runtimeID = "rt-test-1"
 
     let directory: URL
+    /// The socket's own folder, inside `directory`, which holds the runtime file.
+    let socketDirectory: URL
     let socketPath: String
     let runtimeFile: URL
     private let listener: Int32
@@ -27,7 +29,10 @@ final class FakeOrcaRuntime: @unchecked Sendable {
         self.directory = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: true)
         chmod(self.directory.path, 0o700)
-        self.socketPath = self.directory.appendingPathComponent("r.sock").path
+        self.socketDirectory = self.directory.appendingPathComponent("s", isDirectory: true)
+        try FileManager.default.createDirectory(at: self.socketDirectory, withIntermediateDirectories: true)
+        chmod(self.socketDirectory.path, 0o700)
+        self.socketPath = self.socketDirectory.appendingPathComponent("r.sock").path
         self.runtimeFile = self.directory.appendingPathComponent("orca-runtime.json")
 
         self.listener = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -49,7 +54,11 @@ final class FakeOrcaRuntime: @unchecked Sendable {
         }
     }
 
-    func writeRuntimeFile(pid: pid_t = getpid(), runtimeID: String = FakeOrcaRuntime.runtimeID) throws {
+    func writeRuntimeFile(
+        pid: pid_t = getpid(),
+        runtimeID: String = FakeOrcaRuntime.runtimeID,
+        startedAt: Date = Date()) throws
+    {
         let object: [String: Any] = [
             "runtimeId": runtimeID,
             "pid": pid,
@@ -58,7 +67,7 @@ final class FakeOrcaRuntime: @unchecked Sendable {
                 ["kind": "websocket", "endpoint": "ws://127.0.0.1:1"],
             ],
             "authToken": Self.token,
-            "startedAt": 1_764_400_000_000,
+            "startedAt": (startedAt.timeIntervalSince1970 * 1000).rounded(),
         ]
         let data = try JSONSerialization.data(withJSONObject: object)
         try? FileManager.default.removeItem(at: self.runtimeFile)
@@ -104,6 +113,11 @@ final class FakeOrcaRuntime: @unchecked Sendable {
             }
             let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] ?? [:]
             self.lock.withLock { self.requests.append(request) }
+            // A client that hung up without asking (one that refused this listener) gets nothing.
+            guard request["id"] != nil else {
+                close(connection)
+                continue
+            }
             script(request) { data in
                 data.withUnsafeBytes { buffer in
                     var offset = 0
@@ -252,11 +266,83 @@ struct OrcaRuntimeClientTests {
             reply(FakeOrcaRuntime.success(request, result: OrcaFixtures.fullResult))
         }
         defer { runtime.stop() }
-        #expect(chmod(runtime.directory.path, 0o777) == 0)
+        #expect(chmod(runtime.socketDirectory.path, 0o777) == 0)
         #expect(Self.error { () throws(OrcaRuntimeError) in try Self.client(runtime).worktreePS() }
             == .untrustedSocket)
+        #expect(chmod(runtime.socketDirectory.path, 0o700) == 0)
+        // The runtime file's folder is held to the same rule.
+        #expect(chmod(runtime.directory.path, 0o777) == 0)
+        #expect(Self.error { () throws(OrcaRuntimeError) in try Self.client(runtime).worktreePS() }
+            == .untrustedRuntimeFile)
         #expect(chmod(runtime.directory.path, 0o700) == 0)
         #expect(runtime.connections == 0)
+    }
+
+    @Test
+    func `a folder above the socket that others can write is trusted only when sticky`() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("oc-" + UUID().uuidString.prefix(8), isDirectory: true)
+        let shared = root.appendingPathComponent("shared", isDirectory: true)
+        let mine = shared.appendingPathComponent("mine", isDirectory: true)
+        try FileManager.default.createDirectory(at: mine, withIntermediateDirectories: true)
+        defer {
+            chmod(shared.path, 0o700)
+            try? FileManager.default.removeItem(at: root)
+        }
+        #expect(chmod(mine.path, 0o700) == 0)
+        #expect(chmod(shared.path, 0o777) == 0)
+        #expect(throws: OrcaRuntimeError.untrustedSocket) { try OrcaRuntimeClient.verifyFolderChain(of: mine.path) }
+        // Like /private/tmp: others may add entries but not rename or remove this user's.
+        #expect(chmod(shared.path, 0o1777) == 0)
+        try OrcaRuntimeClient.verifyFolderChain(of: mine.path)
+        // A link in place of the folder itself is refused.
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: mine)
+        #expect(throws: OrcaRuntimeError.untrustedSocket) { try OrcaRuntimeClient.verifyFolderChain(of: link.path) }
+    }
+
+    @Test
+    func `the token goes only to the process the runtime file names`() throws {
+        let runtime = try FakeOrcaRuntime { request, reply in
+            reply(FakeOrcaRuntime.success(request, result: OrcaFixtures.fullResult))
+        }
+        defer { runtime.stop() }
+        // Another live process of this user's: a child this test starts and ends.
+        let other = Process()
+        other.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        other.arguments = ["30"]
+        try other.run()
+        defer {
+            other.terminate()
+            other.waitUntilExit()
+        }
+        try runtime.writeRuntimeFile(pid: other.processIdentifier)
+        #expect(Self.error { () throws(OrcaRuntimeError) in try Self.client(runtime).worktreePS() } == .untrustedPeer)
+        // The listener (this process) was connected to but never sent a request, so never saw the token.
+        #expect(runtime.receivedRequests.allSatisfy { $0["authToken"] == nil })
+    }
+
+    @Test
+    func `a pid reused after the runtime started is not Orca`() throws {
+        let runtime = try FakeOrcaRuntime { request, reply in
+            reply(FakeOrcaRuntime.success(request, result: OrcaFixtures.fullResult))
+        }
+        defer { runtime.stop() }
+        // A runtime that started at 1_764_400_000 s cannot have been published by a process started a day later.
+        try runtime.writeRuntimeFile(startedAt: Date(timeIntervalSince1970: 1_764_400_000))
+        let later = Date(timeIntervalSince1970: 1_764_400_000 + 86400)
+        #expect(Self.error { () throws(OrcaRuntimeError) in
+            try Self.client(runtime, process: .alive(uid: getuid(), startedAt: later)).worktreePS()
+        } == .notRunning)
+        #expect(runtime.connections == 0)
+        let earlier = Date(timeIntervalSince1970: 1_764_400_000 - 16)
+        #expect(throws: Never.self) {
+            try Self.client(runtime, process: .alive(uid: getuid(), startedAt: earlier)).worktreePS()
+        }
+        #expect(OrcaRuntimeClient.isRuntimeProcess(startedAt: later, runtimeStartedAt: nil))
+        #expect(OrcaRuntimeClient.isRuntimeProcess(startedAt: nil, runtimeStartedAt: 1_764_400_000_000))
+        #expect(OrcaRuntimeClient.isRuntimeProcess(
+            startedAt: Date(timeIntervalSince1970: 1_764_400_004), runtimeStartedAt: 1_764_400_000_000))
     }
 
     @Test
@@ -288,7 +374,7 @@ struct OrcaRuntimeClientTests {
         } == .notRunning)
         // A pid now used by someone else's process is not Orca either.
         #expect(Self.error { () throws(OrcaRuntimeError) in
-            try Self.client(runtime, process: .alive(uid: getuid() + 1)).worktreePS()
+            try Self.client(runtime, process: .alive(uid: getuid() + 1, startedAt: nil)).worktreePS()
         } == .notRunning)
         #expect(runtime.connections == 0)
 
@@ -298,7 +384,12 @@ struct OrcaRuntimeClientTests {
 
     @Test
     func `the process check reads the process table`() throws {
-        #expect(OrcaRuntimeClient.checkProcess(getpid()) == .alive(uid: getuid()))
+        guard case let .alive(uid, startedAt) = OrcaRuntimeClient.checkProcess(getpid()) else {
+            Issue.record("this process is alive")
+            return
+        }
+        #expect(uid == getuid())
+        #expect(startedAt.map { $0 <= Date() && $0 > Date(timeIntervalSince1970: 1_600_000_000) } == true)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/true")
         try process.run()
