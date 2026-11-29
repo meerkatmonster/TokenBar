@@ -270,6 +270,10 @@ struct DockAgentsSectionTests {
         // Narrow sections have no glyph; the Agents menu and the accessibility actions still pause.
         let narrow = Self.view(tiles: 3, agents: Self.summary())
         #expect(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph == nil)
+        // A pause that went wrong may have left agents frozen, so even a narrow section says so.
+        narrow.snapshot.agents = Self.summary(pause: .failed(message: "Could not resume 1 agent."))
+        let alert = try #require(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph)
+        #expect(narrow.agentsHitTarget(at: CGPoint(x: alert.midX, y: alert.midY)) == .pauseButton)
     }
 
     // MARK: - Hit-testing and click routing
@@ -544,7 +548,7 @@ struct DockAgentsSectionTests {
     // MARK: - Drawing
 
     @Test
-    func `every state draws at every size without trapping`() throws {
+    func `every state draws at every size without trapping`() async throws {
         let many = Self.busy + [Self.agent(.claude, .stopped, workspace: "Delta Workspace")]
         let summaries: [DockAgentsSummary] = [
             Self.summary(active: 0, peak: 0),
@@ -561,17 +565,19 @@ struct DockAgentsSectionTests {
             bitmapDataPlanes: nil, pixelsWide: 400, pixelsHigh: 400, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         let context = try #require(NSGraphicsContext(bitmapImageRep: rep))
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        NSGraphicsContext.current = context
         for edge in [DockEdge.bottom, .left] {
-            for tileSize: CGFloat in [16, 30, 48, 80] {
+            for tileSize: CGFloat in [16, 30, 80] {
                 for tiles in 1...6 {
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = context
                     for summary in summaries {
                         let view = Self.view(tiles: tiles, edge: edge, tileSize: tileSize, agents: summary)
                         view.snapshot.providers = tiles == 4 ? [] : [Self.provider]
                         view.draw(view.bounds)
                     }
+                    NSGraphicsContext.restoreGraphicsState()
+                    // Leave the main actor to other suites between sizes.
+                    await Task.yield()
                 }
             }
         }

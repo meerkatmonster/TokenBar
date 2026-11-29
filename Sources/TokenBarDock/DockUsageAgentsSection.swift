@@ -300,7 +300,11 @@ struct DockAgentsSectionLayout: Equatable {
             self.rowContents = [.active, .peak]
         }
 
-        if style == .full, let header = self.header, Self.showsGlyph(summary) {
+        // Narrow sections have no pause glyph, but a pause that went wrong (agents may still be frozen) always
+        // shows its alert mark.
+        var failed = false
+        if case .failed = summary.pause { failed = true }
+        if style == .full || failed, let header = self.header, Self.showsGlyph(summary) {
             let font = NSFont.systemFont(ofSize: 7.5 * scale, weight: .semibold)
             let baseline = header.minY - font.descender
             let size = CGSize(width: (5.2 * scale).rounded(), height: font.capHeight.rounded())
