@@ -40,7 +40,8 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
-| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, and `TokenBarAgentsController` (Orca agents and Pause All Agents). |
+| `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
+| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -54,7 +55,9 @@ Hooks in upstream files, to re-check after every upstream merge:
 
 - `Package.swift`: the `TokenBarDock` targets, the `TokenBarPauseKit` and `TokenBarPauseHelper` targets and the
   helper's product, and the app's dependency on the module.
-- `Sources/CodexBar/CodexbarApp.swift`: `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
+- `Sources/CodexBar/CodexbarApp.swift`: one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
+  exits when `TokenBarCleanLaunch.relaunchIfNeeded()` has started a clean copy (it does nothing unless
+  `TokenBarFeatures.isEnabled`); `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
   one line at the top of `applicationShouldTerminate` that asks `tokenBarDockCoordinator?.terminationReply()` first,
   so a deliberate quit while Orca agents are paused can ask to resume them (nil, the default, lets upstream's quit
   path run unchanged); and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
@@ -73,6 +76,11 @@ Hooks in upstream files, to re-check after every upstream merge:
   English source for the `dock_agents_*` keys the module uses; `TokenBarAgentsTextTests` keeps the tables equal to
   it. These are the files most likely to conflict in an upstream merge; keep both sides' keys. The non-English
   values are unreviewed machine translations. Run `node Scripts/check-app-locales.mjs` after resolving.
+- `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
+  `AgentSessionEnvironment`'s variables (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
+  `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), so no Claude CLI probe runs as part of an agent's session. This applies to
+  every build, CodexBar's too. A `CLAUDE_CODE_*` setting given to the app with `launchctl setenv` no longer reaches
+  the probe either.
 - `AGENTS.md`: the Token Bar fork section.
 - `README.md`: the fork notice at the very top. Everything below it is upstream's README, unchanged.
 - `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
@@ -190,8 +198,13 @@ CodexBar running):
 pkill -f "Token Bar.app/Contents/MacOS/CodexBar" || true
 ditto "Token Bar.app" "/Applications/Token Bar.app.new" &&
   rm -rf "/Applications/Token Bar.app" && mv "/Applications/Token Bar.app.new" "/Applications/Token Bar.app"
-open "/Applications/Token Bar.app"
+env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+  /usr/bin/open "/Applications/Token Bar.app"
 ```
+
+The `env -i` launch gives Token Bar the same clean environment a Dock launch does. A plain `open` passes on the
+shell's environment, and from an Orca agent's shell that gets Token Bar ended with the agent's session (see "Things
+that will surprise you"). Token Bar relaunches itself when that happens, but the clean launch avoids the extra start.
 
 On a first install the `rm` has nothing to remove. If Token Bar is set to open at login, the login item follows
 the bundle path, so keep it in `/Applications`.
@@ -529,6 +542,28 @@ lives in the app's own defaults domain, so a build with another bundle identifie
   logged by the `token-bar-capacity` logger with the failing step and errno. If Clear History cannot delete
   everything, it keeps the whole history, says so in Settings, and logs the errno. Swap traffic is recorded per
   hour since this change; older history has only allocated swap, which counts toward advice only under pressure.
+- **Orca ends what its agents launch.** `open` passes the caller's environment to the app it opens, and so does
+  LaunchServices. A Token Bar opened from an Orca agent's shell therefore carries the session's `ORCA_PROVIDER_TREE`
+  marker. When Orca evicts the idle session, about 30 minutes after its last turn, it sends SIGTERM to every process
+  carrying the marker. Token Bar guards against this at launch (`TokenBarCleanLaunch`):
+  - If it finds any agent-session variable (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
+    `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), it starts a clean copy through LaunchServices before any AppKit setup,
+    then exits.
+  - The clean copy gets only `HOME`, `USER`, `LOGNAME` and a system `PATH` (plus `TOKENBAR_FEATURES` if set), the
+    same as the `env -i` launch above; launchd adds the rest as for a Dock launch. LaunchServices forwards the
+    caller's current environment and `OpenConfiguration.environment` only adds to it, so the copy empties its own
+    environment before the call.
+  - The clean copy is passed `--tokenbar-clean-relaunch` and never relaunches again. If it still finds a marker, or
+    the relaunch fails, Token Bar keeps running and logs why.
+  - The copy that exits has not started its panels or touched the pause journal. If agents are paused, the clean
+    copy takes the journal over at launch, within the crash helper's 60-second window.
+
+  Every unexpected SIGTERM is logged with its sender's pid, name and path (`TerminationSignalSender`), because Token
+  Bar re-sends SIGTERM to itself after saving and launchd then names Token Bar as the sender. Both kinds of line are
+  logged at error level, so the unified log keeps them:
+  `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category IN {"launch", "termination"}'`.
+  To check how a running Token Bar was launched, this prints 0 for a clean launch:
+  `ps -E -o command= -p "$(pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar')" | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='`.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
   also ends a running Token Bar. To stop only Token Bar, match its path:
   `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole

@@ -245,16 +245,21 @@ final class TerminationSaves: @unchecked Sendable {
                 signal: SIGTERM,
                 queue: DispatchQueue(label: "TokenBarDock.TerminationSaves", qos: .userInitiated))
             source.setEventHandler {
+                // Name the sender first: the resend below makes Token Bar the sender in launchd's log.
+                TerminationSignalSender.logSender()
                 self.saveAll()
                 // Restore the default action and resend to the process (not this thread, whose signals
                 // Dispatch blocks), so SIGTERM ends it as it would have without this handler.
                 signal(SIGTERM, SIG_DFL)
                 kill(getpid(), SIGTERM)
             }
-            // The source only observes the signal; a do-nothing handler keeps the default action from ending the
-            // process before the source's handler has written. Not SIG_IGN: an ignored signal stays ignored in
-            // the CLI processes the app spawns, while a caught one is reset to the default by exec.
-            signal(SIGTERM) { _ in }
+            // The source only observes the signal; a handler that only records the sender's pid keeps the default
+            // action from ending the process before the source's handler has written. Not SIG_IGN: an ignored
+            // signal stays ignored in the CLI processes the app spawns, while a caught one is reset to the default
+            // by exec.
+            if !TerminationSignalSender.install(for: SIGTERM) {
+                signal(SIGTERM) { _ in }
+            }
             source.resume()
             // Some system framework may answer SIGTERM with its own `exit()`; this makes that wait for the write.
             atexit { TerminationSaves.saveAll() }

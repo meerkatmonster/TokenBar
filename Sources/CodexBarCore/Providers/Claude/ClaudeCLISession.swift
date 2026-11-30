@@ -478,6 +478,8 @@ actor ClaudeCLISession {
         for key in env.keys where key.hasPrefix("ANTHROPIC_") {
             env.removeValue(forKey: key)
         }
+        // Token Bar: an agent session's markers (ORCA_*, CLAUDECODE, CLAUDE_CODE_*) never reach the probe.
+        env = AgentSessionEnvironment.removingAgentSessionKeys(from: env)
         // Passive status and auth probes must not mutate or update the user's Claude CLI installation.
         env["DISABLE_AUTOUPDATER"] = "1"
         return env
