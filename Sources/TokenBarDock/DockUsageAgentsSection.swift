@@ -678,8 +678,11 @@ extension DockUsageContentView {
         color.setFill()
         NSBezierPath(ovalIn: dotRect).fill()
 
-        let word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color,
-                                        font: self.agentsWordFont)
+        // On the tinted panel the word is white, so it is bolder to keep carrying the meaning.
+        let wordFont = self.neutralAttentionAccents
+            ? NSFont.systemFont(ofSize: self.agentsWordFont.pointSize, weight: .bold)
+            : self.agentsWordFont
+        let word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color, font: wordFont)
         let wordX = textArea.maxX - word.size().width
         let kindX = dotRect.maxX + 3 * scale
         word.draw(at: CGPoint(x: max(kindX, wordX), y: baselineY))
@@ -696,7 +699,8 @@ extension DockUsageContentView {
         let textArea = self.agentsTextArea(for: row)
         let font = self.agentsLabelFont
         let needsYou = hidden.contains(where: \.state.needsUser)
-        let countColor: NSColor = needsYou ? .systemOrange : .secondaryLabelColor
+        let countColor: NSColor = needsYou ? (self.neutralAttentionAccents ? .labelColor : .systemOrange)
+            : .secondaryLabelColor
         let more = DockAgentsText.string("dock_agents_row_more")
         let verb = DockAgentsText.string(needsYou ? "dock_agents_row_need_you" : "dock_agents_row_need_attention")
         let candidates = [" \(more) \(verb)", " \(more)", ""].map { rest -> NSAttributedString in
@@ -893,6 +897,11 @@ extension DockUsageContentView {
             // On the pill's top-right corner, like a notification badge.
             let side = (4.5 * scale).rounded()
             let rect = CGRect(x: pill.maxX - side * 0.75, y: pill.maxY - side * 0.75, width: side, height: side)
+            if self.neutralAttentionAccents {
+                // A white dot on the tinted glow along the panel's edge: a dark ring keeps it apart.
+                NSColor(calibratedWhite: 0, alpha: 0.45).setFill()
+                NSBezierPath(ovalIn: rect.insetBy(dx: -1 * scale, dy: -1 * scale)).fill()
+            }
             dot.setFill()
             NSBezierPath(ovalIn: rect).fill()
         } else if let dot = content.dot {

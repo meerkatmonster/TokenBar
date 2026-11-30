@@ -36,18 +36,6 @@ public enum DockAttentionLevel: Int, Sendable, Equatable, Comparable, CaseIterab
     }
 }
 
-/// Which look the highlight takes. The demo shows each; the app uses ``DockAttentionStyle/standard``.
-public enum DockAttentionStyle: String, Sendable, Equatable, CaseIterable {
-    /// (a) The glass warms to amber, with a soft glow along the inside of its edge.
-    case amberGlass = "amber-glass"
-    /// (b) A thin warm rim light, brightest along the top, over a faint wash. The readout is untouched.
-    case rimLight = "rim-light"
-    /// (c) A stronger full-panel colour that follows severity: amber for needs-you, muted rose for failed.
-    case severity
-
-    public static let standard = DockAttentionStyle.amberGlass
-}
-
 /// The system display settings the highlight adapts to.
 public struct DockAttentionDisplayOptions: Sendable, Equatable {
     public var reduceMotion: Bool
@@ -102,34 +90,35 @@ public struct DockAttentionColor: Sendable, Equatable {
         CGColor(srgbRed: self.red, green: self.green, blue: self.blue, alpha: self.alpha)
     }
 
-    /// Warm amber, a touch more golden than systemOrange (which the attention words use), so the words still stand
-    /// out on it. sRGB 255, 168, 56.
+    /// Warm amber, a touch more golden than systemOrange, which already means "needs you" in the panel.
+    /// sRGB 255, 168, 56.
     public static let amber = Self(red: 1.0, green: 0.66, blue: 0.22)
     /// A muted rose for failed or stopped: clearly cooler and darker than amber, so the two differ in lightness as
     /// well as hue (protanopes and deuteranopes see little hue difference between orange and red).
     public static let rose = Self(red: 0.93, green: 0.42, blue: 0.50)
-    /// Stronger versions for the full-panel look.
-    public static let vividAmber = Self(red: 1.0, green: 0.55, blue: 0.05)
-    public static let deepRose = Self(red: 0.76, green: 0.30, blue: 0.42)
 }
 
-/// Exactly what the overlay draws for one level, style and set of display options. Pure, so it is tested directly.
+/// Exactly what the overlay draws for one level and set of display options. Pure, so it is tested directly.
+///
+/// The look: the glass warms to amber (rose for failed or stopped) with a soft glow along the inside of its edge, so
+/// it reads as light rather than paint. A neutral shade under the wash keeps the white figures at 4.5:1 or better
+/// even over a light wallpaper, and the attention words and dots turn white so they do not vanish into the tint.
 public struct DockAttentionTreatment: Sendable, Equatable {
     /// The wash over the whole panel, top to bottom. Clear means no wash.
     public var washTop: DockAttentionColor
     public var washBottom: DockAttentionColor
-    /// The rim along the panel's edge, top and bottom (it fades down the sides). Zero width means none.
+    /// The rim along the panel's edge, top and bottom. Zero width means none.
     public var rimTop: DockAttentionColor
     public var rimBottom: DockAttentionColor
     public var rimWidth: CGFloat
     /// A soft glow inside the edge. Zero radius means none.
     public var glowColor: DockAttentionColor
     public var glowRadius: CGFloat
-    /// A neutral shade under the wash that deepens the glass, so a strong wash stays rich rather than pale and the
-    /// light text on it keeps its contrast.
-    public var shade: CGFloat = 0
-    /// The wash is strong enough that orange words and dots on it lose contrast: draw them in the label colour.
-    public var neutralAccents = false
+    /// Black, at this opacity, under the wash: it deepens the glass so light text on it keeps its contrast.
+    public var shade: CGFloat
+    /// Draw the attention words and dots in the label colour, bold, rather than orange or red, which lose contrast
+    /// on the tint. The words still say what each agent needs.
+    public var neutralAccents: Bool
 
     public static let none = Self(
         washTop: DockAttentionColor.amber.withAlpha(0),
@@ -138,72 +127,48 @@ public struct DockAttentionTreatment: Sendable, Equatable {
         rimBottom: DockAttentionColor.amber.withAlpha(0),
         rimWidth: 0,
         glowColor: DockAttentionColor.amber.withAlpha(0),
-        glowRadius: 0)
+        glowRadius: 0,
+        shade: 0,
+        neutralAccents: false)
 
     public var isVisible: Bool {
         self.washTop.alpha > 0 || self.washBottom.alpha > 0 || (self.rimWidth > 0 && self.rimTop.alpha > 0)
-            || (self.glowRadius > 0 && self.glowColor.alpha > 0)
+            || (self.glowRadius > 0 && self.glowColor.alpha > 0) || self.shade > 0
     }
 
     /// - Parameter scale: the panel's size relative to a 48 pt Dock, so the rim and glow scale with it.
     public static func make(
         level: DockAttentionLevel,
-        style: DockAttentionStyle,
         options: DockAttentionDisplayOptions = DockAttentionDisplayOptions(),
         scale: CGFloat = 1) -> Self
     {
         guard level != .none else { return .none }
         let hue: DockAttentionColor = level == .needsYou ? .amber : .rose
         let scale = max(0.6, scale)
-        var treatment: Self
-        switch style {
-        case .amberGlass:
-            treatment = Self(
-                washTop: hue.withAlpha(0.30),
-                washBottom: hue.withAlpha(0.18),
-                rimTop: hue.withAlpha(0.65),
-                rimBottom: hue.withAlpha(0.3),
-                rimWidth: 1 * scale,
-                glowColor: hue.withAlpha(0.85),
-                glowRadius: 7 * scale)
-        case .rimLight:
-            treatment = Self(
-                washTop: hue.withAlpha(0.04),
-                washBottom: hue.withAlpha(0.16),
-                rimTop: hue.withAlpha(1),
-                rimBottom: hue.withAlpha(0.6),
-                rimWidth: 1.75 * scale,
-                glowColor: hue.withAlpha(0.55),
-                glowRadius: 4 * scale)
-        case .severity:
-            // Deeper, more saturated hues than the other looks: a strong wash of a pale amber over grey glass
-            // reads as tan.
-            let strong: DockAttentionColor = level == .needsYou ? .vividAmber : .deepRose
-            treatment = Self(
-                washTop: strong.withAlpha(0.52),
-                washBottom: strong.withAlpha(0.40),
-                rimTop: hue.withAlpha(0.9),
-                rimBottom: hue.withAlpha(0.45),
-                rimWidth: 1 * scale,
-                glowColor: hue.withAlpha(0),
-                glowRadius: 0)
-            treatment.shade = 0.22
-            treatment.neutralAccents = true
-        }
+        var treatment = Self(
+            washTop: hue.withAlpha(0.24),
+            washBottom: hue.withAlpha(0.14),
+            rimTop: hue.withAlpha(0.65),
+            rimBottom: hue.withAlpha(0.3),
+            rimWidth: 1 * scale,
+            glowColor: hue.withAlpha(0.85),
+            glowRadius: 7 * scale,
+            shade: 0.3,
+            neutralAccents: true)
         if options.increaseContrast {
-            // A solid, wider rim carries the change; the wash backs off so the readout keeps its contrast.
+            // A solid, wider rim carries the change instead of the soft glow; the wash backs off further.
             treatment.rimTop = hue
             treatment.rimBottom = hue
-            treatment.rimWidth = max(treatment.rimWidth, 2 * scale)
-            treatment.washTop = treatment.washTop.withAlpha(min(treatment.washTop.alpha, 0.22))
-            treatment.washBottom = treatment.washBottom.withAlpha(min(treatment.washBottom.alpha, 0.22))
+            treatment.rimWidth = 2 * scale
+            treatment.washTop = hue.withAlpha(0.16)
+            treatment.washBottom = hue.withAlpha(0.16)
             treatment.glowRadius = 0
+            treatment.shade = 0.38
         }
         if options.reduceTransparency {
             // No soft, see-through effects: one flat fill and a solid rim. The glass itself turns opaque too.
-            let flat = min(0.3, max(treatment.washTop.alpha, treatment.washBottom.alpha, 0.24))
-            treatment.washTop = hue.withAlpha(flat)
-            treatment.washBottom = hue.withAlpha(flat)
+            treatment.washTop = hue.withAlpha(0.2)
+            treatment.washBottom = hue.withAlpha(0.2)
             treatment.rimTop = hue
             treatment.rimBottom = hue
             treatment.rimWidth = max(treatment.rimWidth, 1.5 * scale)
@@ -236,6 +201,38 @@ public enum DockAttentionTransition {
         fade.autoreverses = false
         fade.isRemovedOnCompletion = true
         return fade
+    }
+}
+
+// MARK: - VoiceOver
+
+/// The one sentence VoiceOver speaks when the panel's highlight rises, such as "Orca: 2 need you".
+public enum DockAttentionAnnouncement {
+    public static func text(for level: DockAttentionLevel, summary: DockAgentsSummary) -> String? {
+        let phrase: String
+        switch level {
+        case .none:
+            return nil
+        case .needsYou:
+            phrase = DockAgentsText.plural(
+                "dock_agents_need_you_count",
+                count: summary.attention.count(where: \.state.needsUser))
+        case .endedBadly:
+            phrase = DockAgentsText.plural("dock_agents_need_attention_count", count: summary.attention.count)
+        }
+        return DockAgentsText.format("dock_agents_ready_sentence", phrase)
+    }
+
+    /// Queues the sentence at medium priority: spoken once, without the urgency of a high-priority alert.
+    @MainActor
+    public static func post(_ text: String) {
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: text,
+                .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+            ])
     }
 }
 

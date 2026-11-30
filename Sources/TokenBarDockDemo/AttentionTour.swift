@@ -1,7 +1,7 @@
 import AppKit
 import TokenBarDock
 
-/// Steps the usage panel through every attention look, severity and width over a light and a dark backdrop, and
+/// Steps the usage panel through each attention severity, width and display setting over a light and a dark backdrop, and
 /// saves a screenshot of each to a folder. Only the panel and its backdrop are captured, never the rest of the
 /// screen.
 @MainActor
@@ -43,49 +43,38 @@ final class AttentionTour {
 
     private func plan() {
         let settle: TimeInterval = 1.6
+        let adjustments: [(name: String, options: DockAttentionDisplayOptions)] = [
+            ("increase-contrast", DockAttentionDisplayOptions(increaseContrast: true)),
+            ("reduce-transparency", DockAttentionDisplayOptions(reduceTransparency: true)),
+        ]
         for backdrop in Backdrop.allCases {
             self.step(0.6) { self.showBackdrop(backdrop) }
             for tiles in [6, 3, 2] {
-                self.step(settle) {
-                    self.set(tiles: tiles, agents: .idle, style: .standard, options: nil)
-                }
+                self.step(settle) { self.set(tiles: tiles, agents: .idle, options: nil) }
                 self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-normal") }
-                for style in DockAttentionStyle.allCases {
-                    self.step(settle) { self.set(tiles: tiles, agents: .busy, style: style, options: nil) }
-                    self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-\(style.rawValue)-needs-you") }
-                    self.step(settle) { self.set(tiles: tiles, agents: .ended, style: style, options: nil) }
-                    self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-\(style.rawValue)-ended") }
-                    self.step(settle) { self.set(tiles: tiles, agents: .idle, style: style, options: nil) }
-                }
+                self.step(settle) { self.set(tiles: tiles, agents: .busy, options: nil) }
+                self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-needs-you") }
+                self.step(settle) { self.set(tiles: tiles, agents: .ended, options: nil) }
+                self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-ended") }
+                self.step(settle) { self.set(tiles: tiles, agents: .many, options: nil) }
+                self.step(0.2) { self.capture("\(backdrop.rawValue)-\(tiles)w-many") }
+                self.step(settle) { self.set(tiles: tiles, agents: .idle, options: nil) }
             }
-            // The accessibility adjustments, at the middle width.
-            let adjustments: [(name: String, options: DockAttentionDisplayOptions)] = [
-                ("increase-contrast", DockAttentionDisplayOptions(increaseContrast: true)),
-                ("reduce-transparency", DockAttentionDisplayOptions(reduceTransparency: true)),
-            ]
             for adjustment in adjustments {
-                for style in DockAttentionStyle.allCases {
-                    self.step(settle) {
-                        self.set(tiles: 3, agents: .busy, style: style, options: adjustment.options)
-                    }
+                for agents in [DemoAgents.busy, .ended] {
+                    self.step(settle) { self.set(tiles: 3, agents: agents, options: adjustment.options) }
                     self.step(0.2) {
-                        self.capture("\(backdrop.rawValue)-3w-\(style.rawValue)-needs-you-\(adjustment.name)")
+                        self.capture("\(backdrop.rawValue)-3w-\(agents.rawValue)-\(adjustment.name)")
                     }
-                    self.step(settle) {
-                        self.set(tiles: 3, agents: .idle, style: style, options: adjustment.options)
-                    }
+                    self.step(settle) { self.set(tiles: 3, agents: .idle, options: adjustment.options) }
                 }
             }
             // Halfway through the fade in, to show the transition.
-            for style in DockAttentionStyle.allCases {
-                self.step(DockAttentionTransition.duration * 0.5) {
-                    self.set(tiles: 3, agents: .busy, style: style, options: DockAttentionDisplayOptions())
-                }
-                self.step(settle) { self.capture("\(backdrop.rawValue)-3w-\(style.rawValue)-mid-fade") }
-                self.step(settle) {
-                    self.set(tiles: 3, agents: .idle, style: style, options: DockAttentionDisplayOptions())
-                }
+            self.step(DockAttentionTransition.duration * 0.5) {
+                self.set(tiles: 3, agents: .busy, options: nil)
             }
+            self.step(settle) { self.capture("\(backdrop.rawValue)-3w-mid-fade") }
+            self.step(settle) { self.set(tiles: 3, agents: .idle, options: nil) }
         }
     }
 
@@ -93,11 +82,10 @@ final class AttentionTour {
         self.steps.append((wait, action))
     }
 
-    private func set(tiles: Int, agents: DemoAgents, style: DockAttentionStyle, options: DockAttentionDisplayOptions?) {
+    private func set(tiles: Int, agents: DemoAgents, options: DockAttentionDisplayOptions?) {
         guard let controller else { return }
-        // Style and options first, so the agents change below makes the one fade.
+        // Options first, so the agents change below makes the one fade.
         controller.highlightsAttention = true
-        controller.attentionStyle = style
         controller.attentionDisplayOptionsOverride = options ?? DockAttentionDisplayOptions()
         if controller.configuration.widthInTiles != tiles {
             controller.configuration.widthInTiles = tiles

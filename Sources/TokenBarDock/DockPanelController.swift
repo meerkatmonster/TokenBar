@@ -105,11 +105,6 @@ public final class DockPanelController {
         didSet { if self.highlightsAttention != oldValue { self.updateAttention() } }
     }
 
-    /// The highlight's look. The app keeps the standard one; the demo compares them.
-    public var attentionStyle = DockAttentionStyle.standard {
-        didSet { if self.attentionStyle != oldValue { self.updateAttention() } }
-    }
-
     /// Overrides the system display settings the highlight follows, for the demo and tests. Nil reads the system's.
     public var attentionDisplayOptionsOverride: DockAttentionDisplayOptions? {
         didSet { if self.attentionDisplayOptionsOverride != oldValue { self.updateAttention() } }
@@ -117,6 +112,9 @@ public final class DockPanelController {
 
     /// The highlight the panel shows now.
     public private(set) var attentionLevel = DockAttentionLevel.none
+
+    /// Speaks a sentence through VoiceOver. Tests replace it.
+    public var announce: @MainActor (String) -> Void = DockAttentionAnnouncement.post
 
     /// Machine vitals to draw. Used by ``DockPanelContent/widgets`` panels.
     public var systemStats = SystemStatsSnapshot() {
@@ -612,7 +610,6 @@ public final class DockPanelController {
     var attentionTreatment: DockAttentionTreatment {
         DockAttentionTreatment.make(
             level: self.attentionLevel,
-            style: self.attentionStyle,
             options: self.attentionDisplayOptions,
             scale: self.contentView.metrics.scale)
     }
@@ -625,7 +622,14 @@ public final class DockPanelController {
     private func updateAttention(forceRedraw: Bool = false) {
         guard self.content == .usage else { return }
         let level = self.highlightsAttention ? DockAttentionLevel(summary: self.snapshot.agents) : .none
+        let previous = self.attentionLevel
         self.attentionLevel = level
+        // Once each time it rises, so a growing list does not repeat it; colour is not the only signal.
+        if level > previous, self.isVisible, let summary = self.snapshot.agents,
+           let sentence = DockAttentionAnnouncement.text(for: level, summary: summary)
+        {
+            self.announce(sentence)
+        }
         let treatment = self.attentionTreatment
         guard forceRedraw || treatment != self.attentionOverlay.treatment else { return }
         let old = self.attentionOverlay.treatment

@@ -9,7 +9,7 @@ import TokenBarDock
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
 //       [--agents idle|busy|many|ended|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
-//       [--attention amber-glass|rim-light|severity|off] [--a11y reduce-motion,increase-contrast,reduce-transparency]
+//       [--no-attention] [--a11y reduce-motion,increase-contrast,reduce-transparency]
 //       [--attention-tour <folder>]
 //
 // With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
@@ -19,9 +19,10 @@ import TokenBarDock
 // each, printing `agents=<name>` as each appears. Clicks on the section print the part that was hit and open a menu
 // with the section's preview text.
 //
-// `--attention` picks the look of the highlight the usage panel takes while agents need the user (`off` turns it
-// off); `--a11y` pretends the named system display settings are on. `--attention-tour <folder>` lays a plain
-// backdrop behind the usage panel and saves screenshots of every look, severity and width to the folder, then quits.
+// The usage panel turns amber (rose for failed or stopped agents) while agents need the user; `--no-attention` turns
+// that off, and `--a11y` pretends the named system display settings are on. `--attention-tour <folder>` lays a plain
+// light and dark backdrop behind the usage panel, saves screenshots of each severity, width and display setting to
+// the folder, then quits.
 
 struct DemoOptions {
     var tiles = 2
@@ -45,7 +46,7 @@ struct DemoOptions {
     /// Step through every AGENTS sample.
     var cyclesAgents = false
     /// The highlight's look; nil turns the highlight off.
-    var attentionStyle: DockAttentionStyle? = .standard
+    var highlightsAttention = true
     var displayOptions: DockAttentionDisplayOptions?
     /// Where the attention tour saves its screenshots.
     var attentionTourFolder: String?
@@ -74,12 +75,7 @@ struct DemoOptions {
                     let names = DemoAgents.allCases.map(\.rawValue).joined(separator: ", ")
                     FileHandle.standardError.write(Data("Unknown agents sample \(name); use one of \(names)\n".utf8))
                 }
-            case "--attention":
-                let name = iterator.next() ?? ""
-                self.attentionStyle = DockAttentionStyle(rawValue: name)
-                if self.attentionStyle == nil, name != "off" {
-                    FileHandle.standardError.write(Data("Unknown attention style \(name)\n".utf8))
-                }
+            case "--no-attention": self.highlightsAttention = false
             case "--a11y":
                 var options = DockAttentionDisplayOptions()
                 for name in (iterator.next() ?? "").split(separator: ",") {
@@ -130,8 +126,7 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
             allowsAlternateEnd: !options.showsStats,
             minimumTileSize: options.matchesDockSize ? 0 : DockPanelConfiguration.readableTileSize)
         self.controller = DockPanelController(content: .usage, configuration: configuration)
-        self.controller.highlightsAttention = options.attentionStyle != nil
-        self.controller.attentionStyle = options.attentionStyle ?? .standard
+        self.controller.highlightsAttention = options.highlightsAttention
         self.controller.attentionDisplayOptionsOverride = options.displayOptions
 
         var statsConfiguration = configuration
