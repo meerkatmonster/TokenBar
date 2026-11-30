@@ -162,6 +162,7 @@ final class TokenBarDockCoordinator {
             _ = self.dockSettings.preferences
             _ = self.dockSettings.showsOrcaAgents
             _ = self.dockSettings.includesEndedOrcaAgents
+            _ = self.dockSettings.highlightsOrcaAttention
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.isStarted else { return }
@@ -215,6 +216,7 @@ final class TokenBarDockCoordinator {
 
     private func applyPreferences() {
         self.usagePanel.configuration = self.preferences.usageConfiguration
+        self.usagePanel.highlightsAttention = self.dockSettings.highlightsOrcaAttention
         self.statsPanel.configuration = self.preferences.widgetConfiguration
 
         if self.preferences.showsUsagePanel {

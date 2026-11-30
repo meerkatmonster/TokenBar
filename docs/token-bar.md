@@ -41,6 +41,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, and `TokenBarAgentsController` (Orca agents and Pause All Agents). |
+| `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
@@ -231,15 +232,41 @@ installed either: `~/.config/codexbar/` (provider config), `~/Library/Applicatio
 
 When Orca (`com.stablyai.orca`) is installed, the usage panel gains an AGENTS section: how many of Orca's Claude
 Code and Codex agents are active now, today's peak, and which ones need you. **Settings → Dock → Orca Agents** has
-two switches: **Show Orca agents** (on by default when Orca is installed; saved only once you change it, so
-installing Orca later turns it on) and **Include failed and stopped agents** (on by default). The section, its hover
-previews, VoiceOver text and both menus follow the app's language.
+three switches: **Show Orca agents** (on by default when Orca is installed; saved only once you change it, so
+installing Orca later turns it on), **Include failed and stopped agents** (on by default) and **Highlight the panel
+when agents need you** (on by default; see "The attention highlight" below). The section, its hover previews,
+VoiceOver text and both menus follow the app's language.
 
 ### What the section shows
 
 **Counting.** Active means working (including waiting on a background job) or waiting for you (an approval or a
 question), with orchestration workers counted as agents. Terminal agents count too. The daily peak is what Token
 Bar saw while it was running; the Agents menu says so in its footer.
+
+**The attention highlight.** While any agent waits for an approval or an answer, the whole usage panel turns
+amber: the glass warms and a soft glow lights the inside of its edge. While the only agents needing attention are
+failed or stopped ones you have not looked at (and Include failed and stopped agents is on), it turns a muted rose
+instead; needs-you wins when both are present. It follows what the section shows (`DockAttentionLevel` in
+`Sources/TokenBarDock/DockAttention.swift`), so a held-over reading while Orca is slow keeps it, and "not running" or
+"changed format" clears it.
+
+- **Motion.** One 0.9-second ease-in-out fade in, and the same fade out when nothing needs you. It never blinks,
+  pulses or repeats; with Reduce Motion it changes at once. The fade runs in the render server and nothing runs while
+  the panel is steady (measured with the demo: 0.00 s of CPU over 15 s without the highlight, 0.01 s over 30 s with
+  it, which is the panel's existing 30-second redraw).
+- **Legibility.** A neutral shade under the tint keeps the white figures at 4.5:1 or better even over a light
+  wallpaper, where the untinted glass gives only about 3:1, so the tinted panel is a little darker than usual. On the
+  tint the attention words ("asks", "approve", "failed") and their dots turn white and bold, so they do not vanish
+  into the colour; the words carry the meaning, and amber and rose differ in lightness as well as hue.
+- **Accessibility settings.** Increase Contrast swaps the glow for a solid 2 pt rim and lightens the tint; Reduce
+  Transparency draws a flat fill and a solid rim, no glow. Both are followed live.
+- **VoiceOver** hears "Orca: 2 need you" (or "Orca: 1 needs attention") once each time the highlight rises, at
+  medium priority; a growing list does not repeat it.
+- Switching the setting off removes the highlight and the announcement; the section's rows are unchanged.
+
+`swift run --disable-sandbox TokenBarDockDemo --agents busy` shows it (`--agents ended` for rose, `--no-attention`
+for off, `--a11y increase-contrast,reduce-transparency,reduce-motion` to preview those settings), and
+`--attention-tour <folder>` saves screenshots of every severity, width and setting over a light and a dark backdrop.
 
 **When Orca cannot be read.**
 

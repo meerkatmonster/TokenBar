@@ -43,10 +43,19 @@ final class TokenBarDockSettings {
         }
     }
 
+    /// Changes the usage panel's colour while Orca agents need the user. On by default.
+    var highlightsOrcaAttention: Bool {
+        didSet {
+            guard self.highlightsOrcaAttention != oldValue else { return }
+            self.defaults.set(self.highlightsOrcaAttention, forKey: Self.highlightsOrcaAttentionKey)
+        }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     static let showsOrcaAgentsKey = "tokenBarDockShowsOrcaAgents"
     static let includesEndedOrcaAgentsKey = "tokenBarDockIncludesEndedOrcaAgents"
+    static let highlightsOrcaAttentionKey = "tokenBarDockHighlightsOrcaAttention"
 
     init(defaults: UserDefaults = .standard, isOrcaInstalled: () -> Bool = { OrcaActions.isInstalled }) {
         self.defaults = defaults
@@ -56,6 +65,8 @@ final class TokenBarDockSettings {
             : defaults.bool(forKey: Self.showsOrcaAgentsKey)
         self.includesEndedOrcaAgents = defaults.object(forKey: Self.includesEndedOrcaAgentsKey) == nil
             || defaults.bool(forKey: Self.includesEndedOrcaAgentsKey)
+        self.highlightsOrcaAttention = defaults.object(forKey: Self.highlightsOrcaAttentionKey) == nil
+            || defaults.bool(forKey: Self.highlightsOrcaAttentionKey)
     }
 
     /// Whether the clear action has anything to act on: a recorder to clear.

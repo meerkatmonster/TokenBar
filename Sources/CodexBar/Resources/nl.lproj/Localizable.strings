@@ -2958,6 +2958,8 @@
 "dock_show_orca_agents_subtitle" = "Voegt een agentensectie toe aan het gebruikspaneel: nu actieve agents, de piek van vandaag en welke jou nodig hebben. Namen van werkruimtes verschijnen alleen in tooltips en menu's.";
 "dock_orca_include_ended_title" = "Mislukte en gestopte agents opnemen";
 "dock_orca_include_ended_subtitle" = "Toont agents waarvan de laatste run mislukt of gestopt is, totdat je ze in Orca hebt bekeken.";
+"dock_orca_highlight_title" = "Paneel markeren als agents je nodig hebben";
+"dock_orca_highlight_subtitle" = "Het gebruikspaneel wordt amberkleurig zolang een agent op je wacht, of roze als er een is mislukt of gestopt. Het vervaagt één keer in en knippert nooit.";
 "dock_orca_not_installed" = "Orca is niet geïnstalleerd op deze Mac.";
 "dock_orca_agents_footer" = "Token Bar leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren bevriest agents om direct CPU vrij te maken; geheugen komt vrij wanneer de Mac het nodig heeft.";
 "dock_agents_quit_title" = "Je Orca-agents hervatten voordat je stopt?";

@@ -2966,6 +2966,8 @@
 "dock_show_orca_agents_subtitle" = "Adds an Agents section to the usage panel: agents active now, today's peak, and which ones need you. Workspace names appear only in tooltips and menus.";
 "dock_orca_include_ended_title" = "Include failed and stopped agents";
 "dock_orca_include_ended_subtitle" = "Lists agents whose last run failed or stopped until you look at them in Orca.";
+"dock_orca_highlight_title" = "Highlight the panel when agents need you";
+"dock_orca_highlight_subtitle" = "The usage panel turns amber while an agent waits for you, or rose when one failed or stopped. It fades in once and never blinks.";
 "dock_orca_not_installed" = "Orca is not installed on this Mac.";
 "dock_orca_agents_footer" = "Token Bar reads agent states from Orca on this Mac. It never reads prompts or replies and sends nothing anywhere. Pause All Agents freezes agents to free CPU at once; memory is freed as the Mac needs it.";
 "dock_agents_quit_title" = "Resume your Orca agents before quitting?";

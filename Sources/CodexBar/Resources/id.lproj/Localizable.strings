@@ -2963,6 +2963,8 @@
 "dock_show_orca_agents_subtitle" = "Menambahkan bagian Agen ke panel penggunaan: agen yang aktif sekarang, puncak hari ini, dan agen yang membutuhkan Anda. Nama ruang kerja hanya muncul di tooltip dan menu.";
 "dock_orca_include_ended_title" = "Sertakan agen yang gagal dan berhenti";
 "dock_orca_include_ended_subtitle" = "Menampilkan agen yang proses terakhirnya gagal atau berhenti hingga Anda melihatnya di Orca.";
+"dock_orca_highlight_title" = "Sorot panel saat agen membutuhkan Anda";
+"dock_orca_highlight_subtitle" = "Panel penggunaan berubah menjadi kuning amber saat agen menunggu Anda, atau merah muda saat agen gagal atau berhenti. Perubahan muncul perlahan sekali dan tidak pernah berkedip.";
 "dock_orca_not_installed" = "Orca tidak terpasang di Mac ini.";
 "dock_orca_agents_footer" = "Token Bar membaca status agen dari Orca di Mac ini. Token Bar tidak pernah membaca prompt atau balasan dan tidak mengirim apa pun ke mana pun. Jeda Semua Agen membekukan agen untuk langsung membebaskan CPU; memori dibebaskan saat Mac membutuhkannya.";
 "dock_agents_quit_title" = "Lanjutkan agen Orca sebelum keluar?";
