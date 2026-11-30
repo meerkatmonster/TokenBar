@@ -45,6 +45,8 @@ enum CodexBarEntryPoint {
         guard CodexBarLaunchMode.resolve(arguments: CommandLine.arguments) == .application else {
             return
         }
+        // Token Bar: a copy started from an agent's shell hands over to a clean copy that Orca cannot end.
+        if TokenBarCleanLaunch.relaunchIfNeeded() { exit(0) }
         TerminalLauncher().cleanUpAbandonedConfigs()
         CodexBarApp.main()
     }
