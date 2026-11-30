@@ -3049,6 +3049,7 @@
 "dock_agents_format_changed_sentence" = "Orca のデータ形式が変わったため、エージェントの状態を読み取れません。";
 "dock_agents_peak_sentence" = "今日の最大 %d。";
 "dock_agents_unreachable_sentence" = "Orca が応答しません。%1$@の情報: %2$@";
+"dock_agents_slow_sentence" = "Orca の応答が遅れました。%1$@の情報: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@。";
 "dock_agents_tip_pause" = "すべてのエージェントを一時停止…";
@@ -3069,6 +3070,7 @@
 "dock_agents_menu_open_orca" = "Orca を開く";
 "dock_agents_menu_settings" = "エージェントの設定…";
 "dock_agents_menu_not_answering" = "Orca が応答しません";
+"dock_agents_menu_slow" = "Orca の応答が遅れました";
 "dock_agents_menu_last_reading" = "%1$@の情報: 稼働中 %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca は起動していません";
 "dock_agents_menu_format_changed" = "Orca のエージェント報告形式が変わりました";
@@ -3100,9 +3102,11 @@
 "dock_agents_paused_for" = "%1$@（%2$@）";
 "dock_agents_no_agents_active" = "稼働中のエージェントなし";
 "dock_agents_partial_sentence" = "一部のリスト: 読み取れないワークスペースがあったため、実際の数はもっと多い可能性があります。";
+"dock_agents_partial_agents_sentence" = "一部のリスト: 読み取れないエージェントがあったため、実際の数はもっと多い可能性があります。";
 "dock_agents_updated_sentence" = "最終更新 %@。";
 "dock_agents_unreachable_unknown_sentence" = "Orca が応答しません。最後の応答は %@ です。";
 "dock_agents_menu_partial" = "一部のリスト: 読み取れないワークスペースがあります";
+"dock_agents_menu_partial_agents" = "一部のリスト: 読み取れないエージェントがあります";
 "dock_agents_menu_updated" = "更新 %@";
 "dock_agents_engine_none_paused" = "エージェントを一時停止できませんでした。";
 "dock_agents_engine_partial_pause" = "一部のエージェントを一時停止できませんでした。再開すると停止したものが再開します。";

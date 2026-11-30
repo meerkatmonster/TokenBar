@@ -5,15 +5,38 @@ import Foundation
 
 /// What one reading of Orca produced.
 public enum OrcaFetchResult: Sendable, Equatable {
-    /// Orca's agents. `complete` is false when Orca left workspaces out or some rows could not be read, so the
-    /// count is a lower bound.
-    case agents([OrcaAgent], complete: Bool = true)
+    /// Orca's agents. `gap` says what Orca's answer left out (workspaces, or agent rows that could not be read), so
+    /// the count is a lower bound; nil when it is complete.
+    case agents([OrcaAgent], gap: OrcaListGap? = nil)
     /// Orca is installed but not running (no runtime, or its process is gone).
     case notRunning
     /// Orca answered with a shape Token Bar does not understand.
     case formatChanged
     /// Orca did not answer: refused, timed out, closed, or answered for another request.
-    case failed
+    case failed(OrcaFeedFailure)
+}
+
+/// Why Orca could not be read. Carries no token, path, payload or text, so it is safe to log.
+public enum OrcaFeedFailure: Sendable, Equatable, CustomStringConvertible {
+    /// A runtime socket call failed.
+    case socket(OrcaRuntimeError)
+    /// Orca's app is running but its runtime is not where Token Bar looks.
+    case runtimeMissing
+    /// The CLI fallback could not run or did not answer in time.
+    case cli
+
+    /// Orca took longer than the deadline to answer: busy, not gone.
+    public var isTimeout: Bool {
+        self == .socket(.timedOut)
+    }
+
+    public var description: String {
+        switch self {
+        case let .socket(error): error.description
+        case .runtimeMissing: "Orca is running but its runtime was not found"
+        case .cli: "Orca's CLI did not answer"
+        }
+    }
 }
 
 /// Where the monitor reads Orca from. The live transport reads Orca's runtime socket and runs its CLI; tests inject
@@ -139,19 +162,70 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         public var source: Source?
         /// When Orca last answered with a usable list (the agents shown, when there are any); nil if it never has.
         public var lastSuccessAt: Date?
-        /// False when that list left workspaces or agents out: counts and the peak are then lower bounds.
-        public var isComplete: Bool
+        /// What the list shown left out (workspaces or agents), so counts and the peak are lower bounds; nil when it
+        /// is complete or no list is shown.
+        public var gap: OrcaListGap?
         /// True when the agents shown are a list held over from an earlier poll, not this poll's.
         public var isHeldOver: Bool
+        /// Why this poll could not read Orca; nil when it did.
+        public var failure: OrcaFeedFailure?
 
-        public init(source: Source?, lastSuccessAt: Date?, isComplete: Bool, isHeldOver: Bool) {
+        public init(
+            source: Source?,
+            lastSuccessAt: Date?,
+            gap: OrcaListGap? = nil,
+            isHeldOver: Bool,
+            failure: OrcaFeedFailure? = nil)
+        {
             self.source = source
             self.lastSuccessAt = lastSuccessAt
-            self.isComplete = isComplete
+            self.gap = gap
             self.isHeldOver = isHeldOver
+            self.failure = failure
         }
 
-        public static let none = Reading(source: nil, lastSuccessAt: nil, isComplete: true, isHeldOver: false)
+        public static let none = Reading(source: nil, lastSuccessAt: nil, isHeldOver: false)
+
+        /// False when the list shown left workspaces or agents out.
+        public var isComplete: Bool {
+            self.gap == nil
+        }
+
+        /// Orca's socket timed out this poll, but the list it gave a poll or two ago is still shown: it is slow to
+        /// answer, not gone.
+        public var isSlow: Bool {
+            self.failure?.isTimeout == true && self.isHeldOver && self.source == .socket
+        }
+    }
+
+    /// What stands behind the AGENTS counts, as the log records it when it changes. No names, IDs, token or text.
+    public struct FeedState: Sendable, Equatable, CustomStringConvertible {
+        public var status: OrcaFeedStatus
+        public var gap: OrcaListGap?
+        public var isHeldOver: Bool
+        public var source: Reading.Source?
+        public var failure: OrcaFeedFailure?
+
+        public init(
+            status: OrcaFeedStatus,
+            gap: OrcaListGap?,
+            isHeldOver: Bool,
+            source: Reading.Source?,
+            failure: OrcaFeedFailure?)
+        {
+            self.status = status
+            self.gap = gap
+            self.isHeldOver = isHeldOver
+            self.source = source
+            self.failure = failure
+        }
+
+        public var description: String {
+            let list = self.gap.map { "partial (missing \($0.rawValue))" } ?? "complete"
+            let source = self.source.map { $0 == .socket ? "socket" : "cli" } ?? "none"
+            return "Orca feed: status \(self.status), list \(list), held over \(self.isHeldOver ? "yes" : "no"), "
+                + "source \(source), error \(self.failure.map { "\"\($0)\"" } ?? "none")"
+        }
     }
 
     /// System events that change how the monitor polls.
@@ -188,6 +262,9 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
     private let transport: any OrcaFeedTransport
     private let recorder: AgentActivityRecorder
     private let environment: Environment
+    /// Told each time ``FeedState`` changes (transitions only, not every poll), for the app's log.
+    private let trace: (@MainActor (FeedState) -> Void)?
+    private var lastTraced: FeedState?
 
     private var onUpdate: (@MainActor (OrcaAgentsSnapshot, OrcaAgentsPeak) -> Void)?
     private var isStarted = false
@@ -205,7 +282,7 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
     /// The CLI confirmed that Orca's format changed; it stands until a readable answer or Orca stops running.
     private var formatChangeConfirmed = false
     /// The last agents Orca reported, and when.
-    private var lastGood: (agents: [OrcaAgent], at: Date, viaFallback: Bool, complete: Bool)?
+    private var lastGood: (agents: [OrcaAgent], at: Date, viaFallback: Bool, gap: OrcaListGap?)?
     private var missedPolls = 0
     private var launchGraceUntil: Date?
 
@@ -218,11 +295,13 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
     public init(
         transport: any OrcaFeedTransport = OrcaLiveTransport(),
         recorder: AgentActivityRecorder,
-        environment: Environment = .live)
+        environment: Environment = .live,
+        trace: (@MainActor (FeedState) -> Void)? = nil)
     {
         self.transport = transport
         self.recorder = recorder
         self.environment = environment
+        self.trace = trace
         self.snapshot = .unavailable(.notRunning, at: environment.now())
     }
 
@@ -373,7 +452,7 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         if result == .notRunning, self.transport.isRunning(), !self.isInLaunchGrace(now) {
             // The app is up but its runtime is not where Token Bar looks: count it as a failure, so the CLI
             // fallback gets a chance.
-            result = .failed
+            result = .failed(.runtimeMissing)
         }
         switch result {
         case .agents:
@@ -389,7 +468,11 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
                     guard let self, generation == self.generation, self.isStarted else { return }
                     if fallback == .formatChanged { self.formatChangeConfirmed = true }
                     // A fallback that also failed leaves the socket's reading to speak for this poll.
-                    self.finishPoll(fallback == .failed ? result : fallback, viaFallback: fallback != .failed)
+                    if case .failed = fallback {
+                        self.finishPoll(result, viaFallback: false)
+                    } else {
+                        self.finishPoll(fallback, viaFallback: true)
+                    }
                 })
                 return
             }
@@ -424,14 +507,14 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
         let snapshot: OrcaAgentsSnapshot
         let source: Reading.Source = viaFallback ? .cli : .socket
         switch result {
-        case let .agents(agents, complete):
-            self.lastGood = (agents, now, viaFallback, complete)
+        case let .agents(agents, gap):
+            self.lastGood = (agents, now, viaFallback, gap)
             self.missedPolls = 0
             self.formatChangeConfirmed = false
             snapshot = OrcaAgentsSnapshot(status: .ready, agents: agents, takenAt: now)
             // An incomplete list still proves at least this many agents were active together.
             self.peak = self.recorder.record(agents, at: now)
-            self.reading = Reading(source: source, lastSuccessAt: now, isComplete: complete, isHeldOver: false)
+            self.reading = Reading(source: source, lastSuccessAt: now, gap: gap, isHeldOver: false)
         case .notRunning:
             self.lastGood = nil
             self.missedPolls = 0
@@ -442,22 +525,24 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
             snapshot = .unavailable(installed ? .notRunning : .notInstalled, at: now)
             // Nothing runs without Orca: a known zero, so the day can still roll over.
             self.peak = self.recorder.record([], at: now)
-            self.reading = Reading(source: nil, lastSuccessAt: nil, isComplete: true, isHeldOver: false)
+            self.reading = Reading(source: nil, lastSuccessAt: nil, isHeldOver: false)
         case .failed, .formatChanged:
             let lastSuccessAt = self.lastGood?.at
+            let failure: OrcaFeedFailure? = if case let .failed(failure) = result { failure } else { nil }
             if self.formatChangeConfirmed {
                 // Confirmed by the CLI: neither a transport failure nor an older fallback list hides it.
                 self.missedPolls += 1
                 self.recorder.markGap()
                 snapshot = OrcaAgentsSnapshot(status: .formatChanged, agents: [], takenAt: lastSuccessAt ?? now)
-                self.reading = Reading(source: nil, lastSuccessAt: lastSuccessAt, isComplete: false, isHeldOver: false)
+                self.reading = Reading(
+                    source: nil, lastSuccessAt: lastSuccessAt, isHeldOver: false, failure: failure)
             } else if let lastGood, lastGood.viaFallback, now.timeIntervalSince(lastGood.at) >= 0,
                       now.timeIntervalSince(lastGood.at) < Cadence.fallback + Cadence.idle
             {
                 // Running on the fallback: its list stands, dated when it was read, until the CLI may run again.
                 snapshot = OrcaAgentsSnapshot(status: .ready, agents: lastGood.agents, takenAt: lastGood.at)
                 self.reading = Reading(
-                    source: .cli, lastSuccessAt: lastGood.at, isComplete: lastGood.complete, isHeldOver: true)
+                    source: .cli, lastSuccessAt: lastGood.at, gap: lastGood.gap, isHeldOver: true, failure: failure)
             } else {
                 self.missedPolls += 1
                 self.recorder.markGap()
@@ -467,12 +552,27 @@ public final class OrcaAgentMonitor: OrcaAgentFeeding {
                     status: .unreachable, agents: kept?.agents ?? [], takenAt: lastSuccessAt ?? now)
                 self.reading = Reading(
                     source: kept.map { $0.viaFallback ? .cli : .socket }, lastSuccessAt: lastSuccessAt,
-                    isComplete: kept?.complete ?? false, isHeldOver: kept != nil)
+                    gap: kept?.gap, isHeldOver: kept != nil, failure: failure)
             }
             self.peak = self.recorder.peak(now: now)
         }
         self.snapshot = snapshot
+        self.traceIfChanged()
         self.onUpdate?(snapshot, self.peak)
+    }
+
+    /// Reports the feed's state when it differs from the last one reported.
+    private func traceIfChanged() {
+        guard let trace = self.trace else { return }
+        let state = FeedState(
+            status: self.snapshot.status,
+            gap: self.reading.gap,
+            isHeldOver: self.reading.isHeldOver,
+            source: self.reading.source,
+            failure: self.reading.failure)
+        guard state != self.lastTraced else { return }
+        self.lastTraced = state
+        trace(state)
     }
 
     private func scheduleNextPoll() {
@@ -544,7 +644,7 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
                 self.lock.withLock { self.verifiedRuntimeID = endpoint.runtimeID }
             }
             switch OrcaPsParser.agents(from: try self.client.worktreePS()) {
-            case let .agents(agents, gap): return .agents(agents, complete: gap == nil)
+            case let .agents(agents, gap): return .agents(agents, gap: gap)
             case .formatChanged: return .formatChanged
             }
         } catch {
@@ -552,17 +652,17 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
             if error.isFormatChange || error == .runtimeChanged {
                 self.lock.withLock { self.verifiedRuntimeID = nil }
             }
-            return error.isFormatChange ? .formatChanged : .failed
+            return error.isFormatChange ? .formatChanged : .failed(.socket(error))
         }
     }
 
     public func fetchFromCLI() -> OrcaFetchResult {
-        guard let appURL = self.applicationURL(), let cli = Self.cliURL(inApp: appURL) else { return .failed }
-        guard let output = Self.run(cli, arguments: ["worktree", "ps", "--json"]) else { return .failed }
+        guard let appURL = self.applicationURL(), let cli = Self.cliURL(inApp: appURL) else { return .failed(.cli) }
+        guard let output = Self.run(cli, arguments: ["worktree", "ps", "--json"]) else { return .failed(.cli) }
         switch OrcaPsParser.parse(output) {
-        case let .agents(agents, gap)?: return .agents(agents, complete: gap == nil)
+        case let .agents(agents, gap)?: return .agents(agents, gap: gap)
         case .formatChanged?: return .formatChanged
-        case nil: return .failed
+        case nil: return .failed(.cli)
         }
     }
 

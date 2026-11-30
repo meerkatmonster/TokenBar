@@ -3051,6 +3051,7 @@
 "dock_agents_format_changed_sentence" = "Orca ha canviat el format de dades, així que no es pot llegir l’activitat dels agents.";
 "dock_agents_peak_sentence" = "Màxim de %d avui.";
 "dock_agents_unreachable_sentence" = "Orca no respon. Darrera lectura %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca ha trigat a respondre. Darrera lectura %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Pausa tots els agents…";
@@ -3071,6 +3072,7 @@
 "dock_agents_menu_open_orca" = "Obre Orca";
 "dock_agents_menu_settings" = "Configuració dels agents…";
 "dock_agents_menu_not_answering" = "Orca no respon";
+"dock_agents_menu_slow" = "Orca ha trigat a respondre";
 "dock_agents_menu_last_reading" = "Darrera lectura %1$@: %2$d actius · %3$@";
 "dock_agents_menu_not_running" = "Orca no s’està executant";
 "dock_agents_menu_format_changed" = "Orca ha canviat com informa dels agents";
@@ -3102,9 +3104,11 @@
 "dock_agents_paused_for" = "%1$@ des de fa %2$@";
 "dock_agents_no_agents_active" = "cap agent actiu";
 "dock_agents_partial_sentence" = "Llista parcial: no s’han pogut llegir alguns espais de treball, així que les xifres poden ser més altes.";
+"dock_agents_partial_agents_sentence" = "Llista parcial: no s’han pogut llegir alguns agents, així que les xifres poden ser més altes.";
 "dock_agents_updated_sentence" = "Darrera actualització %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca no respon; la darrera resposta va ser %@.";
 "dock_agents_menu_partial" = "Llista parcial: no s’han pogut llegir alguns espais de treball";
+"dock_agents_menu_partial_agents" = "Llista parcial: no s’han pogut llegir alguns agents";
 "dock_agents_menu_updated" = "Actualitzat %@";
 "dock_agents_engine_none_paused" = "No s’ha pogut pausar cap agent.";
 "dock_agents_engine_partial_pause" = "No s’han pogut pausar alguns agents. Reprèn reinicia els que s’han pausat.";

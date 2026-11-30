@@ -3049,6 +3049,7 @@
 "dock_agents_format_changed_sentence" = "Orca a changé son format de données ; l’activité des agents ne peut pas être lue.";
 "dock_agents_peak_sentence" = "Pic de %d aujourd’hui.";
 "dock_agents_unreachable_sentence" = "Orca ne répond pas. Dernière lecture %1$@ : %2$@";
+"dock_agents_slow_sentence" = "Orca a tardé à répondre. Dernière lecture %1$@ : %2$@";
 "dock_agents_ready_sentence" = "Orca : %@";
 "dock_agents_attention_list" = "%1$@ : %2$@.";
 "dock_agents_tip_pause" = "Mettre tous les agents en pause…";
@@ -3069,6 +3070,7 @@
 "dock_agents_menu_open_orca" = "Ouvrir Orca";
 "dock_agents_menu_settings" = "Réglages des agents…";
 "dock_agents_menu_not_answering" = "Orca ne répond pas";
+"dock_agents_menu_slow" = "Orca a tardé à répondre";
 "dock_agents_menu_last_reading" = "Dernière lecture %1$@ : %2$d actifs · %3$@";
 "dock_agents_menu_not_running" = "Orca n’est pas ouvert";
 "dock_agents_menu_format_changed" = "Orca a changé sa façon de signaler les agents";
@@ -3100,9 +3102,11 @@
 "dock_agents_paused_for" = "%1$@ depuis %2$@";
 "dock_agents_no_agents_active" = "aucun agent actif";
 "dock_agents_partial_sentence" = "Liste partielle : certains espaces de travail n’ont pas pu être lus, les chiffres peuvent donc être plus élevés.";
+"dock_agents_partial_agents_sentence" = "Liste partielle : certains agents n’ont pas pu être lus, les chiffres peuvent donc être plus élevés.";
 "dock_agents_updated_sentence" = "Dernière mise à jour %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca ne répond pas ; dernière réponse %@.";
 "dock_agents_menu_partial" = "Liste partielle : certains espaces de travail n’ont pas pu être lus";
+"dock_agents_menu_partial_agents" = "Liste partielle : certains agents n’ont pas pu être lus";
 "dock_agents_menu_updated" = "Mis à jour %@";
 "dock_agents_engine_none_paused" = "Aucun agent n’a pu être mis en pause.";
 "dock_agents_engine_partial_pause" = "Certains agents n’ont pas pu être mis en pause. Reprendre relance ceux qui l’ont été.";

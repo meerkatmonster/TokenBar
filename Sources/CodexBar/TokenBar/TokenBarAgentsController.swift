@@ -301,11 +301,12 @@ final class TokenBarAgentsController {
             attention: attention,
             pause: self.pauseState,
             takenAt: snapshot.takenAt,
-            isComplete: self.reading.isComplete,
+            gap: self.reading.gap,
             // Orca stopped answering long enough ago that its last list was dropped: the count is unknown.
             isCountKnown: !(snapshot.status == .unreachable && snapshot.agents.isEmpty && !self.reading.isHeldOver
                 && self.reading.source == nil),
-            isHeldOver: self.reading.isHeldOver)
+            isHeldOver: self.reading.isHeldOver,
+            isSlow: self.reading.isSlow)
     }
 
     /// Routes a click on the AGENTS section (`DockPanelController.onAgentsClick`).
@@ -368,8 +369,9 @@ final class TokenBarAgentsController {
             peak: self.peak,
             pause: self.pauseState,
             freshness: OrcaAgentsMenuFreshness(
-                isComplete: self.reading.isComplete,
-                isHeldOver: self.reading.isHeldOver),
+                gap: self.reading.gap,
+                isHeldOver: self.reading.isHeldOver,
+                isSlow: self.reading.isSlow),
             includesEnded: self.settings().includesEnded)
     }
 

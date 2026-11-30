@@ -178,6 +178,7 @@ public enum DockAgentsText {
         "dock_agents_format_changed_sentence": "Orca changed its data format, so agent activity cannot be read.",
         "dock_agents_peak_sentence": "Peak %d today.",
         "dock_agents_unreachable_sentence": "Orca is not responding. As of %1$@: %2$@",
+        "dock_agents_slow_sentence": "Orca was slow to answer. As of %1$@: %2$@",
         "dock_agents_ready_sentence": "Orca: %@",
         "dock_agents_attention_list": "%1$@: %2$@.",
         "dock_agents_tip_pause": "Pause all agents…",
@@ -200,6 +201,7 @@ public enum DockAgentsText {
         "dock_agents_menu_open_orca": "Open Orca",
         "dock_agents_menu_settings": "Agent Settings…",
         "dock_agents_menu_not_answering": "Orca is not answering",
+        "dock_agents_menu_slow": "Orca was slow to answer",
         "dock_agents_menu_last_reading": "Last reading %1$@: %2$d active · %3$@",
         "dock_agents_menu_not_running": "Orca is not running",
         "dock_agents_menu_format_changed": "Orca changed how it reports agents",
@@ -237,9 +239,12 @@ public enum DockAgentsText {
 
         // Freshness of Orca's answer
         "dock_agents_partial_sentence": "Partial list: some workspaces could not be read, so the counts may be higher.",
+        "dock_agents_partial_agents_sentence": "Partial list: some agents could not be read, so the counts may be "
+            + "higher.",
         "dock_agents_updated_sentence": "Last updated %@.",
         "dock_agents_unreachable_unknown_sentence": "Orca is not responding; its last answer was %@.",
         "dock_agents_menu_partial": "Partial list: some workspaces could not be read",
+        "dock_agents_menu_partial_agents": "Partial list: some agents could not be read",
         "dock_agents_menu_updated": "Updated %@",
 
         // Pause engine messages and errors

@@ -3052,6 +3052,7 @@
 "dock_agents_format_changed_sentence" = "Orca veri biçimini değiştirdi, bu yüzden ajan etkinliği okunamıyor.";
 "dock_agents_peak_sentence" = "Bugünkü zirve %d.";
 "dock_agents_unreachable_sentence" = "Orca yanıt vermiyor. Son okuma %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca yavaş yanıt verdi. Son okuma %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Tüm ajanları duraklat…";
@@ -3072,6 +3073,7 @@
 "dock_agents_menu_open_orca" = "Orca'yı aç";
 "dock_agents_menu_settings" = "Ajan ayarları…";
 "dock_agents_menu_not_answering" = "Orca yanıt vermiyor";
+"dock_agents_menu_slow" = "Orca yavaş yanıt verdi";
 "dock_agents_menu_last_reading" = "Son okuma %1$@: %2$d etkin · %3$@";
 "dock_agents_menu_not_running" = "Orca çalışmıyor";
 "dock_agents_menu_format_changed" = "Orca ajanları bildirme biçimini değiştirdi";
@@ -3103,9 +3105,11 @@
 "dock_agents_paused_for" = "%2$@ süredir %1$@";
 "dock_agents_no_agents_active" = "etkin ajan yok";
 "dock_agents_partial_sentence" = "Eksik liste: bazı çalışma alanları okunamadı, sayılar daha yüksek olabilir.";
+"dock_agents_partial_agents_sentence" = "Eksik liste: bazı ajanlar okunamadı, sayılar daha yüksek olabilir.";
 "dock_agents_updated_sentence" = "Son güncelleme %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca yanıt vermiyor; son yanıtı %@ geldi.";
 "dock_agents_menu_partial" = "Eksik liste: bazı çalışma alanları okunamadı";
+"dock_agents_menu_partial_agents" = "Eksik liste: bazı ajanlar okunamadı";
 "dock_agents_menu_updated" = "Güncellendi: %@";
 "dock_agents_engine_none_paused" = "Hiçbir ajan duraklatılamadı.";
 "dock_agents_engine_partial_pause" = "Bazı ajanlar duraklatılamadı. Sürdür, duraklatılanları yeniden başlatır.";

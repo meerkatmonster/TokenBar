@@ -3027,6 +3027,7 @@
 "dock_agents_format_changed_sentence" = "Orca 變更了資料格式，因此無法讀取代理活動。";
 "dock_agents_peak_sentence" = "今日峰值 %d。";
 "dock_agents_unreachable_sentence" = "Orca 沒有回應。%1$@的讀數：%2$@";
+"dock_agents_slow_sentence" = "Orca 回應緩慢。%1$@的讀數：%2$@";
 "dock_agents_ready_sentence" = "Orca：%@";
 "dock_agents_attention_list" = "%1$@：%2$@。";
 "dock_agents_tip_pause" = "暫停所有代理…";
@@ -3047,6 +3048,7 @@
 "dock_agents_menu_open_orca" = "打開 Orca";
 "dock_agents_menu_settings" = "代理設定…";
 "dock_agents_menu_not_answering" = "Orca 沒有回應";
+"dock_agents_menu_slow" = "Orca 回應緩慢";
 "dock_agents_menu_last_reading" = "%1$@的讀數：%2$d 個活躍 · %3$@";
 "dock_agents_menu_not_running" = "Orca 未執行";
 "dock_agents_menu_format_changed" = "Orca 變更了回報代理的方式";
@@ -3078,9 +3080,11 @@
 "dock_agents_paused_for" = "%1$@，已 %2$@";
 "dock_agents_no_agents_active" = "沒有活躍的代理";
 "dock_agents_partial_sentence" = "列表不完整：部分工作區無法讀取，實際數量可能更多。";
+"dock_agents_partial_agents_sentence" = "列表不完整：部分代理程式無法讀取，實際數量可能更多。";
 "dock_agents_updated_sentence" = "上次更新於%@。";
 "dock_agents_unreachable_unknown_sentence" = "Orca 沒有回應；上次回覆於%@。";
 "dock_agents_menu_partial" = "列表不完整：部分工作區無法讀取";
+"dock_agents_menu_partial_agents" = "列表不完整：部分代理程式無法讀取";
 "dock_agents_menu_updated" = "更新於%@";
 "dock_agents_engine_none_paused" = "無法暫停任何代理。";
 "dock_agents_engine_partial_pause" = "部分代理無法暫停。恢復會重新啟動已暫停的代理。";

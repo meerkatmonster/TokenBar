@@ -3017,6 +3017,7 @@
 "dock_agents_format_changed_sentence" = "Orca의 데이터 형식이 바뀌어 에이전트 활동을 읽을 수 없습니다.";
 "dock_agents_peak_sentence" = "오늘 최고 %d.";
 "dock_agents_unreachable_sentence" = "Orca가 응답하지 않습니다. 마지막 확인 %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca의 응답이 느렸습니다. 마지막 확인 %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "모든 에이전트 일시 정지…";
@@ -3037,6 +3038,7 @@
 "dock_agents_menu_open_orca" = "Orca 열기";
 "dock_agents_menu_settings" = "에이전트 설정…";
 "dock_agents_menu_not_answering" = "Orca가 응답하지 않음";
+"dock_agents_menu_slow" = "Orca의 응답이 느림";
 "dock_agents_menu_last_reading" = "마지막 확인 %1$@: 활성 %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca가 실행 중이 아님";
 "dock_agents_menu_format_changed" = "Orca의 에이전트 보고 방식이 바뀌었습니다";
@@ -3068,9 +3070,11 @@
 "dock_agents_paused_for" = "%1$@ (%2$@째)";
 "dock_agents_no_agents_active" = "활성 에이전트 없음";
 "dock_agents_partial_sentence" = "일부 목록: 일부 작업 공간을 읽을 수 없어 실제 수는 더 많을 수 있습니다.";
+"dock_agents_partial_agents_sentence" = "일부 목록: 일부 에이전트를 읽을 수 없어 실제 수는 더 많을 수 있습니다.";
 "dock_agents_updated_sentence" = "마지막 업데이트 %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca가 응답하지 않습니다. 마지막 응답은 %@입니다.";
 "dock_agents_menu_partial" = "일부 목록: 일부 작업 공간을 읽을 수 없음";
+"dock_agents_menu_partial_agents" = "일부 목록: 일부 에이전트를 읽을 수 없음";
 "dock_agents_menu_updated" = "업데이트 %@";
 "dock_agents_engine_none_paused" = "에이전트를 일시 정지하지 못했습니다.";
 "dock_agents_engine_partial_pause" = "일부 에이전트를 일시 정지하지 못했습니다. 재개하면 정지된 에이전트가 다시 시작됩니다.";

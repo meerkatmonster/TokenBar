@@ -3048,6 +3048,7 @@
 "dock_agents_format_changed_sentence" = "Orca har ändrat sitt dataformat, så agentaktiviteten kan inte läsas.";
 "dock_agents_peak_sentence" = "Topp %d i dag.";
 "dock_agents_unreachable_sentence" = "Orca svarar inte. Senaste avläsning %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca svarade långsamt. Senaste avläsning %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Pausa alla agenter…";
@@ -3068,6 +3069,7 @@
 "dock_agents_menu_open_orca" = "Öppna Orca";
 "dock_agents_menu_settings" = "Agentinställningar…";
 "dock_agents_menu_not_answering" = "Orca svarar inte";
+"dock_agents_menu_slow" = "Orca svarade långsamt";
 "dock_agents_menu_last_reading" = "Senaste avläsning %1$@: %2$d aktiva · %3$@";
 "dock_agents_menu_not_running" = "Orca körs inte";
 "dock_agents_menu_format_changed" = "Orca rapporterar agenter på ett nytt sätt";
@@ -3099,9 +3101,11 @@
 "dock_agents_paused_for" = "%1$@ i %2$@";
 "dock_agents_no_agents_active" = "inga aktiva agenter";
 "dock_agents_partial_sentence" = "Ofullständig lista: vissa arbetsytor kunde inte läsas, så siffrorna kan vara högre.";
+"dock_agents_partial_agents_sentence" = "Ofullständig lista: vissa agenter kunde inte läsas, så siffrorna kan vara högre.";
 "dock_agents_updated_sentence" = "Senast uppdaterad %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca svarar inte; senaste svaret kom %@.";
 "dock_agents_menu_partial" = "Ofullständig lista: vissa arbetsytor kunde inte läsas";
+"dock_agents_menu_partial_agents" = "Ofullständig lista: vissa agenter kunde inte läsas";
 "dock_agents_menu_updated" = "Uppdaterad %@";
 "dock_agents_engine_none_paused" = "Inga agenter kunde pausas.";
 "dock_agents_engine_partial_pause" = "Vissa agenter kunde inte pausas. Återuppta startar de som pausades.";

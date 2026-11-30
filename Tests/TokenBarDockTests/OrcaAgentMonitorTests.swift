@@ -10,7 +10,7 @@ final class ScriptedOrcaTransport: OrcaFeedTransport, @unchecked Sendable {
     private var socketCalls = 0
     private var cliCalls = 0
     var defaultSocket: OrcaFetchResult = .notRunning
-    var defaultCLI: OrcaFetchResult = .failed
+    var defaultCLI: OrcaFetchResult = .failed(.cli)
     var installed = true
     var running = false
 
@@ -154,14 +154,16 @@ struct OrcaAgentMonitorTests {
     static func harness(
         start shouldStart: Bool = true,
         at now: Date = start,
-        configure: (ScriptedOrcaTransport) -> Void = { _ in }) -> Harness
+        configure: (ScriptedOrcaTransport) -> Void = { _ in },
+        trace: (@MainActor (OrcaAgentMonitor.FeedState) -> Void)? = nil) -> Harness
     {
         let transport = ScriptedOrcaTransport()
         configure(transport)
         let clock = ManualMonitorClock(now: now)
         let recorder = AgentActivityRecorder(
             fileURL: nil, calendar: AgentActivityRecorderTests.calendar, now: now)
-        let monitor = OrcaAgentMonitor(transport: transport, recorder: recorder, environment: clock.environment)
+        let monitor = OrcaAgentMonitor(
+            transport: transport, recorder: recorder, environment: clock.environment, trace: trace)
         let log = UpdateLog()
         if shouldStart {
             monitor.start { snapshot, peak in
@@ -254,7 +256,7 @@ struct OrcaAgentMonitorTests {
     func `a vanished Orca's agents are kept for two polls, then cleared`() {
         let harness = Self.harness { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
         let takenAt = harness.updates.last?.takenAt
-        harness.transport.defaultSocket = .failed
+        harness.transport.defaultSocket = .failed(.socket(.connectionClosed))
         harness.clock.advance(by: 3)
         #expect(harness.updates.last?.status == .unreachable)
         #expect(harness.updates.last?.agents.count == 1)
@@ -268,7 +270,7 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `after three socket failures the CLI is tried, at most once a minute`() {
-        let harness = Self.harness { $0.defaultSocket = .failed }
+        let harness = Self.harness { $0.defaultSocket = .failed(.socket(.connectionClosed)) }
         harness.transport.defaultCLI = .agents([Self.agent("a", .working)])
         #expect(harness.transport.cliCallCount == 0)
         harness.clock.advance(by: 15)
@@ -289,14 +291,14 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `the socket recovering ends the fallback`() {
-        let harness = Self.harness { $0.defaultSocket = .failed }
+        let harness = Self.harness { $0.defaultSocket = .failed(.socket(.connectionClosed)) }
         harness.transport.defaultCLI = .agents([Self.agent("a", .working)])
         harness.clock.advance(by: 30)
         #expect(harness.transport.cliCallCount == 1)
         harness.transport.defaultSocket = .agents([Self.agent("a", .working), Self.agent("b", .working)])
         harness.clock.advance(by: 3)
         #expect(harness.updates.last?.activeCount == 2)
-        harness.transport.defaultSocket = .failed
+        harness.transport.defaultSocket = .failed(.socket(.connectionClosed))
         // Three fresh failures before the CLI runs again.
         harness.clock.advance(by: 6)
         #expect(harness.transport.cliCallCount == 1)
@@ -322,7 +324,7 @@ struct OrcaAgentMonitorTests {
         harness.clock.advance(by: 30)
         #expect(harness.updates.last?.status == .formatChanged)
         // The socket now fails at the transport level and the CLI may not run yet: still a format change.
-        harness.transport.defaultSocket = .failed
+        harness.transport.defaultSocket = .failed(.socket(.connectionClosed))
         harness.clock.advance(by: 15)
         #expect(harness.updates.last?.status == .formatChanged)
         #expect(harness.transport.cliCallCount == 1)
@@ -333,7 +335,7 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `an earlier fallback list does not hide a newer confirmed format change`() {
-        let harness = Self.harness { $0.defaultSocket = .failed }
+        let harness = Self.harness { $0.defaultSocket = .failed(.socket(.connectionClosed)) }
         harness.transport.queueCLI(.agents([Self.agent("a", .working)]), .formatChanged)
         harness.clock.advance(by: 30)
         #expect(harness.updates.last?.status == .ready)
@@ -348,28 +350,85 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `the reading says where the agents came from and how complete and fresh they are`() {
-        let harness = Self.harness { $0.queueSocket(.agents([Self.agent("a", .working)], complete: false)) }
+        let harness = Self.harness { $0.queueSocket(.agents([Self.agent("a", .working)], gap: .workspaces)) }
         let first = harness.clock.now
         #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
-            source: .socket, lastSuccessAt: first, isComplete: false, isHeldOver: false))
+            source: .socket, lastSuccessAt: first, gap: .workspaces, isHeldOver: false))
 
-        harness.transport.defaultSocket = .failed
+        harness.transport.defaultSocket = .failed(.socket(.connectionClosed))
         harness.clock.advance(by: 3)
         #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
-            source: .socket, lastSuccessAt: first, isComplete: false, isHeldOver: true))
+            source: .socket, lastSuccessAt: first, gap: .workspaces, isHeldOver: true,
+            failure: .socket(.connectionClosed)))
         harness.clock.advance(by: 3)
         // The third failure runs the CLI, which fails too: the list is gone and the count unknown, dated when Orca
-        // last answered rather than now.
+        // last answered rather than now. No list is shown, so none is partial.
         harness.clock.advance(by: 3)
         #expect(harness.updates.last?.agents.isEmpty == true)
         #expect(harness.updates.last?.takenAt == first)
         #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
-            source: nil, lastSuccessAt: first, isComplete: false, isHeldOver: false))
+            source: nil, lastSuccessAt: first, isHeldOver: false, failure: .socket(.connectionClosed)))
+    }
+
+    @Test
+    func `a timed-out poll reads as slow while the last list stands, then as not responding`() {
+        let harness = Self.harness { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        #expect(harness.monitor.reading.isSlow == false)
+        harness.transport.defaultSocket = .failed(.socket(.timedOut))
+        harness.clock.advance(by: 3)
+        #expect(harness.updates.last?.status == .unreachable)
+        #expect(harness.monitor.reading.isSlow)
+        harness.clock.advance(by: 3)
+        #expect(harness.monitor.reading.isSlow)
+        // Past two missed polls the list is dropped: Orca is no longer just slow.
+        harness.clock.advance(by: 3)
+        #expect(harness.updates.last?.agents.isEmpty == true)
+        #expect(harness.monitor.reading.isSlow == false)
+        // Any other failure is never called slow.
+        let closed = Self.harness { $0.defaultSocket = .agents([Self.agent("a", .working)]) }
+        closed.transport.defaultSocket = .failed(.socket(.connectionClosed))
+        closed.clock.advance(by: 3)
+        #expect(closed.monitor.reading.isSlow == false)
+    }
+
+    @Test
+    func `feed changes are traced once per transition, never per poll`() {
+        final class Log {
+            var states: [OrcaAgentMonitor.FeedState] = []
+        }
+        let log = Log()
+        let harness = Self.harness(
+            configure: { $0.defaultSocket = .agents([Self.agent("a", .working)]) },
+            trace: { log.states.append($0) })
+        harness.clock.advance(by: 9)
+        #expect(log.states.count == 1)
+        #expect(log.states.last == OrcaAgentMonitor.FeedState(
+            status: .ready, gap: nil, isHeldOver: false, source: .socket, failure: nil))
+
+        harness.transport.defaultSocket = .agents([Self.agent("a", .working)], gap: .agents)
+        harness.clock.advance(by: 6)
+        #expect(log.states.count == 2)
+        #expect(log.states.last?.gap == .agents)
+
+        harness.transport.defaultSocket = .failed(.socket(.timedOut))
+        harness.clock.advance(by: 3)
+        #expect(log.states.count == 3)
+        #expect(log.states.last?.status == .unreachable)
+        #expect(log.states.last?.failure == .socket(.timedOut))
+
+        #expect(log.states.map(\.description) == [
+            "Orca feed: status ready, list complete, held over no, source socket, error none",
+            "Orca feed: status ready, list partial (missing agents), held over no, source socket, error none",
+            "Orca feed: status unreachable, list partial (missing agents), held over yes, source socket, "
+                + "error \"Orca did not answer in time\"",
+        ])
+        // Nothing the log says names an agent or workspace.
+        #expect(!log.states.map(\.description).joined().contains("Fictional"))
     }
 
     @Test
     func `a held-over fallback list is marked as such`() {
-        let harness = Self.harness { $0.defaultSocket = .failed }
+        let harness = Self.harness { $0.defaultSocket = .failed(.socket(.connectionClosed)) }
         harness.transport.defaultCLI = .agents([Self.agent("a", .working)])
         harness.clock.advance(by: 30)
         let fallbackAt = harness.clock.now
@@ -377,7 +436,7 @@ struct OrcaAgentMonitorTests {
         harness.clock.advance(by: 3)
         #expect(harness.updates.last?.takenAt == fallbackAt)
         #expect(harness.monitor.reading == OrcaAgentMonitor.Reading(
-            source: .cli, lastSuccessAt: fallbackAt, isComplete: true, isHeldOver: true))
+            source: .cli, lastSuccessAt: fallbackAt, isHeldOver: true, failure: .socket(.connectionClosed)))
     }
 
     @Test
@@ -395,7 +454,7 @@ struct OrcaAgentMonitorTests {
 
     @Test
     func `a clock turned back does not hold up the fallback`() {
-        let harness = Self.harness { $0.defaultSocket = .failed }
+        let harness = Self.harness { $0.defaultSocket = .failed(.socket(.connectionClosed)) }
         harness.clock.advance(by: 30)
         #expect(harness.transport.cliCallCount == 1)
         harness.clock.now = harness.clock.now.addingTimeInterval(-3600)

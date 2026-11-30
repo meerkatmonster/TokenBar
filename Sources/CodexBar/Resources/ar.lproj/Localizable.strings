@@ -3053,6 +3053,7 @@
 "dock_agents_format_changed_sentence" = "غيّر Orca تنسيق بياناته، لذا لا يمكن قراءة نشاط الوكلاء.";
 "dock_agents_peak_sentence" = "الذروة اليوم %d.";
 "dock_agents_unreachable_sentence" = "Orca لا يستجيب. آخر قراءة %1$@: %2$@";
+"dock_agents_slow_sentence" = "كان Orca بطيئًا في الرد. آخر قراءة %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "إيقاف كل الوكلاء مؤقتًا…";
@@ -3073,6 +3074,7 @@
 "dock_agents_menu_open_orca" = "فتح Orca";
 "dock_agents_menu_settings" = "إعدادات الوكلاء…";
 "dock_agents_menu_not_answering" = "Orca لا يستجيب";
+"dock_agents_menu_slow" = "كان Orca بطيئًا في الرد";
 "dock_agents_menu_last_reading" = "آخر قراءة %1$@: %2$d نشط · %3$@";
 "dock_agents_menu_not_running" = "Orca لا يعمل";
 "dock_agents_menu_format_changed" = "غيّر Orca طريقة الإبلاغ عن الوكلاء";
@@ -3104,9 +3106,11 @@
 "dock_agents_paused_for" = "%1$@ منذ %2$@";
 "dock_agents_no_agents_active" = "لا وكلاء نشطون";
 "dock_agents_partial_sentence" = "قائمة جزئية: تعذّرت قراءة بعض مساحات العمل، لذا قد تكون الأعداد أعلى.";
+"dock_agents_partial_agents_sentence" = "قائمة جزئية: تعذّرت قراءة بعض الوكلاء، لذا قد تكون الأعداد أعلى.";
 "dock_agents_updated_sentence" = "آخر تحديث %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca لا يستجيب؛ كان آخر رد له %@.";
 "dock_agents_menu_partial" = "قائمة جزئية: تعذّرت قراءة بعض مساحات العمل";
+"dock_agents_menu_partial_agents" = "قائمة جزئية: تعذّرت قراءة بعض الوكلاء";
 "dock_agents_menu_updated" = "تم التحديث %@";
 "dock_agents_engine_none_paused" = "تعذّر إيقاف أي وكيل.";
 "dock_agents_engine_partial_pause" = "تعذّر إيقاف بعض الوكلاء. الاستئناف يعيد تشغيل من أُوقفوا.";
