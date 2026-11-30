@@ -418,6 +418,13 @@ private struct TokenBarOrcaAgentsSection: View {
             }
             .tokenBarAccessibilityName(L("dock_orca_include_ended_title"), help: L("dock_orca_include_ended_subtitle"))
             .disabled(!self.model.showsOrcaAgents)
+            Toggle(isOn: self.$model.highlightsOrcaAttention) {
+                SettingsRowLabel(
+                    L("dock_orca_highlight_title"),
+                    subtitle: L("dock_orca_highlight_subtitle"))
+            }
+            .tokenBarAccessibilityName(L("dock_orca_highlight_title"), help: L("dock_orca_highlight_subtitle"))
+            .disabled(!self.model.showsOrcaAgents)
             if !self.isOrcaInstalled {
                 Label(L("dock_orca_not_installed"), systemImage: "info.circle")
                     .foregroundStyle(.secondary)

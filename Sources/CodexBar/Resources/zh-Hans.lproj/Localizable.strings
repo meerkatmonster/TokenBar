@@ -2953,6 +2953,8 @@
 "dock_show_orca_agents_subtitle" = "在用量面板中添加代理区域：当前活跃的代理、今日峰值，以及需要你处理的代理。工作区名称只会出现在提示和菜单中。";
 "dock_orca_include_ended_title" = "包括失败和已停止的代理";
 "dock_orca_include_ended_subtitle" = "列出上次运行失败或已停止的代理，直到你在 Orca 中查看过它们。";
+"dock_orca_highlight_title" = "代理需要你时突出显示面板";
+"dock_orca_highlight_subtitle" = "有代理在等你时，用量面板会变成琥珀色；有代理失败或已停止时会变成玫瑰色。颜色只会缓慢淡入一次，绝不闪烁。";
 "dock_orca_not_installed" = "此 Mac 上未安装 Orca。";
 "dock_orca_agents_footer" = "Token Bar 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会冻结代理，立即释放 CPU；内存会在 Mac 需要时释放。";
 "dock_agents_quit_title" = "退出前恢复 Orca 代理吗？";

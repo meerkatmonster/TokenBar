@@ -2929,6 +2929,8 @@
 "dock_show_orca_agents_subtitle" = "사용량 패널에 에이전트 섹션을 추가합니다: 지금 활성 상태인 에이전트, 오늘의 최고치, 사용자의 응답이 필요한 에이전트. 작업 공간 이름은 도움말과 메뉴에만 표시됩니다.";
 "dock_orca_include_ended_title" = "실패 및 중지된 에이전트 포함";
 "dock_orca_include_ended_subtitle" = "마지막 실행이 실패했거나 중지된 에이전트를 Orca에서 확인할 때까지 표시합니다.";
+"dock_orca_highlight_title" = "에이전트가 나를 필요로 할 때 패널 강조";
+"dock_orca_highlight_subtitle" = "에이전트가 응답을 기다리는 동안 사용량 패널이 호박색으로, 실패하거나 중지된 에이전트가 있으면 장밋빛으로 바뀝니다. 한 번만 서서히 바뀌며 깜박이지 않습니다.";
 "dock_orca_not_installed" = "이 Mac에 Orca가 설치되어 있지 않습니다.";
 "dock_orca_agents_footer" = "Token Bar는 이 Mac의 Orca에서 에이전트 상태를 읽습니다. 프롬프트나 응답은 절대 읽지 않으며 어디에도 아무것도 보내지 않습니다. 모든 에이전트 일시 정지는 에이전트를 멈춰 CPU를 즉시 확보하며, 메모리는 Mac이 필요할 때 확보됩니다.";
 "dock_agents_quit_title" = "종료하기 전에 Orca 에이전트를 재개하시겠습니까?";

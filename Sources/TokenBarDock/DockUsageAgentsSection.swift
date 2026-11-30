@@ -364,6 +364,12 @@ extension DockUsageContentView {
         return self.attentionColor(for: first.state)
     }
 
+    /// The urgent dot as drawn: white while the panel's own colour already says how urgent it is.
+    func drawnUrgentColor(for summary: DockAgentsSummary) -> NSColor? {
+        guard let color = Self.urgentColor(for: summary) else { return nil }
+        return self.neutralAttentionAccents ? .labelColor : color
+    }
+
     func drawAgentsSection(_ layout: DockUsageSectionLayout, summary: DockAgentsSummary, now: Date) {
         guard let style = layout.agentsStyle else { return }
         if style == .badge {
@@ -398,7 +404,7 @@ extension DockUsageContentView {
         for (row, content) in zip(inner.rows, inner.rowContents) {
             switch content {
             case .active:
-                let dot = style == .narrow ? Self.urgentColor(for: summary) : nil
+                let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
                 self.drawAgentsCountRow(
                     in: row,
                     labels: [DockAgentsText.string(
@@ -662,7 +668,7 @@ extension DockUsageContentView {
     private func drawAttentionRow(_ agent: OrcaAgent, in row: CGRect) {
         let scale = self.metrics.scale
         let textArea = self.agentsTextArea(for: row)
-        let color = Self.attentionColor(for: agent.state)
+        let color = self.neutralAttentionAccents ? NSColor.labelColor : Self.attentionColor(for: agent.state)
         let font = self.agentsLabelFont
         let midY = textArea.midY
         let baselineY = midY - font.capHeight / 2 + font.descender
@@ -672,8 +678,11 @@ extension DockUsageContentView {
         color.setFill()
         NSBezierPath(ovalIn: dotRect).fill()
 
-        let word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color,
-                                        font: self.agentsWordFont)
+        // On the tinted panel the word is white, so it is bolder to keep carrying the meaning.
+        let wordFont = self.neutralAttentionAccents
+            ? NSFont.systemFont(ofSize: self.agentsWordFont.pointSize, weight: .bold)
+            : self.agentsWordFont
+        let word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color, font: wordFont)
         let wordX = textArea.maxX - word.size().width
         let kindX = dotRect.maxX + 3 * scale
         word.draw(at: CGPoint(x: max(kindX, wordX), y: baselineY))
@@ -690,7 +699,8 @@ extension DockUsageContentView {
         let textArea = self.agentsTextArea(for: row)
         let font = self.agentsLabelFont
         let needsYou = hidden.contains(where: \.state.needsUser)
-        let countColor: NSColor = needsYou ? .systemOrange : .secondaryLabelColor
+        let countColor: NSColor = needsYou ? (self.neutralAttentionAccents ? .labelColor : .systemOrange)
+            : .secondaryLabelColor
         let more = DockAgentsText.string("dock_agents_row_more")
         let verb = DockAgentsText.string(needsYou ? "dock_agents_row_need_you" : "dock_agents_row_need_attention")
         let candidates = [" \(more) \(verb)", " \(more)", ""].map { rest -> NSAttributedString in
@@ -826,7 +836,7 @@ extension DockUsageContentView {
             let value = self.agentsCountText(summary.activeCount, summary: summary) ?? "–"
             let color: NSColor = value == "–" ? .tertiaryLabelColor : .labelColor
             let text = self.agentsSmallText(value, color: color, font: self.agentsBadgeFont)
-            let dot = Self.urgentColor(for: summary)
+            let dot = self.drawnUrgentColor(for: summary)
             let dotWidth = dot == nil || self.isCompact ? 0 : (4 * scale).rounded() + 2 * scale
             return (text, dot, nil, max(height, (text.size().width + dotWidth + padding * 2).rounded(.up)))
         }
@@ -887,6 +897,11 @@ extension DockUsageContentView {
             // On the pill's top-right corner, like a notification badge.
             let side = (4.5 * scale).rounded()
             let rect = CGRect(x: pill.maxX - side * 0.75, y: pill.maxY - side * 0.75, width: side, height: side)
+            if self.neutralAttentionAccents {
+                // A white dot on the tinted glow along the panel's edge: a dark ring keeps it apart.
+                NSColor(calibratedWhite: 0, alpha: 0.45).setFill()
+                NSBezierPath(ovalIn: rect.insetBy(dx: -1 * scale, dy: -1 * scale)).fill()
+            }
             dot.setFill()
             NSBezierPath(ovalIn: rect).fill()
         } else if let dot = content.dot {

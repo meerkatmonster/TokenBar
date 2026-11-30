@@ -25,6 +25,12 @@ final class DockUsageContentView: DockPanelContentView {
     var onAgentsHover: (() -> Void)?
     private var isPointerInAgents = false
 
+    /// Draws attention dots and words in the label colour, for a highlight strong enough that orange on it would
+    /// lose contrast. The words still say what each agent needs.
+    var neutralAttentionAccents = false {
+        didSet { if self.neutralAttentionAccents != oldValue { self.needsDisplay = true } }
+    }
+
     /// Injectable clock for the pause timer, the reminder and the previews.
     var now: () -> Date = Date.init
 

@@ -2960,6 +2960,8 @@
 "dock_show_orca_agents_subtitle" = "Lägger till en agentsektion i användningspanelen: agenter som är aktiva nu, dagens topp och vilka som behöver dig. Namn på arbetsytor visas bara i hjälptexter och menyer.";
 "dock_orca_include_ended_title" = "Ta med misslyckade och stoppade agenter";
 "dock_orca_include_ended_subtitle" = "Visar agenter vars senaste körning misslyckades eller stoppades tills du har tittat på dem i Orca.";
+"dock_orca_highlight_title" = "Markera panelen när agenter behöver dig";
+"dock_orca_highlight_subtitle" = "Användningspanelen blir bärnstensfärgad medan en agent väntar på dig, eller rosa när en har misslyckats eller stoppats. Den tonas in en gång och blinkar aldrig.";
 "dock_orca_not_installed" = "Orca är inte installerat på den här Macen.";
 "dock_orca_agents_footer" = "Token Bar läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter fryser agenterna så att CPU frigörs direkt; minne frigörs när Macen behöver det.";
 "dock_agents_quit_title" = "Återuppta dina Orca-agenter innan du avslutar?";

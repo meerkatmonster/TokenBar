@@ -8,7 +8,9 @@ import TokenBarDock
 //       [--placement leading|trailing|free:0.5] [--providers N] [--seconds N] [--used] [--low]
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
-//       [--agents idle|busy|many|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
+//       [--agents idle|busy|many|ended|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
+//       [--no-attention] [--a11y reduce-motion,increase-contrast,reduce-transparency]
+//       [--attention-tour <folder>] [--switch-agents-after SECONDS SAMPLE]
 //
 // With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
 // previews another Dock size on the Dock's real edge, bottom or side. Usage numbers are sample data; the widget
@@ -16,6 +18,11 @@ import TokenBarDock
 // Orca AGENTS section with a sample summary (fictitious workspaces); `all` steps through every sample, three seconds
 // each, printing `agents=<name>` as each appears. Clicks on the section print the part that was hit and open a menu
 // with the section's preview text.
+//
+// The usage panel turns amber (rose for failed or stopped agents) while agents need the user; `--no-attention` turns
+// that off, and `--a11y` pretends the named system display settings are on. `--attention-tour <folder>` lays a plain
+// light and dark backdrop behind the usage panel, saves screenshots of each severity, width and display setting to
+// the folder, then quits.
 
 struct DemoOptions {
     var tiles = 2
@@ -38,6 +45,13 @@ struct DemoOptions {
     var agents: DemoAgents?
     /// Step through every AGENTS sample.
     var cyclesAgents = false
+    /// The highlight's look; nil turns the highlight off.
+    var highlightsAttention = true
+    var displayOptions: DockAttentionDisplayOptions?
+    /// Where the attention tour saves its screenshots.
+    var attentionTourFolder: String?
+    /// Switches to another AGENTS sample once, after a delay: for measuring the panel before and after a change.
+    var agentsSwitch: (after: Double, sample: DemoAgents)?
 
     init(arguments: [String]) {
         var iterator = arguments.dropFirst().makeIterator()
@@ -63,6 +77,28 @@ struct DemoOptions {
                     let names = DemoAgents.allCases.map(\.rawValue).joined(separator: ", ")
                     FileHandle.standardError.write(Data("Unknown agents sample \(name); use one of \(names)\n".utf8))
                 }
+            case "--no-attention": self.highlightsAttention = false
+            case "--a11y":
+                var options = DockAttentionDisplayOptions()
+                for name in (iterator.next() ?? "").split(separator: ",") {
+                    switch name {
+                    case "reduce-motion": options.reduceMotion = true
+                    case "increase-contrast": options.increaseContrast = true
+                    case "reduce-transparency": options.reduceTransparency = true
+                    default: FileHandle.standardError.write(Data("Unknown display option \(name)\n".utf8))
+                    }
+                }
+                self.displayOptions = options
+            case "--switch-agents-after":
+                if let seconds = iterator.next().flatMap(Double.init),
+                   let sample = iterator.next().flatMap(DemoAgents.init(rawValue:))
+                {
+                    self.agentsSwitch = (seconds, sample)
+                }
+            case "--attention-tour":
+                self.attentionTourFolder = iterator.next()
+                self.overFullScreen = true
+                self.showsStats = false
             case "--widgets":
                 self.widgets = (iterator.next() ?? "").split(separator: ",")
                     .compactMap { DockWidgetKind(rawValue: String($0)) }
@@ -81,10 +117,11 @@ struct DemoOptions {
 
 @MainActor
 final class DemoDelegate: NSObject, NSApplicationDelegate {
-    private let options: DemoOptions
-    private let controller: DockPanelController
+    let options: DemoOptions
+    let controller: DockPanelController
     private let statsController: DockPanelController
     private let statsMonitor = SystemStatsMonitor()
+    private var attentionTour: AttentionTour?
 
     init(options: DemoOptions) {
         self.options = options
@@ -97,6 +134,8 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
             allowsAlternateEnd: !options.showsStats,
             minimumTileSize: options.matchesDockSize ? 0 : DockPanelConfiguration.readableTileSize)
         self.controller = DockPanelController(content: .usage, configuration: configuration)
+        self.controller.highlightsAttention = options.highlightsAttention
+        self.controller.attentionDisplayOptionsOverride = options.displayOptions
 
         var statsConfiguration = configuration
         statsConfiguration.placement = options.placement == .dockLeading ? .dockTrailing : .dockLeading
@@ -168,6 +207,20 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         self.logLayoutOnceSettled()
         if self.options.cyclesAgents {
             self.showAgentsSample(at: 0)
+        }
+        if let change = self.options.agentsSwitch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + change.after) { [weak self] in
+                guard let self else { return }
+                var snapshot = self.controller.snapshot
+                snapshot.agents = change.sample.summary(now: Date())
+                self.controller.snapshot = snapshot
+                print("agents=\(change.sample.rawValue) attention=\(self.controller.attentionLevel)")
+                fflush(stdout)
+            }
+        }
+        if let folder = self.options.attentionTourFolder {
+            self.attentionTour = AttentionTour(delegate: self, folder: folder)
+            self.attentionTour?.start()
         }
 
         if let seconds = self.options.seconds {
@@ -344,6 +397,8 @@ enum DemoAgents: String, CaseIterable {
     case idle
     case busy
     case many
+    /// Only failed and stopped agents the user has not looked at.
+    case ended
     case paused
     case reminder
     case timed
@@ -398,6 +453,11 @@ enum DemoAgents: String, CaseIterable {
             return summary(attention: busy)
         case .many:
             return summary(active: 14, peak: 21, attention: busy + [
+                agent(.claude, .failed, "Quiet Orbit", minutes: 9),
+                agent(.codex, .stopped, "Copper Kettle", minutes: 20),
+            ])
+        case .ended:
+            return summary(active: 5, attention: [
                 agent(.claude, .failed, "Quiet Orbit", minutes: 9),
                 agent(.codex, .stopped, "Copper Kettle", minutes: 20),
             ])

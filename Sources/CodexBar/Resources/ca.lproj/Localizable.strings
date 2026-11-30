@@ -2963,6 +2963,8 @@
 "dock_show_orca_agents_subtitle" = "Afegeix una secció d'agents al tauler d'ús: agents actius ara, el màxim d'avui i quins et necessiten. Els noms dels espais de treball només apareixen en els consells i els menús.";
 "dock_orca_include_ended_title" = "Inclou els agents fallits i aturats";
 "dock_orca_include_ended_subtitle" = "Mostra els agents l'última execució dels quals ha fallat o s'ha aturat fins que els miris a Orca.";
+"dock_orca_highlight_title" = "Ressalta el tauler quan els agents et necessiten";
+"dock_orca_highlight_subtitle" = "El tauler d'ús es torna ambre mentre un agent t'espera, o rosat quan un ha fallat o s'ha aturat. Apareix gradualment una sola vegada i no parpelleja mai.";
 "dock_orca_not_installed" = "Orca no està instal·lat en aquest Mac.";
 "dock_orca_agents_footer" = "Token Bar llegeix l'estat dels agents d'Orca en aquest Mac. Mai no llegeix les peticions ni les respostes i no envia res enlloc. Pausa tots els agents congela els agents per alliberar la CPU a l'instant; la memòria s'allibera quan el Mac la necessita.";
 "dock_agents_quit_title" = "Vols reprendre els agents d'Orca abans de sortir?";
