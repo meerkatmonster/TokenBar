@@ -913,4 +913,18 @@ struct TokenBarAgentsControllerTests {
         #expect(!reloaded.showsOrcaAgents)
         #expect(!reloaded.includesEndedOrcaAgents)
     }
+
+    @Test
+    func `the attention highlight is on by default and a saved choice wins`() throws {
+        let suite = "TokenBarAgentsControllerTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        #expect(TokenBarDockSettings(defaults: defaults, isOrcaInstalled: { true }).highlightsOrcaAttention)
+        #expect(defaults.object(forKey: TokenBarDockSettings.highlightsOrcaAttentionKey) == nil)
+
+        let settings = TokenBarDockSettings(defaults: defaults, isOrcaInstalled: { true })
+        settings.highlightsOrcaAttention = false
+        #expect(!TokenBarDockSettings(defaults: defaults, isOrcaInstalled: { true }).highlightsOrcaAttention)
+    }
 }

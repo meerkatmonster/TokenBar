@@ -2959,6 +2959,8 @@
 "dock_show_orca_agents_subtitle" = "Fügt dem Nutzungspanel einen Agentenbereich hinzu: jetzt aktive Agenten, die heutige Spitze und welche dich brauchen. Workspace-Namen erscheinen nur in Tooltips und Menüs.";
 "dock_orca_include_ended_title" = "Fehlgeschlagene und gestoppte Agenten einbeziehen";
 "dock_orca_include_ended_subtitle" = "Zeigt Agenten, deren letzter Lauf fehlgeschlagen oder gestoppt ist, bis du sie dir in Orca angesehen hast.";
+"dock_orca_highlight_title" = "Panel hervorheben, wenn Agenten dich brauchen";
+"dock_orca_highlight_subtitle" = "Das Nutzungspanel wird bernsteinfarben, solange ein Agent auf dich wartet, oder rosa, wenn einer fehlgeschlagen ist oder gestoppt wurde. Es blendet einmal ein und blinkt nie.";
 "dock_orca_not_installed" = "Orca ist auf diesem Mac nicht installiert.";
 "dock_orca_agents_footer" = "Token Bar liest Agentenstatus von Orca auf diesem Mac. Es liest nie Prompts oder Antworten und sendet nichts irgendwohin. „Alle Agenten pausieren“ friert Agenten ein und gibt sofort CPU frei; Speicher wird frei, sobald der Mac ihn braucht.";
 "dock_agents_quit_title" = "Orca-Agenten vor dem Beenden fortsetzen?";
