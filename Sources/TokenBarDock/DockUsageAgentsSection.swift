@@ -364,6 +364,12 @@ extension DockUsageContentView {
         return self.attentionColor(for: first.state)
     }
 
+    /// The urgent dot as drawn: white while the panel's own colour already says how urgent it is.
+    func drawnUrgentColor(for summary: DockAgentsSummary) -> NSColor? {
+        guard let color = Self.urgentColor(for: summary) else { return nil }
+        return self.neutralAttentionAccents ? .labelColor : color
+    }
+
     func drawAgentsSection(_ layout: DockUsageSectionLayout, summary: DockAgentsSummary, now: Date) {
         guard let style = layout.agentsStyle else { return }
         if style == .badge {
@@ -398,7 +404,7 @@ extension DockUsageContentView {
         for (row, content) in zip(inner.rows, inner.rowContents) {
             switch content {
             case .active:
-                let dot = style == .narrow ? Self.urgentColor(for: summary) : nil
+                let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
                 self.drawAgentsCountRow(
                     in: row,
                     labels: [DockAgentsText.string(
@@ -662,7 +668,7 @@ extension DockUsageContentView {
     private func drawAttentionRow(_ agent: OrcaAgent, in row: CGRect) {
         let scale = self.metrics.scale
         let textArea = self.agentsTextArea(for: row)
-        let color = Self.attentionColor(for: agent.state)
+        let color = self.neutralAttentionAccents ? NSColor.labelColor : Self.attentionColor(for: agent.state)
         let font = self.agentsLabelFont
         let midY = textArea.midY
         let baselineY = midY - font.capHeight / 2 + font.descender
@@ -826,7 +832,7 @@ extension DockUsageContentView {
             let value = self.agentsCountText(summary.activeCount, summary: summary) ?? "–"
             let color: NSColor = value == "–" ? .tertiaryLabelColor : .labelColor
             let text = self.agentsSmallText(value, color: color, font: self.agentsBadgeFont)
-            let dot = Self.urgentColor(for: summary)
+            let dot = self.drawnUrgentColor(for: summary)
             let dotWidth = dot == nil || self.isCompact ? 0 : (4 * scale).rounded() + 2 * scale
             return (text, dot, nil, max(height, (text.size().width + dotWidth + padding * 2).rounded(.up)))
         }

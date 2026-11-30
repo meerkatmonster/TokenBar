@@ -96,8 +96,27 @@ public final class DockPanelController {
         didSet {
             (self.contentView as? DockUsageContentView)?.snapshot = self.snapshot
             self.updateCountdownTimer()
+            self.updateAttention()
         }
     }
+
+    /// Whether the usage panel changes colour while Orca agents need the user (Settings → Dock → Orca Agents).
+    public var highlightsAttention = true {
+        didSet { if self.highlightsAttention != oldValue { self.updateAttention() } }
+    }
+
+    /// The highlight's look. The app keeps the standard one; the demo compares them.
+    public var attentionStyle = DockAttentionStyle.standard {
+        didSet { if self.attentionStyle != oldValue { self.updateAttention() } }
+    }
+
+    /// Overrides the system display settings the highlight follows, for the demo and tests. Nil reads the system's.
+    public var attentionDisplayOptionsOverride: DockAttentionDisplayOptions? {
+        didSet { if self.attentionDisplayOptionsOverride != oldValue { self.updateAttention() } }
+    }
+
+    /// The highlight the panel shows now.
+    public private(set) var attentionLevel = DockAttentionLevel.none
 
     /// Machine vitals to draw. Used by ``DockPanelContent/widgets`` panels.
     public var systemStats = SystemStatsSnapshot() {
@@ -165,6 +184,10 @@ public final class DockPanelController {
 
     private let panel: DockPanelWindow
     private let contentView: DockPanelContentView
+    /// Holds the highlight behind the readout; it is what sits inside the glass.
+    private let stage = NSView(frame: .zero)
+    private let attentionOverlay = DockAttentionOverlayView(frame: .zero)
+    private var displayOptionsObserver: NSObjectProtocol?
     private let geometryMonitor: DockGeometryMonitor
     private var geometryObserver: Int?
     private var countdownTimer: Timer?
@@ -215,6 +238,7 @@ public final class DockPanelController {
             backing: .buffered,
             defer: true)
         self.configurePanel()
+        self.configureStage()
         self.installBackground()
         self.wireInteractions()
         self.applyWorldClockTimeZone()
@@ -246,6 +270,9 @@ public final class DockPanelController {
     /// A controller released while shown takes its panel, observer and timer with it.
     isolated deinit {
         self.stopObserving()
+        if let displayOptionsObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(displayOptionsObserver)
+        }
         self.countdownTimer?.invalidate()
         self.panel.orderOut(nil)
     }
@@ -368,14 +395,34 @@ public final class DockPanelController {
         self.panel.collectionBehavior = behavior
     }
 
+    private func configureStage() {
+        self.stage.autoresizingMask = [.width, .height]
+        self.attentionOverlay.autoresizingMask = [.width, .height]
+        self.contentView.autoresizingMask = [.width, .height]
+        self.stage.addSubview(self.attentionOverlay)
+        self.stage.addSubview(self.contentView)
+        guard self.content == .usage else { return }
+        // Accessibility display settings can change while the panel is up; the highlight follows them.
+        self.displayOptionsObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main)
+        { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateAttention(forceRedraw: true)
+            }
+        }
+    }
+
     private func installBackground() {
         let container = NSView(frame: CGRect(origin: .zero, size: self.panel.frame.size))
         container.autoresizingMask = [.width, .height]
-        let content = self.contentView
+        let content = self.stage
         content.removeFromSuperview()
         content.frame = container.bounds
-        content.autoresizingMask = [.width, .height]
-        content.drawsInteractionWash = true
+        self.attentionOverlay.frame = content.bounds
+        self.contentView.frame = content.bounds
+        self.contentView.drawsInteractionWash = true
 
         let background: NSView
         switch self.configuration.style {
@@ -390,7 +437,7 @@ public final class DockPanelController {
                 glass.contentView = content
                 if #available(macOS 27.0, *) {
                     glass.effectIsInteractive = true
-                    content.drawsInteractionWash = false
+                    self.contentView.drawsInteractionWash = false
                 }
                 background = glass
             } else {
@@ -426,6 +473,7 @@ public final class DockPanelController {
 
     private func applyCornerRadius() {
         let radius = self.contentView.metrics.cornerRadius
+        self.attentionOverlay.cornerRadius = radius
         guard let background = self.panel.contentView?.subviews.first else { return }
         if #available(macOS 26.0, *), let glass = background as? NSGlassEffectView {
             glass.cornerRadius = radius
@@ -487,6 +535,7 @@ public final class DockPanelController {
         self.contentView.metrics = geometry.metrics
         self.contentView.edge = geometry.preferences.edge
         self.applyCornerRadius()
+        self.updateAttention()
 
         switch self.content {
         case .usage:
@@ -555,6 +604,47 @@ public final class DockPanelController {
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.panel.animator().setFrame(target, display: true)
         }
+    }
+
+    // MARK: - Attention
+
+    /// The treatment the overlay should show now.
+    var attentionTreatment: DockAttentionTreatment {
+        DockAttentionTreatment.make(
+            level: self.attentionLevel,
+            style: self.attentionStyle,
+            options: self.attentionDisplayOptions,
+            scale: self.contentView.metrics.scale)
+    }
+
+    var attentionDisplayOptions: DockAttentionDisplayOptions {
+        self.attentionDisplayOptionsOverride ?? .current
+    }
+
+    /// Recomputes the highlight from the snapshot and the setting, and fades it in or out when it changes.
+    private func updateAttention(forceRedraw: Bool = false) {
+        guard self.content == .usage else { return }
+        let level = self.highlightsAttention ? DockAttentionLevel(summary: self.snapshot.agents) : .none
+        self.attentionLevel = level
+        let treatment = self.attentionTreatment
+        guard forceRedraw || treatment != self.attentionOverlay.treatment else { return }
+        let old = self.attentionOverlay.treatment
+        let options = self.attentionDisplayOptions
+        self.attentionOverlay.apply(treatment, options: options)
+        if let usage = self.contentView as? DockUsageContentView,
+           usage.neutralAttentionAccents != treatment.neutralAccents
+        {
+            // The readout's accents change colour in the same fade as the highlight.
+            if let fade = DockAttentionTransition.animation(from: old, to: treatment, options: options) {
+                usage.layer?.add(fade, forKey: DockAttentionTransition.animationKey)
+            }
+            usage.neutralAttentionAccents = treatment.neutralAccents
+        }
+    }
+
+    /// The overlay, for tests.
+    var attentionOverlayForTesting: DockAttentionOverlayView {
+        self.attentionOverlay
     }
 
     // MARK: - Other panels
