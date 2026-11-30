@@ -544,7 +544,7 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
                 self.lock.withLock { self.verifiedRuntimeID = endpoint.runtimeID }
             }
             switch OrcaPsParser.agents(from: try self.client.worktreePS()) {
-            case let .agents(agents, complete): return .agents(agents, complete: complete)
+            case let .agents(agents, gap): return .agents(agents, complete: gap == nil)
             case .formatChanged: return .formatChanged
             }
         } catch {
@@ -560,7 +560,7 @@ public final class OrcaLiveTransport: OrcaFeedTransport, @unchecked Sendable {
         guard let appURL = self.applicationURL(), let cli = Self.cliURL(inApp: appURL) else { return .failed }
         guard let output = Self.run(cli, arguments: ["worktree", "ps", "--json"]) else { return .failed }
         switch OrcaPsParser.parse(output) {
-        case let .agents(agents, complete)?: return .agents(agents, complete: complete)
+        case let .agents(agents, gap)?: return .agents(agents, complete: gap == nil)
         case .formatChanged?: return .formatChanged
         case nil: return .failed
         }

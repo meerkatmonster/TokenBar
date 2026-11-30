@@ -181,7 +181,7 @@ struct OrcaRuntimeClientTests {
         }
         defer { runtime.stop() }
         let result = try Self.client(runtime).worktreePS()
-        guard case let .agents(agents, complete) = OrcaPsParser.agents(from: result), complete else {
+        guard case let .agents(agents, gap) = OrcaPsParser.agents(from: result), gap == nil else {
             Issue.record("expected agents")
             return
         }

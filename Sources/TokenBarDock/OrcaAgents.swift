@@ -155,6 +155,14 @@ public enum OrcaFeedStatus: Sendable, Equatable {
     case ready
 }
 
+/// What a partial list from Orca left out. The counts are then a lower bound.
+public enum OrcaListGap: String, Sendable, Equatable {
+    /// Orca cut its list short, or some workspace or its agent list could not be read.
+    case workspaces
+    /// Some agent rows that could be active could not be read.
+    case agents
+}
+
 /// One reading of every agent on this Mac.
 public struct OrcaAgentsSnapshot: Sendable, Equatable {
     public var status: OrcaFeedStatus

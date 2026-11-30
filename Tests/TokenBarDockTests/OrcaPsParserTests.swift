@@ -214,6 +214,7 @@ struct OrcaPsParserTests {
         noState.removeValue(forKey: "state")
         var noIdentity = OrcaFixtures.agent(session: OrcaFixtures.sessionB, address: "orca_session_id:x")
         noIdentity.removeValue(forKey: "orcaSessionId")
+        noIdentity["paneKey"] = "not a pane key"
         var retyped = OrcaFixtures.agent(session: OrcaFixtures.sessionC)
         // Optional fields of the wrong type read as absent rather than costing the row.
         retyped["stateStartedAt"] = "yesterday"
@@ -225,6 +226,94 @@ struct OrcaPsParserTests {
         #expect(agents.map(\.id) == [OrcaFixtures.sessionC, OrcaFixtures.sessionD])
         #expect(agents[0].since == Date(timeIntervalSince1970: 1_764_400_000))
         #expect(agents[0].unread == false)
+    }
+
+    /// A terminal agent whose pane is parked: Orca sends no session ID and no live terminal handle, only its pane key.
+    private static func parkedRow(
+        pane: String = "\(OrcaFixtures.otherUUID):\(OrcaFixtures.sessionB)",
+        state: String = "working",
+        status: String? = "working") -> [String: Any]
+    {
+        var row = OrcaFixtures.agent(session: OrcaFixtures.sessionB, state: state, status: status)
+        row.removeValue(forKey: "orcaSessionId")
+        row["address"] = NSNull()
+        row["paneKey"] = pane
+        return row
+    }
+
+    @Test
+    func `a finished row without a session or terminal handle leaves the reading complete`() {
+        var anonymous = Self.parkedRow(state: "done", status: "done")
+        anonymous["paneKey"] = NSNull()
+        #expect(Self.completeness(OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA), anonymous,
+        ])])) == true)
+        // The same finished row with its pane key is simply read.
+        #expect(Self.completeness(OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA), Self.parkedRow(state: "done", status: "done"),
+        ])])) == true)
+    }
+
+    @Test
+    func `an active row without a session or terminal handle is still counted`() throws {
+        let result = OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA), Self.parkedRow(),
+        ])])
+        let agents = try Self.agents(result)
+        #expect(OrcaAgentsSnapshot(status: .ready, agents: agents, takenAt: Date()).activeCount == 2)
+        #expect(agents[1].id == "pane:\(OrcaFixtures.otherUUID):\(OrcaFixtures.sessionB)")
+        #expect(agents[1].surface == .chat)
+        #expect(Self.completeness(result) == true)
+    }
+
+    @Test
+    func `an active row with no usable identity at all makes the reading incomplete`() {
+        for state in ["working", "blocked", "waiting", "hibernating"] {
+            var anonymous = Self.parkedRow(state: state)
+            anonymous["paneKey"] = "pane key with spaces"
+            #expect(Self.completeness(OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+                OrcaFixtures.agent(session: OrcaFixtures.sessionA), anonymous,
+            ])])) == false, "\(state)")
+        }
+    }
+
+    @Test
+    func `an agent listed with and without its session ID is counted once`() throws {
+        let pane = "\(OrcaFixtures.otherUUID):\(OrcaFixtures.sessionB)"
+        var withID = OrcaFixtures.agent(session: OrcaFixtures.sessionB, state: "blocked", status: "permission")
+        withID["paneKey"] = pane
+        // Either order, and across workspaces: the pane key ties the rows together.
+        for rows in [[Self.parkedRow(pane: pane), withID], [withID, Self.parkedRow(pane: pane)]] {
+            let agents = try Self.agents(OrcaFixtures.result([
+                OrcaFixtures.worktree(agents: [OrcaFixtures.agent(session: OrcaFixtures.sessionA), rows[0]]),
+                OrcaFixtures.worktree(name: "Second", agents: [rows[1]]),
+            ]))
+            #expect(agents.map(\.id) == [OrcaFixtures.sessionA, OrcaFixtures.sessionB])
+            #expect(agents[1].state == .needsApproval)
+            #expect(OrcaAgentsSnapshot(status: .ready, agents: agents, takenAt: Date()).activeCount == 2)
+        }
+    }
+
+    @Test
+    func `a terminal handle and a pane key seen apart are joined by a row that has both`() throws {
+        var byHandle = OrcaFixtures.agent(session: OrcaFixtures.sessionB, address: "term_Q1")
+        byHandle.removeValue(forKey: "orcaSessionId")
+        byHandle["paneKey"] = NSNull()
+        let byPane = Self.parkedRow(pane: "tab-1:leaf-1")
+        var both = OrcaFixtures.agent(session: OrcaFixtures.sessionC, address: "term_Q1")
+        both["paneKey"] = "tab-1:leaf-1"
+        let agents = try Self.agents(OrcaFixtures.result([OrcaFixtures.worktree(agents: [byHandle, byPane, both])]))
+        #expect(agents.map(\.id) == [OrcaFixtures.sessionC])
+        #expect(agents[0].surface == .terminal(handle: "term_Q1"))
+    }
+
+    @Test
+    func `pane keys are validated before they become an identity`() {
+        #expect(OrcaPsParser.isPaneKey("structured-agent-session-\(OrcaFixtures.otherUUID):\(OrcaFixtures.sessionA)"))
+        #expect(OrcaPsParser.isPaneKey("tab_1:leaf.2"))
+        for bad in ["", "a b", "x\n", "tab/1", String(repeating: "a", count: 257), "\(OrcaFixtures.marker) é"] {
+            #expect(!OrcaPsParser.isPaneKey(bad), "\(bad)")
+        }
     }
 
     @Test
@@ -240,7 +329,7 @@ struct OrcaPsParserTests {
         #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([OrcaFixtures.worktree(agents: [renamed])])))
             == .formatChanged)
         // No worktrees at all is simply nothing running.
-        #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([]))) == .agents([], complete: true))
+        #expect(OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.result([]))) == .agents([], gap: nil))
     }
 
     // MARK: Coverage
@@ -250,8 +339,8 @@ struct OrcaPsParserTests {
         let enveloped = OrcaPsParser.parse(OrcaFixtures.data(OrcaFixtures.envelope(result: result)))
         let bare = OrcaPsParser.parse(OrcaFixtures.data(result))
         #expect(enveloped == bare)
-        guard case let .agents(_, complete)? = bare else { return nil }
-        return complete
+        guard case let .agents(_, gap)? = bare else { return nil }
+        return gap == nil
     }
 
     @Test
@@ -295,6 +384,25 @@ struct OrcaPsParserTests {
         var withString = unreadableWorkspace
         withString["worktrees"] = (unreadableWorkspace["worktrees"] as! [Any]) + ["not a workspace"]
         #expect(Self.completeness(withString) == false)
+    }
+
+    @Test
+    func `a partial reading says whether workspaces or agents were left out`() {
+        func gap(_ result: [String: Any]) -> OrcaListGap?? {
+            guard case let .agents(_, gap)? = OrcaPsParser.parse(OrcaFixtures.data(result)) else { return .none }
+            return .some(gap)
+        }
+        var noState = OrcaFixtures.agent(session: OrcaFixtures.sessionB)
+        noState.removeValue(forKey: "state")
+        let rowsOnly = OrcaFixtures.result([OrcaFixtures.worktree(agents: [
+            OrcaFixtures.agent(session: OrcaFixtures.sessionA), noState,
+        ])])
+        #expect(gap(rowsOnly) == .some(.agents))
+        // Missing workspaces can hide any number of agents, so they are named first.
+        var both = rowsOnly
+        both["truncated"] = true
+        #expect(gap(both) == .some(.workspaces))
+        #expect(gap(OrcaFixtures.fullResult) == .some(nil))
     }
 
     @Test
