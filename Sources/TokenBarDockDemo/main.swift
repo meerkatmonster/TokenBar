@@ -10,7 +10,7 @@ import TokenBarDock
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
 //       [--agents idle|busy|many|ended|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
 //       [--no-attention] [--a11y reduce-motion,increase-contrast,reduce-transparency]
-//       [--attention-tour <folder>]
+//       [--attention-tour <folder>] [--switch-agents-after SECONDS SAMPLE]
 //
 // With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
 // previews another Dock size on the Dock's real edge, bottom or side. Usage numbers are sample data; the widget
@@ -50,6 +50,8 @@ struct DemoOptions {
     var displayOptions: DockAttentionDisplayOptions?
     /// Where the attention tour saves its screenshots.
     var attentionTourFolder: String?
+    /// Switches to another AGENTS sample once, after a delay: for measuring the panel before and after a change.
+    var agentsSwitch: (after: Double, sample: DemoAgents)?
 
     init(arguments: [String]) {
         var iterator = arguments.dropFirst().makeIterator()
@@ -87,6 +89,12 @@ struct DemoOptions {
                     }
                 }
                 self.displayOptions = options
+            case "--switch-agents-after":
+                if let seconds = iterator.next().flatMap(Double.init),
+                   let sample = iterator.next().flatMap(DemoAgents.init(rawValue:))
+                {
+                    self.agentsSwitch = (seconds, sample)
+                }
             case "--attention-tour":
                 self.attentionTourFolder = iterator.next()
                 self.overFullScreen = true
@@ -199,6 +207,16 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         self.logLayoutOnceSettled()
         if self.options.cyclesAgents {
             self.showAgentsSample(at: 0)
+        }
+        if let change = self.options.agentsSwitch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + change.after) { [weak self] in
+                guard let self else { return }
+                var snapshot = self.controller.snapshot
+                snapshot.agents = change.sample.summary(now: Date())
+                self.controller.snapshot = snapshot
+                print("agents=\(change.sample.rawValue) attention=\(self.controller.attentionLevel)")
+                fflush(stdout)
+            }
         }
         if let folder = self.options.attentionTourFolder {
             self.attentionTour = AttentionTour(delegate: self, folder: folder)

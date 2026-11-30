@@ -651,6 +651,10 @@ public final class DockPanelController {
         self.attentionOverlay
     }
 
+    var usageContentForTesting: DockUsageContentView? {
+        self.contentView as? DockUsageContentView
+    }
+
     // MARK: - Other panels
 
     /// A freely placed panel steps aside for panels hugging the Dock and for free panels created

@@ -146,14 +146,14 @@ public struct DockAttentionTreatment: Sendable, Equatable {
         let hue: DockAttentionColor = level == .needsYou ? .amber : .rose
         let scale = max(0.6, scale)
         var treatment = Self(
-            washTop: hue.withAlpha(0.24),
-            washBottom: hue.withAlpha(0.14),
+            washTop: hue.withAlpha(0.22),
+            washBottom: hue.withAlpha(0.12),
             rimTop: hue.withAlpha(0.65),
             rimBottom: hue.withAlpha(0.3),
             rimWidth: 1 * scale,
             glowColor: hue.withAlpha(0.85),
             glowRadius: 7 * scale,
-            shade: 0.3,
+            shade: 0.42,
             neutralAccents: true)
         if options.increaseContrast {
             // A solid, wider rim carries the change instead of the soft glow; the wash backs off further.
@@ -163,12 +163,12 @@ public struct DockAttentionTreatment: Sendable, Equatable {
             treatment.washTop = hue.withAlpha(0.16)
             treatment.washBottom = hue.withAlpha(0.16)
             treatment.glowRadius = 0
-            treatment.shade = 0.38
+            treatment.shade = 0.44
         }
         if options.reduceTransparency {
             // No soft, see-through effects: one flat fill and a solid rim. The glass itself turns opaque too.
-            treatment.washTop = hue.withAlpha(0.2)
-            treatment.washBottom = hue.withAlpha(0.2)
+            treatment.washTop = hue.withAlpha(0.18)
+            treatment.washBottom = hue.withAlpha(0.18)
             treatment.rimTop = hue
             treatment.rimBottom = hue
             treatment.rimWidth = max(treatment.rimWidth, 1.5 * scale)
@@ -183,7 +183,8 @@ public struct DockAttentionTreatment: Sendable, Equatable {
 /// The one fade the highlight uses to come and go. It never repeats or reverses.
 public enum DockAttentionTransition {
     public static let duration: CFTimeInterval = 0.9
-    public static let animationKey = "tokenBarAttention"
+    /// Core Animation files every transition under this key, whatever key it is added with.
+    public static let animationKey = kCATransition
 
     /// The fade for a change between two treatments, or nil when the change should be instant (Reduce Motion, or
     /// nothing visible changes).
