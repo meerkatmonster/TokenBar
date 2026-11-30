@@ -3048,6 +3048,7 @@
 "dock_agents_format_changed_sentence" = "Orca cambiou o seu formato de datos, así que non se pode ler a actividade dos axentes.";
 "dock_agents_peak_sentence" = "Máximo de %d hoxe.";
 "dock_agents_unreachable_sentence" = "Orca non responde. Última lectura %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca tardou en responder. Última lectura %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Pausar todos os axentes…";
@@ -3068,6 +3069,7 @@
 "dock_agents_menu_open_orca" = "Abrir Orca";
 "dock_agents_menu_settings" = "Axustes dos axentes…";
 "dock_agents_menu_not_answering" = "Orca non responde";
+"dock_agents_menu_slow" = "Orca tardou en responder";
 "dock_agents_menu_last_reading" = "Última lectura %1$@: %2$d activos · %3$@";
 "dock_agents_menu_not_running" = "Orca non se está a executar";
 "dock_agents_menu_format_changed" = "Orca cambiou como informa dos axentes";
@@ -3099,9 +3101,11 @@
 "dock_agents_paused_for" = "%1$@ desde hai %2$@";
 "dock_agents_no_agents_active" = "ningún axente activo";
 "dock_agents_partial_sentence" = "Lista parcial: non se puideron ler algúns espazos de traballo, así que as cifras poden ser maiores.";
+"dock_agents_partial_agents_sentence" = "Lista parcial: non se puideron ler algúns axentes, así que as cifras poden ser maiores.";
 "dock_agents_updated_sentence" = "Última actualización %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca non responde; a súa última resposta foi %@.";
 "dock_agents_menu_partial" = "Lista parcial: non se puideron ler algúns espazos de traballo";
+"dock_agents_menu_partial_agents" = "Lista parcial: non se puideron ler algúns axentes";
 "dock_agents_menu_updated" = "Actualizado %@";
 "dock_agents_engine_none_paused" = "Non se puido pausar ningún axente.";
 "dock_agents_engine_partial_pause" = "Non se puideron pausar algúns axentes. Retomar reinicia os que si se pausaron.";

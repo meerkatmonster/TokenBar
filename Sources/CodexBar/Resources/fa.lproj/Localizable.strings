@@ -3053,6 +3053,7 @@
 "dock_agents_format_changed_sentence" = "Orca قالب داده‌اش را تغییر داده است، بنابراین فعالیت عامل‌ها خوانده نمی‌شود.";
 "dock_agents_peak_sentence" = "اوج امروز %d.";
 "dock_agents_unreachable_sentence" = "Orca پاسخ نمی‌دهد. آخرین خوانش %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca دیر پاسخ داد. آخرین خوانش %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "مکث همهٔ عامل‌ها…";
@@ -3073,6 +3074,7 @@
 "dock_agents_menu_open_orca" = "باز کردن Orca";
 "dock_agents_menu_settings" = "تنظیمات عامل‌ها…";
 "dock_agents_menu_not_answering" = "Orca پاسخ نمی‌دهد";
+"dock_agents_menu_slow" = "Orca دیر پاسخ داد";
 "dock_agents_menu_last_reading" = "آخرین خوانش %1$@: %2$d فعال · %3$@";
 "dock_agents_menu_not_running" = "Orca اجرا نمی‌شود";
 "dock_agents_menu_format_changed" = "Orca شیوهٔ گزارش عامل‌ها را تغییر داده است";
@@ -3104,9 +3106,11 @@
 "dock_agents_paused_for" = "%1$@ از %2$@ پیش";
 "dock_agents_no_agents_active" = "هیچ عاملی فعال نیست";
 "dock_agents_partial_sentence" = "فهرست ناقص: برخی فضاهای کاری خوانده نشدند، پس شمارش‌ها ممکن است بیشتر باشند.";
+"dock_agents_partial_agents_sentence" = "فهرست ناقص: برخی عامل‌ها خوانده نشدند، پس شمارش‌ها ممکن است بیشتر باشند.";
 "dock_agents_updated_sentence" = "آخرین به‌روزرسانی %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca پاسخ نمی‌دهد؛ آخرین پاسخش %@ بود.";
 "dock_agents_menu_partial" = "فهرست ناقص: برخی فضاهای کاری خوانده نشدند";
+"dock_agents_menu_partial_agents" = "فهرست ناقص: برخی عامل‌ها خوانده نشدند";
 "dock_agents_menu_updated" = "به‌روزشده %@";
 "dock_agents_engine_none_paused" = "هیچ عاملی مکث نشد.";
 "dock_agents_engine_partial_pause" = "برخی عامل‌ها مکث نشدند. ادامه، عامل‌های مکث‌شده را دوباره راه می‌اندازد.";

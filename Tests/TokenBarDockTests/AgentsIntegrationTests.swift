@@ -322,14 +322,41 @@ struct AgentsIntegrationTests {
         #expect(DockAgentsFormatting.summary(for: summary, now: Self.now).contains("last answer was"))
 
         var partial = Self.summary(.ready)
-        partial.isComplete = false
+        partial.gap = .workspaces
         #expect(partial.isDimmed)
-        #expect(DockAgentsFormatting.summary(for: partial, now: Self.now).contains("Partial list"))
+        #expect(DockAgentsFormatting.summary(for: partial, now: Self.now).contains("some workspaces could not be read"))
+        // Rows Token Bar could not read are named as agents, not workspaces.
+        partial.gap = .agents
+        #expect(partial.isDimmed)
+        #expect(DockAgentsFormatting.summary(for: partial, now: Self.now).contains("some agents could not be read"))
         var held = Self.summary(.ready)
         held.isHeldOver = true
         #expect(held.isDimmed)
         #expect(DockAgentsFormatting.summary(for: held, now: Self.now).contains("Last updated just now."))
         #expect(!Self.summary(.ready).isDimmed)
         #expect(!Self.summary(.unreachable, pause: .paused(since: Self.now, resumesAt: nil, agentCount: 1)).isDimmed)
+    }
+
+    @Test
+    func `a slow Orca is called slow, not unresponsive, in the hover text and the Agents menu`() {
+        var slow = Self.summary(.unreachable)
+        slow.isSlow = true
+        let text = DockAgentsFormatting.summary(for: slow, now: Self.now)
+        #expect(text.hasPrefix("Orca was slow to answer. As of"))
+        #expect(!text.contains("not responding"))
+        #expect(DockAgentsFormatting.summary(for: Self.summary(.unreachable), now: Self.now)
+            .hasPrefix("Orca is not responding."))
+
+        let snapshot = OrcaAgentsSnapshot(status: .unreachable, agents: [], takenAt: Self.now)
+        #expect(OrcaAgentsMenu.statusLines(snapshot: snapshot, peak: .none, isSlow: true, now: Self.now).first
+            == "Orca was slow to answer")
+        #expect(OrcaAgentsMenu.statusLines(snapshot: snapshot, peak: .none, now: Self.now).first
+            == "Orca is not answering")
+        #expect(OrcaAgentsMenu.freshnessLines(
+            OrcaAgentsMenuFreshness(gap: .agents, isHeldOver: false), status: .ready, takenAt: Self.now, now: Self.now)
+            == ["Partial list: some agents could not be read"])
+        #expect(OrcaAgentsMenu.freshnessLines(
+            OrcaAgentsMenuFreshness(gap: .workspaces, isHeldOver: false), status: .ready, takenAt: Self.now,
+            now: Self.now) == ["Partial list: some workspaces could not be read"])
     }
 }

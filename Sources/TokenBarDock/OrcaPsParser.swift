@@ -8,12 +8,19 @@ import Foundation
 /// last reply, tool input, previews, comments and titles; no type has a property for them, so that text is never
 /// decoded into a Swift value and can never reach the model, the panel or a log.
 ///
-/// Tolerance: a row missing a required field is dropped on its own, and the reading says it is incomplete. An
-/// unknown state string maps to `.unknown`. A change to the overall shape (no `worktrees` array, no workspace with a
-/// readable `agents` array, or agent rows that all fail to decode) reports `.formatChanged`.
+/// Tolerance: a row missing a required field is dropped on its own. The reading says it is incomplete only when that
+/// row could be an active agent (its state is missing, or anything but `done`): a dropped finished row cannot change
+/// the counts. An unknown state string maps to `.unknown`. A change to the overall shape (no `worktrees` array, no
+/// workspace with a readable `agents` array, or agent rows that all fail to decode) reports `.formatChanged`.
+///
+/// Identity: a row is known by its session ID, its terminal handle (`term_…`) and its pane key, whichever it has.
+/// Orca sends the pane key on every row; it is the only key left for a terminal agent whose pane is parked (no live
+/// handle) and that has no session ID. Rows sharing any key are one agent, so a session shown in two panes, or a
+/// pane listed once with its session and once without, is counted once.
 public enum OrcaPsParser {
     public enum Outcome: Sendable, Equatable {
-        case agents([OrcaAgent], complete: Bool)
+        /// `gap` says what a partial list left out; nil when it is complete.
+        case agents([OrcaAgent], gap: OrcaListGap?)
         case formatChanged
     }
 
@@ -32,46 +39,80 @@ public enum OrcaPsParser {
         return self.agents(from: result)
     }
 
-    /// Maps a decoded result to agents, deduplicated by session.
+    /// Why a reading is incomplete, for diagnostics: counts only, never names, keys or text.
+    struct Coverage: Sendable, Equatable {
+        public var worktrees = 0
+        public var readableWorktrees = 0
+        public var worktreesWithAgents = 0
+        public var rawRows = 0
+        public var decodedRows = 0
+        /// Rows dropped that could have been active agents: these are what make the reading incomplete.
+        public var droppedActiveRows = 0
+        public var truncated = false
+        public var totalCount: Int?
+
+        public init() {}
+
+        /// Orca left workspaces out, or some workspace's agent list could not be read.
+        public var isMissingWorkspaces: Bool {
+            self.truncated || self.readableWorktrees < self.worktrees
+                || self.worktreesWithAgents < self.readableWorktrees
+                || self.totalCount.map { $0 > self.worktrees } ?? false
+        }
+
+        /// What the list left out, workspaces first (they can hide any number of agents); nil when complete.
+        public var gap: OrcaListGap? {
+            if self.isMissingWorkspaces { return .workspaces }
+            return self.droppedActiveRows > 0 ? .agents : nil
+        }
+    }
+
+    /// Maps a decoded result to agents, deduplicated by identity (see the type's notes).
     ///
     /// The reading is complete only when Orca listed every workspace (`truncated` false, and no fewer rows than
-    /// `totalCount`) and every workspace and agent row could be read. An incomplete count is a lower bound.
+    /// `totalCount`), every workspace's agent list could be read, and no row that could be active was dropped. An
+    /// incomplete count is a lower bound.
     public static func agents(from result: WorktreePS) -> Outcome {
-        var rawRows = 0
-        var decodedRows = 0
-        var readableWorktrees = 0
-        var worktreesWithAgents = 0
-        var agents: [OrcaAgent] = []
-        var indexByID: [String: Int] = [:]
+        self.read(result).outcome
+    }
+
+    /// ``agents(from:)`` with the counts behind its completeness.
+    static func read(_ result: WorktreePS) -> (outcome: Outcome, coverage: Coverage) {
+        var coverage = Coverage()
+        coverage.worktrees = result.worktrees.count
+        coverage.truncated = result.truncated
+        coverage.totalCount = result.totalCount
+        var merger = AgentMerger()
         for worktree in result.worktrees.compactMap(\.value) {
-            readableWorktrees += 1
+            coverage.readableWorktrees += 1
             // Orca lists `agents` on every workspace, empty when it has none. Absent or retyped, this workspace's
             // agents are unknown, not zero.
             guard let rows = worktree.agents else { continue }
-            worktreesWithAgents += 1
-            rawRows += rows.count
+            coverage.worktreesWithAgents += 1
+            coverage.rawRows += rows.count
             let workspace = self.workspace(of: worktree)
             for row in rows {
-                guard let row = row.value, let agent = self.agent(from: row, in: workspace) else { continue }
-                decodedRows += 1
-                if let index = indexByID[agent.id] {
-                    agents[index] = self.merge(agents[index], agent)
-                } else {
-                    indexByID[agent.id] = agents.count
-                    agents.append(agent)
+                guard let row = row.value else {
+                    // No readable state: it could be anything, including active.
+                    coverage.droppedActiveRows += 1
+                    continue
                 }
+                guard let (agent, keys) = self.agent(from: row, in: workspace) else {
+                    // A finished agent Token Bar cannot identify does not change the counts.
+                    if row.state != "done" { coverage.droppedActiveRows += 1 }
+                    continue
+                }
+                coverage.decodedRows += 1
+                merger.add(agent, keys: keys)
             }
         }
         // Rows exist but none could be read: Orca renamed or retyped something every row depends on.
-        if rawRows > 0, decodedRows == 0 { return .formatChanged }
+        if coverage.rawRows > 0, coverage.decodedRows == 0 { return (.formatChanged, coverage) }
         // Worktrees exist but none could be read, or none carries a readable agent list: same.
-        if !result.worktrees.isEmpty, readableWorktrees == 0 || worktreesWithAgents == 0 { return .formatChanged }
-        let complete = !result.truncated
-            && readableWorktrees == result.worktrees.count
-            && worktreesWithAgents == readableWorktrees
-            && decodedRows == rawRows
-            && result.totalCount.map { $0 <= result.worktrees.count } ?? true
-        return .agents(agents, complete: complete)
+        if !result.worktrees.isEmpty, coverage.readableWorktrees == 0 || coverage.worktreesWithAgents == 0 {
+            return (.formatChanged, coverage)
+        }
+        return (.agents(merger.agents, gap: coverage.gap), coverage)
     }
 
     // MARK: State mapping
@@ -213,27 +254,95 @@ public enum OrcaPsParser {
                 .map(OrcaWorkspaceFolder.init))
     }
 
-    private static func agent(from row: AgentRow, in workspace: OrcaWorkspaceRef) -> OrcaAgent? {
-        let terminalHandle = row.address.flatMap { self.isTerminalHandle($0) ? $0 : nil }
-        // The session ID is the identity; a terminal agent without one is known by its terminal handle.
-        guard let id = row.orcaSessionId.flatMap({ self.isSessionID($0) ? $0 : nil }) ?? terminalHandle else {
-            return nil
-        }
+    /// The longest pane key accepted as an identity.
+    static let maximumPaneKeyLength = 256
+
+    /// Orca's pane key (`<tab>:<leaf>`, IDs only): identifier characters, `.` and `:`, at most
+    /// ``maximumPaneKeyLength`` bytes. Anything else is not used, so no text can become an identity.
+    static func isPaneKey(_ value: String) -> Bool {
+        !value.isEmpty && value.utf8.count <= self.maximumPaneKeyLength
+            && value.utf8.allSatisfy { self.isHandleByte($0) || $0 == 0x2E || $0 == 0x3A }
+    }
+
+    /// A row's agent and every key it is known by, or nil when it has no usable identity.
+    private static func agent(from row: AgentRow, in workspace: OrcaWorkspaceRef) -> (OrcaAgent, AgentKeys)? {
+        let keys = AgentKeys(
+            session: row.orcaSessionId.flatMap { self.isSessionID($0) ? $0 : nil },
+            terminal: row.address.flatMap { self.isTerminalHandle($0) ? $0 : nil },
+            pane: row.paneKey.flatMap { self.isPaneKey($0) ? $0 : nil })
+        guard let id = keys.preferredID else { return nil }
         let state = self.state(
             state: row.state,
             activityStatus: row.activity?.status,
             workingMode: row.workingMode ?? row.activity?.workingMode,
             outcome: row.mainAgent?.outcome)
-        return OrcaAgent(
+        let agent = OrcaAgent(
             id: id,
             kind: self.kind(row.agentType),
             state: state,
             since: self.date(milliseconds: row.stateStartedAt ?? row.mainAgent?.stateStartedAt),
             unread: row.activity?.unread ?? false,
-            surface: terminalHandle.map { .terminal(handle: $0) } ?? .chat,
+            // Without a live terminal handle, opening the agent lands on its workspace.
+            surface: keys.terminal.map { .terminal(handle: $0) } ?? .chat,
             isOrchestrationWorker: row.activity?.foldedChild == true || row.activity?.hasParent == true
                 || row.hasParentPane,
             workspace: workspace)
+        return (agent, keys)
+    }
+
+    /// The keys one row is known by. Pane keys get a prefix so they can never equal a session ID.
+    struct AgentKeys {
+        var session: String?
+        var terminal: String?
+        var pane: String?
+
+        /// The session ID; for a terminal agent without one, its handle; for a parked pane, its pane key.
+        var preferredID: String? {
+            self.session ?? self.terminal ?? self.pane.map { "pane:" + $0 }
+        }
+
+        var all: [String] {
+            [self.session.map { "session:" + $0 }, self.terminal.map { "terminal:" + $0 },
+             self.pane.map { "pane:" + $0 }].compactMap(\.self)
+        }
+
+        mutating func absorb(_ other: AgentKeys) {
+            self.session = self.session ?? other.session
+            self.terminal = self.terminal ?? other.terminal
+            self.pane = self.pane ?? other.pane
+        }
+    }
+
+    /// Groups rows that share any key into one agent, in first-seen order.
+    struct AgentMerger {
+        private var groups: [(agent: OrcaAgent, keys: AgentKeys)?] = []
+        private var groupByKey: [String: Int] = [:]
+
+        var agents: [OrcaAgent] {
+            self.groups.compactMap { $0?.agent }
+        }
+
+        mutating func add(_ agent: OrcaAgent, keys: AgentKeys) {
+            let matches = Set(keys.all.compactMap { self.groupByKey[$0] }).sorted()
+            guard let survivor = matches.first, var group = self.groups[survivor] else {
+                self.groups.append((agent, keys))
+                for key in keys.all { self.groupByKey[key] = self.groups.count - 1 }
+                return
+            }
+            group.agent = OrcaPsParser.merge(group.agent, agent)
+            group.keys.absorb(keys)
+            // A row can join two groups seen apart so far (one by session, one by pane): they are one agent.
+            for other in matches.dropFirst() {
+                guard let absorbed = self.groups[other] else { continue }
+                group.agent = OrcaPsParser.merge(group.agent, absorbed.agent)
+                group.keys.absorb(absorbed.keys)
+                self.groups[other] = nil
+            }
+            group.agent.id = group.keys.preferredID ?? group.agent.id
+            self.groups[survivor] = group
+            for key in group.keys.all { self.groupByKey[key] = survivor }
+            for (key, index) in self.groupByKey where matches.contains(index) { self.groupByKey[key] = survivor }
+        }
     }
 
     private static func kind(_ agentType: String?) -> OrcaAgentKind {
@@ -251,8 +360,8 @@ public enum OrcaPsParser {
         return Date(timeIntervalSince1970: milliseconds / 1000)
     }
 
-    /// One session shown in two panes: keep the more urgent reading, and whatever either row knows.
-    private static func merge(_ first: OrcaAgent, _ second: OrcaAgent) -> OrcaAgent {
+    /// One agent listed twice: keep the more urgent reading, and whatever either row knows.
+    fileprivate static func merge(_ first: OrcaAgent, _ second: OrcaAgent) -> OrcaAgent {
         var kept = self.urgency(second.state) > self.urgency(first.state) ? second : first
         kept.unread = first.unread || second.unread
         kept.isOrchestrationWorker = first.isOrchestrationWorker || second.isOrchestrationWorker
@@ -369,6 +478,8 @@ public enum OrcaPsParser {
         var state: String
         var orcaSessionId: String?
         var address: String?
+        /// Orca's pane ID pair (`<tab>:<leaf>`): an identity of last resort, never shown.
+        var paneKey: String?
         var agentType: String?
         var stateStartedAt: Double?
         var workingMode: String?
@@ -377,8 +488,8 @@ public enum OrcaPsParser {
         var activity: Activity?
 
         private enum CodingKeys: String, CodingKey {
-            case state, orcaSessionId, address, agentType, stateStartedAt, workingMode, parentPaneKey, mainAgent
-            case activity
+            case state, orcaSessionId, address, paneKey, agentType, stateStartedAt, workingMode, parentPaneKey
+            case mainAgent, activity
         }
 
         init(from decoder: any Decoder) throws {
@@ -386,6 +497,7 @@ public enum OrcaPsParser {
             self.state = try container.decode(String.self, forKey: .state)
             self.orcaSessionId = container.lenient(String.self, .orcaSessionId)
             self.address = container.lenient(String.self, .address)
+            self.paneKey = container.lenient(String.self, .paneKey)
             self.agentType = container.lenient(String.self, .agentType)
             self.stateStartedAt = container.lenient(Double.self, .stateStartedAt)
             self.workingMode = container.lenient(String.self, .workingMode)

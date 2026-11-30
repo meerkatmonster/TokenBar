@@ -3050,6 +3050,7 @@
 "dock_agents_format_changed_sentence" = "Orca изменил формат данных, поэтому активность агентов прочитать нельзя.";
 "dock_agents_peak_sentence" = "Пик сегодня — %d.";
 "dock_agents_unreachable_sentence" = "Orca не отвечает. Последние данные %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca отвечала слишком медленно. Последние данные %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Поставить всех агентов на паузу…";
@@ -3070,6 +3071,7 @@
 "dock_agents_menu_open_orca" = "Открыть Orca";
 "dock_agents_menu_settings" = "Настройки агентов…";
 "dock_agents_menu_not_answering" = "Orca не отвечает";
+"dock_agents_menu_slow" = "Orca отвечала слишком медленно";
 "dock_agents_menu_last_reading" = "Последние данные %1$@: активны %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca не запущен";
 "dock_agents_menu_format_changed" = "Orca изменил формат данных об агентах";
@@ -3101,9 +3103,11 @@
 "dock_agents_paused_for" = "%1$@ уже %2$@";
 "dock_agents_no_agents_active" = "активных агентов нет";
 "dock_agents_partial_sentence" = "Неполный список: часть рабочих пространств не удалось прочитать, поэтому чисел может быть больше.";
+"dock_agents_partial_agents_sentence" = "Неполный список: часть агентов не удалось прочитать, поэтому чисел может быть больше.";
 "dock_agents_updated_sentence" = "Обновлено %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca не отвечает; последний ответ был %@.";
 "dock_agents_menu_partial" = "Неполный список: часть рабочих пространств не удалось прочитать";
+"dock_agents_menu_partial_agents" = "Неполный список: часть агентов не удалось прочитать";
 "dock_agents_menu_updated" = "Обновлено %@";
 "dock_agents_engine_none_paused" = "Не удалось поставить на паузу ни одного агента.";
 "dock_agents_engine_partial_pause" = "Некоторых агентов не удалось поставить на паузу. «Продолжить» возобновит тех, кто на паузе.";

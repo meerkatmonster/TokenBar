@@ -3050,6 +3050,7 @@
 "dock_agents_format_changed_sentence" = "Orca đã đổi định dạng dữ liệu nên không thể đọc hoạt động của tác tử.";
 "dock_agents_peak_sentence" = "Đỉnh hôm nay %d.";
 "dock_agents_unreachable_sentence" = "Orca không phản hồi. Lần đọc cuối %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca phản hồi chậm. Lần đọc cuối %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Tạm dừng mọi tác tử…";
@@ -3070,6 +3071,7 @@
 "dock_agents_menu_open_orca" = "Mở Orca";
 "dock_agents_menu_settings" = "Cài đặt tác tử…";
 "dock_agents_menu_not_answering" = "Orca không phản hồi";
+"dock_agents_menu_slow" = "Orca phản hồi chậm";
 "dock_agents_menu_last_reading" = "Lần đọc cuối %1$@: %2$d hoạt động · %3$@";
 "dock_agents_menu_not_running" = "Orca không chạy";
 "dock_agents_menu_format_changed" = "Orca đã đổi cách báo cáo tác tử";
@@ -3101,9 +3103,11 @@
 "dock_agents_paused_for" = "%1$@ trong %2$@";
 "dock_agents_no_agents_active" = "không có tác tử hoạt động";
 "dock_agents_partial_sentence" = "Danh sách chưa đủ: không đọc được một số không gian làm việc, nên con số có thể cao hơn.";
+"dock_agents_partial_agents_sentence" = "Danh sách chưa đủ: không đọc được một số tác tử, nên con số có thể cao hơn.";
 "dock_agents_updated_sentence" = "Cập nhật lần cuối %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca không phản hồi; lần trả lời cuối là %@.";
 "dock_agents_menu_partial" = "Danh sách chưa đủ: không đọc được một số không gian làm việc";
+"dock_agents_menu_partial_agents" = "Danh sách chưa đủ: không đọc được một số tác tử";
 "dock_agents_menu_updated" = "Đã cập nhật %@";
 "dock_agents_engine_none_paused" = "Không tạm dừng được tác tử nào.";
 "dock_agents_engine_partial_pause" = "Một số tác tử không tạm dừng được. Tiếp tục sẽ chạy lại những tác tử đã tạm dừng.";

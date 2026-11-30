@@ -3053,6 +3053,7 @@
 "dock_agents_format_changed_sentence" = "Orca zmieniła format danych, więc nie można odczytać aktywności agentów.";
 "dock_agents_peak_sentence" = "Szczyt dziś: %d.";
 "dock_agents_unreachable_sentence" = "Orca nie odpowiada. Ostatni odczyt %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca odpowiadała zbyt wolno. Ostatni odczyt %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Wstrzymaj wszystkich agentów…";
@@ -3073,6 +3074,7 @@
 "dock_agents_menu_open_orca" = "Otwórz Orca";
 "dock_agents_menu_settings" = "Ustawienia agentów…";
 "dock_agents_menu_not_answering" = "Orca nie odpowiada";
+"dock_agents_menu_slow" = "Orca odpowiadała zbyt wolno";
 "dock_agents_menu_last_reading" = "Ostatni odczyt %1$@: aktywni %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca nie jest uruchomiona";
 "dock_agents_menu_format_changed" = "Orca zmieniła sposób raportowania agentów";
@@ -3104,9 +3106,11 @@
 "dock_agents_paused_for" = "%1$@ od %2$@";
 "dock_agents_no_agents_active" = "brak aktywnych agentów";
 "dock_agents_partial_sentence" = "Niepełna lista: części obszarów roboczych nie udało się odczytać, więc liczby mogą być wyższe.";
+"dock_agents_partial_agents_sentence" = "Niepełna lista: części agentów nie udało się odczytać, więc liczby mogą być wyższe.";
 "dock_agents_updated_sentence" = "Ostatnia aktualizacja %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca nie odpowiada; ostatnia odpowiedź była %@.";
 "dock_agents_menu_partial" = "Niepełna lista: części obszarów roboczych nie udało się odczytać";
+"dock_agents_menu_partial_agents" = "Niepełna lista: części agentów nie udało się odczytać";
 "dock_agents_menu_updated" = "Zaktualizowano %@";
 "dock_agents_engine_none_paused" = "Nie udało się wstrzymać żadnego agenta.";
 "dock_agents_engine_partial_pause" = "Nie udało się wstrzymać niektórych agentów. Wznów uruchomi ponownie wstrzymanych.";

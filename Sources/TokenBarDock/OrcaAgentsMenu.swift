@@ -4,17 +4,25 @@ import AppKit
 
 /// How current and complete the Agents menu's list is.
 public struct OrcaAgentsMenuFreshness: Equatable, Sendable {
-    /// False when Orca left workspaces or agents out: the counts are a lower bound.
-    public var isComplete: Bool
+    /// What Orca left out (workspaces or agents), so the counts are a lower bound; nil when the list is complete.
+    public var gap: OrcaListGap?
     /// True when the list is held over from an earlier answer (dated by the snapshot's `takenAt`).
     public var isHeldOver: Bool
+    /// True when Orca's last poll timed out while its previous list still stands: it is slow, not gone.
+    public var isSlow: Bool
 
-    public init(isComplete: Bool, isHeldOver: Bool) {
-        self.isComplete = isComplete
+    public init(gap: OrcaListGap? = nil, isHeldOver: Bool, isSlow: Bool = false) {
+        self.gap = gap
         self.isHeldOver = isHeldOver
+        self.isSlow = isSlow
     }
 
-    public static let live = OrcaAgentsMenuFreshness(isComplete: true, isHeldOver: false)
+    /// False when Orca left workspaces or agents out.
+    public var isComplete: Bool {
+        self.gap == nil
+    }
+
+    public static let live = OrcaAgentsMenuFreshness(isHeldOver: false)
 }
 
 /// What the Agents menu's commands do. The app supplies them; the menu itself never touches Orca or the pause engine.
@@ -114,7 +122,7 @@ public enum OrcaAgentsMenu {
         actions: OrcaAgentsMenuActions)
     {
         menu.addItem(.sectionHeader(title: DockAgentsText.string("dock_agents_menu_title")))
-        for line in self.statusLines(snapshot: snapshot, peak: peak, now: now) {
+        for line in self.statusLines(snapshot: snapshot, peak: peak, isSlow: freshness.isSlow, now: now) {
             menu.addItem(AgentMenuParts.note(line))
         }
         for line in self.freshnessLines(freshness, status: snapshot.status, takenAt: snapshot.takenAt, now: now) {
@@ -171,7 +179,12 @@ public enum OrcaAgentsMenu {
     // MARK: - Sections
 
     /// "7 active now · peak today 12 at 14:05", or why there is no count.
-    static func statusLines(snapshot: OrcaAgentsSnapshot, peak: OrcaAgentsPeak, now: Date) -> [String] {
+    static func statusLines(
+        snapshot: OrcaAgentsSnapshot,
+        peak: OrcaAgentsPeak,
+        isSlow: Bool = false,
+        now: Date) -> [String]
+    {
         let peakText = self.peakText(peak)
         switch snapshot.status {
         case .ready:
@@ -179,7 +192,7 @@ public enum OrcaAgentsMenu {
         case .unreachable:
             let age = AgentMenuFormatting.ago(since: snapshot.takenAt, now: now)
             return [
-                DockAgentsText.string("dock_agents_menu_not_answering"),
+                DockAgentsText.string(isSlow ? "dock_agents_menu_slow" : "dock_agents_menu_not_answering"),
                 DockAgentsText.format("dock_agents_menu_last_reading", age, snapshot.activeCount, peakText),
             ]
         case .notRunning:
@@ -209,8 +222,9 @@ public enum OrcaAgentsMenu {
             let age = AgentMenuFormatting.ago(since: takenAt, now: now)
             lines.append(DockAgentsText.format("dock_agents_menu_updated", age))
         }
-        if !freshness.isComplete, status == .ready || status == .unreachable {
-            lines.append(DockAgentsText.string("dock_agents_menu_partial"))
+        if let gap = freshness.gap, status == .ready || status == .unreachable {
+            lines.append(DockAgentsText.string(gap == .agents ? "dock_agents_menu_partial_agents"
+                : "dock_agents_menu_partial"))
         }
         return lines
     }

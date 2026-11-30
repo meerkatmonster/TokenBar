@@ -437,15 +437,31 @@ struct TokenBarAgentsControllerTests {
         let harness = Harness()
         harness.controller.start()
         harness.feed.reading = OrcaAgentMonitor.Reading(
-            source: .socket, lastSuccessAt: Self.now, isComplete: false, isHeldOver: false)
+            source: .socket, lastSuccessAt: Self.now, gap: .agents, isHeldOver: false)
         harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
         var summary = harness.controller.summary
         #expect(summary?.isComplete == false)
         #expect(summary?.isDimmed == true)
-        #expect(summary.map { DockAgentsFormatting.summary(for: $0, now: Self.now) }?.contains("Partial list") == true)
+        #expect(summary.map { DockAgentsFormatting.summary(for: $0, now: Self.now) }?
+            .contains("Partial list: some agents could not be read") == true)
+        harness.controller.handleClick(.agents)
+        #expect(harness.panel.menus.last.map(Self.lines)?.contains("Partial list: some agents could not be read")
+            == true)
+
+        // A timeout while the last list stands is called slow, in the hover text and the menu.
+        harness.feed.reading = OrcaAgentMonitor.Reading(
+            source: .socket, lastSuccessAt: Self.now, isHeldOver: true, failure: .socket(.timedOut))
+        harness.feed.send(OrcaAgentsSnapshot(
+            status: .unreachable, agents: [Self.agent("w", .working)], takenAt: Self.now))
+        summary = harness.controller.summary
+        #expect(summary?.isSlow == true)
+        #expect(summary.map { DockAgentsFormatting.summary(for: $0, now: Self.now) }?
+            .hasPrefix("Orca was slow to answer.") == true)
+        harness.controller.handleClick(.agents)
+        #expect(harness.panel.menus.last.map(Self.lines)?.contains("Orca was slow to answer") == true)
 
         harness.feed.reading = OrcaAgentMonitor.Reading(
-            source: .cli, lastSuccessAt: Self.now, isComplete: true, isHeldOver: true)
+            source: .cli, lastSuccessAt: Self.now, isHeldOver: true)
         harness.feed.send(Self.snapshot([Self.agent("w", .working)]))
         summary = harness.controller.summary
         #expect(summary?.isHeldOver == true)
@@ -455,7 +471,7 @@ struct TokenBarAgentsControllerTests {
 
         // Orca stopped answering and its last list was dropped: the count is unknown, not zero.
         harness.feed.reading = OrcaAgentMonitor.Reading(
-            source: nil, lastSuccessAt: Self.now, isComplete: false, isHeldOver: false)
+            source: nil, lastSuccessAt: Self.now, isHeldOver: false, failure: .socket(.connectionClosed))
         harness.feed.send(.unavailable(.unreachable, at: Self.now))
         summary = harness.controller.summary
         #expect(summary?.isCountKnown == false)

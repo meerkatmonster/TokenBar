@@ -12,7 +12,8 @@ import Foundation
 ///   and writable by nobody else. A socket someone else planted never receives the token.
 /// - The auth token lives only in memory for the length of a call. It is never logged, persisted, or printed:
 ///   ``Endpoint`` redacts it from `description`, `debugDescription` and reflection.
-/// - Every call has a deadline (2 s by default, keepalives do not extend it) and a response cap (4 MB).
+/// - Every call has a deadline (``Configuration/defaultTimeout`` by default, keepalives do not extend it) and a
+///   response cap (4 MB).
 ///
 /// Calls block, so run them off the main thread. The client holds no state between calls and is safe to share.
 public final class OrcaRuntimeClient: Sendable {
@@ -22,13 +23,18 @@ public final class OrcaRuntimeClient: Sendable {
     }
 
     public struct Configuration: Sendable {
+        /// 5 s. Orca answers `worktree.ps` in milliseconds, but its main process stalls for 2 to 3 s under heavy
+        /// load; a 2 s deadline turned those stalls into "not responding". Calls run off the main thread and polls
+        /// never overlap, so a slow answer only delays the next poll. Orca's own CLI waits longer still.
+        public static let defaultTimeout: TimeInterval = 5
+
         public var runtimeFileURL: URL
         public var timeout: TimeInterval
         public var maximumResponseSize: Int
 
         public init(
             runtimeFileURL: URL = OrcaRuntimeClient.defaultRuntimeFileURL(),
-            timeout: TimeInterval = 2,
+            timeout: TimeInterval = Configuration.defaultTimeout,
             maximumResponseSize: Int = 4 * 1024 * 1024)
         {
             self.runtimeFileURL = runtimeFileURL
