@@ -3051,6 +3051,7 @@
 "dock_agents_format_changed_sentence" = "Orca mengubah format datanya, jadi aktivitas agen tidak dapat dibaca.";
 "dock_agents_peak_sentence" = "Puncak %d hari ini.";
 "dock_agents_unreachable_sentence" = "Orca tidak merespons. Pembacaan terakhir %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca lambat merespons. Pembacaan terakhir %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Jeda semua agen…";
@@ -3071,6 +3072,7 @@
 "dock_agents_menu_open_orca" = "Buka Orca";
 "dock_agents_menu_settings" = "Pengaturan agen…";
 "dock_agents_menu_not_answering" = "Orca tidak merespons";
+"dock_agents_menu_slow" = "Orca lambat merespons";
 "dock_agents_menu_last_reading" = "Pembacaan terakhir %1$@: %2$d aktif · %3$@";
 "dock_agents_menu_not_running" = "Orca tidak berjalan";
 "dock_agents_menu_format_changed" = "Orca mengubah cara melaporkan agen";
@@ -3102,9 +3104,11 @@
 "dock_agents_paused_for" = "%1$@ selama %2$@";
 "dock_agents_no_agents_active" = "tidak ada agen aktif";
 "dock_agents_partial_sentence" = "Daftar sebagian: beberapa ruang kerja tidak dapat dibaca, jadi jumlahnya mungkin lebih tinggi.";
+"dock_agents_partial_agents_sentence" = "Daftar sebagian: beberapa agen tidak dapat dibaca, jadi jumlahnya mungkin lebih tinggi.";
 "dock_agents_updated_sentence" = "Terakhir diperbarui %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca tidak merespons; jawaban terakhirnya %@.";
 "dock_agents_menu_partial" = "Daftar sebagian: beberapa ruang kerja tidak dapat dibaca";
+"dock_agents_menu_partial_agents" = "Daftar sebagian: beberapa agen tidak dapat dibaca";
 "dock_agents_menu_updated" = "Diperbarui %@";
 "dock_agents_engine_none_paused" = "Tidak ada agen yang dapat dijeda.";
 "dock_agents_engine_partial_pause" = "Beberapa agen tidak dapat dijeda. Lanjutkan memulai lagi agen yang dijeda.";

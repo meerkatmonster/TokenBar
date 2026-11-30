@@ -3046,6 +3046,7 @@
 "dock_agents_format_changed_sentence" = "Orca heeft zijn gegevensindeling gewijzigd, dus agentactiviteit kan niet worden gelezen.";
 "dock_agents_peak_sentence" = "Piek van %d vandaag.";
 "dock_agents_unreachable_sentence" = "Orca reageert niet. Laatste meting %1$@: %2$@";
+"dock_agents_slow_sentence" = "Orca reageerde traag. Laatste meting %1$@: %2$@";
 "dock_agents_ready_sentence" = "Orca: %@";
 "dock_agents_attention_list" = "%1$@: %2$@.";
 "dock_agents_tip_pause" = "Alle agents pauzeren…";
@@ -3066,6 +3067,7 @@
 "dock_agents_menu_open_orca" = "Open Orca";
 "dock_agents_menu_settings" = "Agentinstellingen…";
 "dock_agents_menu_not_answering" = "Orca reageert niet";
+"dock_agents_menu_slow" = "Orca reageerde traag";
 "dock_agents_menu_last_reading" = "Laatste meting %1$@: %2$d actief · %3$@";
 "dock_agents_menu_not_running" = "Orca is niet geopend";
 "dock_agents_menu_format_changed" = "Orca meldt agents nu op een andere manier";
@@ -3097,9 +3099,11 @@
 "dock_agents_paused_for" = "%1$@, al %2$@";
 "dock_agents_no_agents_active" = "geen agents actief";
 "dock_agents_partial_sentence" = "Onvolledige lijst: sommige werkruimtes konden niet worden gelezen, dus de aantallen kunnen hoger zijn.";
+"dock_agents_partial_agents_sentence" = "Onvolledige lijst: sommige agents konden niet worden gelezen, dus de aantallen kunnen hoger zijn.";
 "dock_agents_updated_sentence" = "Laatst bijgewerkt %@.";
 "dock_agents_unreachable_unknown_sentence" = "Orca reageert niet; het laatste antwoord was %@.";
 "dock_agents_menu_partial" = "Onvolledige lijst: sommige werkruimtes konden niet worden gelezen";
+"dock_agents_menu_partial_agents" = "Onvolledige lijst: sommige agents konden niet worden gelezen";
 "dock_agents_menu_updated" = "Bijgewerkt %@";
 "dock_agents_engine_none_paused" = "Er konden geen agents worden gepauzeerd.";
 "dock_agents_engine_partial_pause" = "Sommige agents konden niet worden gepauzeerd. Hervatten start de gepauzeerde weer.";

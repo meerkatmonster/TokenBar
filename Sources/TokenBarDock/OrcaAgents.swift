@@ -155,6 +155,14 @@ public enum OrcaFeedStatus: Sendable, Equatable {
     case ready
 }
 
+/// What a partial list from Orca left out. The counts are then a lower bound.
+public enum OrcaListGap: String, Sendable, Equatable {
+    /// Orca cut its list short, or some workspace or its agent list could not be read.
+    case workspaces
+    /// Some agent rows that could be active could not be read.
+    case agents
+}
+
 /// One reading of every agent on this Mac.
 public struct OrcaAgentsSnapshot: Sendable, Equatable {
     public var status: OrcaFeedStatus
@@ -212,12 +220,19 @@ public struct DockAgentsSummary: Sendable, Equatable {
     public var pause: AgentPauseState
     /// When the snapshot behind this summary was taken, for staleness.
     public var takenAt: Date
-    /// False when Orca left workspaces or agents out of its answer: the counts are then a lower bound.
-    public var isComplete: Bool
+    /// What Orca's answer left out, or nil when it was complete. A partial count is a lower bound.
+    public var gap: OrcaListGap?
     /// False when there is no usable count (Orca stopped answering long enough ago that the last list was dropped).
     public var isCountKnown: Bool
     /// True when the counts come from an earlier answer, dated `takenAt`, not from this poll.
     public var isHeldOver: Bool
+    /// True when Orca's last poll timed out but it answered recently: it is slow, not gone.
+    public var isSlow: Bool
+
+    /// False when Orca left workspaces or agents out of its answer: the counts are then a lower bound.
+    public var isComplete: Bool {
+        self.gap == nil
+    }
 
     public init(
         status: OrcaFeedStatus,
@@ -227,9 +242,10 @@ public struct DockAgentsSummary: Sendable, Equatable {
         attention: [OrcaAgent],
         pause: AgentPauseState,
         takenAt: Date,
-        isComplete: Bool = true,
+        gap: OrcaListGap? = nil,
         isCountKnown: Bool = true,
-        isHeldOver: Bool = false)
+        isHeldOver: Bool = false,
+        isSlow: Bool = false)
     {
         self.status = status
         self.activeCount = activeCount
@@ -238,9 +254,10 @@ public struct DockAgentsSummary: Sendable, Equatable {
         self.attention = attention
         self.pause = pause
         self.takenAt = takenAt
-        self.isComplete = isComplete
+        self.gap = gap
         self.isCountKnown = isCountKnown
         self.isHeldOver = isHeldOver
+        self.isSlow = isSlow
     }
 
     /// Whether the figures are drawn dimmed, like a provider row whose figures are out of date: Orca is not

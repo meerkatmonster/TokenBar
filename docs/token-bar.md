@@ -246,12 +246,32 @@ Bar saw while it was running; the Agents menu says so in its footer.
 | Orca is… | The section | Hover preview and Agents menu |
 | --- | --- | --- |
 | Not running | A dash for active; today's peak stays | "Orca is not running" |
-| Not answering | The last counts, dimmed, at every panel width, for two polls; then a dash, because the count is unknown | "Orca is not responding. As of 2 min ago: …", then "its last answer was …" |
-| Read through the CLI fallback (at most once a minute) | The counts, dimmed | "Updated 1 min ago" |
-| Answering with only part of its list | The counts, dimmed; they are a lower bound | "Partial list: some workspaces could not be read" |
+| Not answering | The last counts, dimmed, at every panel width, for two polls; then a dash, because the count is unknown | "Orca is not responding. As of 2 min ago: …", then "its last answer was …"; "Orca was slow to answer" instead while the last counts stand and the cause is a timeout |
+| Read through the CLI fallback (at most once a minute) | The counts, drawn normally when just read; dimmed when held over between CLI reads | "Updated 1 min ago" when held over |
+| Answering with only part of its list | The counts, dimmed; they are a lower bound | "Partial list: some workspaces could not be read", or "some agents could not be read" when the cause is agent rows |
 | Answering in a shape Token Bar does not know | Dashes | "Orca changed how it reports agents" |
 
 Agents on paired or remote Orca hosts are not counted.
+
+**What counts as partial.** Orca cutting its list short, or a workspace whose agent list cannot be read, makes a
+reading partial ("some workspaces"). An agent row is known by its session ID, its terminal handle or, failing both,
+its pane key (a terminal agent whose pane is parked has no live handle); rows that share any of these are one
+agent. A row is left out and makes the reading partial ("some agents") only when it has none of them, or no state,
+and it could be active: a finished row Token Bar cannot identify cannot change the counts, so it is skipped
+quietly.
+
+**Slow answers.** Each socket call waits up to 5 s (`OrcaRuntimeClient.Configuration.defaultTimeout`). Orca's main
+process can stall for 2 to 3 s under heavy load, and a 2 s deadline turned those stalls into "not responding";
+polls run off the main thread and never overlap, so a slow answer only delays the next poll.
+
+**Feed log.** Each change of the feed's state (status, complete or partial and why, held over, socket or CLI, and
+the error) is logged once, not on every poll, under the `com.steipete.codexbar` subsystem, category
+`token-bar-orca-feed`: as a warning when something is wrong, as info when it recovers. It never includes names,
+IDs, the token or any text. To read it:
+
+```bash
+log show --last 6h --info --predicate 'subsystem == "com.steipete.codexbar" AND category == "token-bar-orca-feed"'
+```
 
 **Privacy.** Token Bar decodes only states, times, agent kind, and workspace and project names and folders. It
 never reads prompts, replies, tool input or previews, and it sends nothing anywhere. Orca can name a workspace (and

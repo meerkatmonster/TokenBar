@@ -458,8 +458,9 @@ public enum DockAgentsFormatting {
             return lines.joined(separator: "\n")
         case .unreachable:
             let age = self.spokenAgo(now.timeIntervalSince(agents.takenAt))
+            // A timeout while the last list still stands is a busy Orca, not a gone one.
             lines.append(DockAgentsText.format(
-                "dock_agents_unreachable_sentence",
+                agents.isSlow ? "dock_agents_slow_sentence" : "dock_agents_unreachable_sentence",
                 age,
                 self.countsSentence(active: agents.activeCount, peak: agents.peakToday)))
         case .ready:
@@ -477,8 +478,9 @@ public enum DockAgentsFormatting {
                 "dock_agents_updated_sentence",
                 self.spokenAgo(now.timeIntervalSince(agents.takenAt))))
         }
-        if !agents.isComplete, agents.isCountKnown {
-            lines.append(self.text("dock_agents_partial_sentence"))
+        if let gap = agents.gap, agents.isCountKnown {
+            lines.append(self.text(gap == .agents ? "dock_agents_partial_agents_sentence"
+                : "dock_agents_partial_sentence"))
         }
 
         let attention = agents.attention

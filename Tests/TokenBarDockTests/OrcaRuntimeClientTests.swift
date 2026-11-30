@@ -181,7 +181,7 @@ struct OrcaRuntimeClientTests {
         }
         defer { runtime.stop() }
         let result = try Self.client(runtime).worktreePS()
-        guard case let .agents(agents, complete) = OrcaPsParser.agents(from: result), complete else {
+        guard case let .agents(agents, gap) = OrcaPsParser.agents(from: result), gap == nil else {
             Issue.record("expected agents")
             return
         }
@@ -254,6 +254,8 @@ struct OrcaRuntimeClientTests {
             release.signal()
             runtime.stop()
         }
+        // A loaded Orca stalls for 2 to 3 s; the default deadline outlasts that, so a stall reads as slow, not gone.
+        #expect(OrcaRuntimeClient.Configuration().timeout == 5)
         let started = Date()
         let client = Self.client(runtime, timeout: 0.3)
         #expect(Self.error { () throws(OrcaRuntimeError) in try client.worktreePS() } == .timedOut)
