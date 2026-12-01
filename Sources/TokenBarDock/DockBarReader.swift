@@ -317,10 +317,17 @@ final class DockBarReader: @unchecked Sendable {
         var helperAvailable: @Sendable () -> Bool
         var now: @Sendable () -> TimeInterval
 
+        /// Set in the app's defaults (or as `-tokenBarDockReadThroughHelper YES` on the command line) to
+        /// treat this process as refused by the Dock, so the helper path can be checked on a running app.
+        static let forceHelperKey = "tokenBarDockReadThroughHelper"
+
         static let live = System(
             isTrusted: { DockAccessibility.isTrusted },
             dockPID: { DockAccessibility.dockProcessIdentifier() },
-            readInProcess: { DockAccessibility.readDockBar(dockPID: $0) },
+            readInProcess: { pid in
+                if UserDefaults.standard.bool(forKey: System.forceHelperKey) { return .failed(.refused) }
+                return DockAccessibility.readDockBar(dockPID: pid)
+            },
             startHelper: {
                 guard let executable = DockBarHelper.executableURL else { return nil }
                 do {

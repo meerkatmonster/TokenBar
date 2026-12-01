@@ -581,7 +581,12 @@ lives in the app's own defaults domain, so a build with another bundle identifie
   helper never touches the Dock, so it cannot raise a permission prompt. Frames no Dock can have (thinner than
   8pt, thicker than 600pt, or longer than the screens) count as no reading. Every decision is logged once per
   change: `log show --last 1d --info --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`.
-  `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper.
+  `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper. To check the helper path
+  on a running app, make Token Bar treat itself as refused (checked on every read, so no relaunch is needed):
+  `defaults write dev.tokenbar.TokenBar tokenBarDockReadThroughHelper -bool true`. After `defaults delete
+  dev.tokenbar.TokenBar tokenBarDockReadThroughHelper`, Token Bar reads the Dock itself again and stops the helper
+  within a minute. The
+  demo takes `-tokenBarDockReadThroughHelper YES` on its command line.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
   also ends a running Token Bar. To stop only Token Bar, match its path:
   `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole
