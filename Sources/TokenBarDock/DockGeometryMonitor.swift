@@ -4,8 +4,10 @@ import AppKit
 ///
 /// The Accessibility read is a blocking round trip to the Dock process, so it runs on a background
 /// queue and the result is delivered on the main actor. Reads follow notifications where macOS sends
-/// one (app launch and quit, screen and Space changes, Dock preference changes); a slow poll catches
-/// the rest (minimised windows, dragged Dock items, recents), which have no notification.
+/// one (app launch and quit, the Dock itself relaunching, screen and Space changes, Dock preference
+/// changes, wake); a slow poll catches the rest (minimised windows, dragged Dock items, recents), which
+/// have no notification. The poll also means nothing read at login is final: the panels follow the
+/// next good reading within two seconds, whatever order the Dock and this app started in.
 @MainActor
 public final class DockGeometryMonitor {
     public static let shared = DockGeometryMonitor()
@@ -15,6 +17,14 @@ public final class DockGeometryMonitor {
     struct Reading: Sendable {
         var topLeftBar: CGRect?
         var preferences: DockPreferences
+        /// Why `topLeftBar` is nil, when known.
+        var failure: DockBarReadFailure?
+
+        init(topLeftBar: CGRect?, preferences: DockPreferences, failure: DockBarReadFailure? = nil) {
+            self.topLeftBar = topLeftBar
+            self.preferences = preferences
+            self.failure = failure
+        }
     }
 
     /// The Dock as last read; nil until the first read finishes.
@@ -22,6 +32,10 @@ public final class DockGeometryMonitor {
 
     private let read: @Sendable () -> Reading
     private let resolve: @MainActor (Reading) -> DockGeometry?
+    /// Releases what reading holds (a helper process) once watching stops; runs on the read queue.
+    private let stopReading: @Sendable () -> Void
+    /// What asked for the reads in flight, for the log.
+    private var trigger = "start"
     private let queue = DispatchQueue(label: "dev.tokenbar.dock-geometry", qos: .utility)
 
     private struct Observer {
@@ -53,18 +67,31 @@ public final class DockGeometryMonitor {
     static let pollInterval: TimeInterval = 2
 
     public convenience init() {
-        let tracker = DockGeometryTracker()
+        self.init(reader: DockBarReader())
+    }
+
+    convenience init(reader: DockBarReader, tracker: DockGeometryTracker = DockGeometryTracker()) {
         self.init(
-            read: { Reading(topLeftBar: DockAccessibility.dockBarTopLeftFrame(), preferences: .current()) },
-            resolve: { tracker.geometry(observedTopLeftBar: $0.topLeftBar, preferences: $0.preferences) })
+            read: {
+                let result = reader.read()
+                return Reading(topLeftBar: result.read.frame, preferences: .current(), failure: result.read.failure)
+            },
+            resolve: { tracker.geometry(observedTopLeftBar: $0.topLeftBar, preferences: $0.preferences) },
+            stopReading: { reader.stop() })
     }
 
     /// - Parameters:
     ///   - read: Runs on a background queue.
     ///   - resolve: Turns a reading into screen geometry on the main actor.
-    init(read: @escaping @Sendable () -> Reading, resolve: @escaping @MainActor (Reading) -> DockGeometry?) {
+    ///   - stopReading: Runs on the background queue when watching stops.
+    init(
+        read: @escaping @Sendable () -> Reading,
+        resolve: @escaping @MainActor (Reading) -> DockGeometry?,
+        stopReading: @escaping @Sendable () -> Void = {})
+    {
         self.read = read
         self.resolve = resolve
+        self.stopReading = stopReading
     }
 
     /// Calls `handler` on the main actor whenever the Dock's geometry changes. Watching starts with the
@@ -132,6 +159,7 @@ public final class DockGeometryMonitor {
         self.stopWatchingIfUnobserved()
         let updated = self.resolve(reading)
         if updated != self.geometry {
+            self.logTransition(from: self.geometry, to: updated, reading: reading)
             self.geometry = updated
             for observer in self.observers {
                 observer.handler()
@@ -143,6 +171,32 @@ public final class DockGeometryMonitor {
         }
     }
 
+    /// Logs the changes that matter when panels look wrong: the Dock frame appearing or going away, and
+    /// the panel size changing. Moves along the edge as the Dock grows are routine and not logged.
+    private func logTransition(from old: DockGeometry?, to new: DockGeometry?, reading: Reading) {
+        let hadFrame = old?.dockBarFrame != nil
+        let hasFrame = new?.dockBarFrame != nil
+        let tileChanged = old?.preferences.tileSize != new?.preferences.tileSize
+        let displayChanged = old?.screenFrame != new?.screenFrame
+        guard hadFrame != hasFrame || tileChanged || displayChanged || old == nil else { return }
+        let trigger = self.trigger
+        let frame = DockGeometryLog.describe(new?.dockBarFrame)
+        let tile = new.map { Double($0.preferences.tileSize) } ?? 0
+        let screen = DockGeometryLog.describe(new?.screenFrame)
+        if hasFrame {
+            DockGeometryLog.logger.notice("""
+            Dock geometry after \(trigger, privacy: .public): bar \(frame, privacy: .public), \
+            icon size \(tile, privacy: .public)pt, screen \(screen, privacy: .public)
+            """)
+        } else {
+            let why = reading.failure?.description ?? (reading.topLeftBar == nil ? "no frame" : "frame not usable")
+            DockGeometryLog.logger.notice("""
+            Dock frame unknown after \(trigger, privacy: .public) (\(why, privacy: .public)): panels park in the \
+            screen corners at their narrowest, screen \(screen, privacy: .public)
+            """)
+        }
+    }
+
     // MARK: - Watching
 
     private func startWatching() {
@@ -150,6 +204,7 @@ public final class DockGeometryMonitor {
         func observe(_ center: NotificationCenter, _ name: Notification.Name) {
             let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
+                    self?.trigger = name.rawValue
                     self?.scheduleBurst()
                 }
             }
@@ -157,10 +212,15 @@ public final class DockGeometryMonitor {
         }
         observe(.default, NSApplication.didChangeScreenParametersNotification)
         let workspace = NSWorkspace.shared.notificationCenter
-        // Launching or quitting an app changes the Dock's length.
+        // Launching or quitting an app changes the Dock's length. The Dock relaunching is one of these
+        // launches, so a restarted Dock is read again at once.
         observe(workspace, NSWorkspace.didLaunchApplicationNotification)
         observe(workspace, NSWorkspace.didTerminateApplicationNotification)
         observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
+        // Displays and the session coming back can bring a Dock that changed while nobody looked.
+        observe(workspace, NSWorkspace.didWakeNotification)
+        observe(workspace, NSWorkspace.screensDidWakeNotification)
+        observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification)
         observe(DistributedNotificationCenter.default(), DockPreferences.changedNotification)
         self.session &+= 1
 
@@ -173,6 +233,7 @@ public final class DockGeometryMonitor {
                 guard let self else { return }
                 self.stopWatchingIfUnobserved()
                 if self.isWatching {
+                    self.trigger = "poll"
                     self.refresh()
                 }
             }
@@ -188,10 +249,15 @@ public final class DockGeometryMonitor {
         }
         self.notificationTokens.removeAll()
         self.pollTimer?.invalidate()
+        let wasWatching = self.pollTimer != nil
         self.pollTimer = nil
         self.burstGeneration &+= 1
         self.session &+= 1
         self.needsAnotherRead = false
+        if wasWatching {
+            // After any read still running, so a helper it started is stopped too.
+            self.queue.async(execute: self.stopReading)
+        }
     }
 
     isolated deinit {

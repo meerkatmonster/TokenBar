@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import os
 
 public enum DockEdge: String, Equatable, Sendable {
     case bottom
@@ -192,7 +193,8 @@ public final class DockGeometryTracker {
     private struct Thickness {
         /// The configured icon size the readings were taken at.
         var configuredTileSize: CGFloat
-        /// A thickness seen at rest twice in a row, so not a frame caught mid-animation.
+        /// A shrunk thickness seen at rest twice in a row, so not a frame caught mid-animation. Nil
+        /// while the icons are at the configured size.
         var accepted: CGFloat?
         /// The latest thickness seen at rest, waiting for a second reading to agree.
         var candidate: CGFloat?
@@ -231,11 +233,16 @@ public final class DockGeometryTracker {
         guard let primary = screens.first else { return nil }
         let edge = preferences.edge
 
-        if let observedTopLeftBar {
-            let observed = DockAccessibility.convertToAppKit(
-                observedTopLeftBar,
-                primaryScreenHeight: primary.frame.height)
-            let frames = screens.map(\.frame)
+        let observed = observedTopLeftBar.map {
+            DockAccessibility.convertToAppKit($0, primaryScreenHeight: primary.frame.height)
+        }
+        let frames = screens.map(\.frame)
+        // A frame no resting or animating Dock could have (caught while the Dock builds itself at
+        // login, say) counts as no reading at all, so it can neither place the panels nor be kept.
+        let rejection = observed.flatMap { DockBarPlausibility.rejection(of: $0, screenFrames: frames, edge: edge) }
+        self.noteRejection(rejection, observed: observed)
+
+        if let observed, rejection == nil {
             // Pick the display first, so the margin remembered for that display is the one applied.
             if let first = DockBarResolver.resolve(
                 observed: observed,
@@ -298,8 +305,10 @@ public final class DockGeometryTracker {
     /// configured size, or smaller once a long Dock has visibly shrunk them to fit.
     ///
     /// A thickness counts only when the bar was at rest in two readings in a row, so a frame caught
-    /// mid-animation is not used. A thicker bar than the configured size gives is magnification,
-    /// which is transient and never counts.
+    /// mid-animation is not used, and the latest such pair always wins, so no reading is kept for
+    /// good. A pair at about the configured thickness (Accessibility reports a few points more than
+    /// ``DockPanelMetrics/thickness`` at small icon sizes) means the icons are at full size again. A
+    /// bar much thicker than that is magnification, which is transient and never counts.
     private func effectivePreferences(
         _ preferences: DockPreferences,
         key: Key,
@@ -314,15 +323,27 @@ public final class DockGeometryTracker {
             state = Thickness(configuredTileSize: configured)
         }
         let configuredThickness = DockPanelMetrics(tileSize: configured).thickness
-        if let observedThickness, isAtRest, observedThickness > 1, observedThickness <= configuredThickness + 1 {
+        let previouslyAccepted = state.accepted
+        if let observedThickness, isAtRest, observedThickness > 1,
+           observedThickness <= configuredThickness + Self.fullSizeTolerance(configuredThickness)
+        {
             if let candidate = state.candidate, abs(candidate - observedThickness) <= 0.5 {
-                state.accepted = observedThickness
+                // Nil means full size: the configured icon size applies.
+                state.accepted = observedThickness < configuredThickness - 1 ? observedThickness : nil
             }
             state.candidate = observedThickness
         } else if observedThickness != nil {
             state.candidate = nil
         }
         self.thicknesses[key] = state
+        if state.accepted != previouslyAccepted {
+            let thickness = state.accepted.map { "\(Double($0))pt, icons shrunk to fit" } ?? "full size"
+            let place = "display \(key.display) (\(key.edge.rawValue))"
+            DockGeometryLog.logger.notice("""
+            Dock resting thickness on \(place, privacy: .public): \(thickness, privacy: .public); \
+            configured icon size \(Double(configured), privacy: .public)pt
+            """)
+        }
 
         var effective = preferences
         if let accepted = state.accepted {
@@ -330,6 +351,27 @@ public final class DockGeometryTracker {
                 DockPanelMetrics.tileSize(forThickness: accepted)))
         }
         return effective
+    }
+
+    /// How much thicker than ``DockPanelMetrics/thickness`` a resting, unmagnified bar may be reported.
+    static func fullSizeTolerance(_ configuredThickness: CGFloat) -> CGFloat {
+        max(4, configuredThickness * 0.1)
+    }
+
+    /// The last reason a frame was rejected, so the log says so once per change rather than per read.
+    private var lastRejection: DockBarPlausibility.Rejection?
+
+    private func noteRejection(_ rejection: DockBarPlausibility.Rejection?, observed: CGRect?) {
+        guard rejection != self.lastRejection else { return }
+        self.lastRejection = rejection
+        if let rejection, let observed {
+            DockGeometryLog.logger.notice("""
+            Dock frame \(DockGeometryLog.describe(observed), privacy: .public) rejected: \
+            \(rejection.rawValue, privacy: .public); treated as no reading
+            """)
+        } else if let observed {
+            DockGeometryLog.logger.notice("Dock frame \(DockGeometryLog.describe(observed), privacy: .public) accepted")
+        }
     }
 
     private static func reservingScreen(screens: [DockScreen], edge: DockEdge) -> DockScreen? {
@@ -340,6 +382,33 @@ public final class DockGeometryTracker {
                 preferences: DockPreferences(edge: edge))
             return geometry.reservedThickness > 1
         }
+    }
+}
+
+/// Frames no Dock bar can have. They show up while the Dock is still building itself at login or tearing
+/// itself down, and are treated as no reading rather than trusted.
+public enum DockBarPlausibility {
+    public enum Rejection: String, Equatable, Sendable {
+        case tooThin = "thinner than any Dock"
+        case tooThick = "thicker than any Dock, even magnified"
+        case longerThanScreens = "longer than the screens along its edge"
+    }
+
+    /// A Dock bar is at least this thick: 16pt icons plus padding.
+    static let minimumThickness: CGFloat = 8
+    /// Fully magnified 512pt icons stay below this.
+    static let maximumThickness: CGFloat = 600
+
+    /// Why `bar` (AppKit coordinates) cannot be a Dock bar on these screens, or nil when it can.
+    public static func rejection(of bar: CGRect, screenFrames: [CGRect], edge: DockEdge) -> Rejection? {
+        let thickness = edge.isHorizontal ? bar.height : bar.width
+        let length = edge.isHorizontal ? bar.width : bar.height
+        if thickness < self.minimumThickness { return .tooThin }
+        if thickness > self.maximumThickness { return .tooThick }
+        let span = screenFrames.reduce(CGRect.null) { $0.union($1) }
+        let available = edge.isHorizontal ? span.width : span.height
+        if !span.isNull, length > available + 1 { return .longerThanScreens }
+        return nil
     }
 }
 
@@ -404,12 +473,60 @@ public enum DockBarResolver {
     }
 }
 
+/// Why a read of the Dock bar produced no frame.
+public enum DockBarReadFailure: Equatable, Sendable, CustomStringConvertible {
+    /// This process is not trusted for Accessibility (as this process's cached answer has it).
+    case notTrusted
+    /// No Dock process is running: the Dock is starting or restarting.
+    case noDock
+    /// The Dock refused the request (`kAXErrorAPIDisabled`) although this process is trusted. The Dock
+    /// checks each client once and keeps the answer for that client's lifetime; a check that failed at
+    /// login (tccd out of file descriptors) leaves this process refused until it is replaced.
+    case refused
+    /// Any other Accessibility error, such as `kAXErrorCannotComplete` from a Dock that is busy starting.
+    case accessibilityError(Int32)
+    /// The Dock answered but has no bar (list) yet.
+    case noDockList
+    /// The Dock's bar has no size yet.
+    case emptyFrame
+
+    public var description: String {
+        switch self {
+        case .notTrusted: "not trusted for Accessibility"
+        case .noDock: "no Dock process"
+        case .refused: "the Dock refused Accessibility requests from this process"
+        case let .accessibilityError(code): "Accessibility error \(code)"
+        case .noDockList: "the Dock has no bar yet"
+        case .emptyFrame: "the Dock bar has no size yet"
+        }
+    }
+}
+
+/// One read of the Dock bar: its frame as Accessibility reports it (top-left origin on the primary
+/// screen), or why there is none.
+public enum DockBarRead: Equatable, Sendable {
+    case frame(CGRect)
+    case failed(DockBarReadFailure)
+
+    public var frame: CGRect? {
+        if case let .frame(frame) = self { return frame }
+        return nil
+    }
+
+    public var failure: DockBarReadFailure? {
+        if case let .failed(failure) = self { return failure }
+        return nil
+    }
+}
+
 /// Reads the Dock bar's frame through the Accessibility API. Optional: the panel still works
 /// without access, it just cannot hug the Dock's end as the Dock grows and shrinks.
 ///
 /// Not tied to the main actor: the read is a blocking IPC round trip to the Dock, so
 /// ``DockGeometryMonitor`` makes it on a background queue.
 public enum DockAccessibility {
+    public static let dockBundleIdentifier = "com.apple.dock"
+
     public static var isTrusted: Bool {
         AXIsProcessTrusted()
     }
@@ -427,18 +544,27 @@ public enum DockAccessibility {
 
     /// The Dock bar's frame as Accessibility reports it: top-left origin on the primary screen.
     static func dockBarTopLeftFrame() -> CGRect? {
-        guard self.isTrusted,
-              let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
-        else { return nil }
+        guard self.isTrusted, let pid = self.dockProcessIdentifier() else { return nil }
+        return self.readDockBar(dockPID: pid).frame
+    }
 
-        let application = AXUIElementCreateApplication(dock.processIdentifier)
+    /// The running Dock's process, or nil while it is starting or restarting.
+    static func dockProcessIdentifier() -> pid_t? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: self.dockBundleIdentifier)
+            .first { !$0.isTerminated }?.processIdentifier
+    }
+
+    /// Reads the bar of the Dock running as `dockPID`. Makes Accessibility calls without checking trust
+    /// first, so callers check ``isTrusted`` (an untrusted caller's attempt registers it with the system).
+    static func readDockBar(dockPID: pid_t) -> DockBarRead {
+        let application = AXUIElementCreateApplication(dockPID)
         // Never let a hung Dock stall the reader for long.
         AXUIElementSetMessagingTimeout(application, 0.25)
 
         var childrenValue: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(application, kAXChildrenAttribute as CFString, &childrenValue) == .success,
-              let children = childrenValue as? [AXUIElement]
-        else { return nil }
+        let error = AXUIElementCopyAttributeValue(application, kAXChildrenAttribute as CFString, &childrenValue)
+        guard error == .success else { return .failed(Self.failure(for: error)) }
+        guard let children = childrenValue as? [AXUIElement] else { return .failed(.noDockList) }
 
         for child in children {
             var roleValue: CFTypeRef?
@@ -446,10 +572,14 @@ public enum DockAccessibility {
                   (roleValue as? String) == (kAXListRole as String),
                   let topLeftFrame = Self.frame(of: child)
             else { continue }
-            guard topLeftFrame.width > 1, topLeftFrame.height > 1 else { return nil }
-            return topLeftFrame
+            guard topLeftFrame.width > 1, topLeftFrame.height > 1 else { return .failed(.emptyFrame) }
+            return .frame(topLeftFrame)
         }
-        return nil
+        return .failed(.noDockList)
+    }
+
+    static func failure(for error: AXError) -> DockBarReadFailure {
+        error == .apiDisabled ? .refused : .accessibilityError(error.rawValue)
     }
 
     private static func frame(of element: AXUIElement) -> CGRect? {
