@@ -225,11 +225,23 @@ final class DockBarHelperProcess: @unchecked Sendable {
     private let input = Pipe()
     private let output = Pipe()
     private var buffer = Data()
+    private let firstAnswerTimeout: TimeInterval
+    private let answerTimeout: TimeInterval
+    private var hasAnswered = false
 
     /// How long the app waits for one answer before giving up on the helper.
     static let answerTimeout: TimeInterval = 1.5
+    /// The first answer also waits for the helper to start, which takes longer on a busy Mac at login
+    /// (a fresh binary can take over a second to launch).
+    static let firstAnswerTimeout: TimeInterval = 10
 
-    init(executable: URL) throws {
+    init(
+        executable: URL,
+        firstAnswerTimeout: TimeInterval = DockBarHelperProcess.firstAnswerTimeout,
+        answerTimeout: TimeInterval = DockBarHelperProcess.answerTimeout) throws
+    {
+        self.firstAnswerTimeout = firstAnswerTimeout
+        self.answerTimeout = answerTimeout
         self.process.executableURL = executable
         self.process.arguments = [DockBarHelperProtocol.argument]
         self.process.standardInput = self.input
@@ -251,7 +263,9 @@ final class DockBarHelperProcess: @unchecked Sendable {
         let written = request.withUnsafeBytes { bytes in
             Darwin.write(self.input.fileHandleForWriting.fileDescriptor, bytes.baseAddress, bytes.count)
         }
-        guard written == request.count, let line = self.readLine(timeout: Self.answerTimeout) else { return nil }
+        let timeout = self.hasAnswered ? self.answerTimeout : self.firstAnswerTimeout
+        guard written == request.count, let line = self.readLine(timeout: timeout) else { return nil }
+        self.hasAnswered = true
         return DockBarHelperProtocol.decode(line)
     }
 

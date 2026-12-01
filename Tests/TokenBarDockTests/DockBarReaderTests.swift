@@ -199,11 +199,21 @@ struct DockBarHelperProcessTests {
     @Test
     func `a helper that does not answer is given up on quickly`() throws {
         let url = try Self.script("sleep 30")
-        let helper = try DockBarHelperProcess(executable: url)
+        let helper = try DockBarHelperProcess(executable: url, firstAnswerTimeout: 0.3, answerTimeout: 0.1)
         let start = Date()
         #expect(helper.read(dockPID: 698) == nil)
-        #expect(Date().timeIntervalSince(start) < DockBarHelperProcess.answerTimeout + 1)
+        #expect(Date().timeIntervalSince(start) < 1.3)
         helper.terminate()
+    }
+
+    @Test
+    func `a helper that is slow to start gets longer for its first answer only`() throws {
+        // Starts after 0.4 s, then answers each request after 0.3 s.
+        let url = try Self.script("sleep 0.4; while read request; do sleep 0.3; echo \"fail noList\"; done")
+        let helper = try DockBarHelperProcess(executable: url, firstAnswerTimeout: 2, answerTimeout: 0.1)
+        defer { helper.terminate() }
+        #expect(helper.read(dockPID: 698) == .failed(.noDockList))
+        #expect(helper.read(dockPID: 698) == nil)
     }
 
     @Test
