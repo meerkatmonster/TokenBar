@@ -383,6 +383,10 @@ final class ClosureMenuItem: NSMenuItem {
     }
 }
 
+// The demo doubles as its own Dock reader helper, as the app does.
+if DockBarHelper.runIfRequested() { exit(0) }
+DockBarHelper.executableURL = Bundle.main.executableURL
+
 let application = NSApplication.shared
 let delegate = DemoDelegate(options: DemoOptions(arguments: CommandLine.arguments))
 application.delegate = delegate
