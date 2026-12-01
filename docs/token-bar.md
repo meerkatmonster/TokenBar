@@ -55,7 +55,9 @@ Hooks in upstream files, to re-check after every upstream merge:
 
 - `Package.swift`: the `TokenBarDock` targets, the `TokenBarPauseKit` and `TokenBarPauseHelper` targets and the
   helper's product, and the app's dependency on the module.
-- `Sources/CodexBar/CodexbarApp.swift`: one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
+- `Sources/CodexBar/CodexbarApp.swift`: one line at the top of `CodexBarEntryPoint.main()` that hands a process
+  started as the Dock reader helper (`--tokenbar-dock-reader`) to `TokenBarDockReaderHelper` and exits when it is
+  done; one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
   exits when `TokenBarCleanLaunch.relaunchIfNeeded()` has started a clean copy (it does nothing unless
   `TokenBarFeatures.isEnabled`); `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
   one line at the top of `applicationShouldTerminate` that asks `tokenBarDockCoordinator?.terminationReply()` first,
@@ -563,7 +565,23 @@ lives in the app's own defaults domain, so a build with another bundle identifie
   logged at error level, so the unified log keeps them:
   `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category IN {"launch", "termination"}'`.
   To check how a running Token Bar was launched, this prints 0 for a clean launch:
-  `ps -E -o command= -p "$(pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar')" | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='`.
+  `ps -E -o command= -p "$(pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar( --tokenbar-clean-relaunch)?$')" | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='`
+  (the pattern leaves out a Dock reader helper, which runs the same executable).
+- **The Dock can refuse a trusted Token Bar until it is replaced.** The Dock checks each Accessibility client
+  with tccd once, on its first request, and keeps the answer for that client's lifetime. At login on 2026-12-01
+  tccd ran out of file descriptors for four seconds (`Too many open files` in its log), refused the Dock's check of
+  Token Bar, and every later read was refused although Token Bar was trusted: the panels sat in the screen corners
+  at their narrowest until Token Bar was relaunched. Token Bar now reads the Dock through a helper when that
+  happens: a child copy of its own executable started with `--tokenbar-dock-reader`, which tccd attributes to
+  Token Bar and the Dock checks afresh. A helper that is refused too is replaced after 2, 4, 8 … up to 60 seconds;
+  Token Bar tries reading the Dock itself again every minute and stops the helper once that works, and a restarted
+  Dock is read in-process first. The helper idles on a pipe, exits with Token Bar, and runs only while the panels
+  are shown. The same helper re-checks a "not trusted" answer now and then (10 seconds, doubling to 10 minutes),
+  because HIServices also caches Token Bar's own answer until the Accessibility list changes; while untrusted the
+  helper never touches the Dock, so it cannot raise a permission prompt. Frames no Dock can have (thinner than
+  8pt, thicker than 600pt, or longer than the screens) count as no reading. Every decision is logged once per
+  change: `log show --last 1d --info --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`.
+  `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
   also ends a running Token Bar. To stop only Token Bar, match its path:
   `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole
