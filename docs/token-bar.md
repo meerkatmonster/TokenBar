@@ -42,6 +42,8 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
 | `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. |
+| `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Token Bar (see "Things that will surprise you"). |
+| `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -564,29 +566,43 @@ lives in the app's own defaults domain, so a build with another bundle identifie
   Bar re-sends SIGTERM to itself after saving and launchd then names Token Bar as the sender. Both kinds of line are
   logged at error level, so the unified log keeps them:
   `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category IN {"launch", "termination"}'`.
-  To check how a running Token Bar was launched, this prints 0 for a clean launch:
-  `ps -E -o command= -p "$(pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar( --tokenbar-clean-relaunch)?$')" | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='`
-  (the pattern leaves out a Dock reader helper, which runs the same executable).
+  To check how a running Token Bar was launched, find the app's pid (a Dock reader helper runs the same
+  executable, so leave it out):
+  `pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar' | paste -sd, - | xargs ps -o pid=,command= -p | grep -v -- --tokenbar-dock-reader`.
+  Then `ps -E -o command= -p <pid> | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='` prints 0 for a clean launch.
 - **The Dock can refuse a trusted Token Bar until it is replaced.** The Dock checks each Accessibility client
   with tccd once, on its first request, and keeps the answer for that client's lifetime. At login on 2026-12-01
   tccd ran out of file descriptors for four seconds (`Too many open files` in its log), refused the Dock's check of
   Token Bar, and every later read was refused although Token Bar was trusted: the panels sat in the screen corners
-  at their narrowest until Token Bar was relaunched. Token Bar now reads the Dock through a helper when that
-  happens: a child copy of its own executable started with `--tokenbar-dock-reader`, which tccd attributes to
-  Token Bar and the Dock checks afresh. A helper that is refused too is replaced after 2, 4, 8 … up to 60 seconds;
-  Token Bar tries reading the Dock itself again every minute and stops the helper once that works, and a restarted
-  Dock is read in-process first. The helper idles on a pipe, exits with Token Bar, and runs only while the panels
-  are shown. The same helper re-checks a "not trusted" answer now and then (10 seconds, doubling to 10 minutes),
-  because HIServices also caches Token Bar's own answer until the Accessibility list changes; while untrusted the
-  helper never touches the Dock, so it cannot raise a permission prompt. Frames no Dock can have (thinner than
-  8pt, thicker than 600pt, or longer than the screens) count as no reading. Every decision is logged once per
-  change: `log show --last 1d --info --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`.
-  `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper. To check the helper path
-  on a running app, make Token Bar treat itself as refused (checked on every read, so no relaunch is needed):
-  `defaults write dev.tokenbar.TokenBar tokenBarDockReadThroughHelper -bool true`. After `defaults delete
-  dev.tokenbar.TokenBar tokenBarDockReadThroughHelper`, Token Bar reads the Dock itself again and stops the helper
-  within a minute. The
-  demo takes `-tokenBarDockReadThroughHelper YES` on its command line.
+  at their narrowest until Token Bar was relaunched.
+  - **The helper.** When the Dock refuses Token Bar (`kAXErrorAPIDisabled`) while Token Bar is trusted, Token Bar
+    reads the Dock through a helper: a child copy of its own executable started with `--tokenbar-dock-reader`,
+    which tccd attributes to Token Bar. Only a refusal starts one. While Token Bar is not trusted, or the Dock is
+    starting or busy (no bar yet, `kAXErrorCannotComplete`), reads stay in Token Bar on the normal 2-second poll,
+    so a fresh Accessibility grant or a slow login is followed within one poll.
+  - **An unconfirmed assumption.** That the Dock checks the helper afresh assumes it keys its answer by client
+    process, not by responsible app. The incident does not settle it: the relaunched Token Bar was both. To
+    confirm it, a signed tool that is not in the Accessibility list reads the Dock (so the Dock refuses it), is
+    then added to the list, and starts a child with `Process` that reads the Dock: the child succeeding while the
+    parent is still refused confirms it.
+  - **Bounds.** A helper that is refused, untrusted or silent is replaced after 2, 4, 8 … seconds, doubling up to
+    15 minutes. A helper that answers is kept through passing errors (a busy Dock). After 5 refused helpers in a
+    row the log says, at error level, that Token Bar must be quit and reopened; after 12 (about 45 minutes) no
+    more start until the Dock restarts or the panels are shown again. Throughout, Token Bar tries reading the
+    Dock itself every minute and stops the helper once that works, and a restarted Dock is read in Token Bar first.
+  - **The process.** The helper idles on a pipe, reads only the Dock (whatever pid it is asked about), exits
+    with Token Bar, and runs only while the panels are shown. It is started from the executable on disk, so after
+    an in-place reinstall a running Token Bar starts the new binary as its helper; a changed protocol reads as no
+    answer and is backed off. Only a Token Bar build (`TokenBarFeatures`) answers `--tokenbar-dock-reader`.
+  - **Odd frames.** Frames no Dock can have (thinner than 8pt, thicker than 600pt, or longer than the screens)
+    count as no reading.
+  - **Checking it.** Every decision is logged once per change:
+    `log show --last 1d --info --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`.
+    `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper. To check the helper path
+    on a running app, make Token Bar treat itself as refused (checked on every read, so no relaunch is needed):
+    `defaults write dev.tokenbar.TokenBar tokenBarDockReadThroughHelper -bool true`. After `defaults delete
+    dev.tokenbar.TokenBar tokenBarDockReadThroughHelper`, Token Bar reads the Dock itself again and stops the
+    helper within a minute. The demo takes `-tokenBarDockReadThroughHelper YES` on its command line.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
   also ends a running Token Bar. To stop only Token Bar, match its path:
   `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole
