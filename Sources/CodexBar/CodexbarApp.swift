@@ -22,6 +22,8 @@ enum CodexBarEntryPoint {
     @MainActor
     static func main() {
         self.removeAllocatorEnvironmentOverride()
+        // Token Bar: a child started to read the Dock does only that.
+        if TokenBarDockReaderHelper.runIfRequested() { exit(0) }
         // Packaging launch smoke check (#2738): force the resource loads that
         // trapped in 0.48.0 and exit before any AppKit/UI setup.
         if CodexBarCoreResourceSmoke.isRequested() {

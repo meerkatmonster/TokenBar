@@ -68,6 +68,8 @@ final class TokenBarDockCoordinator {
         guard !self.isStarted else { return }
         self.isStarted = true
         self.installClickTrace()
+        // Lets the panels read the Dock through a helper when the Dock refuses this process.
+        TokenBarDockReaderHelper.enable()
         // The Orca agents UI lives in TokenBarDock; its words come from the app's string tables.
         DockAgentsText.install(lookup: { L($0) }, locale: { codexBarLocalizedResourceLocale() })
 
