@@ -17,6 +17,9 @@ struct DockLoginSequenceTests {
     static let finalBar = CGRect(x: 499, y: 1053, width: 712, height: 44)
     static let preferences = DockPreferences(tileSize: 30, edge: .bottom, autohide: false)
 
+    /// Eight widgets in priority order, CPU and memory first.
+    static let widgets: [DockWidgetKind] = [.cpu, .memory, .temperature, .network, .calendar, .clock, .gpu, .disk]
+
     /// The usage panel as the app configures it with the widget strip on: 6 tiles, shrinking when
     /// crowded, trailing end, never moving to the strip's end.
     static let usage = DockPanelConfiguration(
@@ -59,6 +62,8 @@ struct DockLoginSequenceTests {
         #expect(geometry.preferences.tileSize == 30)
         #expect(self.usageFrame(geometry) == CGRect(x: 1219, y: 5, width: 203, height: 42))
         #expect(DockPanelPlacementResolver.availableWidgetLength(placement: .dockLeading, geometry: geometry) == 483)
+        // All eight widgets fit beside the Dock again.
+        #expect(DockWidgetLayout.visible(self.widgets, availableLength: 483, metrics: geometry.metrics) == self.widgets)
         let strip = DockPanelPlacementResolver.frame(
             length: 339,
             placement: .dockLeading,
@@ -72,8 +77,22 @@ struct DockLoginSequenceTests {
         let geometry = try #require(Self.read(DockGeometryTracker(), nil, at: 0))
         #expect(geometry.dockBarFrame == nil)
         #expect(Self.usageFrame(geometry) == CGRect(x: 1660, y: 5, width: 42, height: 42))
-        // A short strip: the three-tile budget, room for two widgets.
-        #expect(DockPanelPlacementResolver.availableWidgetLength(placement: .dockLeading, geometry: geometry) == 106)
+        // A short strip: the three-tile budget, room for CPU and memory only, in the leading corner.
+        let budget = DockPanelPlacementResolver.availableWidgetLength(placement: .dockLeading, geometry: geometry)
+        #expect(budget == 106)
+        let visible = DockWidgetLayout.visible(Self.widgets, availableLength: budget, metrics: geometry.metrics)
+        #expect(visible == [.cpu, .memory])
+        let strip = DockPanelPlacementResolver.frame(
+            length: DockWidgetLayout.length(for: visible, metrics: geometry.metrics),
+            placement: .dockLeading,
+            allowsAlternateEnd: false,
+            geometry: geometry)
+        // (8, 1060, 74×42) in Accessibility's top-left coordinates, as observed; the window server
+        // rounds the 73.8pt strip to whole points.
+        let rounded = CGRect(
+            x: strip.minX.rounded(), y: strip.minY.rounded(),
+            width: strip.width.rounded(), height: strip.height.rounded())
+        #expect(rounded == CGRect(x: 8, y: 5, width: 74, height: 42))
     }
 
     @Test

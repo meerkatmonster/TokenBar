@@ -34,7 +34,7 @@ public final class DockGeometryMonitor {
     private let resolve: @MainActor (Reading) -> DockGeometry?
     /// Releases what reading holds (a helper process) once watching stops; runs on the read queue.
     private let stopReading: @Sendable () -> Void
-    /// What asked for the reads in flight, for the log.
+    /// What last asked for a read, for the log; each read takes it along when it starts.
     private var trigger = "start"
     private let queue = DispatchQueue(label: "dev.tokenbar.dock-geometry", qos: .utility)
 
@@ -135,17 +135,18 @@ public final class DockGeometryMonitor {
         self.isReading = true
         let read = self.read
         let session = self.session
+        let trigger = self.trigger
         self.queue.async { [weak self] in
             let reading = read()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self?.finish(reading, session: session)
+                    self?.finish(reading, session: session, trigger: trigger)
                 }
             }
         }
     }
 
-    private func finish(_ reading: Reading, session: Int) {
+    private func finish(_ reading: Reading, session: Int, trigger: String) {
         self.isReading = false
         guard session == self.session else {
             // Watching stopped while this read was running. Its result belongs to observers that
@@ -159,7 +160,7 @@ public final class DockGeometryMonitor {
         self.stopWatchingIfUnobserved()
         let updated = self.resolve(reading)
         if updated != self.geometry {
-            self.logTransition(from: self.geometry, to: updated, reading: reading)
+            self.logTransition(from: self.geometry, to: updated, reading: reading, trigger: trigger)
             self.geometry = updated
             for observer in self.observers {
                 observer.handler()
@@ -173,13 +174,12 @@ public final class DockGeometryMonitor {
 
     /// Logs the changes that matter when panels look wrong: the Dock frame appearing or going away, and
     /// the panel size changing. Moves along the edge as the Dock grows are routine and not logged.
-    private func logTransition(from old: DockGeometry?, to new: DockGeometry?, reading: Reading) {
+    private func logTransition(from old: DockGeometry?, to new: DockGeometry?, reading: Reading, trigger: String) {
         let hadFrame = old?.dockBarFrame != nil
         let hasFrame = new?.dockBarFrame != nil
         let tileChanged = old?.preferences.tileSize != new?.preferences.tileSize
         let displayChanged = old?.screenFrame != new?.screenFrame
         guard hadFrame != hasFrame || tileChanged || displayChanged || old == nil else { return }
-        let trigger = self.trigger
         let frame = DockGeometryLog.describe(new?.dockBarFrame)
         let tile = new.map { Double($0.preferences.tileSize) } ?? 0
         let screen = DockGeometryLog.describe(new?.screenFrame)
