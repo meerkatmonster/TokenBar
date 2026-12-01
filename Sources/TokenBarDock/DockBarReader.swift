@@ -23,13 +23,16 @@ enum DockGeometryLog {
 /// The Dock checks each Accessibility client with tccd once, on its first request, and keeps the
 /// answer for as long as that client runs. At login tccd can fail that check (on 2026-12-01 it ran out
 /// of file descriptors for four seconds and refused everything it was asked), and the Dock then refuses
-/// every later request from this process although it is trusted. Only a process the Dock has not
-/// checked yet gets a fresh answer, so reads move to a helper: a child of this app, which tccd
-/// attributes to this app and so trusts the same way.
+/// every later request from this process although it is trusted. A process the Dock has not checked yet
+/// should get a fresh answer, so reads move to a helper: a child of this app, which tccd attributes to
+/// this app and so trusts the same way. That the Dock keys its answer by client process rather than by
+/// responsible app is an assumption no real refusal has confirmed yet, so helpers are bounded: they are
+/// replaced after a doubling wait, the log asks for a relaunch after a few refusals in a row, and after
+/// ``helperAttemptLimit`` no more are started until the Dock restarts or the panels start watching again.
 ///
-/// The same applies to this process's own trust check, which HIServices caches until the Accessibility
-/// list changes: a failed check at login would otherwise read as "not trusted" for good. A helper asks
-/// afresh, now and then, without touching the Dock while untrusted.
+/// Only a refusal starts a helper. Missing trust and a busy Dock (`kAXErrorCannotComplete`, no bar yet)
+/// are not something a helper can fix: reads stay in this process on the normal poll, so a fresh grant
+/// or a Dock that finishes starting is followed within one poll.
 ///
 /// Pure state, so tests drive it with any sequence of outcomes and times.
 struct DockReadEscalation: Equatable {
@@ -38,31 +41,43 @@ struct DockReadEscalation: Equatable {
         case inProcess
         /// A helper reads the Dock; this process retries now and then.
         case helper
+        /// Helpers kept being refused; only this process's occasional retry is left.
+        case gaveUp
     }
 
-    /// Failures other than a refusal or missing trust that last this long move reads to the helper.
-    static let persistentFailure: TimeInterval = 6
-    /// While the helper reads, this process tries again this often and takes over when it can.
+    /// What to do with the helper after its read.
+    enum HelperVerdict: Equatable {
+        /// It answered, or failed in a way that passes (a busy Dock): keep it.
+        case keep
+        /// It was refused, untrusted or silent: stop it; a new one may start at ``helperNotBefore``.
+        case replace
+    }
+
+    /// While a helper reads, this process tries again this often and takes over when it can.
     static let inProcessRetryInterval: TimeInterval = 60
-    /// Waits before starting another helper after one failed: doubling, up to the cap.
+    /// Waits before starting another helper after one was replaced: doubling, up to the cap.
     static let firstHelperBackoff: TimeInterval = 2
-    static let helperBackoffCap: TimeInterval = 60
-    /// Asking a helper whether this app is trusted, while this process says it is not: first wait, cap.
-    static let firstTrustRecheck: TimeInterval = 10
-    static let trustRecheckCap: TimeInterval = 600
+    static let helperBackoffCap: TimeInterval = 900
+    /// After this many helpers in a row are replaced, the log says Token Bar needs a relaunch.
+    static let relaunchAdviceAfter = 5
+    /// After this many, no more helpers start (about 45 minutes of tries).
+    static let helperAttemptLimit = 12
 
     private(set) var mode: Mode = .inProcess
     private(set) var dockPID: pid_t?
     /// Whether a helper can be started at all (the app names its executable). Without one, reads stay here.
     var helperAvailable = true
-    /// When this process's reads started failing in a row, for failures that may clear by themselves.
-    private var failingSince: TimeInterval?
     private var lastInProcessAttempt: TimeInterval?
     /// The helper may not be asked before this time.
     private(set) var helperNotBefore: TimeInterval = 0
     private var helperBackoff: TimeInterval = 0
-    /// Why the helper is in use, for the log.
-    private(set) var reason: DockBarReadFailure?
+    /// Helpers replaced in a row since one last answered.
+    private(set) var replacedHelpers = 0
+
+    /// True once enough helpers in a row were refused that only a relaunch is likely to help.
+    var needsRelaunch: Bool {
+        self.replacedHelpers >= Self.relaunchAdviceAfter
+    }
 
     /// A different Dock process starts with no memory of earlier checks: read it here again.
     mutating func noteDock(pid: pid_t) -> Bool {
@@ -79,7 +94,7 @@ struct DockReadEscalation: Equatable {
     func wantsInProcessRead(now: TimeInterval) -> Bool {
         switch self.mode {
         case .inProcess: true
-        case .helper: now - (self.lastInProcessAttempt ?? -.infinity) >= Self.inProcessRetryInterval
+        case .helper, .gaveUp: now - (self.lastInProcessAttempt ?? -.infinity) >= Self.inProcessRetryInterval
         }
     }
 
@@ -92,44 +107,48 @@ struct DockReadEscalation: Equatable {
     @discardableResult
     mutating func recordInProcess(_ read: DockBarRead, now: TimeInterval) -> Bool {
         self.lastInProcessAttempt = now
-        guard let failure = read.failure else {
-            self.failingSince = nil
-            guard self.mode == .helper else { return false }
+        switch read.failure {
+        case nil, .notTrusted?:
+            // Answered here, or no longer trusted at all (a helper is trusted no more than this app):
+            // reads belong here, on the normal poll.
+            guard self.mode != .inProcess else { return false }
             self.mode = .inProcess
-            self.reason = nil
-            return true
-        }
-        if self.failingSince == nil { self.failingSince = now }
-        guard self.mode == .inProcess, self.helperAvailable else { return false }
-        let escalate = switch failure {
-        case .refused, .notTrusted: true
-        case .noDock: false
-        case .accessibilityError, .noDockList, .emptyFrame:
-            now - (self.failingSince ?? now) >= Self.persistentFailure
-        }
-        guard escalate else { return false }
-        self.mode = .helper
-        self.reason = failure
-        self.helperBackoff = 0
-        // A missing trust is asked about later; it rarely clears by itself in seconds.
-        self.helperNotBefore = failure == .notTrusted ? now + Self.firstTrustRecheck : now
-        return true
-    }
-
-    /// Records the helper's read. Returns true when the helper must be replaced (it is refused,
-    /// untrusted, or not answering), in which case the next one waits a while.
-    mutating func recordHelper(_ read: DockBarRead?, now: TimeInterval) -> Bool {
-        if read?.frame != nil {
             self.helperBackoff = 0
+            self.replacedHelpers = 0
+            self.helperNotBefore = 0
+            return true
+        case .refused?:
+            guard self.mode == .inProcess, self.helperAvailable else { return false }
+            self.mode = .helper
+            self.helperNotBefore = now
+            return true
+        case .noDock?, .accessibilityError?, .noDockList?, .emptyFrame?:
+            // Nothing a helper could change: the Dock is starting, busy or gone.
             return false
         }
-        if read?.failure == .noDock { return false }
-        let untrusted = read?.failure == .notTrusted
-        let first = untrusted ? Self.firstTrustRecheck : Self.firstHelperBackoff
-        let cap = untrusted ? Self.trustRecheckCap : Self.helperBackoffCap
-        self.helperBackoff = self.helperBackoff == 0 ? first : min(cap, self.helperBackoff * 2)
-        self.helperNotBefore = now + self.helperBackoff
-        return true
+    }
+
+    /// Records the helper's read. A refused, untrusted or silent helper is replaced after a doubling
+    /// wait; anything else keeps it, so one passing error does not cost a working helper.
+    mutating func recordHelper(_ read: DockBarRead?, now: TimeInterval) -> HelperVerdict {
+        switch read {
+        case .frame?:
+            self.helperBackoff = 0
+            self.replacedHelpers = 0
+            return .keep
+        case .failed(.noDock)?, .failed(.accessibilityError)?, .failed(.noDockList)?, .failed(.emptyFrame)?:
+            return .keep
+        case nil, .failed(.refused)?, .failed(.notTrusted)?:
+            self.replacedHelpers += 1
+            self.helperBackoff = self.helperBackoff == 0
+                ? Self.firstHelperBackoff
+                : min(Self.helperBackoffCap, self.helperBackoff * 2)
+            self.helperNotBefore = now + self.helperBackoff
+            if self.replacedHelpers >= Self.helperAttemptLimit {
+                self.mode = .gaveUp
+            }
+            return .replace
+        }
     }
 }
 
@@ -167,7 +186,9 @@ enum DockBarHelperProtocol {
         switch parts.first {
         case "frame":
             let values = parts.dropFirst().compactMap(Double.init)
-            guard parts.count == 5, values.count == 4, values.allSatisfy(\.isFinite) else { return nil }
+            guard parts.count == 5, values.count == 4, values.allSatisfy(\.isFinite),
+                  values[2] > 0, values[3] > 0
+            else { return nil }
             return .frame(CGRect(x: values[0], y: values[1], width: values[2], height: values[3]))
         case "fail":
             switch parts.dropFirst().first {
@@ -207,15 +228,40 @@ public enum DockBarHelper {
         guard arguments.dropFirst().contains(DockBarHelperProtocol.argument) else { return false }
         // Make every Accessibility call give up quickly; the app waits for this process only briefly.
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)
-        while let line = readLine() {
-            guard let pid = DockBarHelperProtocol.dockPID(fromRequest: line) else { continue }
-            // Asked afresh in this process, so a failed check in the app does not stick here. Untrusted,
-            // the helper never touches the Dock: that would register an attempt with the system.
-            let read = AXIsProcessTrusted() ? DockAccessibility.readDockBar(dockPID: pid) : .failed(.notTrusted)
-            print(DockBarHelperProtocol.encode(read))
-            fflush(stdout)
-        }
+        self.serve(
+            readLine: { readLine() },
+            write: { line in
+                print(line)
+                fflush(stdout)
+            },
+            isTrusted: { AXIsProcessTrusted() },
+            dockPID: { DockAccessibility.dockProcessIdentifier() },
+            readDock: { DockAccessibility.readDockBar(dockPID: $0) })
         return true
+    }
+
+    /// The helper's loop: one answer per request, until input ends (the app quit or closed the pipe).
+    static func serve(
+        readLine: () -> String?,
+        write: (String) -> Void,
+        isTrusted: () -> Bool,
+        dockPID: () -> pid_t?,
+        readDock: (pid_t) -> DockBarRead)
+    {
+        while let line = readLine() {
+            guard let requested = DockBarHelperProtocol.dockPID(fromRequest: line) else { continue }
+            let read: DockBarRead
+            if !isTrusted() {
+                // Untrusted, the helper never touches the Dock: that would register an attempt with the system.
+                read = .failed(.notTrusted)
+            } else if requested != dockPID() {
+                // Only the Dock is ever read, whatever pid is asked for.
+                read = .failed(.noDock)
+            } else {
+                read = readDock(requested)
+            }
+            write(DockBarHelperProtocol.encode(read))
+        }
     }
 }
 
@@ -356,6 +402,8 @@ final class DockBarReader: @unchecked Sendable {
     private var lastSource: DockBarReadSource?
     /// The last helper failure logged, so a helper that keeps failing the same way is logged once.
     private var lastHelperFailure: String?
+    /// Whether the "relaunch Token Bar" advice was logged for the current run of refused helpers.
+    private var relaunchAdviceLogged = false
 
     init(system: System = .live) {
         self.system = system
@@ -376,11 +424,17 @@ final class DockBarReader: @unchecked Sendable {
             self.lastOutcome = nil
             self.lastSource = nil
             self.lastHelperFailure = nil
+            self.relaunchAdviceLogged = false
         }
     }
 
     var usesHelper: Bool {
         self.lock.withLock { self.escalation.mode == .helper }
+    }
+
+    /// True once enough helpers in a row were refused that only relaunching Token Bar is likely to help.
+    var needsRelaunch: Bool {
+        self.lock.withLock { self.escalation.needsRelaunch }
     }
 
     private func readLocked() -> Outcome {
@@ -390,18 +444,30 @@ final class DockBarReader: @unchecked Sendable {
         if self.escalation.noteDock(pid: pid) {
             DockGeometryLog.logger.notice("The Dock restarted (pid \(pid, privacy: .public)); reading it here again")
             self.stopHelper(reason: "the Dock restarted")
+            self.relaunchAdviceLogged = false
         }
         let now = self.system.now()
         self.escalation.helperAvailable = self.system.helperAvailable()
+
+        // Trust is checked on every read: the check is local, and a fresh grant must be followed at once.
+        // Untrusted, nothing touches the Dock, and no helper runs: it would be no more trusted than this app.
+        guard self.system.isTrusted() else {
+            if self.escalation.recordInProcess(.failed(.notTrusted), now: now) {
+                DockGeometryLog.logger.notice("Token Bar is no longer trusted for Accessibility; the helper stops")
+                self.stopHelper(reason: "not trusted")
+            }
+            return self.finish(.failed(.notTrusted), source: .inProcess)
+        }
+
         var inProcess: DockBarRead?
         if self.escalation.wantsInProcessRead(now: now) {
-            let read = self.system.isTrusted() ? self.system.readInProcess(pid) : .failed(.notTrusted)
+            let read = self.system.readInProcess(pid)
             inProcess = read
             if self.escalation.recordInProcess(read, now: now) {
-                if self.escalation.mode == .helper, let reason = self.escalation.reason {
+                if self.escalation.mode == .helper {
                     DockGeometryLog.logger.error("""
-                    Reading the Dock here failed (\(reason.description, privacy: .public)); reading it through \
-                    a helper process from now on
+                    The Dock refuses Accessibility requests from Token Bar although it is trusted (its check of \
+                    Token Bar failed); reading the Dock through a helper process from now on
                     """)
                 } else {
                     DockGeometryLog.logger.notice("The Dock answers this process again; the helper stops")
@@ -413,8 +479,9 @@ final class DockBarReader: @unchecked Sendable {
             }
         }
         guard self.escalation.wantsHelperRead(now: now) else {
-            // Waiting to start another helper: no frame, so the tracker's grace period and fallback apply.
-            return self.finish(inProcess ?? .failed(self.escalation.reason ?? .refused), source: .helper)
+            // Waiting to start another helper, or given up: no frame, so the tracker's grace period and
+            // fallback apply.
+            return self.finish(inProcess ?? .failed(.refused), source: .helper)
         }
         if self.helper == nil {
             self.helper = self.system.startHelper()
@@ -423,7 +490,8 @@ final class DockBarReader: @unchecked Sendable {
             }
         }
         let read = self.helper?.read(pid)
-        if self.escalation.recordHelper(read, now: now) {
+        switch self.escalation.recordHelper(read, now: now) {
+        case .replace:
             let why = read?.failure?.description ?? (self.helper == nil ? "could not start" : "no answer")
             if why != self.lastHelperFailure {
                 DockGeometryLog.logger.error("""
@@ -433,11 +501,30 @@ final class DockBarReader: @unchecked Sendable {
             }
             self.lastHelperFailure = why
             self.stopHelper(reason: nil)
-        } else if read?.frame != nil, self.lastHelperFailure != nil {
-            DockGeometryLog.logger.notice("Dock reader helper answers (pid \(self.helper?.pid ?? 0, privacy: .public))")
-            self.lastHelperFailure = nil
+            if self.escalation.needsRelaunch, !self.relaunchAdviceLogged {
+                self.relaunchAdviceLogged = true
+                DockGeometryLog.logger.error("""
+                Token Bar cannot read the Dock: the Dock refused Token Bar and \
+                \(self.escalation.replacedHelpers, privacy: .public) helpers in a row. Quit and reopen Token Bar \
+                to put the panels back beside the Dock.
+                """)
+            }
+            if self.escalation.mode == .gaveUp {
+                DockGeometryLog.logger.error("""
+                No more Dock reader helpers until the Dock restarts or the panels are shown again; Token Bar \
+                still tries reading the Dock itself every minute
+                """)
+            }
+        case .keep:
+            if read?.frame != nil, self.lastHelperFailure != nil {
+                DockGeometryLog.logger.notice("""
+                Dock reader helper answers (pid \(self.helper?.pid ?? 0, privacy: .public))
+                """)
+                self.lastHelperFailure = nil
+                self.relaunchAdviceLogged = false
+            }
         }
-        return self.finish(read ?? inProcess ?? .failed(.refused), source: .helper)
+        return self.finish(read ?? .failed(.refused), source: .helper)
     }
 
     private func stopHelper(reason: String?) {
