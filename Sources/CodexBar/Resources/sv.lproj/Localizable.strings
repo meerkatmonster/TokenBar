@@ -3136,4 +3136,5 @@
 "dock_usage_no_limit" = "Ingen gräns";
 "dock_usage_no_session_limit" = "%@ rapporterar för närvarande ingen sessionsgräns. Veckogränserna gäller fortfarande.";
 "dock_usage_no_weekly_limit" = "%@ rapporterar för närvarande ingen veckogräns. Sessionsgränserna gäller fortfarande.";
-"dock_usage_no_claude_session_limit" = "%@ rapporterar ingen sessionsgräns på 5 timmar (verifierade Ultra-konton har ingen sådan gräns). Veckogränserna gäller fortfarande.";
+"dock_usage_no_claude_session_limit" = "%@ rapporterar för närvarande ingen sessionsgräns (5 timmar). Veckogränserna gäller fortfarande. Verifierade Ultra-abonnemang har ingen 5-timmarsgräns.";
+"dock_usage_no_named_limit" = "%1$@ rapporterar för närvarande ingen gräns ”%2$@”. Den andra gränsen gäller fortfarande.";

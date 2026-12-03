@@ -3141,4 +3141,5 @@
 "dock_usage_no_limit" = "Nessun limite";
 "dock_usage_no_session_limit" = "%@ al momento non indica un limite di sessione; i limiti settimanali restano validi.";
 "dock_usage_no_weekly_limit" = "%@ al momento non indica un limite settimanale; i limiti di sessione restano validi.";
-"dock_usage_no_claude_session_limit" = "%@ non indica un limite di sessione di 5 ore (gli account Ultra verificati non lo hanno); i limiti settimanali restano validi.";
+"dock_usage_no_claude_session_limit" = "%@ al momento non indica un limite di sessione (5 ore); i limiti settimanali restano validi. I piani Ultra verificati non hanno il limite di 5 ore.";
+"dock_usage_no_named_limit" = "%1$@ al momento non indica un limite “%2$@”; l’altro limite resta valido.";

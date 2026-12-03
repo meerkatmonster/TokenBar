@@ -3139,4 +3139,5 @@
 "dock_usage_no_limit" = "Sense límit";
 "dock_usage_no_session_limit" = "%@ ara mateix no indica cap límit de sessió; els límits setmanals continuen vigents.";
 "dock_usage_no_weekly_limit" = "%@ ara mateix no indica cap límit setmanal; els límits de sessió continuen vigents.";
-"dock_usage_no_claude_session_limit" = "%@ no indica cap límit de sessió de 5 hores (els comptes Ultra verificats no en tenen); els límits setmanals continuen vigents.";
+"dock_usage_no_claude_session_limit" = "%@ ara mateix no indica cap límit de sessió (5 hores); els límits setmanals continuen vigents. Els plans Ultra verificats no tenen límit de 5 hores.";
+"dock_usage_no_named_limit" = "%1$@ ara mateix no indica cap límit «%2$@»; l’altre límit continua vigent.";

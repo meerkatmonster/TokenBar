@@ -3105,4 +3105,5 @@
 "dock_usage_no_limit" = "한도 없음";
 "dock_usage_no_session_limit" = "%@에서 현재 세션 한도를 보고하지 않습니다. 주간 한도는 계속 적용됩니다.";
 "dock_usage_no_weekly_limit" = "%@에서 현재 주간 한도를 보고하지 않습니다. 세션 한도는 계속 적용됩니다.";
-"dock_usage_no_claude_session_limit" = "%@에서 5시간 세션 한도를 보고하지 않습니다(인증된 Ultra 계정에는 이 한도가 없습니다). 주간 한도는 계속 적용됩니다.";
+"dock_usage_no_claude_session_limit" = "%@에서 현재 세션(5시간) 한도를 보고하지 않습니다. 주간 한도는 계속 적용됩니다. 인증된 Ultra 요금제에는 5시간 한도가 없습니다.";
+"dock_usage_no_named_limit" = "%1$@에서 현재 ‘%2$@’ 한도를 보고하지 않습니다. 다른 한도는 계속 적용됩니다.";

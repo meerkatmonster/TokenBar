@@ -3134,4 +3134,5 @@
 "dock_usage_no_limit" = "Geen limiet";
 "dock_usage_no_session_limit" = "%@ meldt momenteel geen sessielimiet. Weeklimieten blijven gelden.";
 "dock_usage_no_weekly_limit" = "%@ meldt momenteel geen weeklimiet. Sessielimieten blijven gelden.";
-"dock_usage_no_claude_session_limit" = "%@ meldt geen sessielimiet van 5 uur (geverifieerde Ultra-accounts hebben die niet). Weeklimieten blijven gelden.";
+"dock_usage_no_claude_session_limit" = "%@ meldt momenteel geen sessielimiet (5 uur). Weeklimieten blijven gelden. Geverifieerde Ultra-abonnementen hebben geen limiet van 5 uur.";
+"dock_usage_no_named_limit" = "%1$@ meldt momenteel geen limiet ‘%2$@’. De andere limiet blijft gelden.";

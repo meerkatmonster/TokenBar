@@ -330,12 +330,22 @@ final class DockUsageContentView: DockPanelContentView {
                 let width = (half == .session ? session : weekly).width - reserve
                 initials = self.headerText(title).size().width > width
             }
-            self.drawHalf(.session, title: self.snapshot.sessionTitle, in: session,
-                          trailingReserve: layout.badgeHalf == .session ? reserve : nil,
-                          reservesHeader: layout.badge != nil, initials: initials, now: now)
-            self.drawHalf(.weekly, title: self.snapshot.weeklyTitle, in: weekly,
-                          trailingReserve: layout.badgeHalf == .weekly ? reserve : nil,
-                          reservesHeader: layout.badge != nil, initials: initials, now: now)
+            self.drawHalf(
+                .session,
+                title: self.snapshot.sessionTitle,
+                in: session,
+                trailingReserve: layout.badgeHalf == .session ? reserve : nil,
+                reservesHeader: layout.badge != nil,
+                initials: initials,
+                now: now)
+            self.drawHalf(
+                .weekly,
+                title: self.snapshot.weeklyTitle,
+                in: weekly,
+                trailingReserve: layout.badgeHalf == .weekly ? reserve : nil,
+                reservesHeader: layout.badge != nil,
+                initials: initials,
+                now: now)
         }
         if let agents {
             self.drawAgentsSection(layout, summary: agents, now: self.now())
@@ -479,14 +489,13 @@ final class DockUsageContentView: DockPanelContentView {
                 cell: provider.cell(kind, now: now),
                 in: rowRect,
                 isLarge: layout.isLarge,
-                numberSize: numberSize,
-                now: now)
+                numberSize: numberSize)
         }
     }
 
     /// The number shown for a window: quota left, or quota used when the user prefers that.
     private func displayValue(_ window: DockUsageWindow?) -> String? {
-        window.map { "\(Int($0.displayPercent(showsUsed: self.snapshot.showsUsed).rounded()))" }
+        window.map { "\($0.shownPercent(showsUsed: self.snapshot.showsUsed))" }
     }
 
     private func drawRow(
@@ -494,13 +503,13 @@ final class DockUsageContentView: DockPanelContentView {
         cell: DockUsageCell,
         in rect: CGRect,
         isLarge: Bool,
-        numberSize: CGFloat,
-        now: Date)
+        numberSize: CGFloat)
     {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let scale = self.metrics.scale
         context.saveGState()
         defer { context.restoreGState() }
+        let now = self.now()
         if provider.isOutdated(now: now) {
             context.setAlpha(0.45)
         }
@@ -544,7 +553,8 @@ final class DockUsageContentView: DockPanelContentView {
         }
     }
 
-    /// Draws the same quota states in the compact grid and the standard rows.
+    /// Draws one window's figure and bar, in the compact grid and the standard rows alike. Returns where the figure
+    /// starts, or nil when there is none.
     @discardableResult
     private func drawReading(
         _ cell: DockUsageCell,
@@ -553,30 +563,31 @@ final class DockUsageContentView: DockPanelContentView {
         bar: CGRect,
         numberSize: CGFloat) -> CGFloat?
     {
-        let window: DockUsageWindow? = if case let .measured(window) = cell { window } else { nil }
-        if cell.showsTrack {
-            self.drawMeter(
-                in: bar,
-                fraction: window.map { $0.displayPercent(showsUsed: self.snapshot.showsUsed) / 100 },
-                color: window?.quotaColor(normal: tint) ?? tint)
-        } else {
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 9.5 * self.metrics.scale, weight: .medium),
-                .foregroundColor: NSColor.secondaryLabelColor,
-            ]
-            var label = NSAttributedString(string: DockAgentsText.string("dock_usage_no_limit"), attributes: attributes)
-            if label.size().width > textArea.width {
-                // The one-icon grid and narrow side columns may only fit the symbol for an unbounded window.
-                label = NSAttributedString(string: "∞", attributes: attributes)
-            }
-            label.draw(at: CGPoint(x: textArea.maxX - label.size().width, y: textArea.midY - label.size().height / 2))
+        if !cell.showsTrack {
+            // No track: an empty one would read as a missing or used-up quota.
+            self.drawNoLimit(in: textArea, numberSize: numberSize)
             return nil
+        }
+        let window: DockUsageWindow? = if case let .measured(window) = cell {
+            window
+        } else {
+            nil
+        }
+        let state = window?.quotaState(showsUsed: self.snapshot.showsUsed) ?? .normal
+        self.drawMeter(
+            in: bar,
+            fraction: window.map { $0.displayPercent(showsUsed: self.snapshot.showsUsed) / 100 },
+            color: state.color(normal: tint))
+        // With nothing left there is no fill to colour, so the track itself turns red.
+        if state == .exhausted, !self.snapshot.showsUsed {
+            NSColor.systemRed.withAlphaComponent(0.45).setFill()
+            NSBezierPath(roundedRect: bar, xRadius: bar.height / 2, yRadius: bar.height / 2).fill()
         }
 
         let number = self.valueText(
             self.displayValue(window),
             unit: self.isCompact ? "" : "%",
-            color: window?.quotaColor(normal: .labelColor) ?? .labelColor,
+            color: state.color(normal: .labelColor),
             preferredSize: numberSize,
             fitting: textArea.width)
         let x = textArea.maxX - number.text.size().width
@@ -584,6 +595,31 @@ final class DockUsageContentView: DockPanelContentView {
             x: x,
             y: textArea.midY - number.font.capHeight / 2 + number.font.descender))
         return x
+    }
+
+    /// The words for an omitted limit: "No limit" where it fits `width`, otherwise "∞" (the one-icon grid, and
+    /// longer translations in narrow columns).
+    func noLimitText(fitting width: CGFloat, numberSize: CGFloat) -> NSAttributedString {
+        func text(_ string: String, size: CGFloat) -> NSAttributedString {
+            NSAttributedString(string: string, attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: .medium),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ])
+        }
+        let scale = self.metrics.scale
+        // Grows a little with the figures, so a lone provider's large row does not get a footnote.
+        let words = text(DockUsageText.string("dock_usage_no_limit"), size: max(9.5 * scale, numberSize * 0.55))
+        // A lone glyph needs more size than words to carry the same weight.
+        return words.size().width <= width ? words : text("∞", size: numberSize)
+    }
+
+    private func drawNoLimit(in textArea: CGRect, numberSize: CGFloat) {
+        let label = self.noLimitText(fitting: textArea.width, numberSize: numberSize)
+        guard let font = label.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return }
+        // On the same baseline as the figures beside it.
+        let baseline = textArea.midY - DockPanelContentView.roundedDigitFont(ofSize: numberSize, weight: .bold)
+            .capHeight / 2
+        label.draw(at: CGPoint(x: textArea.maxX - label.size().width, y: baseline + font.descender))
     }
 
     private func drawIcon(for provider: DockProviderUsage, in rect: CGRect) {
@@ -621,7 +657,6 @@ final class DockUsageContentView: DockPanelContentView {
         context.restoreGState()
     }
 }
-
 
 /// How provider rows are arranged inside one half of the panel.
 ///

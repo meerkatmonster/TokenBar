@@ -14,20 +14,22 @@ struct DockUsageEdgeCaseTests {
         view.now = { now }
         view.metrics = metrics
         view.edge = edge
-        let claude = DockProviderUsage(
-            id: "claude", name: "Claude", tint: .systemOrange, weekly: DockUsageWindow(percentLeft: 72),
-            updatedAt: now)
-        let other = DockProviderUsage(
-            id: "example", name: "Example", tint: .systemTeal, session: DockUsageWindow(percentLeft: 21),
-            updatedAt: now)
-        let otherWeeklyOnly = DockProviderUsage(
-            id: "other", name: "Other", tint: .systemTeal, weekly: DockUsageWindow(percentLeft: 72),
-            updatedAt: now)
+        func provider(
+            _ id: String,
+            _ name: String,
+            session: DockUsageWindow? = nil,
+            weekly: DockUsageWindow? = nil) -> DockProviderUsage
+        {
+            DockProviderUsage(id: id, name: name, tint: .systemTeal, session: session, weekly: weekly, updatedAt: now)
+        }
+        let claude = provider("claude", "Claude", weekly: DockUsageWindow(percentLeft: 72))
+        let other = provider("example", "Example", session: DockUsageWindow(percentLeft: 21))
+        let otherWeeklyOnly = provider("other", "Other", weekly: DockUsageWindow(percentLeft: 72))
         view.snapshot = DockPanelSnapshot(providers: [claude, other, otherWeeklyOnly])
         #expect(view.isCompact == (tiles == 1))
         let description = view.toolTipText(for: .usage)
         #expect(description.contains(
-            "Claude isn't reporting a 5-hour session limit (verified Ultra plans have none); weekly limits still apply."))
+            "Claude isn't reporting a session (5-hour) limit right now; weekly limits still apply."))
         #expect(description.contains("Example isn't reporting a weekly limit right now; session limits still apply."))
         #expect(description.contains("Other isn't reporting a session limit right now; weekly limits still apply."))
         #expect(view.accessibilityValue() as? String == description)

@@ -22,21 +22,34 @@ struct DockUsageModelTests {
     }
 
     @Test(arguments: [false, true])
-    func `quota colours stay the same when showing used or left`(showsUsed: Bool) {
-        let cases: [(left: Double, used: Double, warning: NSColor?)] = [
-            (72, 28, nil),
-            (25, 75, nil),
-            (21, 79, nil),
-            (10.1, 89.9, nil),
-            (10, 90, .systemOrange),
-            (1, 99, .systemOrange),
-            (0, 100, .systemRed),
+    func `quota figures and bars are coloured only when critical or exhausted`(showsUsed: Bool) {
+        // Percent left, the figure drawn when showing left and when showing used, and the state.
+        let cases: [(left: Double, shownLeft: Int, shownUsed: Int, state: DockQuotaState)] = [
+            (100, 100, 0, .normal),
+            (72, 72, 28, .normal),
+            (25, 25, 75, .normal),
+            (21, 21, 79, .normal),
+            (11, 11, 89, .normal),
+            (10.6, 11, 89, .normal),
+            (10.4, 10, 90, .critical),
+            (10, 10, 90, .critical),
+            (1, 1, 99, .critical),
+            (0.3, 0, 100, .exhausted),
+            (0, 0, 100, .exhausted),
         ]
-        for (left, used, warning) in cases {
+        for (left, shownLeft, shownUsed, state) in cases {
             let window = DockUsageWindow(percentLeft: left)
-            #expect(window.displayPercent(showsUsed: showsUsed) == (showsUsed ? used : left))
-            #expect(window.quotaColor(normal: .labelColor) == (warning ?? .labelColor))
-            #expect(window.quotaColor(normal: .systemTeal) == (warning ?? .systemTeal))
+            #expect(window.shownPercent(showsUsed: showsUsed) == (showsUsed ? shownUsed : shownLeft), "\(left)")
+            #expect(window.quotaState(showsUsed: showsUsed) == state, "\(left)")
+        }
+    }
+
+    @Test
+    func `normal and low states keep the label colour and the provider tint`() {
+        for normal in [NSColor.labelColor, .systemTeal] {
+            #expect(DockQuotaState.normal.color(normal: normal) == normal)
+            #expect(DockQuotaState.critical.color(normal: normal) == DockQuotaState.amber)
+            #expect(DockQuotaState.exhausted.color(normal: normal) == .systemRed)
         }
     }
 
@@ -65,6 +78,42 @@ struct DockUsageModelTests {
         provider.session = nil
         #expect(provider.cell(.weekly, now: Self.now) == .unavailable)
         #expect(provider.cell(.weekly, now: Self.now).showsTrack)
+    }
+
+    @Test
+    func `an omitted limit is worded for its provider and window`() {
+        func sentence(
+            _ kind: DockUsageWindowKind,
+            id: String,
+            name: String,
+            sessionName: String? = nil,
+            weeklyName: String? = nil) -> String
+        {
+            let provider = DockProviderUsage(
+                id: id, name: name, tint: .systemTeal, sessionName: sessionName, weeklyName: weeklyName)
+            return DockUsageFormatting.noLimitDescription(kind, provider: provider)
+        }
+        #expect(sentence(.session, id: "claude", name: "Claude", sessionName: "Session", weeklyName: "Weekly") ==
+            "Claude isn't reporting a session (5-hour) limit right now; weekly limits still apply. "
+            + "Verified Ultra plans have no 5-hour limit.")
+        #expect(sentence(.weekly, id: "claude", name: "Claude") ==
+            "Claude isn't reporting a weekly limit right now; session limits still apply.")
+        #expect(sentence(.session, id: "codex", name: "Codex", sessionName: "5-hour") ==
+            "Codex isn't reporting a session limit right now; weekly limits still apply.")
+        // Windows that are not a session and a week are named, rather than called what they are not.
+        #expect(sentence(.weekly, id: "example", name: "Example", sessionName: "Balance", weeklyName: "Spend") ==
+            "Example isn't reporting a “Spend” limit right now; its other limit still applies.")
+        #expect(sentence(.session, id: "example", name: "Example", sessionName: "Daily") ==
+            "Example isn't reporting a “Daily” limit right now; its other limit still applies.")
+    }
+
+    @MainActor
+    @Test
+    func `an omitted limit shows words where they fit and a symbol where they do not`() {
+        let view = DockUsageContentView(frame: CGRect(x: 0, y: 0, width: 170, height: 66))
+        view.metrics = DockPanelMetrics(tileSize: 48)
+        #expect(view.noLimitText(fitting: 120, numberSize: 15).string == "No limit")
+        #expect(view.noLimitText(fitting: 14, numberSize: 12).string == "∞")
     }
 
     @Test
@@ -180,7 +229,8 @@ struct DockUsageModelTests {
             DockProviderUsage(id: "d", name: "Failed early", tint: .systemTeal, isStale: true),
         ])
         #expect(DockUsageFormatting.summary(for: snapshot, now: Self.now) == """
-        Fresh: session 82% left. Fresh isn't reporting a weekly limit right now; session limits still apply. Updated 3 min ago.
+        Fresh: session 82% left. Fresh isn't reporting a weekly limit right now; session limits still apply. \
+        Updated 3 min ago.
         Old: session 82% left. Out of date: updated 19 min ago.
         Failed: session 82% left. Last refresh failed; updated 25 min ago.
         Failed early: no data. Last refresh failed; figures may be out of date.

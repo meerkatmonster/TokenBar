@@ -3129,4 +3129,5 @@
 "dock_usage_no_limit" = "无限额";
 "dock_usage_no_session_limit" = "%@ 目前未报告会话限额；每周限额仍然适用。";
 "dock_usage_no_weekly_limit" = "%@ 目前未报告每周限额；会话限额仍然适用。";
-"dock_usage_no_claude_session_limit" = "%@ 未报告 5 小时会话限额（已验证的 Ultra 账号没有此限额）；每周限额仍然适用。";
+"dock_usage_no_claude_session_limit" = "%@ 目前未报告会话（5 小时）限额；每周限额仍然适用。已验证的 Ultra 方案没有 5 小时限额。";
+"dock_usage_no_named_limit" = "%1$@ 目前未报告“%2$@”限额；另一项限额仍然适用。";

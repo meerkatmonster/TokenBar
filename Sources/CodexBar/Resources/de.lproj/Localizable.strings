@@ -3135,4 +3135,5 @@
 "dock_usage_no_limit" = "Kein Limit";
 "dock_usage_no_session_limit" = "%@ meldet derzeit kein Sitzungslimit. Wochenlimits gelten weiterhin.";
 "dock_usage_no_weekly_limit" = "%@ meldet derzeit kein Wochenlimit. Sitzungslimits gelten weiterhin.";
-"dock_usage_no_claude_session_limit" = "%@ meldet derzeit kein 5-Stunden-Sitzungslimit (verifizierte Ultra-Konten haben keines). Wochenlimits gelten weiterhin.";
+"dock_usage_no_claude_session_limit" = "%@ meldet derzeit kein Sitzungslimit (5 Stunden). Wochenlimits gelten weiterhin. Verifizierte Ultra-Tarife haben kein 5-Stunden-Limit.";
+"dock_usage_no_named_limit" = "%1$@ meldet derzeit kein Limit „%2$@“. Das andere Limit gilt weiterhin.";

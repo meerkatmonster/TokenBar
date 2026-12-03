@@ -98,11 +98,6 @@ public enum DockAgentsText {
 
     /// Every plain string, by key, in English. Formats use `%@` for text and `%d` for numbers.
     public static let catalog: [String: String] = [
-        "dock_usage_no_limit": "No limit",
-        "dock_usage_no_session_limit": "%@ isn't reporting a session limit right now; weekly limits still apply.",
-        "dock_usage_no_weekly_limit": "%@ isn't reporting a weekly limit right now; session limits still apply.",
-        "dock_usage_no_claude_session_limit":
-            "%@ isn't reporting a 5-hour session limit (verified Ultra plans have none); weekly limits still apply.",
         // Agent kinds and states
         "dock_agents_kind_claude": "Claude",
         "dock_agents_kind_codex": "Codex",

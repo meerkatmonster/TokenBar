@@ -23,10 +23,40 @@ public struct DockUsageWindow: Equatable, Sendable {
         showsUsed ? self.percentUsed : self.percentLeft
     }
 
-    /// Quota colours are independent of the display mode and of the widgets' warning policy.
-    func quotaColor(normal: NSColor) -> NSColor {
-        if self.percentLeft == 0 { return .systemRed }
-        return self.level == .critical ? .systemOrange : normal
+    /// The figure as drawn: a whole percent, left or used.
+    func shownPercent(showsUsed: Bool) -> Int {
+        Int(self.displayPercent(showsUsed: showsUsed).rounded())
+    }
+
+    /// Judged on the drawn figure, so a "10%" left (or "90%" used) is never drawn as normal.
+    func quotaState(showsUsed: Bool) -> DockQuotaState {
+        let shown = self.shownPercent(showsUsed: showsUsed)
+        let left = Double(showsUsed ? 100 - shown : shown)
+        if left <= 0 { return .exhausted }
+        return left <= DockUsageLevel.criticalThreshold ? .critical : .normal
+    }
+}
+
+/// How a quota window is coloured. Unlike the widgets' ``DockUsageLevel``, a merely low window stays normal.
+enum DockQuotaState: Equatable {
+    case normal
+    case critical
+    case exhausted
+
+    /// Golden amber, clear of both Claude's terracotta and the exhausted red, darkened on a light appearance.
+    static let amber = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 1, green: 0.74, blue: 0.18, alpha: 1)
+            : NSColor(srgbRed: 0.70, green: 0.44, blue: 0, alpha: 1)
+    }
+
+    /// `normal` is the label colour for a figure and the provider's tint for its bar.
+    func color(normal: NSColor) -> NSColor {
+        switch self {
+        case .normal: normal
+        case .critical: Self.amber
+        case .exhausted: .systemRed
+        }
     }
 }
 
@@ -63,6 +93,9 @@ public struct DockProviderUsage: Identifiable {
     public var isStale: Bool
     /// When the figures were fetched. Nil when unknown; the row then ages only through ``isStale``.
     public var updatedAt: Date?
+    /// The provider's own names for its two windows, such as "Session" or "Balance". Nil means session and weekly.
+    public var sessionName: String?
+    public var weeklyName: String?
 
     public init(
         id: String,
@@ -72,7 +105,9 @@ public struct DockProviderUsage: Identifiable {
         session: DockUsageWindow? = nil,
         weekly: DockUsageWindow? = nil,
         isStale: Bool = false,
-        updatedAt: Date? = nil)
+        updatedAt: Date? = nil,
+        sessionName: String? = nil,
+        weeklyName: String? = nil)
     {
         self.id = id
         self.name = name
@@ -82,6 +117,8 @@ public struct DockProviderUsage: Identifiable {
         self.weekly = weekly
         self.isStale = isStale
         self.updatedAt = updatedAt
+        self.sessionName = sessionName
+        self.weeklyName = weeklyName
     }
 
     /// Whether the row should look out of date: the last refresh failed, or the figures are older than
@@ -130,10 +167,12 @@ public enum DockUsageWindowKind: Equatable, Sendable {
     case weekly
 }
 
-/// A missing measurement is only an omitted limit when the other window was reported in a fresh reading.
+/// What one provider's session or weekly position shows.
 enum DockUsageCell: Equatable {
     case measured(DockUsageWindow)
+    /// A fresh reading reported the other window but not this one: the provider sets no such limit right now.
     case noLimit
+    /// Nothing to go on: no reading yet, or the one held failed or is out of date.
     case unavailable
 
     var showsTrack: Bool {
@@ -257,13 +296,21 @@ public enum DockUsageFormatting {
         }.joined(separator: "\n")
     }
 
-    private static func noLimitDescription(_ kind: DockUsageWindowKind, provider: DockProviderUsage) -> String {
+    /// Why a position reads "No limit". The session and weekly sentences are only used for windows that are
+    /// called that; a provider with other windows ("Balance", "Spend") has the missing one named.
+    static func noLimitDescription(_ kind: DockUsageWindowKind, provider: DockProviderUsage) -> String {
+        let sessionName = provider.sessionName ?? "Session"
+        let weeklyName = provider.weeklyName ?? "Weekly"
+        guard ["session", "5-hour"].contains(sessionName.lowercased()), weeklyName.lowercased() == "weekly" else {
+            let missing = kind == .session ? sessionName : weeklyName
+            return DockUsageText.format("dock_usage_no_named_limit", provider.name, missing)
+        }
         let key = switch kind {
         case .session where provider.id == "claude": "dock_usage_no_claude_session_limit"
         case .session: "dock_usage_no_session_limit"
         case .weekly: "dock_usage_no_weekly_limit"
         }
-        return DockAgentsText.format(key, provider.name)
+        return DockUsageText.format(key, provider.name)
     }
 }
 

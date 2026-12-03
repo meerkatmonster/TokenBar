@@ -3142,4 +3142,5 @@
 "dock_usage_no_limit" = "No limit";
 "dock_usage_no_session_limit" = "%@ isn't reporting a session limit right now; weekly limits still apply.";
 "dock_usage_no_weekly_limit" = "%@ isn't reporting a weekly limit right now; session limits still apply.";
-"dock_usage_no_claude_session_limit" = "%@ isn't reporting a 5-hour session limit (verified Ultra plans have none); weekly limits still apply.";
+"dock_usage_no_claude_session_limit" = "%@ isn't reporting a session (5-hour) limit right now; weekly limits still apply. Verified Ultra plans have no 5-hour limit.";
+"dock_usage_no_named_limit" = "%1$@ isn't reporting a “%2$@” limit right now; its other limit still applies.";

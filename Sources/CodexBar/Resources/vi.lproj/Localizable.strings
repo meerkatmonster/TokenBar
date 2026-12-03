@@ -3138,4 +3138,5 @@
 "dock_usage_no_limit" = "Không giới hạn";
 "dock_usage_no_session_limit" = "%@ hiện không báo giới hạn phiên. Các giới hạn hằng tuần vẫn áp dụng.";
 "dock_usage_no_weekly_limit" = "%@ hiện không báo giới hạn hằng tuần. Các giới hạn phiên vẫn áp dụng.";
-"dock_usage_no_claude_session_limit" = "%@ không báo giới hạn phiên 5 giờ (tài khoản Ultra đã xác minh không có giới hạn này). Các giới hạn hằng tuần vẫn áp dụng.";
+"dock_usage_no_claude_session_limit" = "%@ hiện không báo giới hạn phiên (5 giờ). Các giới hạn hằng tuần vẫn áp dụng. Gói Ultra đã xác minh không có giới hạn 5 giờ.";
+"dock_usage_no_named_limit" = "%1$@ hiện không báo giới hạn “%2$@”. Giới hạn còn lại vẫn áp dụng.";
