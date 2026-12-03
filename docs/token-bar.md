@@ -12,9 +12,11 @@ Token Bar is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keep
 two floating panels beside the macOS Dock:
 
 - **Usage panel** (after the Dock by default): each provider's shorter quota window on the left and its longer
-  one on the right, one row per provider. The halves are titled with the providers' own window names (Session
-  and Weekly for most), or Primary and Secondary when the providers shown name them differently. Clicking it
-  opens CodexBar's own usage menu above the panel. A row dims when its provider's last refresh failed or its
+  one on the right, one row per provider. Each half is titled with the window name most rows share (Session
+  and Weekly for most), or Short and Long when no name has more than half; the tooltip and VoiceOver then name
+  a row's own window ("spend", "balance"). Clicking it opens CodexBar's own usage menu above the panel; with
+  separate menu bar icons, a click on a provider's row opens that provider's menu (a click elsewhere, or a
+  VoiceOver press, opens the one used last). A row dims when its provider's last refresh failed or its
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
   ("Updated 3 min ago", "Out of date: updated 19 min ago", "Couldn't refresh. Showing figures from just now."). A
   reset time that has already passed shows as "reset" rather than a countdown until the next refresh brings new
@@ -48,6 +50,10 @@ two floating panels beside the macOS Dock:
   [verified Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), which have no
   five-hour limit; Claude's sentence says so. The panel's words, drawn and spoken, are in `DockUsageText.catalog`
   and every locale's `dock_usage_*` keys.
+
+  **A week known only per model.** When a provider reports neither of its two windows but does report Claude's
+  model-scoped weekly ones, the most constrained of those is drawn as the week, as upstream's menu bar metric
+  does, and the tooltip names it ("weekly (Fable) 92% left").
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
@@ -68,6 +74,14 @@ Both panels in the Glass style carry a resting black shade of 0.35 under their r
 (`DockPanelController.glassRestingShade`, drawn by the attention overlay's shade layer), so over a light wallpaper
 the glass measures L ≈ 0.11–0.14 and white text keeps 4.5:1, secondary text 3:1. Without it the clear glass came out
 mid-grey (L ≈ 0.29) and white text fell to about 2.7:1. Over a dark wallpaper it changes little.
+
+**Right-click menus** hold only what a right-click is for, in the app's language. The usage panel's has Refresh
+Now, Width, Side, the Orca agents items, Dock Settings… and Quit Token Bar. The widget strip's has Widgets, Hide
+Widgets, Dock Settings… and Quit Token Bar, plus Resume All Agents while a pause may hold agents. Pause All
+Agents… is disabled while Orca is not running or cannot be read, as in the Agents menu; Resume All Agents never
+is. Size, style,
+crowding and full-screen behaviour are in **Settings → Dock** only, which is ordered: usage panel, Orca agents,
+widgets, appearance, then the two histories.
 
 It records each day's peak chip temperature while the temperature widget shows (see "Temperature history" below).
 
@@ -98,9 +112,12 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockWidgetText.swift` | Every word the widget strip draws or speaks and the widget menu shows, with its catalog key. |
 | `Sources/TokenBarDock/DockUsageText.swift` | The words the usage panel draws and speaks, with their catalog keys. |
+| `Sources/TokenBarDock/DockUsageClick.swift` | Which provider's row a click on the usage panel hit. It follows the row arrangement `DockUsageContentView` draws. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
+| `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
+| `Tests/CodexBarTests/TokenBarDockMenuTests.swift` | The right-click menus and the words they share with Settings. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
 | `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
 | `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |
@@ -148,6 +165,10 @@ Hooks in upstream files, to re-check after every upstream merge:
   `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), so no Claude CLI probe runs as part of an agent's session. This applies to
   every build, CodexBar's too. A `CLAUDE_CODE_*` setting given to the app with `launchctl setenv` no longer reaches
   the probe either.
+- The same file and `ClaudeStatusProbe.swift` carry upstream pull request 5172 (not yet merged upstream), ported as
+  it is with its tests: `/usage` runs in a fresh Claude process and everything printed since launch is parsed, so a
+  partial redraw can no longer drop the all-models week; identity prefers `/status`. After upstream merges it, take
+  upstream's version. Its CHANGELOG entry was left out.
 - `AGENTS.md`: the Token Bar fork section.
 - `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
   upstream's README, unchanged.
@@ -504,7 +525,8 @@ delete everything, keeps the whole history and says so.
 
 The `dock_temp_*` strings are in all 23 locales; `DockTemperatureText.catalog` is their English source and
 `TokenBarTemperatureTextTests` keeps the tables equal to it. The non-English values are unreviewed machine
-translations. The rest of the widget menu and the strip's hover text are English in every language.
+translations. The rest of the widget menu and the strip's hover text are translated too, from
+`DockWidgetText.catalog`.
 
 `swift run --disable-sandbox TokenBarDockDemo --temperature-sample` shows a made-up week, and
 `--temperature-tour <folder>` saves screenshots of the strip, the widget menu and the history submenu. The demo never
@@ -612,7 +634,7 @@ shell setting from wherever Token Bar was started can redirect it. Orca is broug
 
 Pausing freezes the process trees of Orca's verified agents (SIGSTOP), so they stop using CPU at once, and thaws
 them on resume (SIGCONT). Open it from the pause glyph in the AGENTS header, from the Agents menu, from a panel's
-right-click menu, or with VoiceOver's "Pause agents…" action.
+right-click menu (the usage panel's), or with VoiceOver's "Pause agents…" action.
 
 **The pause menu is the confirmation.** It opens at once: it shows the last measured plan, or "Checking agents…"
 until the first one arrives a second or so later, and fills itself in while open (measuring takes about 1.3 s, for
@@ -739,7 +761,7 @@ Mac's Orca and prints counts; neither signals any process it did not start.
 Scripts/tokenbar_verify.sh wait-visible 300            # add usage or widgets to wait for one panel only
 Scripts/tokenbar_verify.sh capture /tmp/dock.png
 Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
-Scripts/tokenbar_verify.sh context-menu usage "Settings"
+Scripts/tokenbar_verify.sh context-menu usage "Dock Settings"
 ```
 
 The terminal that runs the tool needs Accessibility access for `click`, `context-menu` and `dock`, and Screen

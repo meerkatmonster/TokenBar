@@ -78,20 +78,21 @@ final class TokenBarDockCoordinator {
         DockAgentsText.install(lookup: { L($0) }, locale: { codexBarLocalizedResourceLocale() })
 
         self.usagePanel.onClick = { [weak self] in
-            self?.presentUsageMenu()
+            // Read now, while the click is still the app's current event: it says which provider's row was hit.
+            self?.presentUsageMenu(clickedRow: DockUsageClick.providerID(for: NSApp.currentEvent))
         }
         self.usagePanel.onPlacementChanged = { [weak self] placement in
             self?.update { $0.usagePlacement = placement }
         }
         self.usagePanel.menuProvider = { [weak self] in
-            self?.makeContextMenu()
+            self?.makeContextMenu(for: .usage)
         }
 
         self.statsPanel.onClick = { [weak self] in
             self?.presentWidgetsMenu()
         }
         self.statsPanel.menuProvider = { [weak self] in
-            self?.makeContextMenu()
+            self?.makeContextMenu(for: .widgets)
         }
         self.statsMonitor.onUpdate = { [weak self] snapshot in
             guard let self else { return }
@@ -458,8 +459,7 @@ final class TokenBarDockCoordinator {
     }
 
     private func makeUsageSnapshot() -> DockPanelSnapshot {
-        typealias LabeledRow = (usage: DockProviderUsage, primaryLabel: String, secondaryLabel: String)
-        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> LabeledRow? in
+        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> TokenBarUsageRow? in
             // Only first-party providers have window metadata in this panel.
             guard let provider = instanceID.firstPartyProvider else { return nil }
             let snapshot = self.store.menuBarSnapshot(for: instanceID)
@@ -467,46 +467,32 @@ final class TokenBarDockCoordinator {
             let metadata = self.store.metadata(for: provider)
             let labels = snapshot.map { descriptor.presentation.rateWindowLabels(metadata: metadata, snapshot: $0) }
             let color = descriptor.branding.color
-            let primaryLabel = labels?.primary ?? metadata.sessionLabel
-            let secondaryLabel = labels?.secondary ?? metadata.weeklyLabel
-            let usage = DockProviderUsage(
+            return TokenBarUsageRow(
                 id: instanceID.rawValue,
                 name: metadata.displayName,
                 tint: NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1),
                 icon: ProviderBrandIcon.image(for: provider),
-                session: Self.window(from: snapshot?.primary),
-                weekly: Self.window(from: snapshot?.secondary),
+                snapshot: snapshot,
                 isStale: self.store.isStale(provider: provider),
-                updatedAt: snapshot?.updatedAt,
-                sessionName: primaryLabel,
-                weeklyName: secondaryLabel)
-            return (usage, primaryLabel, secondaryLabel)
+                sessionLabel: labels?.primary ?? metadata.sessionLabel,
+                weeklyLabel: labels?.secondary ?? metadata.weeklyLabel)
         }
-        return DockPanelSnapshot(
-            providers: rows.map(\.usage),
+        return TokenBarUsageRow.panelSnapshot(
+            rows,
             showsUsed: self.settings.usageBarsShowUsed,
-            sessionTitle: Self.sharedWindowTitle(rows.map(\.primaryLabel), fallback: "Primary"),
-            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"),
             agents: self.agents.summary)
     }
 
-    private static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
-        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return fallback }
-        return first
-    }
-
-    private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
-        guard let measured = rateWindow?.measured else { return nil }
-        return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
-    }
-
     /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
-    private func presentUsageMenu() {
-        DockClickTrace.log("presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set")")
+    private func presentUsageMenu(clickedRow: String?) {
+        DockClickTrace.log(
+            "presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set") "
+                + "row=\(clickedRow ?? "none")")
+        let clicked = clickedRow.flatMap(UsageProvider.init(rawValue:))
         // The usage menu can be rebuilt in place while it is open (a refresh landing, for one). Should
         // that close a menu shown here with nothing from the user to explain it, show it again, once.
         for attempt in 0...Self.usageMenuReopenLimit {
-            guard self.isStarted, let result = self.popUpUsageMenu() else { return }
+            guard self.isStarted, let result = self.popUpUsageMenu(for: clicked) else { return }
             let reopen = attempt < Self.usageMenuReopenLimit
                 && result.popUp.closedByRebuild(trackingCancelledByApp: result.cancelledByApp)
             DockClickTrace.log(
@@ -519,9 +505,9 @@ final class TokenBarDockCoordinator {
     private static let usageMenuReopenLimit = 1
 
     /// Shows the usage menu above the panel until it closes. Nil when there was nothing to show.
-    private func popUpUsageMenu() -> (popUp: DockMenuPopUpResult, cancelledByApp: Bool)? {
+    private func popUpUsageMenu(for clicked: UsageProvider?) -> (popUp: DockMenuPopUpResult, cancelledByApp: Bool)? {
         guard let statusController = self.statusController,
-              let menu = statusController.menuForDockPanel()
+              let menu = statusController.menuForDockPanel(for: clicked)
         else {
             DockClickTrace.log("presentUsageMenu no menu; nothing shown")
             return nil
@@ -529,7 +515,7 @@ final class TokenBarDockCoordinator {
         // Never pop up an empty menu: it is measured as a 16 x 10 sliver and placed far from the panel.
         // The menu bar icon fills the menu through its own open callbacks, so fall back to it.
         guard menu.numberOfItems > 0 else {
-            let opened = statusController.openMenuBarMenuForDockPanel()
+            let opened = statusController.openMenuBarMenuForDockPanel(for: clicked)
             DockClickTrace.log("presentUsageMenu empty menu; menuBarFallback=\(opened ? "opened" : "unavailable")")
             return nil
         }
@@ -576,122 +562,184 @@ final class TokenBarDockCoordinator {
 
     // MARK: - Menus
 
-    private func makeContextMenu() -> NSMenu {
-        let menu = NSMenu()
-        let preferences = self.preferences
-
+    private func makeContextMenu(for content: DockPanelContent) -> NSMenu {
         self.accessibility.check()
-        DockAccessibilityNotice
+        let accessibilityItems = DockAccessibilityNotice
             .menuItems(needsAccessibility: !self.accessibility.isTrusted) { DockAccessibilityNotice.openSettings() }
-            .forEach(menu.addItem)
+        return TokenBarDockContextMenu.make(
+            for: content,
+            preferences: self.preferences,
+            dockEdge: DockPreferences.current().edge,
+            // The widget strip's menu offers only what must never be out of reach: resuming paused agents.
+            items: (leading: accessibilityItems, agents: self.agents.contextMenuItems(resumeOnly: content == .widgets)),
+            actions: TokenBarDockContextMenu.Actions(
+                refreshNow: { [weak self] in self?.statusController?.refreshNow() },
+                change: { [weak self] change in self?.update(change) },
+                openSettings: { [weak self] in self?.openSettings() },
+                quit: { [weak self] in self?.statusController?.quit() }))
+    }
+}
 
-        menu.addItem(DockMenuItem(title: "Refresh Now") { [weak self] in
-            self?.statusController?.refreshNow()
-        })
-        menu.addItem(DockMenuItem(title: "Settings…") { [weak self] in
-            self?.openSettings()
-        })
-        menu.addItem(.separator())
+/// One provider's figures as the store holds them, and how they become a row of the usage panel. Apart from the
+/// coordinator so the mapping can be tested without a store.
+@MainActor
+struct TokenBarUsageRow {
+    let id: String
+    let name: String
+    let tint: NSColor
+    let icon: NSImage?
+    let snapshot: UsageSnapshot?
+    let isStale: Bool
+    /// The provider's own names for its two windows, such as "Session" or "Balance".
+    let sessionLabel: String
+    let weeklyLabel: String
 
-        menu.addItem(DockMenuItem(title: "Show Widgets", isOn: preferences.showsSystemStatsPanel) { [weak self] in
-            self?.update { $0.showsSystemStatsPanel.toggle() }
-        })
-        let widgets = NSMenuItem(title: "Widgets", action: nil, keyEquivalent: "")
-        widgets.submenu = NSMenu()
-        for kind in preferences.widgetOrder {
-            widgets.submenu?.addItem(DockMenuItem(
-                title: kind.title,
-                isOn: !preferences.hiddenWidgets.contains(kind))
-            { [weak self] in
-                self?.dockSettings.setEnabled(preferences.hiddenWidgets.contains(kind), for: kind)
+    /// The whole panel. A half is titled with the window name most rows share, else "Short" or "Long"; a row whose
+    /// window is called something else is named in the hover text.
+    static func panelSnapshot(
+        _ rows: [TokenBarUsageRow],
+        showsUsed: Bool,
+        agents: DockAgentsSummary?) -> DockPanelSnapshot
+    {
+        let sessionTitle = self.sharedWindowTitle(rows.map(\.sessionLabel), fallback: L("dock_window_short"))
+        let weeklyTitle = self.sharedWindowTitle(rows.map(\.weeklyLabel), fallback: L("dock_window_long"))
+        return DockPanelSnapshot(
+            providers: rows.map { $0.usage(sessionTitle: sessionTitle, weeklyTitle: weeklyTitle) },
+            showsUsed: showsUsed,
+            sessionTitle: sessionTitle,
+            weeklyTitle: weeklyTitle,
+            agents: agents)
+    }
+
+    /// The name more than half of the rows use, else `fallback`.
+    static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
+        let counts = Dictionary(labels.map { ($0, 1) }, uniquingKeysWith: +)
+        return counts.first { $0.value * 2 > labels.count }?.key ?? fallback
+    }
+
+    private func usage(sessionTitle: String, weeklyTitle: String) -> DockProviderUsage {
+        let session = Self.window(from: self.snapshot?.primary)
+        var weekly = Self.window(from: self.snapshot?.secondary)
+        var weeklyModel: String?
+        // With neither regular window (Claude can leave out its all-models week), the most constrained
+        // model-scoped week stands in, as in upstream's menu bar metric, and the hover text names the model.
+        if session == nil, weekly == nil, let scoped = self.snapshot?.claudeScopedWeeklyWindow {
+            weekly = Self.window(from: scoped.window)
+            weeklyModel = AccountMenuLayoutPlanner.shortLabel(forWindowTitle: scoped.title)
+        }
+        return DockProviderUsage(
+            id: self.id,
+            name: self.name,
+            tint: self.tint,
+            icon: self.icon,
+            session: session,
+            weekly: weekly,
+            isStale: self.isStale,
+            updatedAt: self.snapshot?.updatedAt,
+            sessionName: self.sessionLabel,
+            weeklyName: self.weeklyLabel,
+            sessionSpokenName: self.sessionLabel == sessionTitle ? nil : self.sessionLabel,
+            weeklySpokenName: self.weeklyLabel == weeklyTitle ? nil : self.weeklyLabel,
+            weeklySpokenModel: weeklyModel)
+    }
+
+    private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
+        guard let measured = rateWindow?.measured else { return nil }
+        return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
+    }
+}
+
+/// The panels' right-click menus: only what a right-click is for. Size, style, crowding and full-screen behaviour
+/// are in Settings → Dock, whose words these menus share.
+@MainActor
+enum TokenBarDockContextMenu {
+    struct Actions {
+        var refreshNow: @MainActor () -> Void
+        var change: @MainActor ((inout DockPanelPreferences) -> Void) -> Void
+        var openSettings: @MainActor () -> Void
+        var quit: @MainActor () -> Void
+    }
+
+    /// - Parameter items: `leading` are shown first (the Accessibility request while Token Bar is not trusted);
+    ///   `agents` are the Orca agents items this panel offers.
+    static func make(
+        for content: DockPanelContent,
+        preferences: DockPanelPreferences,
+        dockEdge: DockEdge,
+        items: (leading: [NSMenuItem], agents: [NSMenuItem]),
+        actions: Actions) -> NSMenu
+    {
+        let menu = NSMenu()
+        // Each item says for itself whether it can be chosen; automatic enabling would turn Pause back on.
+        menu.autoenablesItems = false
+        items.leading.forEach(menu.addItem)
+        switch content {
+        case .usage:
+            menu.addItem(DockMenuItem(title: L("dock_menu_refresh_now"), handler: actions.refreshNow))
+            menu.addItem(self.widthItem(preferences: preferences, actions: actions))
+            menu.addItem(self.sideItem(preferences: preferences, dockEdge: dockEdge, actions: actions))
+        case .widgets:
+            menu.addItem(self.widgetsItem(preferences: preferences, actions: actions))
+            menu.addItem(DockMenuItem(title: L("dock_menu_hide_widgets")) {
+                actions.change { $0.showsSystemStatsPanel = false }
             })
         }
-        widgets.submenu?.addItem(.separator())
-        widgets.submenu?.addItem(DockMenuItem(title: "Reorder in Settings…") { [weak self] in
-            self?.openSettings()
-        })
-        menu.addItem(widgets)
-        menu.addItem(DockMenuItem(
-            title: "Show Over Full-Screen Apps",
-            isOn: preferences.showsOverFullScreenApps)
-        { [weak self] in
-            self?.update { $0.showsOverFullScreenApps.toggle() }
-        })
-
-        let width = NSMenuItem(title: "Usage Width", action: nil, keyEquivalent: "")
-        width.submenu = NSMenu()
-        for tiles in DockPanelConfiguration.widthRange {
-            width.submenu?.addItem(DockMenuItem(
-                title: "\(tiles) Dock Icons",
-                isOn: preferences.usageWidthInTiles == tiles)
-            { [weak self] in
-                self?.update { $0.usageWidthInTiles = tiles }
-            })
-        }
-        menu.addItem(width)
-
-        let side = NSMenuItem(title: "Usage Side", action: nil, keyEquivalent: "")
-        side.submenu = NSMenu()
-        side.submenu?.addItem(DockMenuItem(
-            title: "After the Dock",
-            isOn: preferences.usagePlacement == .dockTrailing)
-        { [weak self] in
-            self?.update { $0.usagePlacement = .dockTrailing }
-        })
-        side.submenu?.addItem(DockMenuItem(
-            title: "Before the Dock",
-            isOn: preferences.usagePlacement == .dockLeading)
-        { [weak self] in
-            self?.update { $0.usagePlacement = .dockLeading }
-        })
-        menu.addItem(side)
-
-        let crowded = NSMenuItem(title: "When the Dock Is Crowded", action: nil, keyEquivalent: "")
-        crowded.submenu = NSMenu()
-        crowded.submenu?.addItem(DockMenuItem(title: "Shrink to Fit", isOn: preferences.shrinksWhenCrowded) { [weak self] in
-            self?.update { $0.shrinksWhenCrowded = true }
-        })
-        crowded.submenu?.addItem(DockMenuItem(
-            title: "Keep Size and Float Above the Dock",
-            isOn: !preferences.shrinksWhenCrowded)
-        { [weak self] in
-            self?.update { $0.shrinksWhenCrowded = false }
-        })
-        menu.addItem(crowded)
-
-        let size = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
-        size.submenu = NSMenu()
-        size.submenu?.addItem(DockMenuItem(title: "Readable", isOn: !preferences.matchesDockSize) { [weak self] in
-            self?.update { $0.matchesDockSize = false }
-        })
-        size.submenu?.addItem(DockMenuItem(title: "Match Dock Size", isOn: preferences.matchesDockSize) { [weak self] in
-            self?.update { $0.matchesDockSize = true }
-        })
-        menu.addItem(size)
-
-        let style = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
-        style.submenu = NSMenu()
-        for option in DockPanelStyle.allCases {
-            let title = switch option {
-            case .glass: "Glass"
-            case .dark: "Solid Dark"
-            }
-            style.submenu?.addItem(DockMenuItem(title: title, isOn: preferences.style == option) { [weak self] in
-                self?.update { $0.style = option }
-            })
-        }
-        menu.addItem(style)
-
-        let agentItems = self.agents.contextMenuItems()
-        if !agentItems.isEmpty {
+        if !items.agents.isEmpty {
             menu.addItem(.separator())
-            agentItems.forEach(menu.addItem)
+            items.agents.forEach(menu.addItem)
         }
-
         menu.addItem(.separator())
-        menu.addItem(DockMenuItem(title: "Quit Token Bar") { [weak self] in
-            self?.statusController?.quit()
-        })
+        menu.addItem(DockMenuItem(title: L("dock_menu_settings"), handler: actions.openSettings))
+        menu.addItem(DockMenuItem(title: L("dock_menu_quit"), handler: actions.quit))
         return menu
+    }
+
+    private static func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = NSMenu(title: title)
+        items.forEach { item.submenu?.addItem($0) }
+        return item
+    }
+
+    private static func widthItem(preferences: DockPanelPreferences, actions: Actions) -> NSMenuItem {
+        self.submenu(L("dock_usage_width"), items: DockPanelConfiguration.widthRange.map { tiles in
+            DockMenuItem(title: L("dock_usage_width_tiles", tiles), isOn: preferences.usageWidthInTiles == tiles) {
+                actions.change { $0.usageWidthInTiles = tiles }
+            }
+        })
+    }
+
+    /// Neither side is ticked while the panel sits where it was dragged to.
+    private static func sideItem(
+        preferences: DockPanelPreferences,
+        dockEdge: DockEdge,
+        actions: Actions) -> NSMenuItem
+    {
+        self.submenu(L("dock_usage_side"), items: [DockPanelPlacement.dockTrailing, .dockLeading].map { placement in
+            DockMenuItem(
+                title: TokenBarDockSideTitle.title(for: placement, dockEdge: dockEdge),
+                isOn: preferences.usagePlacement == placement)
+            {
+                actions.change { $0.usagePlacement = placement }
+            }
+        })
+    }
+
+    private static func widgetsItem(preferences: DockPanelPreferences, actions: Actions) -> NSMenuItem {
+        var items: [NSMenuItem] = preferences.widgetOrder.map { kind in
+            let isOn = !preferences.hiddenWidgets.contains(kind)
+            return DockMenuItem(title: kind.localizedTitle, isOn: isOn) {
+                actions.change { preferences in
+                    if isOn {
+                        preferences.hiddenWidgets.insert(kind)
+                    } else {
+                        preferences.hiddenWidgets.remove(kind)
+                    }
+                }
+            }
+        }
+        items.append(.separator())
+        items.append(DockMenuItem(title: L("dock_menu_reorder_widgets"), handler: actions.openSettings))
+        return self.submenu(L("dock_section_widgets"), items: items)
     }
 }

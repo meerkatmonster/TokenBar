@@ -80,7 +80,8 @@ public enum AgentPauseDuration: Sendable, Equatable, Hashable {
     case untilResumed
     case minutes(Int)
 
-    /// In menu order; the first entry is the default.
+    /// What the pause menu offers; the first entry is the default. ``AgentPauseMenu`` lists the timed ones shortest
+    /// first.
     public static let menuChoices: [AgentPauseDuration] = [.untilResumed, .minutes(45), .minutes(15), .minutes(90)]
 
     /// An untimed pause shows a reminder after this long.
