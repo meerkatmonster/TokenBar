@@ -57,7 +57,9 @@ struct DockUsageEdgeCaseTests {
         ], showsUsed: showsUsed)
         let zero = showsUsed ? "100% used" : "0% left"
         let full = showsUsed ? "0% used" : "100% left"
-        let expected = "Zero: session \(zero)\nRange: session \(zero), weekly \(full)\nMissing: no data"
+        // One icon shows two of the three providers, and says where the third is.
+        let expected = "Zero: session \(zero)\nRange: session \(zero), weekly \(full)\nMissing: no data\n"
+            + "1 more provider in the usage menu"
         #expect(view.toolTip == expected)
         #expect(view.accessibilityValue() as? String == expected)
     }
@@ -105,7 +107,7 @@ struct DockUsageEdgeCaseTests {
         view.snapshot = DockPanelSnapshot(providers: providers)
         let rows = view.toolTip?.split(separator: "\n").map(String.init)
         #expect(view.isCompact)
-        #expect(rows == providers.map { "\($0.name): no data" })
+        #expect(rows == providers.map { "\($0.name): no data" } + ["78 more providers in the usage menu"])
     }
 }
 

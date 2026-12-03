@@ -301,5 +301,21 @@
       <string>%d agents are mid-reply: their current replies may end with an error after resuming and need another prompt.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d more provider in the usage menu</string>
+      <key>other</key>
+      <string>%d more providers in the usage menu</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

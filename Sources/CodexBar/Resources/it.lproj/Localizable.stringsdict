@@ -301,5 +301,21 @@
       <string>%d agenti stanno rispondendo: le loro risposte possono terminare con un errore dopo la ripresa e richiedere un altro prompt.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d altro provider nel menu di utilizzo</string>
+      <key>other</key>
+      <string>Altri %d provider nel menu di utilizzo</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

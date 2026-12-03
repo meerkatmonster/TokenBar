@@ -269,5 +269,19 @@
       <string>%d tác tử đang trả lời: câu trả lời hiện tại có thể kết thúc với lỗi sau khi tiếp tục và cần lời nhắc mới.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>other</key>
+      <string>Thêm %d nhà cung cấp trong menu mức dùng</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

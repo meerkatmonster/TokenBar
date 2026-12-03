@@ -377,5 +377,25 @@
       <string>%d agenta właśnie odpowiada: po wznowieniu ich odpowiedzi mogą zakończyć się błędem i wymagać nowego promptu.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d dostawca więcej w menu użycia</string>
+      <key>few</key>
+      <string>%d dostawców więcej w menu użycia</string>
+      <key>many</key>
+      <string>%d dostawców więcej w menu użycia</string>
+      <key>other</key>
+      <string>%d dostawcy więcej w menu użycia</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

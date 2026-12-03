@@ -377,5 +377,25 @@
       <string>%d агента зараз відповідають: після відновлення їхні відповіді можуть завершитися помилкою й потребувати нового запиту.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Ще %d провайдер у меню використання</string>
+      <key>few</key>
+      <string>Ще %d провайдери у меню використання</string>
+      <key>many</key>
+      <string>Ще %d провайдерів у меню використання</string>
+      <key>other</key>
+      <string>Ще %d провайдера у меню використання</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

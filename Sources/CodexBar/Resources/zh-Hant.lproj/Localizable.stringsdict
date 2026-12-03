@@ -269,5 +269,19 @@
       <string>%d 個代理正在回覆：恢復後，目前的回覆可能以錯誤結束並需要重新提示。</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>other</key>
+      <string>用量選單中還有 %d 個供應商</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

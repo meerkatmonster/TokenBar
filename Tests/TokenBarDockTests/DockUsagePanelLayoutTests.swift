@@ -58,6 +58,33 @@ struct DockUsagePanelLayoutTests {
         #expect(Self.view(tiles: 1).countdownPlacement(now: Self.now) == .none)
     }
 
+    // MARK: - Headers and hidden providers
+
+    @Test
+    func `providers with no room are counted on the panel and in its hover text`() {
+        let providers = ["a", "b", "c", "d"].map { Self.provider($0) }
+        let narrow = Self.view(tiles: 2, providers: providers)
+        #expect(narrow.hiddenProviderCount == 2)
+        #expect(narrow.toolTip?.hasSuffix("\n2 more providers in the usage menu") == true)
+        #expect(narrow.accessibilityValue() as? String == narrow.toolTip)
+        let three = Self.view(tiles: 2, providers: Array(providers.prefix(3)))
+        #expect(three.toolTip?.hasSuffix("\n1 more provider in the usage menu") == true)
+        let wide = Self.view(tiles: 6, providers: providers)
+        #expect(wide.hiddenProviderCount == 0)
+        #expect(wide.toolTip?.contains("usage menu") == false)
+    }
+
+    @Test(arguments: [CGFloat(48), 68])
+    func `two icons beside the agents badge keep both titles in a smaller size`(tileSize: CGFloat) throws {
+        let view = Self.view(tiles: 2, tileSize: tileSize)
+        // A count with its attention dot, the widest the running badge gets for one digit.
+        view.snapshot.agents = DockAgentsSectionTests.summary(attention: DockAgentsSectionTests.busy)
+        let layout = try #require(view.sectionLayout)
+        #expect(view.headerStyle(in: layout) == .small)
+        let roomy = Self.view(tiles: 4)
+        #expect(roomy.headerStyle(in: try #require(roomy.sectionLayout)) == .regular)
+    }
+
     // MARK: - Side Dock rows
 
     @Test(arguments: [DockEdge.left, .right], 4...6)

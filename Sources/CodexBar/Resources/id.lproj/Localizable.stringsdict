@@ -269,5 +269,19 @@
       <string>%d agen sedang membalas: balasannya bisa berakhir dengan galat setelah dilanjutkan dan perlu prompt baru.</string>
     </dict>
   </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>other</key>
+      <string>%d penyedia lagi di menu pemakaian</string>
+    </dict>
+  </dict>
 </dict>
 </plist>

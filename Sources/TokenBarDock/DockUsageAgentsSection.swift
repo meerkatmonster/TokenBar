@@ -980,8 +980,8 @@ extension DockUsageContentView {
 
     /// What the corner badge shows, and how wide it is.
     ///
-    /// In the one-icon grid there is no room for a dot beside the count, so the dot sits on the pill's corner, like
-    /// a notification badge; `dot` is then drawn there rather than counted in the width.
+    /// The dot sits on the pill's corner, like a notification badge, so it is not counted in the width: beside the
+    /// count it would leave a two-icon panel's title no room.
     func agentsBadgeContent(for summary: DockAgentsSummary) -> (text: NSAttributedString?, dot: NSColor?,
                                                                  symbol: DockAgentsBadgeSymbol?, width: CGFloat)
     {
@@ -1001,8 +1001,7 @@ extension DockUsageContentView {
             let color: NSColor = value == "–" ? .tertiaryLabelColor : .labelColor
             let text = self.agentsSmallText(value, color: color, font: self.agentsBadgeFont)
             let dot = self.drawnUrgentColor(for: summary)
-            let dotWidth = dot == nil || self.isCompact ? 0 : (4 * scale).rounded() + 2 * scale
-            return (text, dot, nil, max(height, (text.size().width + dotWidth + padding * 2).rounded(.up)))
+            return (text, dot, nil, max(height, (text.size().width + padding * 2).rounded(.up)))
         }
     }
 
@@ -1048,30 +1047,20 @@ extension DockUsageContentView {
 
         guard let text = content.text else { return }
         let font = self.agentsBadgeFont
-        let dotSide = (4 * scale).rounded()
-        let dotBeside = content.dot != nil && !self.isCompact
-        let total = text.size().width + (dotBeside ? dotSide + 2 * scale : 0)
-        let startX = pill.midX - total / 2
-        text.draw(at: CGPoint(x: startX, y: pill.midY - font.capHeight / 2 + font.descender))
-        if let dot = content.dot, !dotBeside {
-            // On the pill's top-right corner, like a notification badge.
-            let side = (4.5 * scale).rounded()
-            let rect = CGRect(x: pill.maxX - side * 0.75, y: pill.maxY - side * 0.75, width: side, height: side)
-            if self.neutralAttentionAccents {
-                // A white dot on the tinted glow along the panel's edge: a dark ring keeps it apart.
-                NSColor(calibratedWhite: 0, alpha: 0.45).setFill()
-                NSBezierPath(ovalIn: rect.insetBy(dx: -1 * scale, dy: -1 * scale)).fill()
-            }
-            dot.setFill()
-            NSBezierPath(ovalIn: rect).fill()
-        } else if let dot = content.dot {
-            dot.setFill()
-            NSBezierPath(ovalIn: CGRect(
-                x: startX + text.size().width + 2 * scale,
-                y: pill.midY - dotSide / 2,
-                width: dotSide,
-                height: dotSide)).fill()
+        text.draw(at: CGPoint(
+            x: pill.midX - text.size().width / 2,
+            y: pill.midY - font.capHeight / 2 + font.descender))
+        guard let dot = content.dot else { return }
+        // On the pill's top-right corner, like a notification badge.
+        let side = (4.5 * scale).rounded()
+        let corner = CGRect(x: pill.maxX - side * 0.75, y: pill.maxY - side * 0.75, width: side, height: side)
+        if self.neutralAttentionAccents {
+            // A white dot on the tinted glow along the panel's edge: a dark ring keeps it apart.
+            NSColor(calibratedWhite: 0, alpha: 0.45).setFill()
+            NSBezierPath(ovalIn: corner.insetBy(dx: -1 * scale, dy: -1 * scale)).fill()
         }
+        dot.setFill()
+        NSBezierPath(ovalIn: corner).fill()
     }
 
     // MARK: Text

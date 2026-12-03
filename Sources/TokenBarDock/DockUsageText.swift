@@ -14,6 +14,15 @@ public enum DockUsageText {
         "dock_usage_no_named_limit": "%1$@ isn't reporting a “%2$@” limit right now; its other limit still applies.",
     ]
 
+    /// Count phrases in English, singular and general. The app's plural table holds each language's forms.
+    public static let pluralCatalog: [String: (one: String, other: String)] = [
+        "dock_usage_more_providers": ("%d more provider in the usage menu", "%d more providers in the usage menu"),
+    ]
+
+    static func plural(_ key: String, count: Int) -> String {
+        DockAgentsText.plural(key, count: count, english: self.pluralCatalog)
+    }
+
     static func string(_ key: String) -> String {
         DockAgentsText.localized(key) ?? self.catalog[key] ?? key
     }

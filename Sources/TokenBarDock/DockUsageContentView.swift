@@ -60,9 +60,31 @@ final class DockUsageContentView: DockPanelContentView {
 
     override var contentDescription: String {
         let now = self.now()
-        let usage = DockUsageFormatting.summary(for: self.snapshot, now: now)
+        let usage = self.usageDescription(now: now)
         guard let agents else { return usage }
         return usage + "\n" + DockAgentsFormatting.summary(for: agents, now: now)
+    }
+
+    /// The figures in words, and how many providers the panel has no room for.
+    private func usageDescription(now: Date) -> String {
+        let summary = DockUsageFormatting.summary(for: self.snapshot, now: now)
+        let hidden = self.hiddenProviderCount
+        guard hidden > 0 else { return summary }
+        return summary + "\n" + DockUsageText.plural("dock_usage_more_providers", count: hidden)
+    }
+
+    /// How many providers the panel's current size leaves out. They are all in the usage menu.
+    var hiddenProviderCount: Int {
+        guard let layout = self.sectionLayout else { return 0 }
+        let visible: Int
+        if self.isCompact {
+            visible = DockPanelRowLayout.rowsPerFullColumn
+        } else if let session = layout.session {
+            visible = self.halfLayout(in: session, reservesHeader: layout.badge != nil).rows.count
+        } else {
+            return 0
+        }
+        return max(0, self.snapshot.providers.count - visible)
     }
 
     /// The AGENTS section's input, or nil when it is not shown. A pause that may hold agents always shows, even
@@ -222,10 +244,10 @@ final class DockUsageContentView: DockPanelContentView {
 
     private func partDescription(for part: DockUsageToolTipPart) -> String {
         let now = self.now()
-        guard let agents else { return DockUsageFormatting.summary(for: self.snapshot, now: now) }
+        guard let agents else { return self.usageDescription(now: now) }
         switch part {
         case .usage:
-            return DockUsageFormatting.summary(for: self.snapshot, now: now)
+            return self.usageDescription(now: now)
         case .agents:
             return DockAgentsFormatting.summary(for: agents, now: now)
         case let .attention(index):
@@ -323,21 +345,14 @@ final class DockUsageContentView: DockPanelContentView {
             self.drawSeparators(layout)
             let countdowns = self.countdownPlacement(now: now)
             let reserve = layout.badge.map { $0.width + 3 * self.metrics.scale }
-            // When the badge leaves its half too little room for the title, both halves shrink to initials, so
-            // they still match.
-            var initials = false
-            if let reserve, let half = layout.badgeHalf {
-                let title = half == .session ? self.snapshot.sessionTitle : self.snapshot.weeklyTitle
-                let width = (half == .session ? session : weekly).width - reserve
-                initials = self.headerText(title).size().width > width
-            }
+            let headerStyle = self.headerStyle(in: layout)
             self.drawHalf(
                 .session,
                 title: self.snapshot.sessionTitle,
                 in: session,
                 trailingReserve: layout.badgeHalf == .session ? reserve : nil,
                 reservesHeader: layout.badge != nil,
-                initials: initials,
+                headerStyle: headerStyle,
                 countdowns: countdowns,
                 now: now)
             self.drawHalf(
@@ -346,7 +361,8 @@ final class DockUsageContentView: DockPanelContentView {
                 in: weekly,
                 trailingReserve: layout.badgeHalf == .weekly ? reserve : nil,
                 reservesHeader: layout.badge != nil,
-                initials: initials,
+                headerStyle: headerStyle,
+                hiddenCount: self.hiddenProviderCount,
                 countdowns: countdowns,
                 now: now)
         }
@@ -382,6 +398,11 @@ final class DockUsageContentView: DockPanelContentView {
             header.draw(at: CGPoint(
                 x: column.minX + columnWidth - header.size().width,
                 y: content.maxY - headerHeight))
+        }
+
+        // The corner above the icons is free while no agents badge sits there.
+        if self.agents == nil, let more = self.hiddenCountText(self.hiddenProviderCount) {
+            more.draw(at: CGPoint(x: content.minX, y: content.maxY - headerHeight))
         }
 
         let rowsTop = content.maxY - headerHeight - 2 * scale
@@ -544,23 +565,68 @@ final class DockUsageContentView: DockPanelContentView {
         return !self.edge.isHorizontal && tallEnough ? .below : .none
     }
 
+    // MARK: - Headers
+
+    /// "+2" for providers there is no room for; nil when all are shown.
+    private func hiddenCountText(_ count: Int) -> NSAttributedString? {
+        guard count > 0 else { return nil }
+        return NSAttributedString(string: "+\(count)", attributes: [
+            .font: self.headerFont,
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+    }
+
+    /// A half's title as its header draws it.
+    func usageHeaderText(_ title: String, style: DockUsageHeaderStyle) -> NSAttributedString {
+        switch style {
+        case .regular:
+            return self.headerText(title)
+        case .small:
+            return NSAttributedString(string: title.uppercased(), attributes: [
+                .font: NSFont.systemFont(ofSize: 6.5 * self.metrics.scale, weight: .semibold),
+                .foregroundColor: NSColor.secondaryLabelColor,
+                .kern: 0.2 * self.metrics.scale,
+            ])
+        case .initial:
+            return self.headerText(String(title.prefix(1)))
+        }
+    }
+
+    /// One style for both titles, so they match: the usual one; a smaller one where the agents badge or "+2" leaves
+    /// too little room; initials where even that does not fit.
+    func headerStyle(in layout: DockUsageSectionLayout) -> DockUsageHeaderStyle {
+        guard let session = layout.session, let weekly = layout.weekly else { return .initial }
+        let scale = self.metrics.scale
+        let badge = layout.badge.map { $0.width + 3 * scale } ?? 0
+        let more = self.hiddenCountText(self.hiddenProviderCount).map { $0.size().width + 3 * scale } ?? 0
+        let titles: [(String, CGFloat)] = [
+            (self.snapshot.sessionTitle, session.width - (layout.badgeHalf == .session ? badge : 0)),
+            (self.snapshot.weeklyTitle, weekly.width - (layout.badgeHalf == .weekly ? badge : 0) - more),
+        ]
+        return [DockUsageHeaderStyle.regular, .small].first { style in
+            titles.allSatisfy { self.usageHeaderText($0.0, style: style).size().width <= $0.1 }
+        } ?? .initial
+    }
+
     private func drawHalf(
         _ kind: DockUsageWindowKind,
         title: String,
         in rect: CGRect,
         trailingReserve: CGFloat? = nil,
         reservesHeader: Bool = false,
-        initials: Bool = false,
+        headerStyle: DockUsageHeaderStyle,
+        hiddenCount: Int = 0,
         countdowns: DockCountdownPlacement,
         now: Date)
     {
         let half = self.halfLayout(in: rect, reservesHeader: reservesHeader)
         if let headerRect = half.header {
-            let available = rect.width - (trailingReserve ?? 0)
-            var header = self.headerText(title)
-            if initials || header.size().width > available {
-                header = self.headerText(String(title.prefix(1)))
+            var available = rect.width - (trailingReserve ?? 0)
+            if let more = self.hiddenCountText(hiddenCount) {
+                more.draw(at: CGPoint(x: rect.minX + available - more.size().width, y: headerRect.minY))
+                available -= more.size().width + 3 * self.metrics.scale
             }
+            let header = self.usageHeaderText(title, style: headerStyle)
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: max(0, available), height: rect.height))
                 .addClip()
@@ -748,6 +814,13 @@ struct DockPanelRowLayout: Equatable {
         self.columnWidth = (availableWidth - CGFloat(usedColumns - 1) * columnGap) / CGFloat(usedColumns)
         self.isLarge = visibleCount == 1
     }
+}
+
+/// How the two halves' titles are drawn.
+enum DockUsageHeaderStyle: Equatable {
+    case regular
+    case small
+    case initial
 }
 
 /// One half's header row and provider rows, top left first.
