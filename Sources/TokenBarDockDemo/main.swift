@@ -6,6 +6,7 @@ import TokenBarDock
 //
 //   swift run --disable-sandbox TokenBarDockDemo [--tiles N] [--style glass|dark]
 //       [--placement leading|trailing|free:0.5] [--providers N] [--seconds N] [--used] [--low]
+//       [--weekly-only-claude]
 //       [--over-fullscreen] [--no-stats] [--dock-tile-size N] [--match-dock-size]
 //       [--widgets cpu,memory,network,...] [--world-clock-zone Asia/Tokyo]
 //       [--agents idle|busy|many|ended|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
@@ -32,6 +33,7 @@ struct DemoOptions {
     var seconds: Double?
     var showsUsed = false
     var low = false
+    var weeklyOnlyClaude = false
     var overFullScreen = false
     var showsStats = true
     /// Pretend the Dock uses this icon size, to preview other Dock sizes without changing the Dock.
@@ -65,6 +67,7 @@ struct DemoOptions {
             case "--seconds": self.seconds = iterator.next().flatMap(Double.init)
             case "--used": self.showsUsed = true
             case "--low": self.low = true
+            case "--weekly-only-claude": self.weeklyOnlyClaude = true
             case "--over-fullscreen": self.overFullScreen = true
             case "--no-stats": self.showsStats = false
             case "--dock-tile-size": self.dockTileSize = iterator.next().flatMap(Double.init).map { CGFloat($0) }
@@ -254,11 +257,13 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         print("dockBarFrame=\(geometry?.dockBarFrame.map { "\($0)" } ?? "unknown")")
         print("accessibilityTrusted=\(DockAccessibility.isTrusted)")
         print("tileSize=\(geometry?.preferences.tileSize ?? 0) edge=\(geometry?.preferences.edge.rawValue ?? "?")")
+        fflush(stdout)
     }
 
     private func sampleSnapshot() -> DockPanelSnapshot {
         let now = Date()
         let low = self.options.low
+        let weeklyOnlyClaude = self.options.weeklyOnlyClaude
         let samples: [(id: String, name: String, color: NSColor, session: Double, weekly: Double)] = [
             ("codex", "Codex", NSColor(srgbRed: 73 / 255, green: 163 / 255, blue: 176 / 255, alpha: 1), 82, 41),
             ("claude", "Claude", NSColor(srgbRed: 204 / 255, green: 124 / 255, blue: 94 / 255, alpha: 1), 97, 61),
@@ -266,17 +271,21 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
             ("cursor", "Cursor", NSColor(srgbRed: 0, green: 191 / 255, blue: 165 / 255, alpha: 1), 100, 73),
         ]
         let providers = samples.prefix(max(0, self.options.providerCount)).enumerated().map { index, sample in
-            DockProviderUsage(
+            let reproducesCodex = weeklyOnlyClaude && sample.id == "codex"
+            let session = DockUsageWindow(
+                percentLeft: reproducesCodex ? 21 : (low && index == 0 ? 8 : sample.session),
+                resetsAt: now.addingTimeInterval(weeklyOnlyClaude ? 6960 : 8040))
+            let weekly = DockUsageWindow(
+                percentLeft: reproducesCodex ? 72 : (low && index == 1 ? 19 : sample.weekly),
+                resetsAt: now.addingTimeInterval(weeklyOnlyClaude ? 572_400 : 273_600))
+            return DockProviderUsage(
                 id: sample.id,
                 name: sample.name,
                 tint: sample.color,
                 icon: Self.icon(named: sample.id),
-                session: DockUsageWindow(
-                    percentLeft: low && index == 0 ? 8 : sample.session,
-                    resetsAt: now.addingTimeInterval(2 * 3600 + 14 * 60)),
-                weekly: DockUsageWindow(
-                    percentLeft: low && index == 1 ? 19 : sample.weekly,
-                    resetsAt: now.addingTimeInterval(3 * 86400 + 4 * 3600)))
+                session: weeklyOnlyClaude && sample.id == "claude" ? nil : session,
+                weekly: weekly,
+                updatedAt: weeklyOnlyClaude ? now : nil)
         }
         return DockPanelSnapshot(
             providers: Array(providers),
