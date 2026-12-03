@@ -37,7 +37,7 @@ struct DockUsageEdgeCaseTests {
         var failed = claude
         failed.isStale = true
         view.snapshot = DockPanelSnapshot(providers: [failed])
-        #expect(view.toolTipText(for: .usage) == "Claude: weekly 72% left. Last refresh failed; updated just now.")
+        #expect(view.toolTipText(for: .usage) == "Claude: weekly 72% left. Couldn't refresh. Showing figures from just now.")
         #expect(view.accessibilityValue() as? String == view.toolTipText(for: .usage))
     }
 
@@ -91,7 +91,7 @@ struct DockUsageEdgeCaseTests {
             session: DockUsageWindow(percentLeft: 1, resetsAt: now.addingTimeInterval(-3600)),
             weekly: DockUsageWindow(percentLeft: 90, resetsAt: now.addingTimeInterval(3600)))])
         let summary = DockUsageFormatting.summary(for: snapshot, now: now)
-        #expect(summary.contains("weekly 90% left (resets in 1h)"))
+        #expect(summary.contains("weekly 90% left (resets in 1 hr)"))
         #expect(!summary.contains("resets in now"))
     }
 

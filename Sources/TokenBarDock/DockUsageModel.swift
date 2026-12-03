@@ -146,14 +146,14 @@ public struct DockPanelSnapshot {
         showsUsed: Bool = false,
         sessionTitle: String = "Session",
         weeklyTitle: String = "Weekly",
-        emptyText: String = "No usage yet",
+        emptyText: String? = nil,
         agents: DockAgentsSummary? = nil)
     {
         self.providers = providers
         self.showsUsed = showsUsed
         self.sessionTitle = sessionTitle
         self.weeklyTitle = weeklyTitle
-        self.emptyText = emptyText
+        self.emptyText = emptyText ?? DockUsageText.string("dock_usage_empty")
         self.agents = agents
     }
 
@@ -213,10 +213,13 @@ public enum DockUsageFormatting {
     /// at most, so ten minutes without one means refreshes are being skipped or failing.
     public static let outdatedAge: TimeInterval = 10 * 60
 
+    // Two duration styles: compact where the panel draws (`2h 14m`), words in hover text and VoiceOver
+    // (`2 hr 14 min`).
+
     /// Compact countdown such as `2h 14m`, `3d 4h`, or `now`.
     public static func countdown(to date: Date, now: Date = Date()) -> String {
         let seconds = Int(date.timeIntervalSince(now).rounded())
-        guard seconds > 59 else { return "now" }
+        guard seconds > 59 else { return DockUsageText.string("dock_usage_now") }
         let minutes = seconds / 60
         let hours = minutes / 60
         let days = hours / 24
@@ -231,19 +234,32 @@ public enum DockUsageFormatting {
         return "\(minutes)m"
     }
 
+    /// The same span in words: `14 min`, `2 hr 14 min`, `3 days 4 hr`. At least a minute.
+    static func wordCountdown(_ interval: TimeInterval) -> String {
+        let minutes = max(1, Int(interval.rounded()) / 60)
+        let hours = minutes / 60
+        guard hours >= 24 else { return DockAgentsFormatting.wordDuration(TimeInterval(minutes * 60)) }
+        let days = DockAgentsText.plural("dock_agents_days", count: hours / 24)
+        guard hours % 24 > 0 else { return days }
+        return DockAgentsText.format(
+            "dock_agents_hours_minutes", days, DockAgentsText.plural("dock_agents_hours", count: hours % 24))
+    }
+
     /// The reset as drawn beside a number: the countdown while it is ahead, `reset` once it has passed (the
     /// figure then predates the reset and waits for the next refresh).
     public static func compactReset(at date: Date, now: Date = Date()) -> String {
-        self.hasPassed(date, now: now) ? "reset" : self.countdown(to: date, now: now)
+        self.hasPassed(date, now: now)
+            ? DockUsageText.string("dock_usage_reset_passed") : self.countdown(to: date, now: now)
     }
 
-    /// The reset in words: `resets in 2h`, `resets now`, or `reset 1h ago` for one already past.
+    /// The reset in words: `resets in 2 hr`, `resets now`, or `reset 1 hr ago` for one already past.
     public static func resetDescription(at date: Date, now: Date = Date()) -> String {
+        let ahead = date.timeIntervalSince(now).rounded()
         if self.hasPassed(date, now: now) {
-            return "reset \(self.countdown(to: now, now: date)) ago"
+            return DockUsageText.format("dock_usage_reset_ago", self.wordCountdown(-ahead))
         }
-        let countdown = self.countdown(to: date, now: now)
-        return countdown == "now" ? "resets now" : "resets in \(countdown)"
+        guard ahead > 59 else { return DockUsageText.string("dock_usage_resets_now") }
+        return DockUsageText.format("dock_usage_resets_in", self.wordCountdown(ahead))
     }
 
     /// A reset counts as passed once it is a minute behind; within a minute either side it reads `now`.
@@ -254,29 +270,44 @@ public enum DockUsageFormatting {
     /// How long ago the figures were fetched: `just now`, `4 min ago`, `2 hr ago`, `3 days ago`.
     public static func age(since date: Date, now: Date = Date()) -> String {
         let minutes = Int(max(0, now.timeIntervalSince(date)) / 60)
-        if minutes < 1 { return "just now" }
-        if minutes < 60 { return "\(minutes) min ago" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours) hr ago" }
-        let days = hours / 24
-        return days == 1 ? "1 day ago" : "\(days) days ago"
+        if minutes < 1 { return DockAgentsText.string("dock_agents_just_now") }
+        let span = if minutes < 60 {
+            DockAgentsText.plural("dock_agents_minutes", count: minutes)
+        } else if minutes < 24 * 60 {
+            DockAgentsText.plural("dock_agents_hours", count: minutes / 60)
+        } else {
+            DockAgentsText.plural("dock_agents_days", count: minutes / (24 * 60))
+        }
+        return DockAgentsText.format("dock_agents_ago", span)
     }
 
     /// How fresh a provider's figures are, as a sentence for the description. Empty when nothing is known.
     public static func freshness(of provider: DockProviderUsage, now: Date = Date()) -> String {
         let age = provider.updatedAt.map { self.age(since: $0, now: now) }
         if provider.isStale {
-            return age.map { "Last refresh failed; updated \($0)." }
-                ?? "Last refresh failed; figures may be out of date."
+            return age.map { DockUsageText.format("dock_usage_refresh_failed", $0) }
+                ?? DockUsageText.string("dock_usage_refresh_failed_unknown")
         }
         guard let age else { return "" }
-        return provider.isOutdated(now: now) ? "Out of date: updated \(age)." : "Updated \(age)."
+        let key = provider.isOutdated(now: now) ? "dock_usage_outdated" : "dock_usage_updated"
+        return DockUsageText.format(key, age)
+    }
+
+    /// A window's title as a sentence says it. The names the panel knows are translated; others (a provider's own,
+    /// such as "Balance") are said as they are.
+    static func spokenTitle(_ title: String) -> String {
+        switch title.lowercased() {
+        case "session": DockUsageText.string("dock_usage_window_session")
+        case "5-hour": DockUsageText.string("dock_usage_window_five_hour")
+        case "weekly": DockUsageText.string("dock_usage_window_weekly")
+        default: DockAgentsText.currentLocale.language.languageCode == .english ? title.lowercased() : title
+        }
     }
 
     /// One line per provider for the tooltip and the accessibility value.
     public static func summary(for snapshot: DockPanelSnapshot, now: Date = Date()) -> String {
         guard !snapshot.providers.isEmpty else { return snapshot.emptyText }
-        let suffix = snapshot.showsUsed ? "used" : "left"
+        let amountKey = snapshot.showsUsed ? "dock_usage_used" : "dock_usage_left"
         return snapshot.providers.map { provider in
             let columns: [(DockUsageWindowKind, String)] = [
                 (.session, snapshot.sessionTitle),
@@ -288,9 +319,10 @@ public enum DockUsageFormatting {
                 switch provider.cell(kind, now: now) {
                 case let .measured(window):
                     let value = window.displayPercent(showsUsed: snapshot.showsUsed)
-                    var text = "\(title.lowercased()) \(Int(value.rounded()))% \(suffix)"
+                    var text = DockUsageText.format(amountKey, Self.spokenTitle(title), Int(value.rounded()))
                     if let resetsAt = window.resetsAt {
-                        text += " (\(Self.resetDescription(at: resetsAt, now: now)))"
+                        text = DockUsageText.format(
+                            "dock_usage_with_reset", text, Self.resetDescription(at: resetsAt, now: now))
                     }
                     limits.append(text)
                 case .noLimit, .unavailable:
@@ -299,11 +331,14 @@ public enum DockUsageFormatting {
                     }
                 }
             }
-            let detail = limits.isEmpty ? "no data" : limits.joined(separator: ", ")
+            let detail = limits.dropFirst().reduce(limits.first) { list, next in
+                list.map { DockUsageText.format("dock_usage_list", $0, next) }
+            } ?? DockUsageText.string("dock_usage_no_data")
             let freshness = Self.freshness(of: provider, now: now)
             let notes = omissions + [freshness].filter { !$0.isEmpty }
-            let reading = "\(provider.name): \(detail)"
-            return notes.isEmpty ? reading : reading + ". " + notes.joined(separator: " ")
+            let reading = DockUsageText.format("dock_usage_reading", provider.name, detail)
+            return notes.isEmpty ? reading
+                : DockUsageText.format("dock_usage_sentences", reading, notes.joined(separator: " "))
         }.joined(separator: "\n")
     }
 

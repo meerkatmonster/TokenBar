@@ -161,7 +161,7 @@ struct DockUsageModelTests {
         ])
         let summary = DockUsageFormatting.summary(for: snapshot, now: Self.now)
         #expect(summary == """
-        Codex: session 82% left (resets in 2h), weekly 41% left
+        Codex: session 82% left (resets in 2 hr), weekly 41% left
         Claude: no data
         """)
     }
@@ -189,11 +189,14 @@ struct DockUsageModelTests {
         func compact(_ seconds: TimeInterval) -> String {
             DockUsageFormatting.compactReset(at: Self.now.addingTimeInterval(seconds), now: Self.now)
         }
-        #expect(describe(2 * 3600) == "resets in 2h")
+        #expect(describe(2 * 3600) == "resets in 2 hr")
+        #expect(describe(2 * 3600 + 14 * 60) == "resets in 2 hr 14 min")
+        #expect(describe(3 * 86400 + 4 * 3600 + 59) == "resets in 3 days 4 hr")
+        #expect(describe(86400) == "resets in 1 day")
         #expect(describe(30) == "resets now")
         #expect(describe(-30) == "resets now")
-        #expect(describe(-3600) == "reset 1h ago")
-        #expect(describe(-(2 * 86400 + 3 * 3600)) == "reset 2d 3h ago")
+        #expect(describe(-3600) == "reset 1 hr ago")
+        #expect(describe(-(2 * 86400 + 3 * 3600)) == "reset 2 days 3 hr ago")
         #expect(compact(14 * 60) == "14m")
         #expect(compact(-50) == "now")
         #expect(compact(-3600) == "reset")
@@ -249,8 +252,8 @@ struct DockUsageModelTests {
         Fresh: session 82% left. Fresh isn't reporting a weekly limit right now; session limits still apply. \
         Updated 3 min ago.
         Old: session 82% left. Out of date: updated 19 min ago.
-        Failed: session 82% left. Last refresh failed; updated 25 min ago.
-        Failed early: no data. Last refresh failed; figures may be out of date.
+        Failed: session 82% left. Couldn't refresh. Showing figures from 25 min ago.
+        Failed early: no data. Couldn't refresh. Figures may be out of date.
         """)
     }
 

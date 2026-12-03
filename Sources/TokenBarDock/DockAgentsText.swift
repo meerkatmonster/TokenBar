@@ -43,6 +43,11 @@ public enum DockAgentsText {
         return localized
     }
 
+    /// The locale numbers are formatted in.
+    static var currentLocale: Locale {
+        self.configuration.withLock(\.locale)()
+    }
+
     /// `key`'s format filled with `arguments`, in the app's locale.
     public static func format(_ key: String, _ arguments: CVarArg...) -> String {
         let locale = self.configuration.withLock(\.locale)()

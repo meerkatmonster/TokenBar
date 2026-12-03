@@ -30,13 +30,24 @@ struct TokenBarUsageTextTests {
         }
     }
 
+    /// Keys that only arrange other words, and the few words a language shares with English.
+    private static let punctuationOnly: Set<String> = [
+        "dock_usage_with_reset", "dock_usage_list", "dock_usage_reading", "dock_usage_sentences",
+    ]
+    private static let sameWord: Set<String> = [
+        "fr dock_usage_window_session", "sv dock_usage_window_session", "pl dock_usage_reset_passed",
+    ]
+
     @Test
     func `every language translates the usage words and keeps their placeholders`() {
         for language in TokenBarAgentsTextTests.locales {
             for (key, english) in DockUsageText.catalog {
                 let text = L(key, language: language)
-                #expect(!text.isEmpty && text != key && text != english, "\(language) \(key)")
-                for placeholder in ["%@", "%1$@", "%2$@"] {
+                #expect(!text.isEmpty && text != key, "\(language) \(key)")
+                if !Self.punctuationOnly.contains(key), !Self.sameWord.contains("\(language) \(key)") {
+                    #expect(text != english, "\(language) \(key)")
+                }
+                for placeholder in ["%@", "%1$@", "%2$@", "%2$d"] {
                     #expect(text.contains(placeholder) == english.contains(placeholder), "\(language) \(key)")
                 }
             }
