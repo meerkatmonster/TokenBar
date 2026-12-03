@@ -334,7 +334,7 @@ struct SystemStatsMenuRefreshTests {
         // The readings stay under their header, and nothing else moves.
         #expect(after.firstIndex(of: "System").map { after[$0 + 1] } == "CPU\t31%")
         #expect(after.filter { !$0.contains("\t") } == before.filter { !$0.contains("\t") })
-        #expect(Self.submenu(menu, "More Readings").contains("Uptime\t2h 0m"))
+        #expect(Self.submenu(menu, "More Readings").contains("Uptime\t2 hr"))
     }
 
     @Test

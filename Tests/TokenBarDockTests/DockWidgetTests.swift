@@ -258,16 +258,33 @@ struct SystemStatsSourceTests {
 
     @Test
     func `battery status says what is happening`() {
-        func status(_ percent: Double, charging: Bool, plugged: Bool, minutes: Int? = nil) -> String {
+        func status(_ percent: Double, charging: Bool, plugged: Bool, minutes: Int? = nil,
+                    style: SystemStatsFormatting.DurationStyle = .words) -> String
+        {
             SystemStatsFormatting.batteryStatus(SystemBatteryStatus(
-                percent: percent, isCharging: charging, isPluggedIn: plugged, minutesRemaining: minutes))
+                percent: percent, isCharging: charging, isPluggedIn: plugged, minutesRemaining: minutes), style: style)
         }
-        #expect(status(14, charging: false, plugged: false, minutes: 38) == "0:38 left")
+        #expect(status(14, charging: false, plugged: false, minutes: 38) == "38 min left")
+        #expect(status(14, charging: false, plugged: false, minutes: 312) == "5 hr 12 min left")
+        #expect(status(14, charging: false, plugged: false, minutes: 312, style: .compact) == "5h 12m left")
         #expect(status(14, charging: false, plugged: false) == "On battery")
-        #expect(status(60, charging: true, plugged: true, minutes: 95) == "1:35 to full")
+        #expect(status(60, charging: true, plugged: true, minutes: 95) == "1 hr 35 min to full")
+        #expect(status(60, charging: true, plugged: true, minutes: 95, style: .compact) == "1h 35m to full")
         #expect(status(60, charging: true, plugged: true) == "Charging")
         #expect(status(100, charging: false, plugged: true) == "Charged")
         #expect(status(80, charging: false, plugged: true) == "Plugged in")
+    }
+
+    @Test
+    func `durations are compact on the strip and in words elsewhere, never like a clock`() {
+        let cases: [(Int, String, String)] = [
+            (0, "0m", "0 min"), (52, "52m", "52 min"), (60, "1h", "1 hr"), (134, "2h 14m", "2 hr 14 min"),
+            (3 * 1440 + 240, "3d 4h", "3 days 4 hr"), (1440, "1d", "1 day"),
+        ]
+        for (minutes, compact, words) in cases {
+            #expect(SystemStatsFormatting.duration(minutes: minutes, style: .compact) == compact)
+            #expect(SystemStatsFormatting.duration(minutes: minutes, style: .words) == words)
+        }
     }
 
     @Test
@@ -289,10 +306,10 @@ struct SystemStatsSourceTests {
     }
 
     @Test
-    func `uptime reads compactly`() {
-        #expect(SystemStatsFormatting.uptime(67204) == "18h 40m")
-        #expect(SystemStatsFormatting.uptime(3 * 86400 + 4 * 3600) == "3d 4h")
-        #expect(SystemStatsFormatting.uptime(300) == "5m")
+    func `uptime reads in words`() {
+        #expect(SystemStatsFormatting.uptime(67204) == "18 hr 40 min")
+        #expect(SystemStatsFormatting.uptime(3 * 86400 + 4 * 3600) == "3 days 4 hr")
+        #expect(SystemStatsFormatting.uptime(300) == "5 min")
     }
 
     @Test

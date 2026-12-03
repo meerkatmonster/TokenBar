@@ -341,7 +341,7 @@ final class DockWidgetsContentView: DockPanelContentView {
             preferredSize: 15 * scale,
             fitting: rect.width)
         let status = NSAttributedString(
-            string: SystemStatsFormatting.batteryStatus(battery),
+            string: SystemStatsFormatting.batteryStatus(battery, style: .compact),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 7 * scale, weight: .medium),
                 .foregroundColor: NSColor.secondaryLabelColor,
