@@ -88,7 +88,7 @@ struct DockUsagePanelLayoutTests {
     // MARK: - Side Dock rows
 
     @Test(arguments: [DockEdge.left, .right], 4...6)
-    func `side Dock rows stop growing and sit centred in their half with the header`(edge: DockEdge, tiles: Int) throws {
+    func `side Dock rows stop growing, centred with their header`(edge: DockEdge, tiles: Int) throws {
         let view = Self.view(tiles: tiles, edge: edge)
         let session = try #require(view.sectionLayout?.session)
         let half = view.halfLayout(in: session, reservesHeader: false)

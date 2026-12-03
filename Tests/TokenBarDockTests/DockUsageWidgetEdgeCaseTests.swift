@@ -37,7 +37,8 @@ struct DockUsageEdgeCaseTests {
         var failed = claude
         failed.isStale = true
         view.snapshot = DockPanelSnapshot(providers: [failed])
-        #expect(view.toolTipText(for: .usage) == "Claude: weekly 72% left. Couldn't refresh. Showing figures from just now.")
+        #expect(view.toolTipText(for: .usage)
+            == "Claude: weekly 72% left. Couldn't refresh. Showing figures from just now.")
         #expect(view.accessibilityValue() as? String == view.toolTipText(for: .usage))
     }
 
