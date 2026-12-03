@@ -78,7 +78,8 @@ final class TokenBarDockCoordinator {
         DockAgentsText.install(lookup: { L($0) }, locale: { codexBarLocalizedResourceLocale() })
 
         self.usagePanel.onClick = { [weak self] in
-            self?.presentUsageMenu()
+            // Read now, while the click is still the app's current event: it says which provider's row was hit.
+            self?.presentUsageMenu(clickedRow: DockUsageClick.providerID(for: NSApp.currentEvent))
         }
         self.usagePanel.onPlacementChanged = { [weak self] placement in
             self?.update { $0.usagePlacement = placement }
@@ -483,12 +484,15 @@ final class TokenBarDockCoordinator {
     }
 
     /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
-    private func presentUsageMenu() {
-        DockClickTrace.log("presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set")")
+    private func presentUsageMenu(clickedRow: String?) {
+        DockClickTrace.log(
+            "presentUsageMenu statusController=\(self.statusController == nil ? "nil" : "set") "
+                + "row=\(clickedRow ?? "none")")
+        let clicked = clickedRow.flatMap(UsageProvider.init(rawValue:))
         // The usage menu can be rebuilt in place while it is open (a refresh landing, for one). Should
         // that close a menu shown here with nothing from the user to explain it, show it again, once.
         for attempt in 0...Self.usageMenuReopenLimit {
-            guard self.isStarted, let result = self.popUpUsageMenu() else { return }
+            guard self.isStarted, let result = self.popUpUsageMenu(for: clicked) else { return }
             let reopen = attempt < Self.usageMenuReopenLimit
                 && result.popUp.closedByRebuild(trackingCancelledByApp: result.cancelledByApp)
             DockClickTrace.log(
@@ -501,9 +505,9 @@ final class TokenBarDockCoordinator {
     private static let usageMenuReopenLimit = 1
 
     /// Shows the usage menu above the panel until it closes. Nil when there was nothing to show.
-    private func popUpUsageMenu() -> (popUp: DockMenuPopUpResult, cancelledByApp: Bool)? {
+    private func popUpUsageMenu(for clicked: UsageProvider?) -> (popUp: DockMenuPopUpResult, cancelledByApp: Bool)? {
         guard let statusController = self.statusController,
-              let menu = statusController.menuForDockPanel()
+              let menu = statusController.menuForDockPanel(for: clicked)
         else {
             DockClickTrace.log("presentUsageMenu no menu; nothing shown")
             return nil
@@ -511,7 +515,7 @@ final class TokenBarDockCoordinator {
         // Never pop up an empty menu: it is measured as a 16 x 10 sliver and placed far from the panel.
         // The menu bar icon fills the menu through its own open callbacks, so fall back to it.
         guard menu.numberOfItems > 0 else {
-            let opened = statusController.openMenuBarMenuForDockPanel()
+            let opened = statusController.openMenuBarMenuForDockPanel(for: clicked)
             DockClickTrace.log("presentUsageMenu empty menu; menuBarFallback=\(opened ? "opened" : "unavailable")")
             return nil
         }

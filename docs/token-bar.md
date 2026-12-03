@@ -14,8 +14,9 @@ two floating panels beside the macOS Dock:
 - **Usage panel** (after the Dock by default): each provider's shorter quota window on the left and its longer
   one on the right, one row per provider. Each half is titled with the window name most rows share (Session
   and Weekly for most), or Short and Long when no name has more than half; the tooltip and VoiceOver then name
-  a row's own window ("spend", "balance"). Clicking it opens CodexBar's own usage menu above the panel. A row
-  dims when its provider's last refresh failed or its
+  a row's own window ("spend", "balance"). Clicking it opens CodexBar's own usage menu above the panel; with
+  separate menu bar icons, a click on a provider's row opens that provider's menu (a click elsewhere, or a
+  VoiceOver press, opens the one used last). A row dims when its provider's last refresh failed or its
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
   ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
   "reset" rather than a countdown until the next refresh brings new figures.
@@ -83,6 +84,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockUsageText.swift` | The words the usage figures use for an omitted limit, with their catalog keys. |
+| `Sources/TokenBarDock/DockUsageClick.swift` | Which provider's row a click on the usage panel hit. It follows the row arrangement `DockUsageContentView` draws. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |

@@ -4,8 +4,8 @@ import TokenBarDock
 
 extension StatusItemController {
     /// The usage menu the menu bar icon opens, filled and ready to measure, for presenting from the
-    /// Dock panel instead.
-    func menuForDockPanel() -> NSMenu? {
+    /// Dock panel instead. `clicked` is the provider whose row was clicked, if any.
+    func menuForDockPanel(for clicked: UsageProvider? = nil) -> NSMenu? {
         // A menu cannot really be open here: a click that lands while one is tracking is consumed by
         // that menu and never reaches the panel. Any menu still recorded as open is a leftover from a
         // menu dismissed without its close callback, so it is cleared rather than treated as a
@@ -15,7 +15,7 @@ extension StatusItemController {
         let menu: NSMenu? = if self.shouldMergeIcons {
             self.statusItem.menu ?? self.mergedMenu
         } else {
-            self.dockPanelStatusItem()?.menu
+            self.dockPanelStatusItem(for: clicked)?.menu
         }
         DockClickTrace.log(
             "menuLookup believedOpen=\(believedOpen) closedLeftovers=\(closedLeftovers) "
@@ -54,8 +54,8 @@ extension StatusItemController {
 
     /// Opens the usage menu from its menu bar icon, for when the Dock panel has no menu it can show.
     /// Returns false when that icon is not on screen, so a click on it would show nothing useful.
-    func openMenuBarMenuForDockPanel() -> Bool {
-        let item = self.shouldMergeIcons ? self.statusItem : self.dockPanelStatusItem()
+    func openMenuBarMenuForDockPanel(for clicked: UsageProvider? = nil) -> Bool {
+        let item = self.shouldMergeIcons ? self.statusItem : self.dockPanelStatusItem(for: clicked)
         guard let item, item.isVisible, let button = item.button, button.window?.isVisible == true else {
             return false
         }
@@ -65,22 +65,28 @@ extension StatusItemController {
 
     /// With separate menu bar icons there is one menu per provider: the panel shows the one an existing icon
     /// carries, and never creates an icon just to find a menu.
-    private func dockPanelStatusItem() -> NSStatusItem? {
+    private func dockPanelStatusItem(for clicked: UsageProvider?) -> NSStatusItem? {
         let provider = Self.dockPanelMenuProvider(
+            clicked: clicked,
             lastUsed: self.lastMenuProvider?.firstPartyProvider,
             displayed: self.settings.orderedFirstPartyProviders().filter(self.isVisible),
             fallback: self.fallbackProvider)
         return provider.flatMap { self.statusItems[$0.instanceID] }
     }
 
-    /// The provider whose menu the panel opens, chosen the way upstream attaches menus to its icons: the one
-    /// used last while it still has an icon, else the first icon in menu bar order (a provider fed only by
-    /// iCloud counts), else the fallback icon upstream shows when no provider is set up.
+    /// The provider whose menu the panel opens: the clicked row's while it has an icon. A click that names no
+    /// row (a header, VoiceOver) chooses the way upstream attaches menus to its icons: the one used last while
+    /// it still has an icon, else the first icon in menu bar order (a provider fed only by iCloud counts), else
+    /// the fallback icon upstream shows when no provider is set up.
     nonisolated static func dockPanelMenuProvider(
+        clicked: UsageProvider? = nil,
         lastUsed: UsageProvider?,
         displayed: [UsageProvider],
         fallback: UsageProvider?) -> UsageProvider?
     {
+        if let clicked, displayed.contains(clicked) {
+            return clicked
+        }
         if let lastUsed, displayed.contains(lastUsed) {
             return lastUsed
         }

@@ -70,6 +70,26 @@ struct TokenBarAppGlueTests {
         #expect(StatusItemController.dockPanelMenuProvider(lastUsed: nil, displayed: [], fallback: nil) == nil)
     }
 
+    @Test
+    func `a click on a provider's row opens that provider's menu while it has an icon`() {
+        #expect(StatusItemController.dockPanelMenuProvider(
+            clicked: .claude,
+            lastUsed: .codex,
+            displayed: [.codex, .claude],
+            fallback: nil) == .claude)
+        // A row without an icon of its own falls back to the usual choice.
+        #expect(StatusItemController.dockPanelMenuProvider(
+            clicked: .gemini,
+            lastUsed: .claude,
+            displayed: [.codex, .claude],
+            fallback: nil) == .claude)
+        #expect(StatusItemController.dockPanelMenuProvider(
+            clicked: nil,
+            lastUsed: .codex,
+            displayed: [.codex, .claude],
+            fallback: nil) == .codex)
+    }
+
     // MARK: - Brand
 
     @Test
