@@ -444,21 +444,42 @@ final class DockWidgetsContentView: DockPanelContentView {
         var caption: String
         var title: String
         var detail: String
-        /// Appended to `detail` only when the whole line still fits.
-        var detailSuffix = ""
+        /// Other events still ahead today, appended to `detail` (" · +2 more") only when the whole line still fits.
+        var others = 0
+
+        var detailSuffix: String {
+            self.others > 0 ? " · " + DockWidgetText.format("dock_widget_strip_more", self.others) : ""
+        }
     }
 
     private func calendarLines(now: Date) -> CalendarLines {
+        func text(_ key: String) -> String {
+            DockWidgetText.string(key)
+        }
+        let caption = text("dock_widget_strip_calendar")
         switch self.calendar.access {
         case .notDetermined:
-            return CalendarLines(caption: "CALENDAR", title: "Allow access", detail: "Click to continue")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_allow_access"),
+                detail: text("dock_widget_strip_click_to_allow"))
         case .denied:
-            return CalendarLines(caption: "CALENDAR", title: "No access", detail: "Click for options")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_no_access"),
+                detail: text("dock_widget_strip_click_for_options"))
         case .unavailable:
-            return CalendarLines(caption: "CALENDAR", title: "Unavailable", detail: "in this build")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_not_available"),
+                detail: text("dock_widget_strip_click_for_details"))
         case .granted:
             guard let event = self.calendar.nextEvent(now: now) else {
-                return CalendarLines(caption: "TODAY", title: "No more events", detail: "through tomorrow")
+                // The widget looks through tomorrow; "TODAY" over "no more events" contradicted itself.
+                return CalendarLines(
+                    caption: caption,
+                    title: text("dock_widget_strip_no_events"),
+                    detail: text("dock_widget_strip_today_or_tomorrow"))
             }
             // The count of other events still ahead today, shown when there is room to say so. "more" keeps it
             // from reading as the world clock's "+1", which means the next day.
@@ -469,8 +490,11 @@ final class DockWidgetsContentView: DockPanelContentView {
             return CalendarLines(
                 caption: DockCalendarFormatting.caption(for: event, now: now, calendar: self.formatters.calendar),
                 title: event.title,
-                detail: DockCalendarFormatting.timeRange(for: event, timeZone: self.formatters.calendar.timeZone),
-                detailSuffix: others > 0 ? " · +\(others) more" : "")
+                detail: DockCalendarFormatting.timeRange(
+                    for: event,
+                    now: now,
+                    timeZone: self.formatters.calendar.timeZone),
+                others: others)
         }
     }
 
@@ -669,7 +693,7 @@ final class DockWidgetsContentView: DockPanelContentView {
         case .calendar:
             let lines = self.calendarLines(now: now)
             let caption = lines.caption.prefix(1) + lines.caption.dropFirst().lowercased()
-            let more = lines.detailSuffix.isEmpty ? "" : ", \(lines.detailSuffix.dropFirst(3)) today"
+            let more = lines.others > 0 ? ", " + DockWidgetText.format("dock_widget_strip_more_today", lines.others) : ""
             let date = self.formatters.date.string(from: now)
             return "Calendar, \(date). \(caption): \(lines.title), \(lines.detail)\(more)"
         case .clock:

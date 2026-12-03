@@ -375,37 +375,48 @@ public enum SystemStatsMenu {
         requestAccess: (@MainActor () -> Void)?)
         -> [NSMenuItem]
     {
-        var items: [NSMenuItem] = [.sectionHeader(title: "Calendar")]
+        func text(_ key: String) -> String {
+            DockWidgetText.string(key)
+        }
+        var items: [NSMenuItem] = [.sectionHeader(title: text("dock_widget_menu_calendar"))]
         switch calendar.access {
         case .granted:
             let upcoming = calendar.events.filter { $0.end > now }
             if upcoming.isEmpty {
-                items.append(self.row("No more events", "through tomorrow"))
+                items.append(self.row(
+                    text("dock_widget_strip_no_events"),
+                    text("dock_widget_strip_today_or_tomorrow")))
             }
             for event in upcoming.prefix(4) {
                 let isToday = Calendar.current.isDate(event.start, inSameDayAs: now) || event.start < now
-                let time = DockCalendarFormatting.timeRange(for: event)
-                items.append(self.row(event.title, isToday ? time : "Tomorrow, \(time)"))
+                // The same words as the widget: "Until 8:00 PM" for one in progress.
+                let time = DockCalendarFormatting.timeRange(for: event, now: now)
+                items.append(self.row(
+                    event.title,
+                    isToday ? time : DockWidgetText.format("dock_widget_menu_tomorrow_time", time)))
             }
             if upcoming.count > 4 {
-                items.append(self.row("\(upcoming.count - 4) more", "", isDetail: true))
+                items.append(self.row(
+                    DockWidgetText.format("dock_widget_menu_more_events", upcoming.count - 4),
+                    "",
+                    isDetail: true))
             }
         case .notDetermined:
-            items.append(DockMenuItem(title: "Allow Calendar Access…") {
+            items.append(DockMenuItem(title: text("dock_widget_menu_allow_calendar")) {
                 requestAccess?()
             })
         case .denied:
-            items.append(self.row("Calendar access is off", ""))
-            items.append(DockMenuItem(title: "Open Privacy Settings…") {
+            items.append(self.row(text("dock_widget_menu_calendar_off"), ""))
+            items.append(DockMenuItem(title: text("dock_widget_menu_open_privacy")) {
                 let settings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
                 if let url = URL(string: settings) {
                     NSWorkspace.shared.open(url)
                 }
             })
         case .unavailable:
-            items.append(self.row("Calendar is unavailable in this build", ""))
+            items.append(self.row(text("dock_widget_menu_calendar_unavailable"), ""))
         }
-        items.append(DockMenuItem(title: "Open Calendar") {
+        items.append(DockMenuItem(title: text("dock_widget_menu_open_calendar")) {
             let url = URL(fileURLWithPath: "/System/Applications/Calendar.app")
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         })

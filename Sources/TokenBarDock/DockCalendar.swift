@@ -74,29 +74,59 @@ public enum DockCalendarFormatting {
         -> String
     {
         if event.isAllDay {
-            return calendar.isDate(event.start, inSameDayAs: now) || event.start < now ? "TODAY" : "TOMORROW"
+            return DockWidgetText.string(
+                calendar.isDate(event.start, inSameDayAs: now) || event.start < now
+                    ? "dock_widget_strip_today"
+                    : "dock_widget_strip_tomorrow")
         }
         if event.start <= now {
-            return "NOW"
+            return DockWidgetText.string("dock_widget_strip_now")
         }
-        return calendar.isDate(event.start, inSameDayAs: now) ? "UP NEXT" : "TOMORROW"
+        return DockWidgetText.string(
+            calendar.isDate(event.start, inSameDayAs: now) ? "dock_widget_strip_up_next" : "dock_widget_strip_tomorrow")
     }
 
-    /// `11:00 – 11:45 AM`, or `All day`. The day period is written once when both times share it.
+    /// When the event happens, as short as is unambiguous.
     ///
-    /// An event that ends on a later day names that day (`11:30 PM – Wed 1:30 AM`), and one whose start and end
-    /// fall either side of a clock change shows each time's zone (`1:30 AM EDT – 1:30 AM EST`), so the range is
-    /// never mistaken for a shorter one.
-    public static func timeRange(for event: DockCalendarEvent, locale: Locale = .current, timeZone: TimeZone = .current)
+    /// - An event in progress at `now` says only when it ends: `Until 8:00 PM`, or `Until Fri 8:00 PM` when that is
+    ///   on a later day than `now`. Its start has passed, and a start time without its day read as a later one.
+    /// - Otherwise the range: `11:00 – 11:45 AM`, with the day period written once when both times share it. One that
+    ///   ends on a later day names that day (`11:30 PM – Wed 1:30 AM`), and names its start day too when that is not
+    ///   today (`Wed 11:30 PM – Thu 1:30 AM`). A range within one day leaves the day to the caption ("TOMORROW").
+    /// - A range either side of a clock change shows each time's zone (`1:30 AM EDT – 1:30 AM EST`), so it is never
+    ///   mistaken for a shorter one.
+    /// - `All day` for an all-day event.
+    ///
+    /// Without `now`, every event is read as not yet started and its start day as today.
+    public static func timeRange(
+        for event: DockCalendarEvent,
+        now: Date? = nil,
+        locale: Locale = .current,
+        timeZone: TimeZone = .current)
         -> String
     {
-        guard !event.isAllDay else { return "All day" }
+        guard !event.isAllDay else { return DockWidgetText.string("dock_widget_strip_all_day") }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         // An event that ends exactly at midnight ends with the day it started on.
         let lastMoment = event.end > event.start && event.end == calendar.startOfDay(for: event.end)
             ? event.end.addingTimeInterval(-1)
             : event.end
+        func format(_ date: Date, template: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            formatter.setLocalizedDateFormatFromTemplate(template)
+            return formatter.string(from: date)
+        }
+
+        if let now, event.start <= now {
+            let endsLaterDay = calendar.startOfDay(for: lastMoment) > calendar.startOfDay(for: now)
+            let crossesClockChange = timeZone.secondsFromGMT(for: now) != timeZone.secondsFromGMT(for: event.end)
+            let end = format(event.end, template: (endsLaterDay ? "EEE" : "") + "jmm" + (crossesClockChange ? "z" : ""))
+            return DockWidgetText.format("dock_widget_strip_until", end)
+        }
+
         let endsLaterDay = calendar.startOfDay(for: lastMoment) > calendar.startOfDay(for: event.start)
         let crossesClockChange = timeZone.secondsFromGMT(for: event.start) != timeZone.secondsFromGMT(for: event.end)
         guard endsLaterDay || crossesClockChange else {
@@ -107,15 +137,9 @@ public enum DockCalendarFormatting {
             formatter.timeStyle = .short
             return formatter.string(from: event.start, to: event.end)
         }
-        func format(_ date: Date, template: String) -> String {
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.timeZone = timeZone
-            formatter.setLocalizedDateFormatFromTemplate(template)
-            return formatter.string(from: date)
-        }
+        let startsAnotherDay = now.map { !calendar.isDate(event.start, inSameDayAs: $0) } ?? false
         let zone = crossesClockChange ? "z" : ""
-        let start = format(event.start, template: "jmm" + zone)
+        let start = format(event.start, template: (endsLaterDay && startsAnotherDay ? "EEE" : "") + "jmm" + zone)
         let end = format(event.end, template: (endsLaterDay ? "EEE" : "") + "jmm" + zone)
         return "\(start) \u{2013} \(end)"
     }

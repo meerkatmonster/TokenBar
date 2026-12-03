@@ -539,7 +539,8 @@ struct DockWidgetsDescriptionTests {
         #expect(value.contains("Fixture one"))
         // Near midnight the second event may fall on tomorrow, where it does not count.
         let sameDay = Calendar.current.isDate(now.addingTimeInterval(180), inSameDayAs: now)
-        #expect(value.contains("+1 more today") == sameDay)
+        #expect(value.contains(", 1 more today") == sameDay)
+        #expect(!value.contains("+1 more today"))
         #expect(!value.contains("+1,"))
     }
 }

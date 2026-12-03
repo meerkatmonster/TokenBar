@@ -382,6 +382,61 @@ struct DockCalendarTests {
         #expect(DockCalendarFormatting.timeRange(for: holiday, locale: locale, timeZone: zone) == "All day")
     }
 
+    private static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{2009}", with: " ")
+    }
+
+    @Test
+    func `an event in progress says only when it ends`() {
+        let locale = Locale(identifier: "en_US")
+        let zone = Self.calendar.timeZone
+        func range(_ event: DockCalendarEvent) -> String {
+            Self.plain(DockCalendarFormatting.timeRange(for: event, now: Self.now, locale: locale, timeZone: zone))
+        }
+        // Began at 9:50, ends at 10:20 today.
+        #expect(range(Self.event("Standup", startingIn: -10)) == "Until 10:20 AM")
+        // Began yesterday at 6 PM and ends tonight: the start's time without its day read as this evening.
+        #expect(range(Self.event("Offsite", startingIn: -16 * 60, lasting: 26 * 60)) == "Until 8:00 PM")
+        // Ends tomorrow: the day is named.
+        #expect(range(Self.event("Offsite", startingIn: -60, lasting: 26 * 60)) == "Until Sat 11:00 AM")
+    }
+
+    @Test
+    func `a range that spans days names both days when it does not start today`() {
+        let locale = Locale(identifier: "en_US")
+        let zone = Self.calendar.timeZone
+        func range(_ event: DockCalendarEvent) -> String {
+            Self.plain(DockCalendarFormatting.timeRange(for: event, now: Self.now, locale: locale, timeZone: zone))
+        }
+        // Tonight into tomorrow: the start is today, so only the end day is named.
+        #expect(range(Self.event("Launch", startingIn: 13 * 60 + 30, lasting: 120)) == "11:30 PM – Sat 1:30 AM")
+        // Tomorrow night into the day after: both days.
+        #expect(range(Self.event("Launch", startingIn: 37 * 60 + 30, lasting: 120)) == "Sat 11:30 PM – Sun 1:30 AM")
+        // Within tomorrow: the caption says TOMORROW, so the range stays short.
+        #expect(range(Self.event("Planning", startingIn: 24 * 60, lasting: 60)) == "10:00 – 11:00 AM")
+    }
+
+    @MainActor
+    @Test
+    func `the menu's calendar rows use the widget's words`() {
+        let offsite = Self.event("Offsite", startingIn: -16 * 60, lasting: 26 * 60)
+        let menu = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            calendar: DockCalendarSnapshot(access: .granted, events: [offsite]),
+            now: Self.now)
+        #expect(menu.items.contains { Self.plain($0.title).hasPrefix("Offsite\tUntil ") })
+
+        let empty = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            calendar: DockCalendarSnapshot(access: .granted),
+            now: Self.now)
+        #expect(empty.items.map(\.title).contains("No events\ttoday or tomorrow"))
+    }
+
     @Test
     func `the remaining count covers timed events still ahead today`() {
         let snapshot = DockCalendarSnapshot(access: .granted, events: [
