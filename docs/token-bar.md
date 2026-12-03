@@ -49,7 +49,9 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
-| `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging, and its stubbed test. |
+| `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
+| `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |
+| `Scripts/tokenbar_icon.sh`, `Scripts/tokenbar_icon.swift` | Regenerate the icon's PNG and `.icns`, `docs/token-bar-icon.png` and `docs/social-preview.png` from the SVG. |
 | `Scripts/tokenbar_dock_test.sh` | Runs the module's tests, with or without Xcode. |
 | `Scripts/tokenbar_verify.sh`, `Scripts/tokenbar_verify.swift` | Checks the panels on a running app. |
 
@@ -86,7 +88,8 @@ Hooks in upstream files, to re-check after every upstream merge:
   every build, CodexBar's too. A `CLAUDE_CODE_*` setting given to the app with `launchctl setenv` no longer reaches
   the probe either.
 - `AGENTS.md`: the Token Bar fork section.
-- `README.md`: the fork notice at the very top. Everything below it is upstream's README, unchanged.
+- `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
+  upstream's README, unchanged.
 - `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
   `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
@@ -112,6 +115,26 @@ frames once the first layout has settled.
 
 `swiftformat` and `swiftlint` are not installed on the original development Mac, so `make check` has not been run
 against the fork's code.
+
+## The icon
+
+Token Bar's icon is **The Regular**: a smiling gold coin on a red leather bar stool under a spotlight, on a plum
+squircle. Its source is `Resources/TokenBar/AppIcon/TokenBar.svg`; edit that, then run `Scripts/tokenbar_icon.sh`,
+which draws it with AppKit (no other tools) and rewrites:
+
+- `Resources/TokenBar/AppIcon/TokenBar-1024.png` and `TokenBar.icns` (16, 32, 128, 256 and 512 pt at @1x and @2x,
+  through `iconutil`);
+- `docs/token-bar-icon.png` (256 px, shown in the README's fork notice);
+- `docs/social-preview.png` (1280×640, the repository's social preview on GitHub: Settings → General → Social
+  preview; GitHub has no API for it, so upload it by hand after it changes).
+
+Upstream's `Icon.icon`, `Icon.icns` and `Sources/CodexBar/Resources/Icon-classic.icns` are left untouched so
+upstream merges stay clean. `Scripts/package_tokenbar.sh` instead copies `TokenBar.icns` over both
+`Contents/Resources/Icon.icns` (the bundle icon, `CFBundleIconFile` = `Icon`: Finder, Launchpad, notifications,
+System Settings and `NSApp.applicationIconImage`) and `Contents/Resources/Icon-classic.icns` (which
+`CodexBarApp.configureAppIconForMacOSVersion` loads as `NSApp.applicationIconImage` before macOS 26), and checks
+both by hash before publishing. The About pane and the Settings sidebar draw `NSApp.applicationIconImage`, so they
+show it too. The menu bar icon is drawn in code and does not change; Token Bar has no Dock icon (`LSUIElement`).
 
 ## Package and install
 
@@ -139,9 +162,10 @@ The rebrand and signing happen in a staging directory under `.build`. Only after
 check does it replace `Token Bar.app` in a single atomic swap, so a failed or interrupted run leaves the previous
 package untouched. The checks are: a strict deep signature verification, the designated requirement (bundle
 identifier and certificate fingerprint), the Info.plist postconditions (bundle identifier, version, build,
-`CodexBarDefaultsDomain`, the Calendar usage description, `TokenBarFeatures`, no `SUFeedURL` or `SUPublicEDKey`,
-automatic update checks and updates off), no `*Tests.bundle` or widget resource bundle left in the app, and the
-signed app-group entitlement. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
+`CodexBarDefaultsDomain`, `CodexBarTeamID`, the icon file, the Calendar and Apple Events usage descriptions,
+`TokenBarFeatures`, no `SUFeedURL` or `SUPublicEDKey`, automatic update checks and updates off), no `*Tests.bundle`
+or widget resource bundle left in the app, the signed entitlements, the Hardened Runtime and timestamp when a Team
+ID signs, and both icon files. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
 own resource bundles are renamed; symlinks and paths that resolve elsewhere are skipped, each table is validated
 after parsing, and each file is replaced atomically.
 
@@ -154,24 +178,104 @@ ad-hoc signing.
 
 ### Signing on your own Mac
 
-Token Bar has no prebuilt download, so each Mac that builds it signs it with its own identity. Two choices:
+Token Bar has no prebuilt download, so each Mac that builds it signs it with its own identity:
 
-- **A self-signed certificate (recommended).** In Keychain Access choose Keychain Access → Certificate Assistant →
+- **An Apple Development identity**, if you are in the Apple Developer Program: Xcode creates one
+  ("Apple Development: <name> (<ID>)") under Settings → Accounts. It has a Team ID, so the package gets the Hardened
+  Runtime (below).
+- **A self-signed certificate.** In Keychain Access choose Keychain Access → Certificate Assistant →
   Create a Certificate, name it `Token Bar Dev`, set Identity Type to Self-Signed Root and Certificate Type to
   Code Signing, and create it in the login keychain. The packaging script then finds it by name. Because the
   signature stays the same across rebuilds, the Accessibility and Keychain permissions you grant survive them.
 - **Ad-hoc signing.** `TOKENBAR_IDENTITY=- Scripts/package_tokenbar.sh release` needs no certificate, but macOS
   treats every rebuild as a new app and asks for the permissions again.
 
-Either way the app only runs unchallenged on the Mac that built it. Giving other people a download that opens
-without a Gatekeeper warning needs an Apple Developer ID certificate and notarization, which this repository
-does not set up. Never commit an exported identity (`.p12`); `.gitignore` excludes them.
+All three run unchallenged only on the Mac that built them, and the script says so: anything but a Developer ID
+identity prints "local build; not for public distribution; Gatekeeper on other Macs will block it until it is
+signed with Developer ID and notarized". Never commit an exported identity (`.p12`); `.gitignore` excludes them.
 
-Hardened Runtime is off for the local package. The Token Bar Dev certificate has no Team ID, and with
-`--options runtime` library validation makes dyld refuse the embedded Sparkle framework before the app reaches
-`main` ("mapping process and mapped file (non-platform) have different Team IDs"). Turning library validation off
-with an entitlement lets it start, but the runtime would then also need the calendars and Apple Events
-entitlements, and that startup path has no isolated check. Enable it with a signing identity that has a Team ID.
+Codesign uses the identity's private key once per piece of code (about twenty times), so with a real identity
+macOS asks to allow `codesign` to use the key; choose **Always Allow** on the first prompt to avoid the rest.
+
+### Team ID and the Hardened Runtime
+
+The Team ID is read from the identity's certificate: its subject's organizational unit (OU), which Apple sets to
+the team. (The parenthesised ID in an Apple Development name is the person's, not the team's.) Only the public
+certificate is read (`security find-certificate`), so this never touches the private key. Only identities Apple
+issues have one: names starting `Developer ID Application:`, `Apple Development:`, `Apple Distribution:` or
+`Mac Developer:`. `TOKENBAR_TEAM_ID` may name it instead; the script stops if it disagrees with the certificate, or
+if the identity has no Team ID (self-signed or ad-hoc). After signing, the team codesign actually recorded must be
+that team.
+
+With a Team ID, every piece of code is signed with `--options runtime` (the Hardened Runtime) and `--timestamp` (a
+secure timestamp from Apple, which needs the network; `TOKENBAR_TIMESTAMP=0` skips it for offline builds). Nothing
+is signed with `--deep`. The order, nested code first:
+
+1. any other Mach-O file in `Contents/Helpers` or `Contents/Frameworks` (none today; a nested bundle other than
+   Sparkle stops the script, because it would need its own order);
+2. Sparkle: `Autoupdate`, `Updater` and `Updater.app`, the `Downloader` and `Installer` XPC services, the
+   framework binary, its version directory and the framework;
+3. `CodexBarCLI`, `CodexBar_CodexBarCore.bundle`, `CodexBarClaudeWatchdog`, and `TokenBarPauseHelper` (with
+   its own identifier, `<bundle id>.pause-helper`);
+4. the app, with the entitlements below.
+
+The checks then confirm the Hardened Runtime flag on the app and on every nested binary, and the secure timestamp
+on the app. Without a Team ID nothing changes from before: no Hardened Runtime, no timestamp, and only the app
+group entitlement. (The self-signed Token Bar Dev certificate has no Team ID, and with `--options runtime`
+library validation makes dyld refuse the embedded Sparkle framework before `main`: "mapping process and mapped
+file (non-platform) have different Team IDs".)
+
+**Entitlements with a Team ID**, the minimum the Hardened Runtime needs. Upstream's Developer ID build
+(`Scripts/package_app.sh`, used by `Scripts/sign-and-notarize.sh`) signs only the app group (plus iCloud keys that
+need its provisioning profile); Token Bar adds two for its own features:
+
+| Entitlement | Why |
+| --- | --- |
+| `com.apple.security.application-groups` = `<TEAMID>.com.steipete.codexbar` | The group `AppGroupSupport` derives from the signature's team, as upstream signs it. |
+| `com.apple.security.personal-information.calendars` | The Calendar widget reads EventKit (`DockCalendar.swift`); the Hardened Runtime blocks calendar access without it, whatever the user allows. |
+| `com.apple.security.automation.apple-events` | Opening a terminal to run a command (`TerminalLauncher`) sends AppleScript to Terminal, iTerm or Ghostty. The packaging also adds `NSAppleEventsUsageDescription`, which macOS needs before it will ask the user (for teamless builds too). |
+
+Not needed:
+
+- `com.apple.security.cs.disable-library-validation`: every nested binary is signed by the same team. The only
+  other libraries loaded are Apple's (`dlopen` of IOKit for temperatures and of Security), which library
+  validation always allows.
+- `com.apple.security.cs.allow-jit` and `allow-unsigned-executable-memory`: nothing generates code. QuickJS (the
+  provider-plugin TypeScript transpiler) is a bytecode interpreter compiled into the app, and JavaScriptCore
+  (`JSContext`, the plugin runtime) runs without its JIT in a hardened process, as in upstream's Developer ID
+  builds, which carry neither entitlement.
+- `com.apple.security.cs.allow-dyld-environment-variables`: nothing sets `DYLD_*`. (`LSEnvironment`'s
+  `MallocLargeCache` is a libmalloc setting, and upstream ships it under the Hardened Runtime.)
+- Nothing for the pause engine or the Dock: it signals processes and reads them through libproc and the
+  Security framework's `SecCode`, never task ports; Accessibility is a privacy grant, not an entitlement.
+- No network entitlement (Token Bar is not sandboxed), and none on the helpers. Sparkle's XPC services lose their
+  own entitlements when upstream's packaging re-signs them; they never run, because Token Bar has no update feed.
+
+**The two identity kinds.** `Developer ID Application` is the release identity: with it, and only with it,
+`TOKENBAR_NOTARIZE=1` submits the staged app with `xcrun notarytool submit --keychain-profile
+"$TOKENBAR_NOTARY_PROFILE" --wait`, staples the ticket, validates it and asks Gatekeeper (`spctl`) before
+publishing. It needs the secure timestamp and a notarytool keychain profile, created once with
+`xcrun notarytool store-credentials <profile> --apple-id <apple-id> --team-id <TEAMID>`. This path is off by
+default and has not been run yet; a Developer ID build without it prints that it is not notarized.
+`Apple Development` is for local builds: hardened and team-signed, but not for distribution.
+
+**Changing identity changes the app's signature.** macOS keys the Accessibility, Calendars and Automation grants
+(and Keychain item access) to the designated requirement, which names the certificate, so after the first build
+with a new identity:
+
+- grant Accessibility again: remove the old Token Bar entry in System Settings → Privacy & Security →
+  Accessibility (or `tccutil reset Accessibility dev.tokenbar.TokenBar`), then add or allow the new one;
+- Calendars: `tccutil reset Calendar dev.tokenbar.TokenBar`, then allow it when the Calendar widget asks;
+- Automation (Terminal) is asked for on the first terminal launch;
+- Keychain items Token Bar created may ask once more; choose Always Allow.
+
+**The app group.** With a Team ID the group becomes `<TEAMID>.com.steipete.codexbar` instead of
+`TOKENBAR01.com.steipete.codexbar`, and its container changes with it. Nothing needs to move: Token Bar keeps its
+settings in its own defaults domain and its history in `~/Library/Application Support/Token Bar/`. The group holds
+only what upstream mirrors for its widget, which Token Bar removes: `widget-snapshot.json`, the widget's chosen
+provider, provider accent colours (copied from `config.json`), and a copy of **Disable Keychain access**, which
+the app reads from its own defaults first and writes to both. Each is rewritten on first launch. The old
+`~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` can be deleted.
 
 `TOKENBAR_SKIP_BUILD=1` reuses the repository's `CodexBar.app`, or a bundle at `TOKENBAR_INPUT_APP`; it accepts
 only `0` or `1`, and the configuration argument then has no effect (the script says so). Before
@@ -187,11 +291,15 @@ that is how `AppGroupSupport` recognises debug builds. `TOKENBAR_VERSION` and
 `TOKENBAR_BUILD` accept one to three dot-separated decimal components. `TOKENBAR_GROUP_PREFIX` accepts ten
 uppercase ASCII letters or digits. The script signs exactly the app group the runtime (`AppGroupSupport`) derives
 for the packaged bundle: the signature's Team ID, or `TOKENBAR_GROUP_PREFIX` for a teamless signature, then
-`.com.steipete.codexbar`, plus `.debug` when the bundle identifier contains `.debug`. Whether macOS grants a
-teamless signature that group container is not verified.
+`.com.steipete.codexbar`, plus `.debug` when the bundle identifier contains `.debug`; `CodexBarTeamID` in
+Info.plist names the same team or prefix. Whether macOS grants a teamless signature that group container is not
+verified.
 
 `Scripts/test_package_tokenbar.sh` exercises the checks against a synthetic bundle with stubbed `codesign`,
-`security`, and `otool`, so it needs no certificate and makes no Keychain access.
+`security`, and `otool`, so it needs no certificate and makes no Keychain access. Its certificates are generated
+with `openssl`. It covers the Team ID path (runtime and timestamp flags, entitlements, signing order,
+`TOKENBAR_TIMESTAMP=0`, disagreeing Team IDs), the teamless path, the identity-kind notes, the notarization
+guards (not notarization itself) and the icon.
 
 ### Install
 
@@ -236,7 +344,7 @@ Quit Token Bar (as above), then remove what you no longer want:
 | Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist`; run `defaults delete dev.tokenbar.TokenBar` so the preferences daemon forgets them too |
 | Capacity history, pause journal | `~/Library/Application Support/Token Bar/` (`paused.json`, its backup and the owner and helper records exist only while agents are paused; `pause.lock` and `pause-helper.lock` are empty lock files) |
 | Click trace | `~/Library/Logs/Token Bar/` |
-| App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID or prefix in place of `TOKENBAR01`) |
+| App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID in place of `TOKENBAR01` when a team signed it) |
 | Permissions | `tccutil reset Accessibility dev.tokenbar.TokenBar` and `tccutil reset Calendar dev.tokenbar.TokenBar` |
 
 These are shared with CodexBar, because Token Bar runs CodexBar's own code; delete them only if CodexBar is not
