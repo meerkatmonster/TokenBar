@@ -80,6 +80,23 @@ struct DockUsageModelTests {
         #expect(provider.cell(.weekly, now: Self.now).showsTrack)
     }
 
+    @MainActor
+    @Test
+    func `a missing balance or spend window shows a dash, and the hover text names it`() {
+        let window = DockUsageWindow(percentLeft: 30)
+        var provider = DockProviderUsage(
+            id: "example", name: "Example", tint: .systemTeal, session: window, updatedAt: Self.now,
+            sessionName: "Spend", weeklyName: "Balance")
+        #expect(provider.cell(.weekly, now: Self.now) == .unavailable)
+        #expect(provider.cell(.weekly, now: Self.now).showsTrack)
+        let summary = DockUsageFormatting.summary(for: DockPanelSnapshot(providers: [provider]), now: Self.now)
+        #expect(summary.contains("Example isn't reporting a “Balance” limit right now"))
+        // The session and week under their other names still read "No limit".
+        provider.sessionName = "5-hour"
+        provider.weeklyName = "Weekly"
+        #expect(provider.cell(.weekly, now: Self.now) == .noLimit)
+    }
+
     @Test
     func `an omitted limit is worded for its provider and window`() {
         func sentence(

@@ -170,9 +170,11 @@ public enum DockUsageWindowKind: Equatable, Sendable {
 /// What one provider's session or weekly position shows.
 enum DockUsageCell: Equatable {
     case measured(DockUsageWindow)
-    /// A fresh reading reported the other window but not this one: the provider sets no such limit right now.
+    /// A fresh reading reported the other window but not this one, and the windows are a session and a week: the
+    /// provider sets no such limit right now.
     case noLimit
-    /// Nothing to go on: no reading yet, or the one held failed or is out of date.
+    /// Nothing to go on: no reading yet, the one held failed or is out of date, or the missing window is something
+    /// like a balance, whose absence does not mean there is no limit.
     case unavailable
 
     var showsTrack: Bool {
@@ -190,10 +192,19 @@ extension DockProviderUsage {
 
     func cell(_ kind: DockUsageWindowKind, now: Date) -> DockUsageCell {
         if let window = self.window(kind) { return .measured(window) }
-        guard self.updatedAt != nil, !self.isOutdated(now: now), self.session != nil || self.weekly != nil else {
-            return .unavailable
-        }
-        return .noLimit
+        return self.omitsWindow(kind, now: now) && self.hasSessionAndWeeklyWindows ? .noLimit : .unavailable
+    }
+
+    /// Whether a fresh reading reported the other window and left this one out.
+    func omitsWindow(_ kind: DockUsageWindowKind, now: Date) -> Bool {
+        self.window(kind) == nil && self.updatedAt != nil && !self.isOutdated(now: now)
+            && (self.session != nil || self.weekly != nil)
+    }
+
+    /// Whether the two windows are a session and a week by the provider's own names.
+    var hasSessionAndWeeklyWindows: Bool {
+        ["session", "5-hour"].contains((self.sessionName ?? "Session").lowercased())
+            && (self.weeklyName ?? "Weekly").lowercased() == "weekly"
     }
 }
 
@@ -282,10 +293,10 @@ public enum DockUsageFormatting {
                         text += " (\(Self.resetDescription(at: resetsAt, now: now)))"
                     }
                     limits.append(text)
-                case .noLimit:
-                    omissions.append(Self.noLimitDescription(kind, provider: provider))
-                case .unavailable:
-                    break
+                case .noLimit, .unavailable:
+                    if provider.omitsWindow(kind, now: now) {
+                        omissions.append(Self.noLimitDescription(kind, provider: provider))
+                    }
                 }
             }
             let detail = limits.isEmpty ? "no data" : limits.joined(separator: ", ")
@@ -296,13 +307,11 @@ public enum DockUsageFormatting {
         }.joined(separator: "\n")
     }
 
-    /// Why a position reads "No limit". The session and weekly sentences are only used for windows that are
-    /// called that; a provider with other windows ("Balance", "Spend") has the missing one named.
+    /// Why a window a fresh reading left out is missing. The session and weekly sentences are only used for windows
+    /// that are called that; a provider with other windows ("Balance", "Spend") has the missing one named.
     static func noLimitDescription(_ kind: DockUsageWindowKind, provider: DockProviderUsage) -> String {
-        let sessionName = provider.sessionName ?? "Session"
-        let weeklyName = provider.weeklyName ?? "Weekly"
-        guard ["session", "5-hour"].contains(sessionName.lowercased()), weeklyName.lowercased() == "weekly" else {
-            let missing = kind == .session ? sessionName : weeklyName
+        guard provider.hasSessionAndWeeklyWindows else {
+            let missing = kind == .session ? provider.sessionName ?? "Session" : provider.weeklyName ?? "Weekly"
             return DockUsageText.format("dock_usage_no_named_limit", provider.name, missing)
         }
         let key = switch kind {
