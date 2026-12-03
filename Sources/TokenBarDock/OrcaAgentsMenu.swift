@@ -122,7 +122,9 @@ public enum OrcaAgentsMenu {
         actions: OrcaAgentsMenuActions)
     {
         menu.addItem(.sectionHeader(title: DockAgentsText.string("dock_agents_menu_title")))
-        for line in self.statusLines(snapshot: snapshot, peak: peak, isSlow: freshness.isSlow, now: now) {
+        for line in self.statusLines(
+            snapshot: snapshot, peak: peak, isSlow: freshness.isSlow, isPaused: pause.isPaused, now: now)
+        {
             menu.addItem(AgentMenuParts.note(line))
         }
         for line in self.freshnessLines(freshness, status: snapshot.status, takenAt: snapshot.takenAt, now: now) {
@@ -180,14 +182,23 @@ public enum OrcaAgentsMenu {
 
     // MARK: - Sections
 
-    /// "7 active now · peak today 12 at 14:05", or why there is no count.
+    /// "7 active now · peak today 12 at 14:05", or why there is no count. While paused the active count is left
+    /// out, as in the hover text: Orca still counts the paused agents as working.
     static func statusLines(
         snapshot: OrcaAgentsSnapshot,
         peak: OrcaAgentsPeak,
         isSlow: Bool = false,
+        isPaused: Bool = false,
         now: Date) -> [String]
     {
         let peakText = self.peakText(peak)
+        if isPaused, snapshot.status == .ready || snapshot.status == .unreachable {
+            return [
+                snapshot.status == .unreachable
+                    ? DockAgentsText.string(isSlow ? "dock_agents_menu_slow" : "dock_agents_menu_not_answering") : nil,
+                peak.count > 0 ? peakText.capitalizedFirst : nil,
+            ].compactMap(\.self)
+        }
         switch snapshot.status {
         case .ready:
             return [DockAgentsText.format("dock_agents_menu_active_now", snapshot.activeCount, peakText)]

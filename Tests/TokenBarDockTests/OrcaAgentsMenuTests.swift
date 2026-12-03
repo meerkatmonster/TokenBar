@@ -268,6 +268,9 @@ struct OrcaAgentsMenuTests {
         let lines = Self.lines(menu)
 
         #expect(lines.contains("9 agents paused for 12 min"))
+        // Orca still counts paused agents as working, so the menu does not repeat that count.
+        #expect(!lines.contains { $0.contains("active now") })
+        #expect(lines.contains { $0.hasPrefix("Peak today 12 at ") })
         #expect(!lines.contains("Pause All Agents…"))
         Self.choose(Self.item(menu, titled: "Resume All Agents"))
         #expect(recorder.commands == ["resume"])
