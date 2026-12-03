@@ -260,22 +260,34 @@ struct DockAgentsSectionTests {
     }
 
     @Test
-    func `the pause glyph shows only when there is something to pause or a pause went wrong`() throws {
-        func glyph(_ summary: DockAgentsSummary) throws -> CGRect? {
-            let view = Self.view(tiles: 6, agents: summary)
+    func `the pause glyph shows only in a full section with agents running`() throws {
+        func glyph(_ summary: DockAgentsSummary, tiles: Int = 6) throws -> CGRect? {
+            let view = Self.view(tiles: tiles, agents: summary)
             return try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) }).glyph
         }
         #expect(try glyph(Self.summary()) != nil)
         #expect(try glyph(Self.summary(.notRunning)) == nil)
         #expect(try glyph(Self.summary(pause: .pausing)) == nil)
-        #expect(try glyph(Self.summary(.notRunning, pause: .failed(message: "Could not resume 1 agent."))) != nil)
+        // A pause that went wrong has its Resume control instead.
+        #expect(try glyph(Self.summary(pause: .failed(message: "Could not resume 1 agent."))) == nil)
         // Narrow sections have no glyph; the Agents menu and the accessibility actions still pause.
-        let narrow = Self.view(tiles: 3, agents: Self.summary())
-        #expect(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph == nil)
-        // A pause that went wrong may have left agents frozen, so even a narrow section says so.
-        narrow.snapshot.agents = Self.summary(pause: .failed(message: "Could not resume 1 agent."))
-        let alert = try #require(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph)
-        #expect(narrow.agentsHitTarget(at: CGPoint(x: alert.midX, y: alert.midY)) == .pauseButton)
+        #expect(try glyph(Self.summary(), tiles: 3) == nil)
+    }
+
+    @Test(arguments: [DockEdge.bottom, .left], [3, 4, 6])
+    func `a pause that went wrong keeps the active count and offers Resume`(edge: DockEdge, tiles: Int) throws {
+        // Even with Orca gone, agents may still be frozen.
+        for status in [OrcaFeedStatus.ready, .notRunning] {
+            let view = Self.view(tiles: tiles, edge: edge, agents: Self.summary(
+                status, attention: Self.busy, pause: .failed(message: "Could not resume 1 agent.")))
+            let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+            #expect(inner.rowContents.first == .active)
+            #expect(inner.rowContents.last == .resume)
+            let resume = try #require(inner.resume)
+            #expect(view.agentsHitTarget(at: CGPoint(x: resume.midX, y: resume.midY)) == .resumeButton)
+            #expect(view.toolTipRegions.map(\.part).contains(.resumeButton))
+            #expect(view.toolTipText(for: .resumeButton).contains("Could not resume 1 agent."))
+        }
     }
 
     // MARK: - Hit-testing and click routing

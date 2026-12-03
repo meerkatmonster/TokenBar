@@ -3031,6 +3031,8 @@
 "dock_agents_header" = "Ajanlar";
 "dock_agents_header_paused" = "Duraklatıldı";
 "dock_agents_header_still_paused" = "Hâlâ duraklatıldı";
+"dock_agents_header_pause_problem" = "Duraklatma sorunu";
+"dock_agents_header_problem" = "Sorun";
 "dock_agents_header_pausing" = "Duraklatılıyor…";
 "dock_agents_header_resuming" = "Sürdürülüyor…";
 "dock_agents_row_active" = "etkin";

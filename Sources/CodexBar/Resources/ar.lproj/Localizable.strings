@@ -3032,6 +3032,8 @@
 "dock_agents_header" = "الوكلاء";
 "dock_agents_header_paused" = "متوقف مؤقتًا";
 "dock_agents_header_still_paused" = "ما زال متوقفًا";
+"dock_agents_header_pause_problem" = "مشكلة في الإيقاف";
+"dock_agents_header_problem" = "مشكلة";
 "dock_agents_header_pausing" = "جارٍ الإيقاف…";
 "dock_agents_header_resuming" = "جارٍ الاستئناف…";
 "dock_agents_row_active" = "نشط";

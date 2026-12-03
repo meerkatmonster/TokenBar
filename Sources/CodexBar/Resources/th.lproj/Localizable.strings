@@ -3030,6 +3030,8 @@
 "dock_agents_header" = "เอเจนต์";
 "dock_agents_header_paused" = "หยุดชั่วคราว";
 "dock_agents_header_still_paused" = "ยังหยุดอยู่";
+"dock_agents_header_pause_problem" = "การหยุดมีปัญหา";
+"dock_agents_header_problem" = "ปัญหา";
 "dock_agents_header_pausing" = "กำลังหยุด…";
 "dock_agents_header_resuming" = "กำลังทำต่อ…";
 "dock_agents_row_active" = "ทำงาน";

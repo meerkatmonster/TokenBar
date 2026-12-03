@@ -3020,6 +3020,8 @@
 "dock_agents_header" = "代理";
 "dock_agents_header_paused" = "已暂停";
 "dock_agents_header_still_paused" = "仍在暂停";
+"dock_agents_header_pause_problem" = "暂停出错";
+"dock_agents_header_problem" = "出错";
 "dock_agents_header_pausing" = "正在暂停…";
 "dock_agents_header_resuming" = "正在恢复…";
 "dock_agents_row_active" = "活跃";

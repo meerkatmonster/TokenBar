@@ -3028,6 +3028,8 @@
 "dock_agents_header" = "エージェント";
 "dock_agents_header_paused" = "一時停止中";
 "dock_agents_header_still_paused" = "まだ一時停止中";
+"dock_agents_header_pause_problem" = "一時停止の問題";
+"dock_agents_header_problem" = "問題";
 "dock_agents_header_pausing" = "停止中…";
 "dock_agents_header_resuming" = "再開中…";
 "dock_agents_row_active" = "稼働中";

@@ -3025,6 +3025,8 @@
 "dock_agents_header" = "Agents";
 "dock_agents_header_paused" = "Gepauzeerd";
 "dock_agents_header_still_paused" = "Nog gepauzeerd";
+"dock_agents_header_pause_problem" = "Pauzeprobleem";
+"dock_agents_header_problem" = "Probleem";
 "dock_agents_header_pausing" = "Pauzeren…";
 "dock_agents_header_resuming" = "Hervatten…";
 "dock_agents_row_active" = "actief";

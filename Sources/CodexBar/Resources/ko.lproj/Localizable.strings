@@ -2996,6 +2996,8 @@
 "dock_agents_header" = "에이전트";
 "dock_agents_header_paused" = "일시 정지됨";
 "dock_agents_header_still_paused" = "아직 일시 정지";
+"dock_agents_header_pause_problem" = "일시 정지 문제";
+"dock_agents_header_problem" = "문제";
 "dock_agents_header_pausing" = "정지 중…";
 "dock_agents_header_resuming" = "재개 중…";
 "dock_agents_row_active" = "활성";

@@ -204,11 +204,11 @@ enum DockAgentsRow: Equatable {
     case attention(Int)
     /// "+N more need you", for the attention items past the rows.
     case more(Int)
-    /// While paused: how many agents are frozen.
+    /// While paused: how many agents are paused.
     case frozen
     /// While paused, on a side Dock whose header has no room for it: how long, or how long is left.
     case pauseTime
-    /// While paused: the Resume control.
+    /// While paused, and after a pause that went wrong: the Resume control.
     case resume
 }
 
@@ -217,17 +217,18 @@ struct DockAgentsSectionLayout: Equatable {
     var header: CGRect?
     var rows: [CGRect]
     var rowContents: [DockAgentsRow]
-    /// The pause glyph (an alert mark after a failed pause) in the header, and where a click on it may land.
+    /// The pause glyph in the header, and where a click on it may land.
     var glyph: CGRect?
     var glyphHitRect: CGRect?
-    /// The Resume control while paused, and where a click on it may land.
+    /// The Resume control, and where a click on it may land.
     var resume: CGRect?
     var resumeHitRect: CGRect?
 
     /// Two rows beside the halves; three on a side Dock, which has height to spare but no width for counts in
-    /// the header.
-    static func rowCount(style: DockAgentsStyle, edge: DockEdge) -> Int {
-        style == .full && !edge.isHorizontal ? 3 : 2
+    /// the header. A narrow side section takes the third row only while paused, for the time.
+    static func rowCount(style: DockAgentsStyle, edge: DockEdge, pause: AgentPauseState) -> Int {
+        guard !edge.isHorizontal else { return 2 }
+        return style == .full || pause.isPaused ? 3 : 2
     }
 
     /// The attention items shown as rows and the "+N" count, for `capacity` rows.
@@ -244,13 +245,19 @@ struct DockAgentsSectionLayout: Equatable {
         (summary.status == .ready || summary.status == .unreachable) && !summary.attention.isEmpty
     }
 
-    /// Whether the header shows the pause glyph: there is something to pause, or a pause went wrong.
-    static func showsGlyph(_ summary: DockAgentsSummary) -> Bool {
-        switch summary.pause {
-        case .failed: true
-        case .running: summary.status != .notRunning && summary.status != .notInstalled
-        case .pausing, .paused, .resuming: false
+    /// Whether there may be agents to pause: Orca answered, or stopped answering while its last count stands.
+    static func mayHaveAgents(_ summary: DockAgentsSummary) -> Bool {
+        switch summary.status {
+        case .ready: true
+        case .unreachable: summary.isCountKnown
+        case .notRunning, .formatChanged, .notInstalled: false
         }
+    }
+
+    /// Whether the header shows the pause glyph: agents run, and there may be some to pause. A pause that is
+    /// under way or went wrong has its Resume control instead.
+    static func showsGlyph(_ summary: DockAgentsSummary) -> Bool {
+        summary.pause == .running && self.mayHaveAgents(summary)
     }
 
     init(
@@ -274,7 +281,7 @@ struct DockAgentsSectionLayout: Equatable {
             rowsArea.size.height -= headerHeight + 3 * scale
         }
         let rowGap = 2 * scale
-        let rowCount = Self.rowCount(style: style, edge: edge)
+        let rowCount = Self.rowCount(style: style, edge: edge, pause: summary.pause)
         let rowHeight = max(0, (rowsArea.height - rowGap * CGFloat(rowCount - 1)) / CGFloat(rowCount))
         self.rows = (0..<rowCount).map { index in
             CGRect(
@@ -284,8 +291,13 @@ struct DockAgentsSectionLayout: Equatable {
                 height: rowHeight)
         }
 
+        var failed = false
+        if case .failed = summary.pause { failed = true }
         if summary.pause.isPaused {
             self.rowContents = rowCount == 3 ? [.frozen, .pauseTime, .resume] : [.frozen, .resume]
+        } else if failed {
+            // Agents may still be frozen: the way out takes the last row, and the active count keeps the first.
+            self.rowContents = rowCount == 3 ? [.active, .peak, .resume] : [.active, .resume]
         } else if style == .full, Self.showsAttention(summary) {
             if rowCount == 3 {
                 // The active count keeps the first row; the peak stays while there is room for it.
@@ -300,18 +312,15 @@ struct DockAgentsSectionLayout: Equatable {
             self.rowContents = [.active, .peak]
         }
 
-        // Narrow sections have no pause glyph, but a pause that went wrong (agents may still be frozen) always
-        // shows its alert mark.
-        var failed = false
-        if case .failed = summary.pause { failed = true }
-        if style == .full || failed, let header = self.header, Self.showsGlyph(summary) {
+        // Narrow sections have no pause glyph; the Agents menu and the accessibility actions still pause.
+        if style == .full, let header = self.header, Self.showsGlyph(summary) {
+            let side = (9 * scale).rounded()
             let font = NSFont.systemFont(ofSize: 7.5 * scale, weight: .semibold)
-            let baseline = header.minY - font.descender
-            let size = CGSize(width: (5.2 * scale).rounded(), height: font.capHeight.rounded())
-            let glyph = CGRect(x: section.maxX - size.width, y: baseline, width: size.width, height: size.height)
-            self.glyph = glyph
+            // Centred on the title's capitals.
+            let midY = header.minY - font.descender + font.capHeight / 2
+            self.glyph = CGRect(x: section.maxX - side, y: midY - side / 2, width: side, height: side)
             let top = edge.isHorizontal ? bounds.maxY : header.maxY + 1.5 * scale
-            let minX = glyph.minX - 6 * scale
+            let minX = section.maxX - (5.2 * scale).rounded() - 6 * scale
             self.glyphHitRect = CGRect(
                 x: minX,
                 y: header.minY - 1.5 * scale,
@@ -319,7 +328,7 @@ struct DockAgentsSectionLayout: Equatable {
                 height: top - header.minY + 1.5 * scale)
         }
 
-        if summary.pause.isPaused, let row = self.rows.last {
+        if self.rowContents.last == .resume, let row = self.rows.last {
             let height = min(row.height, (13 * scale).rounded())
             let resume = CGRect(x: row.minX, y: row.midY - height / 2, width: row.width, height: height)
             self.resume = resume
@@ -389,28 +398,36 @@ extension DockUsageContentView {
             edge: self.edge)
         if let header = inner.header {
             self.drawAgentsHeader(in: header, inner: inner, style: style, summary: summary, now: now)
-        } else if case .failed = summary.pause {
-            // No header at this size, so no alert glyph: mark the section's corner, since agents may be frozen.
-            self.drawFailureMark(in: section)
         }
 
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()
         defer { context.restoreGState() }
-        if summary.isDimmed {
-            // The same dimming as a provider row whose figures are out of date.
-            context.setAlpha(0.45)
-        }
         for (row, content) in zip(inner.rows, inner.rowContents) {
+            context.saveGState()
+            defer { context.restoreGState() }
+            if summary.isDimmed, content != .resume {
+                // The same dimming as a provider row whose figures are out of date. Resume is a control, not a
+                // reading, so it stays as it is.
+                context.setAlpha(0.45)
+            }
             switch content {
             case .active:
                 let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
+                var label = DockAgentsText.string(
+                    style == .narrow ? "dock_agents_row_now" : "dock_agents_row_active")
+                var labelColor = NSColor.secondaryLabelColor
+                if case .failed = summary.pause, inner.header == nil {
+                    // No header at this size to say a pause went wrong, so the row marks it.
+                    label = "!"
+                    labelColor = .systemRed
+                }
                 self.drawAgentsCountRow(
                     in: row,
-                    labels: [DockAgentsText.string(
-                        style == .narrow ? "dock_agents_row_now" : "dock_agents_row_active")],
+                    labels: [label],
                     value: self.agentsCountText(summary.activeCount, summary: summary),
                     color: .labelColor,
+                    labelColor: labelColor,
                     dot: dot)
             case .peak:
                 self.drawAgentsCountRow(
@@ -462,7 +479,7 @@ extension DockUsageContentView {
         let trailing = inner.glyph.map { $0.minX - 4 * scale } ?? header.maxX
 
         if let glyph = inner.glyph {
-            self.drawHeaderGlyph(in: glyph, summary: summary, isHovered: self.hoveredAgentsTarget == .pauseButton)
+            self.drawHeaderGlyph(in: glyph, isHovered: self.hoveredAgentsTarget == .pauseButton)
         }
 
         if case .paused = summary.pause {
@@ -496,6 +513,17 @@ extension DockUsageContentView {
                     timeText.draw(at: CGPoint(x: trailing - timeText.size().width, y: header.minY))
                 }
                 break
+            }
+            return
+        }
+
+        if case .failed = summary.pause {
+            // In words, so a pause that may have left agents frozen cannot pass for a normal section.
+            let keys = style == .full ? ["dock_agents_header_pause_problem", "dock_agents_header_problem"]
+                : ["dock_agents_header_problem"]
+            let titles = keys.map { self.headerText(DockAgentsText.string($0), color: .systemRed) }
+            if let title = titles.first(where: { $0.size().width <= header.width }) ?? titles.last {
+                self.drawClipped(title, at: origin, maxX: header.maxX)
             }
             return
         }
@@ -569,37 +597,24 @@ extension DockUsageContentView {
         return text
     }
 
-    /// A red "!" in the section's top-right corner, for sizes without a header.
-    private func drawFailureMark(in section: CGRect) {
-        let scale = self.metrics.scale
-        let font = NSFont.systemFont(ofSize: 8 * scale, weight: .heavy)
-        let mark = NSAttributedString(string: "!", attributes: [
-            .font: font,
-            .foregroundColor: NSColor.systemRed,
-        ])
-        let size = mark.size()
-        mark.draw(at: CGPoint(x: section.maxX - size.width, y: section.maxY - size.height))
-    }
-
-    /// Two bars for pause, or an alert mark after a pause went wrong.
-    private func drawHeaderGlyph(in glyph: CGRect, summary: DockAgentsSummary, isHovered: Bool) {
+    /// The pause control: the system's pause-in-a-circle, so it reads as a button and not as a numeral.
+    private func drawHeaderGlyph(in glyph: CGRect, isHovered: Bool) {
         let scale = self.metrics.scale
         if isHovered {
             let wash = glyph.insetBy(dx: -3 * scale, dy: -2.5 * scale)
             NSColor.labelColor.withAlphaComponent(0.14).setFill()
             NSBezierPath(roundedRect: wash, xRadius: 2.5 * scale, yRadius: 2.5 * scale).fill()
         }
-        if case .failed = summary.pause {
-            let mark = NSAttributedString(string: "!", attributes: [
-                .font: NSFont.systemFont(ofSize: 8.5 * scale, weight: .heavy),
-                .foregroundColor: NSColor.systemRed,
-            ])
-            let size = mark.size()
-            let font = NSFont.systemFont(ofSize: 8.5 * scale, weight: .heavy)
-            mark.draw(at: CGPoint(x: glyph.midX - size.width / 2, y: glyph.minY + font.descender))
-            return
-        }
-        self.drawPauseBars(in: glyph, color: isHovered ? .labelColor : .secondaryLabelColor)
+        let color: NSColor = isHovered ? .labelColor : .secondaryLabelColor
+        self.agentsSymbol("pause.circle", pointSize: glyph.height, weight: .semibold, color: color)?
+            .draw(in: glyph)
+    }
+
+    /// A system symbol in one colour.
+    func agentsSymbol(_ name: String, pointSize: CGFloat, weight: NSFont.Weight, color: NSColor) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(
+            NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [color])))
     }
 
     func drawPauseBars(in rect: CGRect, color: NSColor) {
@@ -775,14 +790,21 @@ extension DockUsageContentView {
         }
     }
 
-    /// A capsule button: a play triangle and "Resume". After the reminder time it turns orange, without animating.
+    /// A capsule button: a play triangle and "Resume". After the reminder time it turns orange, and after a pause
+    /// that went wrong red, without animating.
     private func drawResumeControl(in rect: CGRect, summary: DockAgentsSummary, now: Date, isHovered: Bool) {
         let scale = self.metrics.scale
         let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
         let radius = rect.height / 2
-        let fill: NSColor = reminder
-            ? NSColor.systemOrange.withAlphaComponent(isHovered ? 0.42 : 0.3)
-            : NSColor.labelColor.withAlphaComponent(isHovered ? 0.2 : 0.11)
+        var failed = false
+        if case .failed = summary.pause { failed = true }
+        let fill: NSColor = if failed {
+            NSColor.systemRed.withAlphaComponent(isHovered ? 0.38 : 0.25)
+        } else if reminder {
+            NSColor.systemOrange.withAlphaComponent(isHovered ? 0.42 : 0.3)
+        } else {
+            NSColor.labelColor.withAlphaComponent(isHovered ? 0.2 : 0.11)
+        }
         fill.setFill()
         NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
 

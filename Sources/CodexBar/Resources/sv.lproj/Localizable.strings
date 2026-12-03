@@ -3027,6 +3027,8 @@
 "dock_agents_header" = "Agenter";
 "dock_agents_header_paused" = "Pausad";
 "dock_agents_header_still_paused" = "Fortfarande pausad";
+"dock_agents_header_pause_problem" = "Pausproblem";
+"dock_agents_header_problem" = "Problem";
 "dock_agents_header_pausing" = "Pausar…";
 "dock_agents_header_resuming" = "Återupptar…";
 "dock_agents_row_active" = "aktiva";

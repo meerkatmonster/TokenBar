@@ -3032,6 +3032,8 @@
 "dock_agents_header" = "عامل‌ها";
 "dock_agents_header_paused" = "مکث شده";
 "dock_agents_header_still_paused" = "هنوز مکث";
+"dock_agents_header_pause_problem" = "مشکل در مکث";
+"dock_agents_header_problem" = "مشکل";
 "dock_agents_header_pausing" = "در حال مکث…";
 "dock_agents_header_resuming" = "در حال ادامه…";
 "dock_agents_row_active" = "فعال";

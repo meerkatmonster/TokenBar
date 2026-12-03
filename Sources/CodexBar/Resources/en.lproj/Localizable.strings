@@ -3033,6 +3033,8 @@
 "dock_agents_header" = "Agents";
 "dock_agents_header_paused" = "Paused";
 "dock_agents_header_still_paused" = "Still paused";
+"dock_agents_header_pause_problem" = "Pause problem";
+"dock_agents_header_problem" = "Problem";
 "dock_agents_header_pausing" = "Pausing…";
 "dock_agents_header_resuming" = "Resuming…";
 "dock_agents_row_active" = "active";

@@ -3029,6 +3029,8 @@
 "dock_agents_header" = "Tác tử";
 "dock_agents_header_paused" = "Đã tạm dừng";
 "dock_agents_header_still_paused" = "Vẫn tạm dừng";
+"dock_agents_header_pause_problem" = "Lỗi tạm dừng";
+"dock_agents_header_problem" = "Lỗi";
 "dock_agents_header_pausing" = "Đang tạm dừng…";
 "dock_agents_header_resuming" = "Đang tiếp tục…";
 "dock_agents_row_active" = "hoạt động";

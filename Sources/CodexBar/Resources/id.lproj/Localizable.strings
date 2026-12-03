@@ -3030,6 +3030,8 @@
 "dock_agents_header" = "Agen";
 "dock_agents_header_paused" = "Dijeda";
 "dock_agents_header_still_paused" = "Masih dijeda";
+"dock_agents_header_pause_problem" = "Jeda bermasalah";
+"dock_agents_header_problem" = "Masalah";
 "dock_agents_header_pausing" = "Menjeda…";
 "dock_agents_header_resuming" = "Melanjutkan…";
 "dock_agents_row_active" = "aktif";

@@ -3032,6 +3032,8 @@
 "dock_agents_header" = "Agenci";
 "dock_agents_header_paused" = "Wstrzymano";
 "dock_agents_header_still_paused" = "Nadal wstrzymano";
+"dock_agents_header_pause_problem" = "Błąd pauzy";
+"dock_agents_header_problem" = "Błąd";
 "dock_agents_header_pausing" = "Wstrzymywanie…";
 "dock_agents_header_resuming" = "Wznawianie…";
 "dock_agents_row_active" = "aktywni";

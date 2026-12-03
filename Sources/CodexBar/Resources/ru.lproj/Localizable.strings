@@ -3029,6 +3029,8 @@
 "dock_agents_header" = "Агенты";
 "dock_agents_header_paused" = "Пауза";
 "dock_agents_header_still_paused" = "Всё ещё пауза";
+"dock_agents_header_pause_problem" = "Сбой паузы";
+"dock_agents_header_problem" = "Сбой";
 "dock_agents_header_pausing" = "Пауза…";
 "dock_agents_header_resuming" = "Возобновление…";
 "dock_agents_row_active" = "активны";

@@ -3006,6 +3006,8 @@
 "dock_agents_header" = "代理";
 "dock_agents_header_paused" = "已暫停";
 "dock_agents_header_still_paused" = "仍在暫停";
+"dock_agents_header_pause_problem" = "暫停出錯";
+"dock_agents_header_problem" = "出錯";
 "dock_agents_header_pausing" = "正在暫停…";
 "dock_agents_header_resuming" = "正在恢復…";
 "dock_agents_row_active" = "活躍";
