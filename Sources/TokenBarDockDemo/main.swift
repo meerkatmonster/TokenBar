@@ -11,6 +11,7 @@ import TokenBarDock
 //       [--agents idle|busy|many|ended|paused|reminder|timed|not-running|unreachable|format-changed|pause-failed|all]
 //       [--no-attention] [--a11y reduce-motion,increase-contrast,reduce-transparency]
 //       [--attention-tour <folder>] [--switch-agents-after SECONDS SAMPLE]
+//       [--temperature-sample] [--temperature-tour <folder>]
 //
 // With only Command Line Tools installed, add `--build-system native` after `swift run`. `--dock-tile-size`
 // previews another Dock size on the Dock's real edge, bottom or side. Usage numbers are sample data; the widget
@@ -23,6 +24,10 @@ import TokenBarDock
 // that off, and `--a11y` pretends the named system display settings are on. `--attention-tour <folder>` lays a plain
 // light and dark backdrop behind the usage panel, saves screenshots of each severity, width and display setting to
 // the folder, then quits.
+//
+// `--temperature-sample` shows a made-up week of temperature history; without it the demo records the live readings in
+// memory only, never to a file. `--temperature-tour <folder>` uses the sample, saves screenshots of the widget strip,
+// the widget menu and its Temperature History submenu to the folder, then quits.
 
 struct DemoOptions {
     var tiles = 2
@@ -52,6 +57,10 @@ struct DemoOptions {
     var attentionTourFolder: String?
     /// Switches to another AGENTS sample once, after a delay: for measuring the panel before and after a change.
     var agentsSwitch: (after: Double, sample: DemoAgents)?
+    /// Shows made-up temperature history instead of what this run records.
+    var usesTemperatureSample = false
+    /// Where the temperature tour saves its screenshots.
+    var temperatureTourFolder: String?
 
     init(arguments: [String]) {
         var iterator = arguments.dropFirst().makeIterator()
@@ -99,6 +108,11 @@ struct DemoOptions {
                 self.attentionTourFolder = iterator.next()
                 self.overFullScreen = true
                 self.showsStats = false
+            case "--temperature-sample": self.usesTemperatureSample = true
+            case "--temperature-tour":
+                self.temperatureTourFolder = iterator.next()
+                self.usesTemperatureSample = true
+                self.overFullScreen = true
             case "--widgets":
                 self.widgets = (iterator.next() ?? "").split(separator: ",")
                     .compactMap { DockWidgetKind(rawValue: String($0)) }
@@ -122,6 +136,9 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
     private let statsController: DockPanelController
     private let statsMonitor = SystemStatsMonitor()
     private var attentionTour: AttentionTour?
+    private var temperatureTour: TemperatureTour?
+    /// In memory only: the demo never reads or writes the history file.
+    private let temperatureRecorder = TemperatureRecorder(fileURL: nil)
 
     init(options: DemoOptions) {
         self.options = options
@@ -175,17 +192,19 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
         self.controller.show()
 
         if self.options.showsStats {
+            self.temperatureRecorder.start()
+            self.statsController.temperatureOverview = self.temperatureOverview
             self.statsMonitor.onUpdate = { [weak self] snapshot in
                 guard let self else { return }
                 self.statsController.systemStatsHistory = self.statsMonitor.history
+                self.temperatureRecorder.record(snapshot.temperature, uptime: snapshot.uptime)
+                self.statsController.temperatureOverview = self.temperatureOverview
                 self.statsController.systemStats = snapshot
             }
             self.statsMonitor.start()
             self.statsController.onClick = { [weak self] in
                 guard let self else { return }
-                self.statsController.popUp(menu: SystemStatsMenu.make(
-                    snapshot: self.statsController.systemStats,
-                    calendar: self.statsController.calendar))
+                self.statsController.popUp(menu: self.statsMenu())
             }
             self.statsController.menuProvider = { [weak self] in
                 self?.contextMenu()
@@ -218,6 +237,13 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
                 fflush(stdout)
             }
         }
+        if let folder = self.options.temperatureTourFolder {
+            self.temperatureTour = TemperatureTour(
+                panel: self.statsController,
+                menu: { [weak self] in self?.statsMenu() ?? NSMenu() },
+                folder: folder)
+            self.temperatureTour?.start()
+        }
         if let folder = self.options.attentionTourFolder {
             self.attentionTour = AttentionTour(delegate: self, folder: folder)
             self.attentionTour?.start()
@@ -228,6 +254,45 @@ final class DemoDelegate: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    private var temperatureOverview: TemperatureOverview {
+        self.options.usesTemperatureSample ? Self.sampleTemperatures(now: Date()) : self.temperatureRecorder.overview
+    }
+
+    private func statsMenu() -> NSMenu {
+        SystemStatsMenu.make(
+            snapshot: self.statsController.systemStats,
+            calendar: self.statsController.calendar,
+            temperature: self.temperatureOverview)
+    }
+
+    /// A made-up week: a hot afternoon today, a quiet day, a day without readings, and one that ran hot.
+    private static func sampleTemperatures(now: Date) -> TemperatureOverview {
+        let calendar = Calendar.current
+        let samples: [(daysAgo: Int, peak: Double, hour: Int, minute: Int, warm: Double, hot: Double)] = [
+            (0, 98.2, 14, 5, 26 * 60, 12 * 60),
+            (1, 91.4, 16, 40, 4 * 60, 0),
+            (2, 72.8, 11, 15, 0, 0),
+            (4, 101.6, 15, 22, 71 * 60, 38 * 60),
+            (5, 84.0, 9, 3, 0, 0),
+            (6, 96.1, 20, 48, 9 * 60, 40),
+        ]
+        let days = samples.compactMap { sample -> TemperatureDay? in
+            guard let date = calendar.date(byAdding: .day, value: -sample.daysAgo, to: now),
+                  var at = calendar.date(bySettingHour: sample.hour, minute: sample.minute, second: 0, of: date)
+            else { return nil }
+            // Run in the morning, today's made-up afternoon has not happened yet.
+            if at > now { at = max(calendar.startOfDay(for: now), now.addingTimeInterval(-3600)) }
+            let parts = calendar.dateComponents([.year, .month, .day], from: date)
+            return TemperatureDay(
+                day: String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0),
+                peak: sample.peak,
+                at: at,
+                secondsAt90: sample.warm,
+                secondsAt95: sample.hot)
+        }
+        return TemperatureOverview(history: TemperatureHistory(days: days))
     }
 
     /// The panels lay out once the Dock's geometry has been read, which happens off the main thread after

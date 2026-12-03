@@ -22,6 +22,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
     public var worldClockTimeZoneIdentifier: String
     /// Sample memory and disk use for the "Is this Mac enough?" advice. Turning it off keeps the stored history.
     public var recordsCapacityHistory: Bool
+    /// Keep each day's peak temperature from the temperature widget's readings. Turning it off keeps what is stored.
+    public var recordsTemperatureHistory: Bool
 
     public init(
         showsUsagePanel: Bool = true,
@@ -35,7 +37,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
         widgetOrder: [DockWidgetKind] = DockWidgetKind.defaultOrder,
         hiddenWidgets: Set<DockWidgetKind> = DockWidgetKind.hiddenByDefault,
         worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier,
-        recordsCapacityHistory: Bool = true)
+        recordsCapacityHistory: Bool = true,
+        recordsTemperatureHistory: Bool = true)
     {
         self.showsUsagePanel = showsUsagePanel
         self.showsSystemStatsPanel = showsSystemStatsPanel
@@ -49,6 +52,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         self.hiddenWidgets = hiddenWidgets
         self.worldClockTimeZoneIdentifier = worldClockTimeZoneIdentifier
         self.recordsCapacityHistory = recordsCapacityHistory
+        self.recordsTemperatureHistory = recordsTemperatureHistory
     }
 
     /// The switched-on widgets in priority order.
@@ -78,6 +82,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         static let hiddenWidgets = "tokenBarDockHiddenWidgets"
         static let worldClockTimeZone = "tokenBarDockWorldClockTimeZone"
         static let recordsCapacityHistory = "tokenBarDockRecordsCapacityHistory"
+        static let recordsTemperatureHistory = "tokenBarDockRecordsTemperatureHistory"
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> DockPanelPreferences {
@@ -97,6 +102,9 @@ public struct DockPanelPreferences: Equatable, Sendable {
         preferences.recordsCapacityHistory = bool(
             Key.recordsCapacityHistory,
             default: preferences.recordsCapacityHistory)
+        preferences.recordsTemperatureHistory = bool(
+            Key.recordsTemperatureHistory,
+            default: preferences.recordsTemperatureHistory)
         if defaults.object(forKey: Key.usageWidthInTiles) != nil {
             let range = DockPanelConfiguration.widthRange
             preferences.usageWidthInTiles = min(
@@ -143,6 +151,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         defaults.set(self.hiddenWidgets.map(\.rawValue).sorted(), forKey: Key.hiddenWidgets)
         defaults.set(self.worldClockTimeZoneIdentifier, forKey: Key.worldClockTimeZone)
         defaults.set(self.recordsCapacityHistory, forKey: Key.recordsCapacityHistory)
+        defaults.set(self.recordsTemperatureHistory, forKey: Key.recordsTemperatureHistory)
     }
 
     /// The end of the Dock opposite the usage panel.

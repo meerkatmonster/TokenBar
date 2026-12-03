@@ -24,6 +24,10 @@ final class DockWidgetsContentView: DockPanelContentView {
         didSet { if self.calendar != oldValue { self.refreshDescription() } }
     }
 
+    var temperatureOverview: TemperatureOverview? {
+        didSet { if self.temperatureOverview != oldValue { self.refreshDescription() } }
+    }
+
     var temperatureUnit = SystemTemperatureUnit.current() {
         didSet { if self.temperatureUnit != oldValue { self.refreshDescription() } }
     }
@@ -117,6 +121,11 @@ final class DockWidgetsContentView: DockPanelContentView {
                 fraction: snapshot.temperature.map(SystemStatsSnapshot.temperatureFraction),
                 level: snapshot.temperatureLevel,
                 label: kind.gaugeLabel,
+                marker: TemperatureGaugeMarker.fraction(
+                    overview: self.temperatureOverview,
+                    now: self.now(),
+                    calendar: Self.temperatureCalendar,
+                    scale: self.metrics.scale),
                 in: rect)
         case .network:
             self.drawNetwork(in: rect)
@@ -144,7 +153,8 @@ final class DockWidgetsContentView: DockPanelContentView {
             in: rect)
     }
 
-    /// A ring that fills clockwise from the top, with the reading and its caption inside.
+    /// A ring that fills clockwise from the top, with the reading and its caption inside. `marker` ticks a point
+    /// on the ring, such as today's highest reading.
     private func drawGauge(
         _: DockWidgetKind,
         value: String?,
@@ -152,6 +162,7 @@ final class DockWidgetsContentView: DockPanelContentView {
         fraction: Double?,
         level: DockUsageLevel,
         label: String,
+        marker: Double? = nil,
         in rect: CGRect)
     {
         let scale = self.metrics.scale
@@ -174,6 +185,10 @@ final class DockWidgetsContentView: DockPanelContentView {
             arc.lineCapStyle = .round
             Self.statusColor(for: level, normal: Self.gaugeColor).setStroke()
             arc.stroke()
+        }
+
+        if let marker {
+            self.drawMarker(at: marker, center: center, radius: radius, lineWidth: lineWidth)
         }
 
         let innerWidth = diameter - lineWidth - 5 * scale
@@ -199,6 +214,23 @@ final class DockWidgetsContentView: DockPanelContentView {
         caption.draw(at: CGPoint(
             x: center.x - captionSize.width / 2,
             y: numberBaseline - gap - captionSize.height * 0.9))
+    }
+
+    /// A short radial tick across the ring at `fraction` of the way round. It takes the text colour, never the
+    /// attention colours: a peak already reached needs nothing from the user.
+    private func drawMarker(at fraction: Double, center: CGPoint, radius: CGFloat, lineWidth: CGFloat) {
+        let angle = (90 - 360 * CGFloat(min(1, max(0, fraction)))) * .pi / 180
+        let reach = lineWidth / 2 + 0.5
+        func point(_ distance: CGFloat) -> CGPoint {
+            CGPoint(x: center.x + distance * cos(angle), y: center.y + distance * sin(angle))
+        }
+        let tick = NSBezierPath()
+        tick.move(to: point(radius - reach))
+        tick.line(to: point(radius + reach))
+        tick.lineWidth = max(1.25, 1.5 * self.metrics.scale)
+        tick.lineCapStyle = .round
+        NSColor.labelColor.withAlphaComponent(0.85).setStroke()
+        tick.stroke()
     }
 
     // MARK: - Network
@@ -619,8 +651,10 @@ final class DockWidgetsContentView: DockPanelContentView {
         case .gpu:
             return "GPU: \(percent(snapshot.gpuUsage))"
         case .temperature:
-            guard let hottest = snapshot.temperature else { return "Temperature: unavailable" }
-            return "Temperature: \(SystemStatsFormatting.temperature(hottest, unit: self.temperatureUnit)) hottest"
+            let reading = snapshot.temperature.map {
+                "\(SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)) hottest"
+            }
+            return self.temperatureDescription(reading, now: now)
         case .network:
             return "Network: \(SystemStatsFormatting.networkDescription(snapshot) ?? "measuring")"
         case .battery:
@@ -657,8 +691,10 @@ final class DockWidgetsContentView: DockPanelContentView {
         case .memory:
             return snapshot.memoryUsage.map { "Memory: \(Int($0.rounded()))%" } ?? "Memory: unavailable"
         case .temperature:
-            guard let hottest = snapshot.temperature else { return "Temperature: unavailable" }
-            return "Temperature: \(SystemStatsFormatting.temperature(hottest, unit: self.temperatureUnit))"
+            let reading = snapshot.temperature.map {
+                SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)
+            }
+            return self.temperatureDescription(reading, now: now)
         case .disk:
             return snapshot.diskAvailableBytes.map { "Disk: \(SystemStatsFormatting.diskSize($0)) free" }
                 ?? "Disk: unavailable"
@@ -668,6 +704,18 @@ final class DockWidgetsContentView: DockPanelContentView {
         case .clock:
             return nil
         }
+    }
+
+    /// The recorder's calendar: it follows a time zone change even when no clock widget is rebuilding formatters.
+    private static var temperatureCalendar: Calendar {
+        .autoupdatingCurrent
+    }
+
+    /// "Temperature: 64°C, peak today 98°C at 2:05 PM", without the peak while there is none to report.
+    private func temperatureDescription(_ reading: String?, now: Date) -> String {
+        let formatting = TemperatureFormatting(unit: self.temperatureUnit, calendar: Self.temperatureCalendar)
+        let peak = formatting.hoverPeak(self.temperatureOverview, now: now)
+        return (["Temperature: \(reading ?? "unavailable")"] + [peak].compactMap(\.self)).joined(separator: ", ")
     }
 
     // MARK: - Time

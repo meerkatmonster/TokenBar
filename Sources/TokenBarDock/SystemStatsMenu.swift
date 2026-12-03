@@ -14,6 +14,7 @@ public enum SystemStatsMenu {
         case topCPU = 0x7B03
         case topMemory = 0x7B04
         case moreReadings = 0x7B05
+        case temperatureHistory = 0x7B06
     }
 
     /// How long the process lists may take before the menu says they are unavailable.
@@ -21,6 +22,8 @@ public enum SystemStatsMenu {
 
     /// - Parameter processes: The processes to list, or nil to read them in the background and fill the lists in
     ///   once `ps` answers.
+    /// - Parameter temperature: Recorded temperatures, for today's peak under the temperature reading and the
+    ///   history submenu. Nil when nothing records them.
     public static func make(
         snapshot: SystemStatsSnapshot,
         processes: [SystemProcessUsage]? = nil,
@@ -29,7 +32,9 @@ public enum SystemStatsMenu {
         now: Date = Date(),
         requestCalendarAccess: (@MainActor () -> Void)? = nil,
         advice: CapacityAdvice? = nil,
-        showCapacityDetails: (@MainActor () -> Void)? = nil)
+        showCapacityDetails: (@MainActor () -> Void)? = nil,
+        temperature: TemperatureOverview? = nil,
+        temperatureCalendar: Calendar = .autoupdatingCurrent)
         -> NSMenu
     {
         let menu = NSMenu()
@@ -70,16 +75,29 @@ public enum SystemStatsMenu {
         }
 
         menu.addItem(.sectionHeader(title: "System"))
-        for item in self.readingItems(snapshot: snapshot, unit: unit) {
+        let temperatureContext = temperature.map {
+            TemperatureContext(overview: $0, unit: unit, calendar: temperatureCalendar, now: now)
+        }
+        for item in self.readingItems(snapshot: snapshot, unit: unit, temperature: temperatureContext) {
             menu.addItem(item)
         }
 
         menu.addItem(.separator())
         menu.addItem(self.sectionSubmenu("Top Processes by CPU", section: .topCPU))
         menu.addItem(self.sectionSubmenu("Top Processes by Memory", section: .topMemory))
+        if let temperatureContext, temperatureContext.overview.isRecording
+            || !temperatureContext.overview.history.days.isEmpty
+        {
+            menu.addItem(self.sectionSubmenu(
+                DockTemperatureText.string("dock_temp_history_title"),
+                section: .temperatureHistory))
+        }
         menu.addItem(self.sectionSubmenu("More Readings", section: .moreReadings))
         self.fillProcessLists(of: menu, with: processes.map(ProcessList.init(processes:)) ?? .loading)
         self.fillMoreReadings(of: menu, snapshot: snapshot, unit: unit)
+        if let temperatureContext {
+            self.fillTemperatureHistory(of: menu, with: temperatureContext)
+        }
 
         menu.addItem(.separator())
         menu.addItem(DockMenuItem(title: "Open Activity Monitor") {
@@ -96,8 +114,22 @@ public enum SystemStatsMenu {
     // MARK: - Updating an open menu
 
     /// Replaces the readings with a newer snapshot. Safe while the menu is open.
-    public static func update(_ menu: NSMenu, snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit = .current()) {
-        self.replace(.readings, in: menu, with: self.readingItems(snapshot: snapshot, unit: unit)) { menu in
+    public static func update(
+        _ menu: NSMenu,
+        snapshot: SystemStatsSnapshot,
+        unit: SystemTemperatureUnit = .current(),
+        temperature: TemperatureOverview? = nil,
+        temperatureCalendar: Calendar = .autoupdatingCurrent,
+        now: Date = Date())
+    {
+        let temperatureContext = temperature.map {
+            TemperatureContext(overview: $0, unit: unit, calendar: temperatureCalendar, now: now)
+        }
+        if let temperatureContext {
+            self.fillTemperatureHistory(of: menu, with: temperatureContext)
+        }
+        let readings = self.readingItems(snapshot: snapshot, unit: unit, temperature: temperatureContext)
+        self.replace(.readings, in: menu, with: readings) { menu in
             // Right after the "System" header.
             (menu.items.firstIndex { $0.isSectionHeader && $0.title == "System" } ?? -1) + 1
         }
@@ -152,7 +184,12 @@ public enum SystemStatsMenu {
 
     // MARK: - Sections
 
-    private static func readingItems(snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit) -> [NSMenuItem] {
+    private static func readingItems(
+        snapshot: SystemStatsSnapshot,
+        unit: SystemTemperatureUnit,
+        temperature: TemperatureContext?)
+        -> [NSMenuItem]
+    {
         let pending = "measuring…"
         func sampled(_ source: SystemStatsSources) -> Bool {
             snapshot.sampledSources.contains(source)
@@ -179,6 +216,9 @@ public enum SystemStatsMenu {
             items.append(self.row("Temperature", SystemStatsFormatting.temperature(hottest, unit: unit)))
         } else {
             items.append(self.row("Temperature", sampled(.temperature) ? "unavailable" : pending))
+        }
+        if let temperature {
+            items += self.todayTemperatureRows(temperature)
         }
         let down = SystemStatsFormatting.networkRate(
             snapshot.networkDownRate,
@@ -237,6 +277,75 @@ public enum SystemStatsMenu {
             if snapshot.uptime > 0 {
                 submenu.addItem(self.row("Uptime", SystemStatsFormatting.uptime(snapshot.uptime)))
             }
+        }
+    }
+
+    // MARK: - Temperature history
+
+    /// What the temperature rows are drawn from.
+    private struct TemperatureContext {
+        var overview: TemperatureOverview
+        var unit: SystemTemperatureUnit
+        var calendar: Calendar
+        var now: Date
+
+        var formatting: TemperatureFormatting {
+            TemperatureFormatting(unit: self.unit, calendar: self.calendar)
+        }
+
+        var today: TemperatureDay? {
+            self.overview.today(now: self.now, calendar: self.calendar)
+        }
+    }
+
+    /// Today's peak and time spent hot, after the temperature reading. Nothing while recording is off.
+    private static func todayTemperatureRows(_ context: TemperatureContext) -> [NSMenuItem] {
+        guard context.overview.isRecording else { return [] }
+        let formatting = context.formatting
+        let label = DockTemperatureText.string("dock_temp_peak_today")
+        guard let day = context.today else {
+            return [self.row(label, DockTemperatureText.string("dock_temp_no_readings_today"))]
+        }
+        return [
+            self.row(label, formatting.peak(day, now: context.now)),
+            self.row(
+                DockTemperatureText.format(
+                    "dock_temp_time_hot_today",
+                    formatting.temperature(TemperatureHistory.hotCelsius)),
+                TemperatureFormatting.duration(seconds: day.secondsAt95)),
+        ]
+    }
+
+    /// The last seven days, each with its peak and, when it ran hot, how long.
+    private static func fillTemperatureHistory(of menu: NSMenu, with context: TemperatureContext) {
+        let formatting = context.formatting
+        self.fill(.temperatureHistory, of: menu) { submenu in
+            let days = context.overview.recentDays(now: context.now, calendar: context.calendar)
+            for (date, record) in days {
+                let name = formatting.dayName(date, now: context.now)
+                guard let record else {
+                    submenu.addItem(self.row(name, DockTemperatureText.string("dock_temp_no_readings_day")))
+                    continue
+                }
+                submenu.addItem(self.row(name, formatting.peak(record, now: context.now)))
+                var thresholds = [(TemperatureHistory.hotCelsius, record.secondsAt95)]
+                // The lower mark is shown for today only, to keep the list short.
+                if context.calendar.isDate(date, inSameDayAs: context.now) {
+                    thresholds.append((TemperatureHistory.warmCelsius, record.secondsAt90))
+                }
+                for (celsius, seconds) in thresholds where seconds > 0 {
+                    submenu.addItem(self.row(
+                        DockTemperatureText.format("dock_temp_time_hot", formatting.temperature(celsius)),
+                        TemperatureFormatting.duration(seconds: seconds),
+                        isDetail: true))
+                }
+            }
+            submenu.addItem(.separator())
+            submenu.addItem(self.note(DockTemperatureText.string("dock_temp_throttle_note"), isDetail: true))
+            submenu.addItem(self.note(
+                DockTemperatureText.string(
+                    context.overview.isRecording ? "dock_temp_visible_note" : "dock_temp_off_note"),
+                isDetail: true))
         }
     }
 

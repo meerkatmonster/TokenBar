@@ -1,7 +1,7 @@
 ---
 summary: "Token Bar: the fork's Dock panels, how to build, test, package and verify them."
 read_when:
-  - Working on the Dock panels, widgets, or capacity advice
+  - Working on the Dock panels, widgets, capacity advice, or temperature history
   - Packaging or installing Token Bar
   - Merging upstream CodexBar into the fork
 ---
@@ -22,6 +22,8 @@ two floating panels beside the macOS Dock:
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
 
+It records each day's peak chip temperature while the temperature widget shows (see "Temperature history" below).
+
 It also records memory and disk history and, once it holds at least seven days and 24 hours of readings, says
 whether more memory or storage would help ("Is this Mac enough?").
 
@@ -38,6 +40,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | Path | What it is |
 | --- | --- |
 | `Sources/TokenBarDock` | AppKit-only module with no package dependencies: panels, placement math, widgets, system readers, calendar, capacity advisor. |
+| `Sources/TokenBarDock/TemperatureRecorder.swift`, `TemperatureHistory.swift`, `DockTemperatureText.swift` | The temperature history: spike rejection and storage; the per-day records; and its words (with catalog keys), formatting and the gauge's peak marker. |
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
@@ -78,12 +81,15 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane, its widget names, the `dock_accessibility_*` strings, and every `dock_agents_*` string of
-  the Orca agents section, menus, VoiceOver text and quit prompts, with their plurals) are added to every locale.
+  Settings → Dock pane, its widget names, the `dock_accessibility_*` and `dock_temp_*` strings, and every
+  `dock_agents_*` string of the Orca agents section, menus, VoiceOver text and quit prompts, with their plurals) are
+  added to every locale.
   `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses and
   `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones; `TokenBarAgentsTextTests` and
-  `TokenBarAccessibilityTextTests` keep the tables equal to them. These are the files most likely to conflict in an upstream merge; keep both sides' keys. The non-English
-  values are unreviewed machine translations. Run `node Scripts/check-app-locales.mjs` after resolving.
+  `TokenBarAccessibilityTextTests` keep the tables equal to them (`DockTemperatureText` and
+  `TokenBarTemperatureTextTests` do the same for `dock_temp_*`). These are the files most likely to conflict in an
+  upstream merge; keep both sides' keys. The non-English values are unreviewed machine translations. Run
+  `node Scripts/check-app-locales.mjs` after resolving.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
   `AgentSessionEnvironment`'s variables (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
   `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), so no Claude CLI probe runs as part of an agent's session. This applies to
@@ -344,7 +350,7 @@ Quit Token Bar (as above), then remove what you no longer want:
 | --- | --- |
 | The app | `/Applications/Token Bar.app` |
 | Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist`; run `defaults delete dev.tokenbar.TokenBar` so the preferences daemon forgets them too |
-| Capacity history, pause journal | `~/Library/Application Support/Token Bar/` (`paused.json`, its backup and the owner and helper records exist only while agents are paused; `pause.lock` and `pause-helper.lock` are empty lock files) |
+| Capacity, temperature and agent-peak history, pause journal | `~/Library/Application Support/Token Bar/` (`paused.json`, its backup and the owner and helper records exist only while agents are paused; `pause.lock` and `pause-helper.lock` are empty lock files) |
 | Click trace | `~/Library/Logs/Token Bar/` |
 | App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID in place of `TOKENBAR01` when a team signed it) |
 | Permissions | `tccutil reset Accessibility dev.tokenbar.TokenBar` and `tccutil reset Calendar dev.tokenbar.TokenBar` |
@@ -398,6 +404,53 @@ It keeps this in its own defaults: `tokenBarDockHasRequestedAccessibility`, `tok
 **Calendars** has the same cause but none of this handling. If the Calendar widget stays without access after a
 re-sign, run `tccutil reset Calendar dev.tokenbar.TokenBar`, then choose **Allow Calendar Access…** in the widget
 menu.
+
+## Temperature history
+
+The temperature widget shows the hottest chip sensor now. Token Bar also keeps, for each local day: the highest
+reading and when it was first taken, and the time spent at 90°C or hotter and at 95°C or hotter (95°C is where the
+gauge turns red). Fanless MacBook Airs slow down to protect themselves when hot.
+
+**Where it shows.** All figures follow the system's °C or °F setting.
+
+- A short tick on the temperature gauge's ring marks today's peak. It takes the text colour, not red: a past peak
+  needs nothing from you. It is left off when the Dock is set so small that the strip is below 0.7 of its reference
+  size (only possible with **Size → Match Dock Size**).
+- The widget menu has **Peak today** and **Time at 95°C or hotter today** after the temperature, and a
+  **Temperature History** submenu with the last seven days.
+- The strip's hover text and accessibility value add "peak today 98°C at 2:05 PM".
+
+**What is counted.** Only readings the widget monitor already takes, every two seconds; recording adds no sampling.
+So nothing is recorded while the temperature widget is off or has no room, the strip is hidden (a full-screen Space),
+the displays sleep, the screen is locked or the user session is switched away. A peak reached then is missed, and the
+time spent hot is a lower bound. The widget menu's own readings count too while the strip shows the temperature.
+
+**Rejected readings.** Anything that is not a number or lies outside 0–130°C is ignored. A single wild reading from
+one die sensor would otherwise be the day's peak for good, so a reading more than 20°C above the one before it (and
+the first reading after a launch or pause) waits for the next one, which must be no more than 20°C below it. A rise
+that lasts is recorded one reading late with its own time; a spike gone within two seconds is dropped. The 20°C
+figure is a judgement, not a measurement of this sensor's noise. Two wild readings in a row would pass.
+
+**Days and clocks.** Days are local calendar days. Time between two readings counts at the earlier reading's
+temperature, is split at midnight, and is measured on the monotonic clock, so changing the clock does not add or
+remove time; a silence over 10 seconds on either clock counts as nothing. A peak dated later than now (the clock was
+turned back) is shown without its time.
+
+**Storage.** `~/Library/Application Support/Token Bar/temperature-history.json` (folder 0700, file 0600), about 90
+days, temperatures and times only. Changes are written at most once a minute while readings arrive, when they pause,
+on quit and on SIGTERM; a crash can lose the last minute. Failures are logged by the `token-bar-temperature` logger.
+
+**Settings → Dock → Temperature History** has **Record temperature history** (on by default; turning it off keeps
+what is stored and removes the tick and today's rows) and **Clear History…**, which asks first and, if it cannot
+delete everything, keeps the whole history and says so.
+
+The `dock_temp_*` strings are in all 23 locales; `DockTemperatureText.catalog` is their English source and
+`TokenBarTemperatureTextTests` keeps the tables equal to it. The non-English values are unreviewed machine
+translations. The rest of the widget menu and the strip's hover text are English in every language.
+
+`swift run --disable-sandbox TokenBarDockDemo --temperature-sample` shows a made-up week, and
+`--temperature-tour <folder>` saves screenshots of the strip, the widget menu and the history submenu. The demo never
+reads or writes the history file. Tests: `Scripts/tokenbar_dock_test.sh --filter Temperature`.
 
 ## Orca agents and Pause All Agents
 

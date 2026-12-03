@@ -155,7 +155,7 @@ final class AttentionTour {
 }
 
 /// A plain stand-in for a light or a dark wallpaper.
-private final class BackdropView: NSView {
+final class BackdropView: NSView {
     let kind: AttentionTour.Backdrop
 
     init(kind: AttentionTour.Backdrop) {
