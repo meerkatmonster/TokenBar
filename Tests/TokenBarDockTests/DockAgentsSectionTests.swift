@@ -260,22 +260,34 @@ struct DockAgentsSectionTests {
     }
 
     @Test
-    func `the pause glyph shows only when there is something to pause or a pause went wrong`() throws {
-        func glyph(_ summary: DockAgentsSummary) throws -> CGRect? {
-            let view = Self.view(tiles: 6, agents: summary)
+    func `the pause glyph shows only in a full section with agents running`() throws {
+        func glyph(_ summary: DockAgentsSummary, tiles: Int = 6) throws -> CGRect? {
+            let view = Self.view(tiles: tiles, agents: summary)
             return try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) }).glyph
         }
         #expect(try glyph(Self.summary()) != nil)
         #expect(try glyph(Self.summary(.notRunning)) == nil)
         #expect(try glyph(Self.summary(pause: .pausing)) == nil)
-        #expect(try glyph(Self.summary(.notRunning, pause: .failed(message: "Could not resume 1 agent."))) != nil)
+        // A pause that went wrong has its Resume control instead.
+        #expect(try glyph(Self.summary(pause: .failed(message: "Could not resume 1 agent."))) == nil)
         // Narrow sections have no glyph; the Agents menu and the accessibility actions still pause.
-        let narrow = Self.view(tiles: 3, agents: Self.summary())
-        #expect(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph == nil)
-        // A pause that went wrong may have left agents frozen, so even a narrow section says so.
-        narrow.snapshot.agents = Self.summary(pause: .failed(message: "Could not resume 1 agent."))
-        let alert = try #require(narrow.sectionLayout.flatMap { narrow.agentsSectionLayout(in: $0) }?.glyph)
-        #expect(narrow.agentsHitTarget(at: CGPoint(x: alert.midX, y: alert.midY)) == .pauseButton)
+        #expect(try glyph(Self.summary(), tiles: 3) == nil)
+    }
+
+    @Test(arguments: [DockEdge.bottom, .left], [3, 4, 6])
+    func `a pause that went wrong keeps the active count and offers Resume`(edge: DockEdge, tiles: Int) throws {
+        // Even with Orca gone, agents may still be frozen.
+        for status in [OrcaFeedStatus.ready, .notRunning] {
+            let view = Self.view(tiles: tiles, edge: edge, agents: Self.summary(
+                status, attention: Self.busy, pause: .failed(message: "Could not resume 1 agent.")))
+            let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+            #expect(inner.rowContents.first == .active)
+            #expect(inner.rowContents.last == .resume)
+            let resume = try #require(inner.resume)
+            #expect(view.agentsHitTarget(at: CGPoint(x: resume.midX, y: resume.midY)) == .resumeButton)
+            #expect(view.toolTipRegions.map(\.part).contains(.resumeButton))
+            #expect(view.toolTipText(for: .resumeButton).contains("Could not resume 1 agent."))
+        }
     }
 
     // MARK: - Hit-testing and click routing
@@ -394,6 +406,43 @@ struct DockAgentsSectionTests {
     }
 
     @Test
+    func `while paused the hover text says nothing about active agents`() {
+        var summary = Self.paused(minutes: 12)
+        #expect(DockAgentsFormatting.summary(for: summary, now: Self.now)
+            == "Paused 12 min · 9 agents · until you resume\nPeak 12 today.")
+        summary.peakToday = 0
+        #expect(DockAgentsFormatting.summary(for: summary, now: Self.now)
+            == "Paused 12 min · 9 agents · until you resume")
+        summary.status = .unreachable
+        summary.takenAt = Self.now.addingTimeInterval(-180)
+        let stale = DockAgentsFormatting.summary(for: summary, now: Self.now)
+        #expect(stale.contains("Orca is not responding; its last answer was 3 min ago."))
+        #expect(!stale.contains("active"))
+        // Agents that still need an answer are listed all the same.
+        var waiting = Self.paused(minutes: 12)
+        waiting.attention = Self.busy
+        #expect(DockAgentsFormatting.summary(for: waiting, now: Self.now).contains("2 need you:"))
+    }
+
+    @Test
+    func `pausing is offered only while there may be agents`() {
+        func actions(_ summary: DockAgentsSummary) -> [String] {
+            let view = Self.view(tiles: 6, agents: summary)
+            view.onAgentsClick = { _ in }
+            return (view.accessibilityCustomActions() ?? []).map(\.name)
+        }
+        #expect(actions(Self.summary()).contains("Pause agents…"))
+        #expect(actions(Self.summary(.unreachable)).contains("Pause agents…"))
+        #expect(!actions(Self.summary(.notRunning)).contains("Pause agents…"))
+        #expect(!actions(Self.summary(.formatChanged)).contains("Pause agents…"))
+        var unknown = Self.summary(.unreachable)
+        unknown.isCountKnown = false
+        #expect(!actions(unknown).contains("Pause agents…"))
+        let glyphless = Self.view(tiles: 6, agents: unknown)
+        #expect(glyphless.sectionLayout.flatMap { glyphless.agentsSectionLayout(in: $0) }?.glyph == nil)
+    }
+
+    @Test
     func `pause and resume are custom actions beside press and show menu`() async throws {
         let view = Self.view(tiles: 6, agents: Self.summary())
         // No actions until the app handles them.
@@ -440,11 +489,11 @@ struct DockAgentsSectionTests {
         #expect(!DockAgentsFormatting.isPauseReminderDue(.running, now: Self.now))
 
         #expect(DockAgentsFormatting.pauseSentence(before, now: Self.now)
-            == "Agents paused for 44 min: 9 agents frozen, until you resume.")
+            == "Paused 44 min · 9 agents · until you resume")
         #expect(DockAgentsFormatting.pauseSentence(after, now: Self.now)
-            == "Agents still paused after 45 min: 9 agents frozen. Resume when you are ready.")
+            == "Still paused 45 min · 9 agents · resume when you are ready")
         #expect(DockAgentsFormatting.pauseSentence(timed, now: Self.now)
-            == "Agents paused for 3 hr: 9 agents frozen; resumes in 10 min.")
+            == "Paused 3 hr · 9 agents · resumes in 10 min")
     }
 
     @Test
@@ -461,7 +510,7 @@ struct DockAgentsSectionTests {
         #expect(DockAgentsFormatting.pauseTime(overdue, now: Self.now)?.full == "resuming")
         #expect(DockAgentsFormatting.pauseTime(.running, now: Self.now) == nil)
         #expect(DockAgentsFormatting.pauseSentence(.paused(since: Self.now, resumesAt: nil, agentCount: 1),
-                                                   now: Self.now)?.contains("1 agent frozen") == true)
+                                                   now: Self.now)?.contains("· 1 agent ·") == true)
     }
 
     @Test
@@ -470,10 +519,64 @@ struct DockAgentsSectionTests {
         var clock = Self.now
         view.now = { clock }
         view.snapshot.agents = Self.summary(pause: .paused(since: Self.now, resumesAt: nil, agentCount: 9))
-        #expect((view.accessibilityValue() as? String)?.contains("Agents paused for under a minute") == true)
+        #expect((view.accessibilityValue() as? String)?.contains("Paused under a minute") == true)
         clock = Self.now.addingTimeInterval(AgentPauseDuration.reminderAfter + 120)
         view.refreshDescription()
-        #expect((view.accessibilityValue() as? String)?.contains("Agents still paused after 47 min") == true)
+        #expect((view.accessibilityValue() as? String)?.contains("Still paused 47 min") == true)
+    }
+
+    private static func paused(minutes: Double, resumesIn: Double? = nil) -> DockAgentsSummary {
+        Self.summary(pause: .paused(
+            since: Self.now.addingTimeInterval(-minutes * 60),
+            resumesAt: resumesIn.map { Self.now.addingTimeInterval($0 * 60) },
+            agentCount: 9))
+    }
+
+    @Test
+    func `the full header holds the time, and the narrow one leaves it to the first row`() {
+        let view = Self.view(tiles: 6, agents: Self.paused(minutes: 12))
+        func header(_ summary: DockAgentsSummary, _ style: DockAgentsStyle, width: CGFloat) -> DockAgentsPausedHeader {
+            view.pausedHeader(summary, style: style, hasTimeRow: false, width: width, now: Self.now)
+        }
+        #expect(header(Self.paused(minutes: 12), .full, width: 500)
+            == DockAgentsPausedHeader(title: "Paused", showsSymbol: true, time: "12m"))
+        #expect(header(Self.paused(minutes: 14, resumesIn: 31), .full, width: 500).time == "31m left")
+        // Too little room: the time goes to the row whole, never as a bare duration.
+        #expect(header(Self.paused(minutes: 14, resumesIn: 31), .full, width: 60).time == nil)
+        #expect(header(Self.paused(minutes: 12), .narrow, width: 500)
+            == DockAgentsPausedHeader(title: "Paused", showsSymbol: false, time: nil))
+        // The reminder is tried in words at every width.
+        #expect(header(Self.paused(minutes: 52), .full, width: 500).title == "Still paused")
+        #expect(header(Self.paused(minutes: 52), .narrow, width: 500).title == "Still paused")
+        #expect(header(Self.paused(minutes: 52), .narrow, width: 50).title == "Paused")
+    }
+
+    @Test(arguments: [CGFloat(48), 52, 68])
+    func `the Resume capsule keeps its word at three icons`(tileSize: CGFloat) throws {
+        for edge in [DockEdge.bottom, .left] {
+            let view = Self.view(tiles: 3, edge: edge, tileSize: tileSize, agents: Self.paused(minutes: 12))
+            let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+            let resume = try #require(inner.resume)
+            #expect(view.resumeLabel(fitting: resume.width)?.string == "Resume", "\(edge)")
+        }
+    }
+
+    @Test(arguments: [CGFloat(48), 52, 68])
+    func `a narrow section keeps the words beside both counts`(tileSize: CGFloat) throws {
+        let view = Self.view(tiles: 3, tileSize: tileSize, agents: Self.summary(attention: Self.busy))
+        let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+        let active = try #require(inner.rows.first)
+        let peak = try #require(inner.rows.last)
+        #expect(view.countRowFit(labels: ["active"], value: "7", hasDot: true, in: active)?.label == "active")
+        #expect(view.countRowFit(labels: ["peak"], value: "12", hasDot: false, in: peak)?.label == "peak")
+    }
+
+    @Test
+    func `a narrow side section gives the pause time its own row`() throws {
+        #expect(try self.rows(tiles: 3, edge: .left, Self.paused(minutes: 12)) == [.frozen, .pauseTime, .resume])
+        let view = Self.view(tiles: 3, edge: .left, agents: Self.summary())
+        let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+        #expect(inner.rows.count == 2)
     }
 
     // MARK: - Hover previews
@@ -525,6 +628,36 @@ struct DockAgentsSectionTests {
     }
 
     @Test
+    func `attention words are state nouns`() {
+        #expect(DockAgentsFormatting.stateWord(.needsAnswer) == "question")
+        #expect(DockAgentsFormatting.stateWord(.needsApproval) == "approval")
+        #expect(DockAgentsFormatting.stateWord(.failed) == "failed")
+        #expect(DockAgentsFormatting.stateWord(.stopped) == "stopped")
+    }
+
+    @Test
+    func `the plus N row says need you only when every hidden item does, like the spoken count`() {
+        let view = Self.view(tiles: 6, agents: Self.summary())
+        let failed = Self.agent(.claude, .failed, workspace: "Gamma Workspace")
+        let waiting = view.moreRowText(count: 2, hidden: Self.busy, fitting: 500)
+        let mixed = view.moreRowText(count: 3, hidden: Self.busy + [failed], fitting: 500)
+        #expect(waiting.string == "+2 more need you")
+        #expect(mixed.string == "+3 more need attention")
+        #expect(DockAgentsFormatting.moreCount(for: Self.busy + [failed]) == "3 more need attention")
+        // Any hidden item that needs the user still colours the count.
+        #expect(mixed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .systemOrange)
+        let ended = view.moreRowText(count: 1, hidden: [failed], fitting: 500)
+        #expect(ended.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .secondaryLabelColor)
+    }
+
+    @Test
+    func `the header gives the active count in the rows' own word`() {
+        let view = Self.view(tiles: 6, agents: Self.summary(attention: Self.busy))
+        #expect(view.headerActiveText(Self.summary(attention: Self.busy)).string == "7 active")
+        #expect(view.headerActiveText(Self.summary(active: 140)).string == "99+ active")
+    }
+
+    @Test
     func `the workspace label skips a project name that repeats the workspace`() {
         func label(_ name: String, _ project: String) -> String {
             DockAgentsFormatting.workspaceLabel(OrcaWorkspaceRef(
@@ -540,7 +673,7 @@ struct DockAgentsSectionTests {
     func `row words and kinds are short and never empty for attention states`() {
         for state in [OrcaAgentState.needsAnswer, .needsApproval, .failed, .stopped] {
             #expect(!DockAgentsFormatting.stateWord(state).isEmpty)
-            #expect(DockAgentsFormatting.stateWord(state).count <= 7)
+            #expect(DockAgentsFormatting.stateWord(state).count <= 8)
         }
         #expect(DockAgentsFormatting.kindName(.other) == "Agent")
         #expect(DockAgentsFormatting.shortDuration(30) == "<1m")

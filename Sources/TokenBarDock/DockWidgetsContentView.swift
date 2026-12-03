@@ -47,7 +47,7 @@ final class DockWidgetsContentView: DockPanelContentView {
     private var timeObservers: [NSObjectProtocol] = []
 
     override var accessibilityTitle: String {
-        "Token Bar widgets"
+        DockWidgetText.string("dock_widget_strip_name")
     }
 
     /// One line per widget on screen, in screen order, read by VoiceOver.
@@ -67,66 +67,48 @@ final class DockWidgetsContentView: DockPanelContentView {
         super.refreshDescription()
         let summary = self.withAccessibilityNotice(self.shortDescription)
         self.toolTip = summary.isEmpty ? nil : summary
-        self.setAccessibilityHelp("Click for details")
+        self.setAccessibilityHelp(DockWidgetText.string("dock_widget_strip_click_for_details"))
+    }
+
+    /// Offers "Allow Accessibility…" while it is missing, like the notice glyph.
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        let actions = self.accessibilityNoticeActions
+        return actions.isEmpty ? super.accessibilityCustomActions() : actions
     }
 
     // Series colours for the network trend, validated together for dark surfaces. Identity is also
     // carried by the arrows, never by colour alone.
-    private static let downloadColor = NSColor(srgbRed: 0x33 / 255, green: 0x8C / 255, blue: 0xED / 255, alpha: 1)
-    private static let uploadColor = NSColor(srgbRed: 0xE7 / 255, green: 0x66 / 255, blue: 0x24 / 255, alpha: 1)
+    static let downloadColor = NSColor(srgbRed: 0x33 / 255, green: 0x8C / 255, blue: 0xED / 255, alpha: 1)
+    /// Violet, not orange: orange is a warning colour on this strip. It stays apart from the blue in lightness too.
+    static let uploadColor = NSColor(srgbRed: 0xB5 / 255, green: 0x87 / 255, blue: 0xF5 / 255, alpha: 1)
     /// One hue for every gauge; orange and red are reserved for readings that need attention.
     private static let gaugeColor = downloadColor
 
     override func drawContent(in content: CGRect) {
         let spacing = DockWidgetLayout.spacing(metrics: self.metrics)
+        var rects: [(DockWidgetKind, CGRect)] = []
         var offset: CGFloat = 0
         for kind in self.kinds {
-            let length = DockWidgetLayout.length(of: kind, metrics: self.metrics)
+            let length = DockWidgetLayout.length(of: kind, metrics: self.metrics, edge: self.edge)
             let rect = self.edge.isHorizontal
                 ? CGRect(x: content.minX + offset, y: content.minY, width: length, height: content.height)
                 // Side Docks stack the widgets from the top.
                 : CGRect(x: content.minX, y: content.maxY - offset - length, width: content.width, height: length)
-            self.draw(kind, in: rect)
+            rects.append((kind, rect))
             offset += length + spacing
+        }
+        let figureSize = self.sharedGaugeFigureSize(rects)
+        for (kind, rect) in rects {
+            self.draw(kind, in: rect, gaugeFigureSize: figureSize)
         }
     }
 
-    private func draw(_ kind: DockWidgetKind, in rect: CGRect) {
-        let snapshot = self.snapshot
+    private func draw(_ kind: DockWidgetKind, in rect: CGRect, gaugeFigureSize: CGFloat) {
+        if let reading = self.gaugeReading(kind) {
+            self.drawGauge(reading, figureSize: gaugeFigureSize, in: rect)
+            return
+        }
         switch kind {
-        case .cpu:
-            self.drawGauge(kind, percent: snapshot.cpuUsage, level: snapshot.cpuLevel, in: rect)
-        case .memory:
-            self.drawGauge(kind, percent: snapshot.memoryUsage, level: snapshot.memoryLevel, in: rect)
-        case .gpu:
-            self.drawGauge(kind, percent: snapshot.gpuUsage, level: .normal, in: rect)
-        case .disk:
-            self.drawGauge(kind, percent: snapshot.diskUsage, level: snapshot.diskLevel, in: rect)
-        case .volume:
-            let percent = snapshot.outputVolume.map { snapshot.isOutputMuted ? 0 : $0 * 100 }
-            self.drawGauge(
-                kind,
-                value: percent.map { "\(Int($0.rounded()))" },
-                unit: "%",
-                fraction: percent.map { $0 / 100 },
-                level: .normal,
-                label: snapshot.isOutputMuted ? "MUTE" : kind.gaugeLabel,
-                in: rect)
-        case .temperature:
-            self.drawGauge(
-                kind,
-                value: snapshot.temperature.map { "\(Int(self.temperatureUnit.value(fromCelsius: $0).rounded()))" },
-                // °F and °C read so differently that the unit always goes with the number.
-                unit: self.temperatureUnit.symbol,
-                fraction: snapshot.temperature.map(SystemStatsSnapshot.temperatureFraction),
-                level: snapshot.temperatureLevel,
-                label: kind.gaugeLabel,
-                marker: TemperatureGaugeMarker.fraction(
-                    overview: self.temperatureOverview,
-                    now: self.now(),
-                    calendar: Self.temperatureCalendar,
-                    scale: self.metrics.scale),
-                in: rect)
         case .network:
             self.drawNetwork(in: rect)
         case .battery:
@@ -137,37 +119,133 @@ final class DockWidgetsContentView: DockPanelContentView {
             self.drawClock(in: rect)
         case .worldClock:
             self.drawWorldClock(in: rect)
+        case .cpu, .memory, .gpu, .disk, .volume, .temperature:
+            break
         }
+    }
+
+    // MARK: - Text widgets' shared lines
+
+    /// Where the text widgets (battery, calendar, clocks) put their main value's baseline, so the values line up
+    /// along the strip whatever else each widget stacks above or below.
+    func primaryBaseline(in rect: CGRect) -> CGFloat {
+        rect.midY - 2 * self.metrics.scale
+    }
+
+    /// Where their caption line (battery status, event time, date, place) sits.
+    func captionBaseline(in rect: CGRect) -> CGFloat {
+        rect.midY - 14 * self.metrics.scale
     }
 
     // MARK: - Gauge
 
-    private func drawGauge(_ kind: DockWidgetKind, percent: Double?, level: DockUsageLevel, in rect: CGRect) {
-        self.drawGauge(
-            kind,
-            value: percent.map { "\(Int($0.rounded()))" },
-            unit: "%",
-            fraction: percent.map { $0 / 100 },
-            level: level,
-            label: kind.gaugeLabel,
-            in: rect)
+    /// What one ring shows.
+    struct GaugeReading {
+        var value: String?
+        var unit: String
+        var fraction: Double?
+        var level: DockUsageLevel
+        var caption: String
+        /// The caption in the level's colour: it names the reason for the ring's colour.
+        var captionShowsLevel = false
+        /// An SF Symbol drawn in place of the figure, for a state rather than a number (muted).
+        var symbol: String?
+        /// A tick on the ring, such as today's highest temperature.
+        var marker: Double?
     }
 
-    /// A ring that fills clockwise from the top, with the reading and its caption inside. `marker` ticks a point
-    /// on the ring, such as today's highest reading.
-    private func drawGauge(
-        _: DockWidgetKind,
-        value: String?,
-        unit: String,
-        fraction: Double?,
-        level: DockUsageLevel,
-        label: String,
-        marker: Double? = nil,
-        in rect: CGRect)
-    {
+    /// The ring for a gauge widget; nil for the others.
+    func gaugeReading(_ kind: DockWidgetKind) -> GaugeReading? {
+        let snapshot = self.snapshot
+        func percent(_ value: Double?, level: DockUsageLevel, caption: String) -> GaugeReading {
+            GaugeReading(
+                value: value.map { "\(Int($0.rounded()))" },
+                unit: "%",
+                fraction: value.map { $0 / 100 },
+                level: level,
+                caption: caption)
+        }
+        switch kind {
+        case .cpu:
+            return percent(snapshot.cpuUsage, level: snapshot.cpuLevel, caption: "CPU")
+        case .gpu:
+            return percent(snapshot.gpuUsage, level: .normal, caption: "GPU")
+        case .disk:
+            return percent(
+                snapshot.diskUsage,
+                level: snapshot.diskLevel,
+                caption: DockWidgetText.string("dock_widget_strip_disk"))
+        case .memory:
+            var reading = percent(
+                snapshot.memoryUsage,
+                level: snapshot.memoryLevel,
+                caption: DockWidgetText.string("dock_widget_strip_mem"))
+            // Memory pressure, not the share in use, can be what colours the ring: then the caption says so.
+            if snapshot.memoryUsage != nil, snapshot.memoryPressure != .normal {
+                reading.caption = DockWidgetText.string("dock_widget_strip_pressure")
+                reading.captionShowsLevel = true
+            }
+            return reading
+        case .volume:
+            guard snapshot.isOutputMuted, snapshot.outputVolume != nil else {
+                return percent(
+                    snapshot.outputVolume.map { $0 * 100 },
+                    level: .normal,
+                    caption: DockWidgetText.string("dock_widget_strip_vol"))
+            }
+            return GaugeReading(
+                value: nil,
+                unit: "%",
+                fraction: 0,
+                level: .normal,
+                caption: DockWidgetText.string("dock_widget_strip_muted"),
+                symbol: "speaker.slash.fill")
+        case .temperature:
+            return GaugeReading(
+                value: snapshot.temperature.map { "\(Int(self.temperatureUnit.value(fromCelsius: $0).rounded()))" },
+                // °F and °C read so differently that the unit always goes with the number.
+                unit: self.temperatureUnit.symbol,
+                fraction: snapshot.temperature.map(SystemStatsSnapshot.temperatureFraction),
+                level: snapshot.temperatureLevel,
+                caption: DockWidgetText.string("dock_widget_strip_temp"),
+                marker: TemperatureGaugeMarker.fraction(
+                    overview: self.temperatureOverview,
+                    now: self.now(),
+                    calendar: Self.temperatureCalendar,
+                    scale: self.metrics.scale))
+        case .network, .battery, .calendar, .clock, .worldClock:
+            return nil
+        }
+    }
+
+    /// The ring's line width and the width a figure may take inside it.
+    func gaugeMetrics(in rect: CGRect) -> (lineWidth: CGFloat, diameter: CGFloat, innerWidth: CGFloat) {
         let scale = self.metrics.scale
         let lineWidth = max(2.5, (4 * scale).rounded())
         let diameter = min(rect.width, rect.height) - lineWidth
+        return (lineWidth, diameter, diameter - lineWidth - 5 * scale)
+    }
+
+    /// One figure size for every ring on the strip, the largest at which all of them fit, so "100%" never draws
+    /// smaller than the "72%" beside it.
+    func sharedGaugeFigureSize(_ rects: [(DockWidgetKind, CGRect)]) -> CGFloat {
+        let preferred = 13.5 * self.metrics.scale
+        return rects.reduce(preferred) { size, entry in
+            guard let reading = self.gaugeReading(entry.0), reading.value != nil else { return size }
+            let fit = self.valueText(
+                reading.value,
+                unit: reading.unit,
+                color: .labelColor,
+                preferredSize: size,
+                fitting: self.gaugeMetrics(in: entry.1).innerWidth)
+            return min(size, fit.font.pointSize)
+        }
+    }
+
+    /// A ring that fills clockwise from the top, with the reading and its caption inside.
+    private func drawGauge(_ reading: GaugeReading, figureSize: CGFloat, in rect: CGRect) {
+        let scale = self.metrics.scale
+        let (lineWidth, diameter, innerWidth) = self.gaugeMetrics(in: rect)
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let radius = diameter / 2
 
@@ -177,43 +255,73 @@ final class DockWidgetsContentView: DockPanelContentView {
         NSColor.labelColor.withAlphaComponent(0.18).setStroke()
         track.stroke()
 
-        if let fraction, fraction > 0 {
+        if let fraction = reading.fraction, fraction > 0 {
             let arc = NSBezierPath()
             let sweep = 360 * CGFloat(min(1, fraction))
             arc.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: 90 - sweep, clockwise: true)
             arc.lineWidth = lineWidth
             arc.lineCapStyle = .round
-            Self.statusColor(for: level, normal: Self.gaugeColor).setStroke()
+            Self.statusColor(for: reading.level, normal: Self.gaugeColor).setStroke()
             arc.stroke()
         }
 
-        if let marker {
+        if let marker = reading.marker {
             self.drawMarker(at: marker, center: center, radius: radius, lineWidth: lineWidth)
         }
 
-        let innerWidth = diameter - lineWidth - 5 * scale
         let number = self.valueText(
-            value,
-            unit: unit,
-            color: Self.statusColor(for: level, normal: .labelColor),
-            preferredSize: 13.5 * scale,
+            reading.value,
+            unit: reading.unit,
+            color: Self.statusColor(for: reading.level, normal: .labelColor),
+            preferredSize: figureSize,
             fitting: innerWidth)
-        let caption = NSAttributedString(string: label, attributes: [
-            .font: NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold),
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .kern: 0.3 * scale,
-        ])
+        let caption = self.gaugeCaption(
+            reading.caption,
+            color: reading.captionShowsLevel
+                ? Self.statusColor(for: reading.level, normal: .secondaryLabelColor)
+                : .secondaryLabelColor,
+            fitting: innerWidth - 2 * scale)
         let numberSize = number.text.size()
         let captionSize = caption.size()
-        // Stack the number over the caption, centred as a pair inside the ring.
+        // The figure sits on the strip's shared baseline, level with the text widgets' values, and the caption under
+        // it; the ring stays centred.
         let numberHeight = number.font.capHeight
         let gap = 2.5 * scale
-        let blockHeight = numberHeight + gap + captionSize.height * 0.8
-        let numberBaseline = center.y + blockHeight / 2 - numberHeight
-        number.text.draw(at: CGPoint(x: center.x - numberSize.width / 2, y: numberBaseline + number.font.descender))
+        let numberBaseline = self.primaryBaseline(in: rect)
+        if let symbol = reading.symbol {
+            self.drawSymbol(
+                symbol,
+                pointSize: 11 * scale,
+                color: .secondaryLabelColor,
+                weight: .regular,
+                centeredIn: CGRect(
+                    x: center.x - innerWidth / 2,
+                    y: numberBaseline,
+                    width: innerWidth,
+                    height: numberHeight))
+        } else {
+            number.text.draw(at: CGPoint(x: center.x - numberSize.width / 2, y: numberBaseline + number.font.descender))
+        }
         caption.draw(at: CGPoint(
             x: center.x - captionSize.width / 2,
             y: numberBaseline - gap - captionSize.height * 0.9))
+    }
+
+    /// A ring's caption, shrunk a little when a longer word ("PRESSURE", or another language's) needs it.
+    private func gaugeCaption(_ text: String, color: NSColor, fitting width: CGFloat) -> NSAttributedString {
+        let scale = self.metrics.scale
+        var size = 6.5 * scale
+        while true {
+            let caption = NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: .semibold),
+                .foregroundColor: color,
+                .kern: 0.3 * scale * size / (6.5 * scale),
+            ])
+            if caption.size().width <= width || size <= 5 * scale {
+                return caption
+            }
+            size -= 0.25
+        }
     }
 
     /// A short radial tick across the ring at `fraction` of the way round. It takes the text colour, never the
@@ -335,7 +443,7 @@ final class DockWidgetsContentView: DockPanelContentView {
             preferredSize: 15 * scale,
             fitting: rect.width)
         let status = NSAttributedString(
-            string: SystemStatsFormatting.batteryStatus(battery),
+            string: SystemStatsFormatting.batteryStatus(battery, style: .compact),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 7 * scale, weight: .medium),
                 .foregroundColor: NSColor.secondaryLabelColor,
@@ -343,13 +451,14 @@ final class DockWidgetsContentView: DockPanelContentView {
         let numberSize = number.text.size()
         let statusSize = status.size()
         let bodySize = CGSize(width: 26 * scale, height: 11 * scale)
-        let gap = 3 * scale
-        let blockHeight = bodySize.height + gap + number.font.capHeight + gap + statusSize.height * 0.8
-        var y = rect.midY + blockHeight / 2
+        let baseline = self.primaryBaseline(in: rect)
 
-        // Battery glyph: an outlined body, a terminal nub, and a fill for the charge.
-        y -= bodySize.height
-        let body = CGRect(x: rect.midX - bodySize.width / 2 - 1 * scale, y: y, width: bodySize.width, height: bodySize.height)
+        // Battery glyph above the figure: an outlined body, a terminal nub, and a fill for the charge.
+        let body = CGRect(
+            x: rect.midX - bodySize.width / 2 - 1 * scale,
+            y: baseline + number.font.capHeight + 3 * scale,
+            width: bodySize.width,
+            height: bodySize.height)
         let outline = NSBezierPath(roundedRect: body.insetBy(dx: 0.5, dy: 0.5), xRadius: 3 * scale, yRadius: 3 * scale)
         outline.lineWidth = 1
         NSColor.labelColor.withAlphaComponent(0.55).setStroke()
@@ -368,14 +477,36 @@ final class DockWidgetsContentView: DockPanelContentView {
             self.drawSymbol("bolt.fill", pointSize: 8 * scale, color: .labelColor, centeredIn: body)
         }
 
-        y -= gap + number.font.capHeight
-        number.text.draw(at: CGPoint(x: rect.midX - numberSize.width / 2, y: y + number.font.descender))
-        y -= gap + statusSize.height * 0.85
-        status.draw(at: CGPoint(x: rect.midX - min(rect.width, statusSize.width) / 2, y: y))
+        number.text.draw(at: CGPoint(x: rect.midX - numberSize.width / 2, y: baseline + number.font.descender))
+        self.drawCaptionLine(status, centeredIn: rect, width: statusSize.width)
     }
 
-    private func drawSymbol(_ name: String, pointSize: CGFloat, color: NSColor, centeredIn rect: CGRect) {
-        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .bold)
+    /// Draws a widget's caption line centred on the shared caption baseline, cut short if it is wider than `rect`.
+    private func drawCaptionLine(_ text: NSAttributedString, centeredIn rect: CGRect, width: CGFloat) {
+        guard let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return }
+        let shown = min(rect.width, ceil(width))
+        let height = ceil(text.size().height)
+        let truncating = NSMutableAttributedString(attributedString: text)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        truncating.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: text.length))
+        truncating.draw(
+            with: CGRect(
+                x: rect.midX - shown / 2,
+                y: self.captionBaseline(in: rect) - height + font.ascender,
+                width: shown,
+                height: height),
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+    }
+
+    private func drawSymbol(
+        _ name: String,
+        pointSize: CGFloat,
+        color: NSColor,
+        weight: NSFont.Weight = .bold,
+        centeredIn rect: CGRect)
+    {
+        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
             .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
         guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
@@ -391,6 +522,10 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     /// Today's date on the left; the event in progress or coming up next on the right.
     private func drawCalendar(in rect: CGRect) {
+        guard self.edge.isHorizontal else {
+            self.drawCalendarColumn(in: rect)
+            return
+        }
         let scale = self.metrics.scale
         let now = self.now()
 
@@ -412,13 +547,14 @@ final class DockWidgetsContentView: DockPanelContentView {
         let weekdaySize = weekday.size()
         let daySize = day.text.size()
         let gap = 3 * scale
-        let blockHeight = weekdaySize.height * 0.8 + gap + day.font.capHeight
-        let top = rect.midY + blockHeight / 2
+        // The day sits on the strip's shared baseline, its weekday above it like the Calendar icon's.
+        let dayBaseline = self.primaryBaseline(in: rect)
         let dateCenter = rect.minX + dateWidth / 2
-        weekday.draw(at: CGPoint(x: dateCenter - weekdaySize.width / 2, y: top - weekdaySize.height * 0.9))
-        day.text.draw(at: CGPoint(
-            x: dateCenter - daySize.width / 2,
-            y: top - weekdaySize.height * 0.8 - gap - day.font.capHeight + day.font.descender))
+        let weekdayFont = NSFont.systemFont(ofSize: 7 * scale, weight: .bold)
+        weekday.draw(at: CGPoint(
+            x: dateCenter - weekdaySize.width / 2,
+            y: dayBaseline + day.font.capHeight + gap + weekdayFont.descender))
+        day.text.draw(at: CGPoint(x: dateCenter - daySize.width / 2, y: dayBaseline + day.font.descender))
 
         // Divider between the date and the event.
         let dividerX = rect.minX + dateWidth + 5 * scale
@@ -434,25 +570,114 @@ final class DockWidgetsContentView: DockPanelContentView {
         self.drawCalendarLines(lines, in: textRect)
     }
 
+    /// A side Dock's calendar: the date block, and under it when today's next event starts (or, for one in progress,
+    /// when it ends). The title is in the hover text; the column is too narrow for it.
+    private func drawCalendarColumn(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let now = self.now()
+        let weekday = NSAttributedString(
+            string: self.formatters.weekday.string(from: now).uppercased(),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 7 * scale, weight: .bold),
+                .foregroundColor: NSColor.systemRed,
+                .kern: 0.4 * scale,
+            ])
+        let day = self.valueText(
+            "\(self.formatters.calendar.component(.day, from: now))",
+            unit: "",
+            color: .labelColor,
+            preferredSize: 21 * scale,
+            fitting: rect.width)
+        let time = self.calendarColumnTime(now: now).map { text in
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.lineBreakMode = .byTruncatingTail
+            var size = 8 * scale
+            var line: NSAttributedString
+            // Shrink a long "Until" line a little before it is cut short.
+            repeat {
+                line = NSAttributedString(string: text, attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .paragraphStyle: paragraph,
+                ])
+                size -= 0.5
+            } while line.size().width > rect.width && size >= 6.5 * scale
+            return line
+        }
+        let weekdaySize = weekday.size()
+        let daySize = day.text.size()
+        let gap = 3 * scale
+        let timeHeight = time.map { ceil($0.size().height) } ?? 0
+        let blockHeight = weekdaySize.height * 0.8 + gap + day.font.capHeight
+            + (time == nil ? 0 : gap + timeHeight * 0.8)
+        let top = rect.midY + blockHeight / 2
+        weekday.draw(at: CGPoint(x: rect.midX - weekdaySize.width / 2, y: top - weekdaySize.height * 0.9))
+        let dayBaseline = top - weekdaySize.height * 0.8 - gap - day.font.capHeight
+        day.text.draw(at: CGPoint(x: rect.midX - daySize.width / 2, y: dayBaseline + day.font.descender))
+        if let time {
+            time.draw(
+                with: CGRect(
+                    x: rect.minX,
+                    y: dayBaseline - gap - timeHeight * 0.9,
+                    width: rect.width,
+                    height: timeHeight),
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        }
+    }
+
+    /// The side Dock calendar's third line: today's next start time, "Until 8:00 PM" for an event in progress, or
+    /// "All day". Nil without access, without an event, and for an event tomorrow, whose time alone would read as
+    /// today's.
+    private func calendarColumnTime(now: Date) -> String? {
+        guard self.calendar.access == .granted, let event = self.calendar.nextEvent(now: now) else { return nil }
+        if event.isAllDay || event.start <= now {
+            return DockCalendarFormatting.timeRange(for: event, now: now, timeZone: self.formatters.calendar.timeZone)
+        }
+        guard self.formatters.calendar.isDate(event.start, inSameDayAs: now) else { return nil }
+        return self.formatters.time.string(from: event.start)
+    }
+
     private struct CalendarLines {
         var caption: String
         var title: String
         var detail: String
-        /// Appended to `detail` only when the whole line still fits.
-        var detailSuffix = ""
+        /// Other events still ahead today, appended to `detail` (" · +2 more") only when the whole line still fits.
+        var others = 0
+
+        var detailSuffix: String {
+            self.others > 0 ? " · " + DockWidgetText.format("dock_widget_strip_more", self.others) : ""
+        }
     }
 
     private func calendarLines(now: Date) -> CalendarLines {
+        func text(_ key: String) -> String {
+            DockWidgetText.string(key)
+        }
+        let caption = text("dock_widget_strip_calendar")
         switch self.calendar.access {
         case .notDetermined:
-            return CalendarLines(caption: "CALENDAR", title: "Allow access", detail: "Click to continue")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_allow_access"),
+                detail: text("dock_widget_strip_click_to_allow"))
         case .denied:
-            return CalendarLines(caption: "CALENDAR", title: "No access", detail: "Click for options")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_no_access"),
+                detail: text("dock_widget_strip_click_for_options"))
         case .unavailable:
-            return CalendarLines(caption: "CALENDAR", title: "Unavailable", detail: "in this build")
+            return CalendarLines(
+                caption: caption,
+                title: text("dock_widget_strip_not_available"),
+                detail: text("dock_widget_strip_click_for_details"))
         case .granted:
             guard let event = self.calendar.nextEvent(now: now) else {
-                return CalendarLines(caption: "TODAY", title: "No more events", detail: "through tomorrow")
+                // The widget looks through tomorrow; "TODAY" over "no more events" contradicted itself.
+                return CalendarLines(
+                    caption: caption,
+                    title: text("dock_widget_strip_no_events"),
+                    detail: text("dock_widget_strip_today_or_tomorrow"))
             }
             // The count of other events still ahead today, shown when there is room to say so. "more" keeps it
             // from reading as the world clock's "+1", which means the next day.
@@ -463,28 +688,36 @@ final class DockWidgetsContentView: DockPanelContentView {
             return CalendarLines(
                 caption: DockCalendarFormatting.caption(for: event, now: now, calendar: self.formatters.calendar),
                 title: event.title,
-                detail: DockCalendarFormatting.timeRange(for: event, timeZone: self.formatters.calendar.timeZone),
-                detailSuffix: others > 0 ? " · +\(others) more" : "")
+                detail: DockCalendarFormatting.timeRange(
+                    for: event,
+                    now: now,
+                    timeZone: self.formatters.calendar.timeZone),
+                others: others)
         }
     }
 
+    /// The event's title on the strip's shared baseline, its time on the caption line under it, and the caption
+    /// ("UP NEXT") above.
     private func drawCalendarLines(_ lines: CalendarLines, in rect: CGRect) {
         let scale = self.metrics.scale
         let truncating = NSMutableParagraphStyle()
         truncating.lineBreakMode = .byTruncatingTail
+        let captionFont = NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold)
+        let titleFont = NSFont.systemFont(ofSize: 10.5 * scale, weight: .semibold)
+        let detailFont = NSFont.monospacedDigitSystemFont(ofSize: 8 * scale, weight: .medium)
         let caption = NSAttributedString(string: lines.caption, attributes: [
-            .font: NSFont.systemFont(ofSize: 6.5 * scale, weight: .semibold),
+            .font: captionFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .kern: 0.4 * scale,
             .paragraphStyle: truncating,
         ])
         let title = NSAttributedString(string: lines.title, attributes: [
-            .font: NSFont.systemFont(ofSize: 10.5 * scale, weight: .semibold),
+            .font: titleFont,
             .foregroundColor: NSColor.labelColor,
             .paragraphStyle: truncating,
         ])
         let detailAttributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 8 * scale, weight: .medium),
+            .font: detailFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: truncating,
         ]
@@ -492,18 +725,18 @@ final class DockWidgetsContentView: DockPanelContentView {
         let detail = fullDetail.size().width <= rect.width
             ? fullDetail
             : NSAttributedString(string: lines.detail, attributes: detailAttributes)
-        let rows = [caption, title, detail]
-        let heights = rows.map { ceil($0.size().height) }
-        let rowGap = 1.5 * scale
-        let total = heights.reduce(0, +) + rowGap * CGFloat(rows.count - 1)
-        var y = rect.midY + total / 2
-        for (row, height) in zip(rows, heights) {
-            y -= height
+        let titleBaseline = self.primaryBaseline(in: rect)
+        let rows: [(NSAttributedString, NSFont, CGFloat)] = [
+            (caption, captionFont, titleBaseline + titleFont.capHeight + 3.5 * scale),
+            (title, titleFont, titleBaseline),
+            (detail, detailFont, self.captionBaseline(in: rect)),
+        ]
+        for (row, font, baseline) in rows {
+            let height = ceil(row.size().height)
             // Drawing into a rect, not at a point, is what lets a long title truncate with an ellipsis.
-            row.draw(with: CGRect(x: rect.minX, y: y, width: rect.width, height: height), options: [
-                .usesLineFragmentOrigin, .truncatesLastVisibleLine,
-            ])
-            y -= rowGap
+            row.draw(
+                with: CGRect(x: rect.minX, y: baseline - height + font.ascender, width: rect.width, height: height),
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         }
     }
 
@@ -520,6 +753,12 @@ final class DockWidgetsContentView: DockPanelContentView {
         return (pieces[timeIndex], suffix)
     }
 
+    /// The clock's date line repeats the calendar widget's date, so it shows only without one.
+    var clockShowsDate: Bool {
+        !self.kinds.contains(.calendar)
+    }
+
+    /// The time over the date. Beside the calendar widget the date would only repeat it, so the time stands alone.
     private func drawClock(in rect: CGRect) {
         let scale = self.metrics.scale
         let now = self.now()
@@ -535,23 +774,21 @@ final class DockWidgetsContentView: DockPanelContentView {
             color: .labelColor,
             preferredSize: 20 * scale,
             fitting: rect.width - suffixWidth)
-        let date = NSAttributedString(string: self.formatters.date.string(from: now), attributes: [
-            .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
-            .foregroundColor: NSColor.secondaryLabelColor,
-        ])
+        let showsDate = self.clockShowsDate
+        // Even alone it keeps the shared baseline, level with the world clock and the event title beside it.
+        let baseline = self.primaryBaseline(in: rect)
         let timeSize = time.text.size()
-        let dateSize = date.size()
-        let gap = 4 * scale
-        let blockHeight = time.font.capHeight + gap + dateSize.height * 0.8
-        let baseline = rect.midY + blockHeight / 2 - time.font.capHeight
         let startX = rect.midX - (timeSize.width + suffixWidth) / 2
         time.text.draw(at: CGPoint(x: startX, y: baseline + time.font.descender))
         if !parts.suffix.isEmpty {
             suffix.draw(at: CGPoint(x: startX + timeSize.width + 2 * scale, y: baseline - 1 * scale))
         }
-        date.draw(at: CGPoint(
-            x: rect.midX - min(rect.width, dateSize.width) / 2,
-            y: baseline - gap - dateSize.height * 0.9))
+        guard showsDate else { return }
+        let date = NSAttributedString(string: self.formatters.date.string(from: now), attributes: [
+            .font: NSFont.systemFont(ofSize: 8 * scale, weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        self.drawCaptionLine(date, centeredIn: rect, width: date.size().width)
     }
 
     // MARK: - World clock
@@ -597,16 +834,15 @@ final class DockWidgetsContentView: DockPanelContentView {
         let labelWidth = min(ceil(labelSize.width), max(0, rect.width - markerWidth))
 
         let timeSize = time.text.size()
-        let gap = 4 * scale
-        let blockHeight = time.font.capHeight + gap + labelSize.height * 0.8
-        let baseline = rect.midY + blockHeight / 2 - time.font.capHeight
+        let baseline = self.primaryBaseline(in: rect)
         let startX = rect.midX - (timeSize.width + suffixWidth) / 2
         time.text.draw(at: CGPoint(x: startX, y: baseline + time.font.descender))
         if !parts.suffix.isEmpty {
             suffix.draw(at: CGPoint(x: startX + timeSize.width + 2 * scale, y: baseline - 1 * scale))
         }
 
-        let lineY = baseline - gap - labelSize.height * 0.9
+        let labelFont = NSFont.systemFont(ofSize: 8 * scale, weight: .medium)
+        let lineY = self.captionBaseline(in: rect) - ceil(labelSize.height) + labelFont.ascender
         let lineStartX = rect.midX - (labelWidth + markerWidth) / 2
         let truncating = NSMutableParagraphStyle()
         truncating.lineBreakMode = .byTruncatingTail
@@ -634,49 +870,81 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     private func spokenDescription(of kind: DockWidgetKind, now: Date) -> String {
         let snapshot = self.snapshot
-        func percent(_ value: Double?) -> String {
-            value.map { "\(Int($0.rounded()))%" } ?? "measuring"
+        func text(_ key: String) -> String {
+            DockWidgetText.string(key)
         }
+        func percent(_ value: Double?) -> String {
+            value.map { "\(Int($0.rounded()))%" } ?? text("dock_widget_strip_measuring")
+        }
+        let unavailable = text("dock_widget_strip_unavailable")
         switch kind {
         case .cpu:
-            return "CPU: \(percent(snapshot.cpuUsage))"
+            return DockWidgetText.format("dock_widget_strip_cpu_line", percent(snapshot.cpuUsage))
         case .memory:
-            guard let usage = snapshot.memoryUsage else { return "Memory: unavailable" }
-            let pressure = switch snapshot.memoryPressure {
-            case .normal: "normal"
-            case .warning: "elevated"
-            case .critical: "critical"
+            guard let usage = snapshot.memoryUsage else {
+                return DockWidgetText.format("dock_widget_strip_memory_line", unavailable)
             }
-            return "Memory: \(Int(usage.rounded()))% used, pressure \(pressure)"
+            let pressure = switch snapshot.memoryPressure {
+            case .normal: text("dock_widget_strip_pressure_normal")
+            case .warning: text("dock_widget_strip_pressure_elevated")
+            case .critical: text("dock_widget_strip_pressure_critical")
+            }
+            return DockWidgetText.format("dock_widget_strip_memory_spoken", "\(Int(usage.rounded()))%", pressure)
         case .gpu:
-            return "GPU: \(percent(snapshot.gpuUsage))"
+            return DockWidgetText.format("dock_widget_strip_gpu_line", percent(snapshot.gpuUsage))
         case .temperature:
             let reading = snapshot.temperature.map {
-                "\(SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)) hottest"
+                DockWidgetText.format(
+                    "dock_widget_strip_hottest",
+                    SystemStatsFormatting.temperature($0, unit: self.temperatureUnit))
             }
             return self.temperatureDescription(reading, now: now)
         case .network:
-            return "Network: \(SystemStatsFormatting.networkDescription(snapshot) ?? "measuring")"
+            return DockWidgetText.format(
+                "dock_widget_strip_network_line",
+                SystemStatsFormatting.networkDescription(snapshot) ?? text("dock_widget_strip_measuring"))
         case .battery:
-            guard let battery = snapshot.battery else { return "Battery: unavailable" }
-            return "Battery: \(Int(battery.percent.rounded()))%, \(SystemStatsFormatting.batteryStatus(battery))"
+            guard let battery = snapshot.battery else {
+                return DockWidgetText.format("dock_widget_strip_battery_line", unavailable)
+            }
+            return DockWidgetText.format(
+                "dock_widget_strip_battery_spoken",
+                "\(Int(battery.percent.rounded()))%",
+                SystemStatsFormatting.batteryStatus(battery))
         case .calendar:
             let lines = self.calendarLines(now: now)
             let caption = lines.caption.prefix(1) + lines.caption.dropFirst().lowercased()
-            let more = lines.detailSuffix.isEmpty ? "" : ", \(lines.detailSuffix.dropFirst(3)) today"
+            let more = lines.others > 0
+                ? ", " + DockWidgetText.format("dock_widget_strip_more_today", lines.others)
+                : ""
             let date = self.formatters.date.string(from: now)
-            return "Calendar, \(date). \(caption): \(lines.title), \(lines.detail)\(more)"
+            return DockWidgetText.format(
+                "dock_widget_strip_calendar_spoken",
+                date,
+                String(caption),
+                lines.title,
+                lines.detail) + more
         case .clock:
-            return "Time: \(self.formatters.time.string(from: now)), \(self.formatters.date.string(from: now))"
+            return DockWidgetText.format(
+                "dock_widget_strip_time_spoken",
+                self.formatters.time.string(from: now),
+                self.formatters.date.string(from: now))
         case .disk:
             guard let usage = snapshot.diskUsage, let total = snapshot.diskTotalBytes,
                   let available = snapshot.diskAvailableBytes
-            else { return "Disk: unavailable" }
-            return "Disk: \(Int(usage.rounded()))% used, \(SystemStatsFormatting.diskSize(available)) free of "
-                + SystemStatsFormatting.diskSize(total)
+            else { return DockWidgetText.format("dock_widget_strip_disk_line", unavailable) }
+            return DockWidgetText.format(
+                "dock_widget_strip_disk_spoken",
+                "\(Int(usage.rounded()))%",
+                SystemStatsFormatting.diskSize(available),
+                SystemStatsFormatting.diskSize(total))
         case .volume:
-            guard let volume = snapshot.outputVolume else { return "Volume: unavailable" }
-            return snapshot.isOutputMuted ? "Volume: muted" : "Volume: \(Int((volume * 100).rounded()))%"
+            guard let volume = snapshot.outputVolume else {
+                return DockWidgetText.format("dock_widget_strip_volume_line", unavailable)
+            }
+            return snapshot.isOutputMuted
+                ? text("dock_widget_strip_volume_muted")
+                : DockWidgetText.format("dock_widget_strip_volume_line", "\(Int((volume * 100).rounded()))%")
         case .worldClock:
             return self.worldClockDescription(now: now)
         }
@@ -685,19 +953,23 @@ final class DockWidgetsContentView: DockPanelContentView {
     /// The tooltip line for a widget; nil for a clock, whose face already says everything.
     private func shortDescription(of kind: DockWidgetKind, now: Date) -> String? {
         let snapshot = self.snapshot
+        let unavailable = DockWidgetText.string("dock_widget_strip_unavailable")
         switch kind {
         case .cpu, .gpu, .volume, .battery, .network, .worldClock:
             return self.spokenDescription(of: kind, now: now)
         case .memory:
-            return snapshot.memoryUsage.map { "Memory: \(Int($0.rounded()))%" } ?? "Memory: unavailable"
+            return DockWidgetText.format(
+                "dock_widget_strip_memory_line",
+                snapshot.memoryUsage.map { "\(Int($0.rounded()))%" } ?? unavailable)
         case .temperature:
             let reading = snapshot.temperature.map {
                 SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)
             }
             return self.temperatureDescription(reading, now: now)
         case .disk:
-            return snapshot.diskAvailableBytes.map { "Disk: \(SystemStatsFormatting.diskSize($0)) free" }
-                ?? "Disk: unavailable"
+            return snapshot.diskAvailableBytes.map {
+                DockWidgetText.format("dock_widget_strip_disk_free", SystemStatsFormatting.diskSize($0))
+            } ?? DockWidgetText.format("dock_widget_strip_disk_line", unavailable)
         case .calendar:
             let lines = self.calendarLines(now: now)
             return "\(lines.title), \(lines.detail)"
@@ -715,7 +987,10 @@ final class DockWidgetsContentView: DockPanelContentView {
     private func temperatureDescription(_ reading: String?, now: Date) -> String {
         let formatting = TemperatureFormatting(unit: self.temperatureUnit, calendar: Self.temperatureCalendar)
         let peak = formatting.hoverPeak(self.temperatureOverview, now: now)
-        return (["Temperature: \(reading ?? "unavailable")"] + [peak].compactMap(\.self)).joined(separator: ", ")
+        let line = DockWidgetText.format(
+            "dock_widget_strip_temperature_line",
+            reading ?? DockWidgetText.string("dock_widget_strip_unavailable"))
+        return ([line] + [peak].compactMap(\.self)).joined(separator: ", ")
     }
 
     // MARK: - Time

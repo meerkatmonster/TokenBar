@@ -188,13 +188,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d агент заморожен</string>
+      <string>%d агент</string>
       <key>few</key>
-      <string>%d агента заморожены</string>
+      <string>%d агента</string>
       <key>many</key>
-      <string>%d агентов заморожены</string>
+      <string>%d агентов</string>
       <key>other</key>
-      <string>%d агента заморожены</string>
+      <string>%d агента</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -375,6 +375,26 @@
       <string>%d агентов сейчас отвечают: после возобновления их ответы могут завершиться ошибкой и потребовать нового запроса.</string>
       <key>other</key>
       <string>%d агента сейчас отвечают: после возобновления их ответы могут завершиться ошибкой и потребовать нового запроса.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Ещё %d провайдер в меню использования</string>
+      <key>few</key>
+      <string>Ещё %d провайдера в меню использования</string>
+      <key>many</key>
+      <string>Ещё %d провайдеров в меню использования</string>
+      <key>other</key>
+      <string>Ещё %d провайдера в меню использования</string>
     </dict>
   </dict>
 </dict>

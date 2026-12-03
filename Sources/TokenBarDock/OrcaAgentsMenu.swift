@@ -122,7 +122,9 @@ public enum OrcaAgentsMenu {
         actions: OrcaAgentsMenuActions)
     {
         menu.addItem(.sectionHeader(title: DockAgentsText.string("dock_agents_menu_title")))
-        for line in self.statusLines(snapshot: snapshot, peak: peak, isSlow: freshness.isSlow, now: now) {
+        for line in self.statusLines(
+            snapshot: snapshot, peak: peak, isSlow: freshness.isSlow, isPaused: pause.isPaused, now: now)
+        {
             menu.addItem(AgentMenuParts.note(line))
         }
         for line in self.freshnessLines(freshness, status: snapshot.status, takenAt: snapshot.takenAt, now: now) {
@@ -160,7 +162,9 @@ public enum OrcaAgentsMenu {
         }
 
         menu.addItem(.separator())
-        for item in self.pauseItems(pause, actions: actions) {
+        // With Orca closed or unreadable there is nothing a pause could be checked against.
+        let canPause = snapshot.status == .ready || snapshot.status == .unreachable
+        for item in self.pauseItems(pause, canPause: canPause, actions: actions) {
             menu.addItem(item)
         }
         menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_open_orca")) {
@@ -178,14 +182,23 @@ public enum OrcaAgentsMenu {
 
     // MARK: - Sections
 
-    /// "7 active now · peak today 12 at 14:05", or why there is no count.
+    /// "7 active now · peak today 12 at 14:05", or why there is no count. While paused the active count is left
+    /// out, as in the hover text: Orca still counts the paused agents as working.
     static func statusLines(
         snapshot: OrcaAgentsSnapshot,
         peak: OrcaAgentsPeak,
         isSlow: Bool = false,
+        isPaused: Bool = false,
         now: Date) -> [String]
     {
         let peakText = self.peakText(peak)
+        if isPaused, snapshot.status == .ready || snapshot.status == .unreachable {
+            return [
+                snapshot.status == .unreachable
+                    ? DockAgentsText.string(isSlow ? "dock_agents_menu_slow" : "dock_agents_menu_not_answering") : nil,
+                peak.count > 0 ? peakText.capitalizedFirst : nil,
+            ].compactMap(\.self)
+        }
         switch snapshot.status {
         case .ready:
             return [DockAgentsText.format("dock_agents_menu_active_now", snapshot.activeCount, peakText)]
@@ -306,10 +319,16 @@ public enum OrcaAgentsMenu {
             }
     }
 
-    private static func pauseItems(_ pause: AgentPauseState, actions: OrcaAgentsMenuActions) -> [NSMenuItem] {
+    private static func pauseItems(
+        _ pause: AgentPauseState,
+        canPause: Bool,
+        actions: OrcaAgentsMenuActions) -> [NSMenuItem]
+    {
         switch pause {
         case .running:
-            return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { actions.pauseAll() }]
+            let item = DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { actions.pauseAll() }
+            item.isEnabled = canPause
+            return [item]
         case .paused, .failed:
             // A failed pause or resume may have left some agents frozen; resuming is always safe.
             return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) { actions.resumeAll() }]
@@ -326,8 +345,8 @@ public enum OrcaAgentsMenu {
 
     // MARK: - Rows
 
-    /// One agent: where it runs as the title, then its kind, state and how long ago that began. A chat also says
-    /// that the click opens its workspace, since Orca has no external route to the chat tab itself yet.
+    /// One agent: where it runs as the title, then its kind, state and how long ago that began. A chat's tooltip also
+    /// says that the click opens its workspace, since Orca has no external route to the chat tab itself yet.
     static func row(
         for agent: OrcaAgent,
         now: Date,
@@ -341,8 +360,9 @@ public enum OrcaAgentsMenu {
             actions.open(agent)
         }
         let opensWorkspace = agent.surface == .chat ? [Self.opensWorkspace] : []
-        let subtitle = (includesLocation ? [detail] : []) + opensWorkspace
-        AgentMenuParts.setSubtitle(subtitle.joined(separator: "\n"), of: item)
+        if includesLocation {
+            AgentMenuParts.setSubtitle(detail, of: item)
+        }
         item.image = self.marker(for: agent.state)
         item.toolTip = ([self.location(agent.workspace), detail] + opensWorkspace).joined(separator: " — ")
         item.representedObject = agent.id

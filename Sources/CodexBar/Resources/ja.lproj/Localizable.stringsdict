@@ -140,7 +140,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>other</key>
-      <string>%d 件のエージェントを凍結</string>
+      <string>%d 件のエージェント</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -267,6 +267,20 @@
       <string>d</string>
       <key>other</key>
       <string>%d 件のエージェントが応答中です。再開後に現在の応答がエラーで終わり、再度のプロンプトが必要になることがあります。</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>other</key>
+      <string>使用状況メニューにあと %d 件のプロバイダ</string>
     </dict>
   </dict>
 </dict>

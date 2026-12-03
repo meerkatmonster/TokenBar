@@ -289,7 +289,7 @@ public enum SystemStatsFormatting {
     /// One direction of network traffic: a rate, "unavailable", or nil while the first interval is measured.
     public static func networkRate(_ rate: Double?, unavailable: Bool) -> String? {
         if let rate { return self.rate(rate) }
-        return unavailable ? "unavailable" : nil
+        return unavailable ? DockWidgetText.string("dock_widget_strip_unavailable") : nil
     }
 
     /// A transfer rate as a short number and unit: `("1.2", "MB/s")`.
@@ -312,28 +312,60 @@ public enum SystemStatsFormatting {
         return "\(parts.value) \(parts.unit)"
     }
 
-    /// `3:20` for 200 minutes.
-    public static func duration(minutes: Int) -> String {
-        "\(minutes / 60):" + String(format: "%02d", minutes % 60)
+    /// How a duration is written. The strip and the usage panel draw ``compact`` (`2h 14m`); menus, hover text and
+    /// VoiceOver use ``words`` (`2 hr 14 min`), so nothing reads like a clock time.
+    public enum DurationStyle: Sendable {
+        case compact
+        case words
     }
 
-    public static func uptime(_ seconds: TimeInterval) -> String {
-        let minutes = Int(seconds) / 60
+    /// `5h 12m`, `52m`, `3d 4h`; or in words `5 hr 12 min`, `52 min`, `3 days 4 hr`. Two units at most.
+    public static func duration(minutes: Int, style: DurationStyle) -> String {
+        let minutes = max(0, minutes)
         let hours = minutes / 60
         let days = hours / 24
-        if days > 0 { return "\(days)d \(hours % 24)h" }
-        if hours > 0 { return "\(hours)h \(minutes % 60)m" }
-        return "\(minutes)m"
+        switch style {
+        case .compact:
+            if days > 0 { return hours % 24 > 0 ? "\(days)d \(hours % 24)h" : "\(days)d" }
+            if hours > 0 { return minutes % 60 > 0 ? "\(hours)h \(minutes % 60)m" : "\(hours)h" }
+            return "\(minutes)m"
+        case .words:
+            func pair(_ large: String, _ small: String?) -> String {
+                small.map { DockAgentsText.format("dock_agents_hours_minutes", large, $0) } ?? large
+            }
+            if days > 0 {
+                return pair(
+                    DockAgentsText.plural("dock_agents_days", count: days),
+                    hours % 24 > 0 ? DockAgentsText.plural("dock_agents_hours", count: hours % 24) : nil)
+            }
+            if hours > 0 {
+                return pair(
+                    DockAgentsText.plural("dock_agents_hours", count: hours),
+                    minutes % 60 > 0 ? DockAgentsText.plural("dock_agents_minutes", count: minutes % 60) : nil)
+            }
+            return DockAgentsText.plural("dock_agents_minutes", count: minutes)
+        }
     }
 
-    public static func batteryStatus(_ battery: SystemBatteryStatus) -> String {
+    /// Time since startup, in words: `3 days 4 hr`.
+    public static func uptime(_ seconds: TimeInterval) -> String {
+        self.duration(minutes: Int(max(0, seconds)) / 60, style: .words)
+    }
+
+    /// What the battery is doing: `5h 12m left` on the strip, `5 hr 12 min left` in words.
+    public static func batteryStatus(_ battery: SystemBatteryStatus, style: DurationStyle = .words) -> String {
         if battery.isCharging {
-            return battery.minutesRemaining.map { "\(Self.duration(minutes: $0)) to full" } ?? "Charging"
+            return battery.minutesRemaining.map {
+                DockWidgetText.format("dock_widget_strip_time_to_full", self.duration(minutes: $0, style: style))
+            } ?? DockWidgetText.string("dock_widget_strip_charging")
         }
         if battery.isPluggedIn {
-            return battery.percent >= 99.5 ? "Charged" : "Plugged in"
+            return DockWidgetText.string(
+                battery.percent >= 99.5 ? "dock_widget_strip_charged" : "dock_widget_strip_plugged_in")
         }
-        return battery.minutesRemaining.map { "\(Self.duration(minutes: $0)) left" } ?? "On battery"
+        return battery.minutesRemaining.map {
+            DockWidgetText.format("dock_widget_strip_time_left", self.duration(minutes: $0, style: style))
+        } ?? DockWidgetText.string("dock_widget_strip_on_battery")
     }
 
     public static func temperature(_ celsius: Double, unit: SystemTemperatureUnit) -> String {
@@ -422,6 +454,6 @@ public enum SystemStatsFormatting {
         guard let down = self.networkRate(snapshot.networkDownRate, unavailable: snapshot.isNetworkDownUnavailable),
               let up = self.networkRate(snapshot.networkUpRate, unavailable: snapshot.isNetworkUpUnavailable)
         else { return nil }
-        return "\(down) down, \(up) up"
+        return DockWidgetText.format("dock_widget_strip_network_rates", down, up)
     }
 }

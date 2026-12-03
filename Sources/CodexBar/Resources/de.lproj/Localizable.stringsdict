@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d Agent angehalten</string>
+      <string>%d Agent</string>
       <key>other</key>
-      <string>%d Agenten angehalten</string>
+      <string>%d Agenten</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -299,6 +299,22 @@
       <string>%d Agent antwortet gerade: Seine Antwort kann nach dem Fortsetzen mit einem Fehler enden und einen neuen Prompt brauchen.</string>
       <key>other</key>
       <string>%d Agenten antworten gerade: Ihre Antworten können nach dem Fortsetzen mit einem Fehler enden und einen neuen Prompt brauchen.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d weiterer Anbieter im Nutzungsmenü</string>
+      <key>other</key>
+      <string>%d weitere Anbieter im Nutzungsmenü</string>
     </dict>
   </dict>
 </dict>

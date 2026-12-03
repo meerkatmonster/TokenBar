@@ -18,8 +18,15 @@ two floating panels beside the macOS Dock:
   separate menu bar icons, a click on a provider's row opens that provider's menu (a click elsewhere, or a
   VoiceOver press, opens the one used last). A row dims when its provider's last refresh failed or its
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
-  ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
-  "reset" rather than a countdown until the next refresh brings new figures.
+  ("Updated 3 min ago", "Out of date: updated 19 min ago", "Couldn't refresh. Showing figures from just now."). A
+  reset time that has already passed shows as "reset" rather than a countdown until the next refresh brings new
+  figures.
+  **Fitting.** Reset countdowns are decided once for the whole panel: every row with a reset shows one, or none
+  does. On a side Dock the rows stop growing at 30 reference points, are centred with their title in each half,
+  and use spare height for the countdown on a line under the figure. Providers there is no room for are counted
+  as "+2" beside the weekly title (and in the one-icon grid's corner when the agents badge is not in it), and the
+  tooltip says they are in the usage menu. Titles try a smaller size before they shrink to initials.
+  **Durations** are compact on the panel (`2h 14m`, `3d 4h`) and words in tooltips and VoiceOver ("2 hr 14 min").
   **Quota colours.** A figure is drawn in the label colour and its bar in the provider's own tint (Codex teal,
   Claude terracotta), a low window included: 21% left looks like 72% left. Colour is a warning only at the end:
 
@@ -27,21 +34,22 @@ two floating panels beside the macOS Dock:
   | --- | --- | --- | --- |
   | Normal | 11% or more | 89% or less | Label colour and provider tint |
   | Critical | 1–10% | 90–99% | Amber |
-  | Exhausted | 0% | 100% | Red (with nothing left to fill, the empty track turns red) |
+  | Exhausted | 0% | 100% | Red (with nothing left to fill, the empty track is faintly red with a red outline) |
 
   The state follows the whole percent on screen, so a "10%" is never drawn as normal. Colour is not the only signal:
   the figure says how much is left, wide panels show the time to the reset beside it, and the tooltip and VoiceOver
   give both at every width. The widget strip keeps its own thresholds (`DockUsageLevel`).
 
-  **No limit.** When a fresh reading reports one window but not the other, the missing one reads **No limit** (**∞**
-  where the words do not fit) with no bar, because an empty bar looks like missing data or a used-up quota. The
-  tooltip and VoiceOver name the provider and the window and say the other limit still applies; a provider whose
-  windows are not a session and a week ("Balance", "Spend") has the missing one named. A failed or out-of-date
-  reading, or one with neither window, is not taken to mean there is no limit: it keeps the dash, the empty bar and
-  the dimming above. An omitted session is what Claude reports for
+  **No limit.** When a fresh reading reports a session or weekly window but not the other, the missing one reads
+  **No limit** (**∞** where the words do not fit) with no bar, because an empty bar looks like missing data or a
+  used-up quota. The tooltip and VoiceOver name the provider and the window and say the other limit still applies.
+  A provider whose windows are not a session and a week ("Balance", "Spend") keeps the dash, because a balance that
+  is not reported is not unlimited; its tooltip names the missing one. A failed or out-of-date reading, or one with
+  neither window, is not taken to mean there is no limit either: it keeps the dash, the empty bar and the dimming
+  above. An omitted session is what Claude reports for
   [verified Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), which have no
-  five-hour limit; Claude's sentence says so. The words are in `DockUsageText.catalog` and every locale's
-  `dock_usage_no_*` keys.
+  five-hour limit; Claude's sentence says so. The panel's words, drawn and spoken, are in `DockUsageText.catalog`
+  and every locale's `dock_usage_*` keys.
 
   **A week known only per model.** When a provider reports neither of its two windows but does report Claude's
   model-scoped weekly ones, the most constrained of those is drawn as the week, as upstream's menu bar metric
@@ -49,6 +57,23 @@ two floating panels beside the macOS Dock:
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
+  **Strip layout.** Every ring's figure takes one shared size (the largest at which all fit), and the main values
+  (ring figures, battery, the calendar's day and event title, both clocks) sit on one baseline, `midY − 2 × scale`,
+  with the text widgets' caption lines on another, `midY − 14 × scale`. Beside the calendar, the clock drops its
+  date. A muted volume shows the muted symbol and MUTED; memory reads PRESSURE, in the ring's colour, when memory
+  pressure (not the share in use) is what colours it. The network trend is blue down and violet up; orange and red
+  mean a reading needs attention. On a side Dock the calendar shows only its date block and, under it, today's next
+  start time ("Until 8:00 PM" for an event in progress); the title is in the hover text.
+  **Calendar times.** An event in progress reads "Until 8:00 PM", or "Until Fri 8:00 PM" when it ends on a later
+  day. A range that crosses midnight names its end day, and its start day too when that is not today
+  ("Wed 11:30 PM – Thu 1:30 AM"). The widget menu uses the same words.
+  **Durations** are compact on the strip ("5h 12m left") and in words in menus, hover text and VoiceOver
+  ("5 hr 12 min left").
+
+Both panels in the Glass style carry a resting black shade of 0.35 under their readout
+(`DockPanelController.glassRestingShade`, drawn by the attention overlay's shade layer), so over a light wallpaper
+the glass measures L ≈ 0.11–0.14 and white text keeps 4.5:1, secondary text 3:1. Without it the clear glass came out
+mid-grey (L ≈ 0.29) and white text fell to about 2.7:1. Over a dark wallpaper it changes little.
 
 **Right-click menus** hold only what a right-click is for, in the app's language. The usage panel's has Refresh
 Now, Width, Side, the Orca agents items, Dock Settings… and Quit Token Bar. The widget strip's has Widgets, Hide
@@ -83,7 +108,8 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
-| `Sources/TokenBarDock/DockUsageText.swift` | The words the usage figures use for an omitted limit, with their catalog keys. |
+| `Sources/TokenBarDock/DockWidgetText.swift` | Every word the widget strip draws or speaks and the widget menu shows, with its catalog key. |
+| `Sources/TokenBarDock/DockUsageText.swift` | The words the usage panel draws and speaks, with their catalog keys. |
 | `Sources/TokenBarDock/DockUsageClick.swift` | Which provider's row a click on the usage panel hit. It follows the row arrangement `DockUsageContentView` draws. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -119,13 +145,17 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane, its widget names, the `dock_accessibility_*`, `dock_temp_*` and `dock_usage_no_*` strings,
+  Settings → Dock pane, its widget names, the `dock_accessibility_*`, `dock_temp_*`, `dock_usage_*`,
+  `dock_widget_strip_*` and `dock_widget_menu_*` strings,
   and every `dock_agents_*` string of the Orca agents section, menus, VoiceOver text and quit prompts, with their
   plurals) are added to every locale.
   `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses,
-  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones, `DockTemperatureText` for `dock_temp_*` and
-  `DockUsageText.catalog` for `dock_usage_no_*`; `TokenBarAgentsTextTests`, `TokenBarAccessibilityTextTests`,
-  `TokenBarTemperatureTextTests` and `TokenBarUsageTextTests` keep the tables equal to them. These are the files
+  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones, `DockTemperatureText` for `dock_temp_*`,
+  `DockUsageText.catalog` for the panel's `dock_usage_*` ones (the Settings pane's `dock_usage_width*`,
+  `dock_usage_side*` and `dock_usage_panel_footer` are not in it) and `DockWidgetText.catalog` for
+  `dock_widget_strip_*` and `dock_widget_menu_*`; `TokenBarAgentsTextTests`, `TokenBarAccessibilityTextTests`,
+  `TokenBarTemperatureTextTests`, `TokenBarUsageTextTests` and `TokenBarWidgetTextTests` keep the tables equal to
+  them. These are the files
   most likely to conflict in an upstream merge; keep both sides' keys. The non-English values are unreviewed machine
   translations. Run `node Scripts/check-app-locales.mjs` after resolving.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
@@ -421,7 +451,11 @@ corners at their narrowest.
   with no Keychain access and no prompt. When it is not trusted and the fingerprint differs from the last build's,
   or none was recorded, it shows the system prompt. It never shows it twice for one signature, so declining, or
   switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
-- **It says so while untrusted.** Both panels' tooltips and accessibility values start with "Token Bar needs
+- **It says so while untrusted.** Both panels draw a small orange warning triangle in their top-right corner
+  (`DockPanelContentView.accessibilityNoticeRect`, which a panel may move); clicking it, or the **Allow
+  Accessibility…** custom action VoiceOver offers, does what the menu item below does. The usage panel keeps the
+  triangle in that corner at every size: its titles, "+2", agents badge and pause control end short of it (in the
+  one-icon grid, "S" and "W" move left). Both panels' tooltips and accessibility values start with "Token Bar needs
   Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
   Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
   Accessibility; it does not show the system prompt.
@@ -521,9 +555,9 @@ instead; needs-you wins when both are present. It follows what the section shows
   pulses or repeats; with Reduce Motion it changes at once. The fade runs in the render server and nothing runs while
   the panel is steady (measured with the demo: 0.00 s of CPU over 15 s without the highlight, 0.01 s over 30 s with
   it, which is the panel's existing 30-second redraw).
-- **Legibility.** A neutral shade under the tint keeps the white figures at 4.5:1 or better even over a light
-  wallpaper, where the untinted glass gives only about 3:1, so the tinted panel is a little darker than usual. On the
-  tint the attention words ("asks", "approve", "failed") and their dots turn white and bold, so they do not vanish
+- **Legibility.** A neutral shade under the tint (black at 0.42, deeper than the resting panels' 0.35) keeps the
+  white figures at 4.5:1 or better even over a light wallpaper, so the tinted panel is a little darker than usual. On the
+  tint the attention words ("question", "approval", "failed") and their dots turn white and bold, so they do not vanish
   into the colour; the words carry the meaning, and amber and rose differ in lightness as well as hue.
 - **Accessibility settings.** Increase Contrast swaps the glow for a solid 2 pt rim and lightens the tint; Reduce
   Transparency draws a flat fill and a solid rim, no glow. Both are followed live.
@@ -539,11 +573,11 @@ for off, `--a11y increase-contrast,reduce-transparency,reduce-motion` to preview
 
 | Orca is… | The section | Hover preview and Agents menu |
 | --- | --- | --- |
-| Not running | A dash for active; today's peak stays | "Orca is not running" |
+| Not running | "Orca closed" where the active count goes (a dash on narrow panels); today's peak stays; no pause control | "Orca is not running"; Pause All Agents… is disabled |
 | Not answering | The last counts, dimmed, at every panel width, for two polls; then a dash, because the count is unknown | "Orca is not responding. As of 2 min ago: …", then "its last answer was …"; "Orca was slow to answer" instead while the last counts stand and the cause is a timeout |
 | Read through the CLI fallback (at most once a minute) | The counts, drawn normally when just read; dimmed when held over between CLI reads | "Updated 1 min ago" when held over |
 | Answering with only part of its list | The counts, dimmed; they are a lower bound | "Partial list: some workspaces could not be read", or "some agents could not be read" when the cause is agent rows |
-| Answering in a shape Token Bar does not know | Dashes | "Orca changed how it reports agents" |
+| Answering in a shape Token Bar does not know | Dashes, no pause control | "Orca changed how it reports agents"; Pause All Agents… is disabled |
 
 Agents on paired or remote Orca hosts are not counted.
 
@@ -573,7 +607,8 @@ its folder) after the first message sent in it, so workspace names are never dra
 in its hover previews, its VoiceOver text and the menus. Folders are used only to name agents in the pause menu and
 print as `<folder>` in any log or description.
 
-**The Agents menu** (click the AGENTS section) lists, in this order: the counts and peak; agents that need you
+**The Agents menu** (click the AGENTS section) lists, in this order: the counts and peak (the peak alone while
+paused, because Orca still counts paused agents as working, as in the hover text); agents that need you
 (approvals first, then questions, longest-waiting first); failed or stopped agents you have not looked at in Orca;
 a Working submenu grouped by workspace; then Pause All Agents… (or Resume All Agents), Open Orca and Agent
 Settings…. It updates while open. Choosing an agent opens it:
@@ -581,7 +616,7 @@ Settings…. It updates while open. Choosing an agent opens it:
 | Agent | What Token Bar runs | Lands on |
 | --- | --- | --- |
 | Terminal agent | `orca terminal switch --terminal <term_…> --json` | Its exact terminal pane |
-| Chat agent | `orca worktree activate --environment local --worktree <selector> --json` | Its workspace (Orca has no external route to a chat tab yet; the row says "Opens the workspace") |
+| Chat agent | `orca worktree activate --environment local --worktree <selector> --json` | Its workspace (Orca has no external route to a chat tab yet; the row's tooltip says "Opens the workspace") |
 | Folder workspace, or no valid selector | Nothing | Orca, brought forward |
 
 The selector is `identity:wt2:local:<lowercase uuid>`, or `id:<repoId>::<absolute path>` for a git workspace Orca
@@ -603,12 +638,14 @@ until the first one arrives a second or so later, and fills itself in while open
 code-signature checks and a half-second CPU sample, and never runs on the main thread; Token Bar also measures
 ahead when the pointer reaches the AGENTS section or the Agents menu opens). It lists what it would freeze, busiest
 first, with CPU and memory, and warns when some agents look mid-reply. Then it offers **Pause Until I Resume** (the
-default), 45 minutes, 15 minutes and 90 minutes. Nothing resumes on its own unless you picked a time.
+default), then 15, 45 and 90 minutes. Nothing resumes on its own unless you picked a time.
 
-**While paused** the AGENTS section shows PAUSED with the elapsed time (or the time left) and a Resume control
-that resumes at once. After 45 minutes of an untimed pause it says "Still paused" (on small panels the badge turns
-solid orange), and VoiceOver announces it once. A pause that went wrong shows a red "!" at every panel size and
-offers Resume, which is always safe.
+**While paused** the AGENTS section shows PAUSED with the elapsed time (or the time left, as "31m left") and a
+Resume control that resumes at once. A deliberate pause is drawn without warning colours. After 45 minutes of an
+untimed pause it turns orange and says "Still paused" where that fits (on small panels the badge turns solid
+orange), and VoiceOver announces it once. A pause that went wrong is titled "Pause problem" in red ("Problem" where
+that does not fit), keeps the active count and offers a red Resume, which is always safe; on one- and two-icon
+panels the badge shows a red "!".
 
 What pausing does and does not free:
 

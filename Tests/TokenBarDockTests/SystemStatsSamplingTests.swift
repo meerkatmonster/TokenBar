@@ -334,7 +334,7 @@ struct SystemStatsMenuRefreshTests {
         // The readings stay under their header, and nothing else moves.
         #expect(after.firstIndex(of: "System").map { after[$0 + 1] } == "CPU\t31%")
         #expect(after.filter { !$0.contains("\t") } == before.filter { !$0.contains("\t") })
-        #expect(Self.submenu(menu, "More Readings").contains("Uptime\t2h 0m"))
+        #expect(Self.submenu(menu, "More Readings").contains("Uptime\t2 hr"))
     }
 
     @Test
@@ -539,7 +539,8 @@ struct DockWidgetsDescriptionTests {
         #expect(value.contains("Fixture one"))
         // Near midnight the second event may fall on tomorrow, where it does not count.
         let sameDay = Calendar.current.isDate(now.addingTimeInterval(180), inSameDayAs: now)
-        #expect(value.contains("+1 more today") == sameDay)
+        #expect(value.contains(", 1 more today") == sameDay)
+        #expect(!value.contains("+1 more today"))
         #expect(!value.contains("+1,"))
     }
 }

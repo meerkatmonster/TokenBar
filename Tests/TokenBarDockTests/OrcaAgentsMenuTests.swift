@@ -133,7 +133,7 @@ struct OrcaAgentsMenuTests {
     }
 
     @Test
-    func `rows say the kind, the state in words and how long ago, and chats say they open the workspace`() throws {
+    func `rows say the kind, state and how long ago, and a chat's tooltip says it opens the workspace`() throws {
         let menu = Self.menu([
             Self.agent("q", .needsAnswer, minutesAgo: 3),
             Self.agent("t", .needsApproval, minutesAgo: 75, kind: .codex, surface: .terminal(handle: "term_abc"),
@@ -142,7 +142,7 @@ struct OrcaAgentsMenuTests {
         let question = try #require(Self.item(menu, titled: "Lighthouse / harbor-fix"))
         let approval = try #require(Self.item(menu, titled: "Pantry / track-a"))
 
-        #expect(Self.subtitle(question) == "Claude asks a question · 3 min ago\nOpens the workspace")
+        #expect(Self.subtitle(question) == "Claude asks a question · 3 min ago")
         #expect(Self.subtitle(approval) == "Codex wants approval · 1 hr 15 min ago")
         #expect(question.toolTip
             == "Lighthouse / harbor-fix — Claude asks a question · 3 min ago — Opens the workspace")
@@ -199,7 +199,8 @@ struct OrcaAgentsMenuTests {
             "Claude working · 50 min ago",
             "Claude working · 5 min ago",
         ])
-        #expect(Self.subtitle(submenu.items[1]) == "Opens the workspace")
+        #expect((Self.subtitle(submenu.items[1]) ?? "").isEmpty)
+        #expect(submenu.items[1].toolTip?.hasSuffix("Opens the workspace") == true)
     }
 
     @Test
@@ -247,6 +248,18 @@ struct OrcaAgentsMenuTests {
         #expect(stale.contains("Working (1)"))
     }
 
+    @Test(arguments: [OrcaFeedStatus.notRunning, .formatChanged, .notInstalled])
+    func `pause all is disabled when Orca cannot be read`(status: OrcaFeedStatus) {
+        let menu = Self.menu([], status: status)
+        #expect(Self.item(menu, titled: "Pause All Agents…")?.isEnabled == false)
+        #expect(Self.item(menu, titled: "Open Orca")?.isEnabled == true)
+    }
+
+    @Test(arguments: [OrcaFeedStatus.ready, .unreachable])
+    func `pause all stays available while Orca answers or is slow`(status: OrcaFeedStatus) {
+        #expect(Self.item(Self.menu([], status: status), titled: "Pause All Agents…")?.isEnabled == true)
+    }
+
     @Test
     func `while paused the menu offers resume and says how long`() {
         let pause = AgentPauseState.paused(since: Self.now.addingTimeInterval(-12 * 60), resumesAt: nil, agentCount: 9)
@@ -255,6 +268,9 @@ struct OrcaAgentsMenuTests {
         let lines = Self.lines(menu)
 
         #expect(lines.contains("9 agents paused for 12 min"))
+        // Orca still counts paused agents as working, so the menu does not repeat that count.
+        #expect(!lines.contains { $0.contains("active now") })
+        #expect(lines.contains { $0.hasPrefix("Peak today 12 at ") })
         #expect(!lines.contains("Pause All Agents…"))
         Self.choose(Self.item(menu, titled: "Resume All Agents"))
         #expect(recorder.commands == ["resume"])

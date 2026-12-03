@@ -43,6 +43,11 @@ public enum DockAgentsText {
         return localized
     }
 
+    /// The locale numbers are formatted in.
+    static var currentLocale: Locale {
+        self.configuration.withLock(\.locale)()
+    }
+
     /// `key`'s format filled with `arguments`, in the app's locale.
     public static func format(_ key: String, _ arguments: CVarArg...) -> String {
         let locale = self.configuration.withLock(\.locale)()
@@ -51,13 +56,18 @@ public enum DockAgentsText {
 
     /// A count phrase from the plural table, such as "3 agents paused".
     public static func plural(_ key: String, count: Int) -> String {
+        self.plural(key, count: count, english: self.pluralCatalog)
+    }
+
+    /// A count phrase whose English forms are in `english`, for the other catalogs.
+    static func plural(_ key: String, count: Int, english: [String: (one: String, other: String)]) -> String {
         let (lookup, locale) = self.configuration.withLock { ($0.lookup, $0.locale) }
         let format: String
         if let localized = lookup?(key), !localized.isEmpty, localized != key {
             // The app's plural table picks the form for `count`.
             format = localized
-        } else if let english = self.pluralCatalog[key] {
-            format = count == 1 ? english.one : english.other
+        } else if let forms = english[key] {
+            format = count == 1 ? forms.one : forms.other
         } else {
             format = key
         }
@@ -104,8 +114,8 @@ public enum DockAgentsText {
         "dock_agents_kind_other": "Agent",
         "dock_agents_kind_worker": "%@ worker",
         "dock_agents_kind_in_terminal": "%@ in a terminal",
-        "dock_agents_word_asks": "asks",
-        "dock_agents_word_approve": "approve",
+        "dock_agents_word_asks": "question",
+        "dock_agents_word_approve": "approval",
         "dock_agents_word_failed": "failed",
         "dock_agents_word_stopped": "stopped",
         "dock_agents_state_asks": "asks a question",
@@ -141,15 +151,15 @@ public enum DockAgentsText {
         "dock_agents_header": "Agents",
         "dock_agents_header_paused": "Paused",
         "dock_agents_header_still_paused": "Still paused",
+        "dock_agents_header_pause_problem": "Pause problem",
+        "dock_agents_header_problem": "Problem",
         "dock_agents_header_pausing": "Pausing…",
         "dock_agents_header_resuming": "Resuming…",
+        "dock_agents_header_active_count": "%@ active",
         "dock_agents_row_active": "active",
-        "dock_agents_row_now": "now",
         "dock_agents_row_peak_today": "peak today",
         "dock_agents_row_peak": "peak",
-        "dock_agents_row_peak_short": "pk",
-        "dock_agents_row_frozen": "frozen",
-        "dock_agents_row_agents_frozen": "agents frozen",
+        "dock_agents_row_agents_frozen": "agents",
         "dock_agents_row_paused": "paused",
         "dock_agents_row_still_paused": "still paused",
         "dock_agents_row_paused_for": "paused for",
@@ -159,6 +169,7 @@ public enum DockAgentsText {
         "dock_agents_row_more": "more",
         "dock_agents_row_need_you": "need you",
         "dock_agents_row_need_attention": "need attention",
+        "dock_agents_row_orca_closed": "Orca closed",
         "dock_agents_resume_button": "Resume",
 
         // Hover previews and VoiceOver
@@ -173,9 +184,9 @@ public enum DockAgentsText {
         "dock_agents_resuming_sentence": "Resuming agents…",
         "dock_agents_resumes_in": "resumes in %@",
         "dock_agents_resuming_now": "resuming now",
-        "dock_agents_paused_timed_sentence": "Agents paused for %1$@: %2$@; %3$@.",
-        "dock_agents_paused_reminder_sentence": "Agents still paused after %1$@: %2$@. Resume when you are ready.",
-        "dock_agents_paused_untimed_sentence": "Agents paused for %1$@: %2$@, until you resume.",
+        "dock_agents_paused_timed_sentence": "Paused %1$@ · %2$@ · %3$@",
+        "dock_agents_paused_reminder_sentence": "Still paused %1$@ · %2$@ · resume when you are ready",
+        "dock_agents_paused_untimed_sentence": "Paused %1$@ · %2$@ · until you resume",
         "dock_agents_counts_peak": "%1$@, peak %2$d today.",
         "dock_agents_counts": "%@.",
         "dock_agents_not_installed_sentence": "Orca is not installed.",
@@ -195,7 +206,7 @@ public enum DockAgentsText {
 
         // Agents menu
         "dock_agents_menu_title": "Orca Agents",
-        "dock_agents_menu_footer": "Peak counts while Token Bar is running",
+        "dock_agents_menu_footer": "Peaks are counted only while Token Bar is running.",
         "dock_agents_menu_opens_workspace": "Opens the workspace",
         "dock_agents_menu_needs_you": "Needs You (%d)",
         "dock_agents_menu_ended": "Failed or Stopped (%d)",
@@ -225,10 +236,8 @@ public enum DockAgentsText {
         "dock_agents_pause_title": "Pause All Agents",
         "dock_agents_pause_checking": "Checking agents…",
         "dock_agents_pause_none": "No Orca agents are running",
-        "dock_agents_pause_explanation": "Pausing frees CPU at once; memory is freed as the Mac needs it. After a "
-            + "long pause, a reply that was streaming may end with an error and need another prompt, and some "
-            + "commands may time out.",
-        "dock_agents_pause_default": "Default",
+        "dock_agents_pause_explanation": "Frees CPU now and memory as macOS needs it. A long pause can interrupt a "
+            + "streaming reply or time out a command.",
         "dock_agents_pause_until_resumed": "Pause Until I Resume",
         "dock_agents_pause_resumes_at": "Resumes on its own at %@",
         "dock_agents_pause_did_not_finish": "Pausing or resuming did not finish",
@@ -278,7 +287,7 @@ public enum DockAgentsText {
         "dock_agents_hours": ("%d hr", "%d hr"),
         "dock_agents_days": ("%d day", "%d days"),
         "dock_agents_active_count": ("%d agent active", "%d agents active"),
-        "dock_agents_frozen_count": ("%d agent frozen", "%d agents frozen"),
+        "dock_agents_frozen_count": ("%d agent", "%d agents"),
         "dock_agents_paused_count": ("%d agent paused", "%d agents paused"),
         "dock_agents_more_need_you": ("%d more needs you", "%d more need you"),
         "dock_agents_more_need_attention": ("%d more needs attention", "%d more need attention"),

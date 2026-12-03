@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d agent gelé</string>
+      <string>%d agent</string>
       <key>other</key>
-      <string>%d agents gelés</string>
+      <string>%d agents</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -299,6 +299,22 @@
       <string>%d agent est en pleine réponse : sa réponse en cours peut se terminer par une erreur à la reprise et demander un nouveau prompt.</string>
       <key>other</key>
       <string>%d agents sont en pleine réponse : leurs réponses en cours peuvent se terminer par une erreur à la reprise et demander un nouveau prompt.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d autre fournisseur dans le menu d’utilisation</string>
+      <key>other</key>
+      <string>%d autres fournisseurs dans le menu d’utilisation</string>
     </dict>
   </dict>
 </dict>

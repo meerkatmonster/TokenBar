@@ -70,7 +70,7 @@ struct TokenBarDockUsageRowTests {
 
         #expect(claude.session == nil)
         #expect(claude.weekly?.percentLeft == 60)
-        #expect(claude.weeklySpokenName == "weekly (Sketch)")
+        #expect(claude.weeklySpokenModel == "Sketch")
         // The names the omitted-limit sentence looks at are unchanged.
         #expect(claude.sessionName == "Session")
         #expect(claude.weeklyName == "Weekly")
@@ -87,7 +87,7 @@ struct TokenBarDockUsageRowTests {
         let claude = try #require(Self.panel([Self.row("Claude", snapshot)]).providers.first)
         #expect(claude.session == nil)
         #expect(claude.weekly?.percentLeft == 92)
-        #expect(claude.weeklySpokenName == "weekly (Fable)")
+        #expect(claude.weeklySpokenModel == "Fable")
     }
 
     @Test
@@ -102,7 +102,7 @@ struct TokenBarDockUsageRowTests {
         let rows = Self.panel([Self.row("A", both), Self.row("B", weeklyOnly), Self.row("C", sessionOnly)]).providers
 
         #expect(rows.map(\.weekly?.percentLeft) == [80, 80, nil])
-        #expect(rows.allSatisfy { $0.weeklySpokenName == nil })
+        #expect(rows.allSatisfy { $0.weeklySpokenName == nil && $0.weeklySpokenModel == nil })
     }
 
     @Test
@@ -110,7 +110,7 @@ struct TokenBarDockUsageRowTests {
         let snapshot = Self.snapshot(extra: [Self.scoped("Fable", used: 8, known: false)])
         let claude = try #require(Self.panel([Self.row("Claude", snapshot)]).providers.first)
         #expect(claude.weekly == nil)
-        #expect(claude.weeklySpokenName == nil)
+        #expect(claude.weeklySpokenModel == nil)
     }
 
     // MARK: - Window titles
@@ -126,8 +126,8 @@ struct TokenBarDockUsageRowTests {
 
         #expect(panel.sessionTitle == "Session")
         #expect(panel.weeklyTitle == "Weekly")
-        #expect(panel.providers.map(\.sessionSpokenName) == [nil, nil, "spend"])
-        #expect(panel.providers.map(\.weeklySpokenName) == [nil, nil, "balance"])
+        #expect(panel.providers.map(\.sessionSpokenName) == [nil, nil, "Spend"])
+        #expect(panel.providers.map(\.weeklySpokenName) == [nil, nil, "Balance"])
         let text = DockUsageFormatting.summary(for: panel, now: Self.now)
         #expect(text.contains("Codex: session 90% left, weekly 80% left"), "\(text)")
         #expect(text.contains("Cursor: spend 90% left, balance 80% left"), "\(text)")
@@ -147,38 +147,6 @@ struct TokenBarDockUsageRowTests {
         #expect(text.contains("Codex: session 90% left, weekly 80% left"), "\(text)")
         #expect(text.contains("Cursor: spend 90% left, balance 80% left"), "\(text)")
         #expect(!text.lowercased().contains("primary"), "\(text)")
-    }
-
-    @Test
-    func `a row's own window names are said in the app language`() {
-        let measured = Self.snapshot(primary: Self.window(used: 10), secondary: Self.window(used: 20))
-        let scoped = Self.snapshot(extra: [Self.scoped("Fable", used: 8)])
-        CodexBarLocalizationOverride.$appLanguage.withValue("de") {
-            let panel = Self.panel([
-                Self.row("Codex", measured),
-                Self.row("Cursor", measured, session: "Spend", weekly: "Balance"),
-            ])
-            #expect(panel.sessionTitle == "Kurz")
-            #expect(panel.weeklyTitle == "Lang")
-            #expect(panel.providers.map(\.sessionSpokenName) == ["Sitzung", "Ausgaben"])
-            #expect(panel.providers.map(\.weeklySpokenName) == ["Wöchentlich", "Guthaben"])
-            // The names the omitted-limit sentence looks at stay the provider's.
-            #expect(panel.providers.map(\.sessionName) == ["Session", "Spend"])
-            #expect(Self.panel([Self.row("Claude", scoped)]).providers.first?.weeklySpokenName
-                == "Wöchentlich (Fable)")
-        }
-    }
-
-    @Test
-    func `a window name upstream has no word for is said as it is`() {
-        let measured = Self.snapshot(primary: Self.window(used: 10), secondary: Self.window(used: 20))
-        CodexBarLocalizationOverride.$appLanguage.withValue("de") {
-            let panel = Self.panel([
-                Self.row("Codex", measured),
-                Self.row("Sample", measured, session: "Sketch pool", weekly: "Draft pool"),
-            ])
-            #expect(panel.providers.last?.sessionSpokenName == "Sketch pool")
-        }
     }
 
     @Test
