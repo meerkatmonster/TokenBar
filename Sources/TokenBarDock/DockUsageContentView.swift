@@ -702,14 +702,14 @@ final class DockUsageContentView: DockPanelContentView {
             nil
         }
         let state = window?.quotaState(showsUsed: self.snapshot.showsUsed) ?? .normal
-        self.drawMeter(
-            in: bar,
-            fraction: window.map { $0.displayPercent(showsUsed: self.snapshot.showsUsed) / 100 },
-            color: state.color(normal: tint))
-        // With nothing left there is no fill to colour, so the track itself turns red.
+        // With nothing left there is no fill to colour, so the empty track itself says it.
         if state == .exhausted, !self.snapshot.showsUsed {
-            NSColor.systemRed.withAlphaComponent(0.45).setFill()
-            NSBezierPath(roundedRect: bar, xRadius: bar.height / 2, yRadius: bar.height / 2).fill()
+            self.drawExhaustedTrack(in: bar)
+        } else {
+            self.drawMeter(
+                in: bar,
+                fraction: window.map { $0.displayPercent(showsUsed: self.snapshot.showsUsed) / 100 },
+                color: state.color(normal: tint))
         }
 
         let number = self.valueText(
@@ -722,6 +722,19 @@ final class DockUsageContentView: DockPanelContentView {
         number.text.draw(at: CGPoint(
             x: x,
             y: textArea.midY - number.font.capHeight / 2 + number.font.descender))
+    }
+
+    /// A faintly red, outlined track. Anything stronger reads as a full bar, which means plenty left; the red figure
+    /// carries the alarm.
+    private func drawExhaustedTrack(in bar: CGRect) {
+        let radius = bar.height / 2
+        NSColor.systemRed.withAlphaComponent(0.25).setFill()
+        NSBezierPath(roundedRect: bar, xRadius: radius, yRadius: radius).fill()
+        let outline = NSBezierPath(
+            roundedRect: bar.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
+        outline.lineWidth = 1
+        NSColor.systemRed.setStroke()
+        outline.stroke()
     }
 
     /// The words for an omitted limit: "No limit" where it fits `width`, otherwise "∞" (the one-icon grid, and

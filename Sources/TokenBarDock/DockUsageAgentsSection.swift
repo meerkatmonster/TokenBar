@@ -627,7 +627,7 @@ extension DockUsageContentView {
     }
 
     private var headerDigitFont: NSFont {
-        NSFont.monospacedDigitSystemFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold)
+        Self.roundedDigitFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold)
     }
 
     /// "7 active" for the header: the count bold in the label colour, the word secondary.
@@ -875,11 +875,12 @@ extension DockUsageContentView {
         let symbol = isElapsed ? self.agentsSymbol("pause.fill", pointSize: 7 * scale, weight: .semibold) : nil
         let symbolWidth = symbol.map { $0.size.width + 2 * scale } ?? 0
         let room = textArea.width - number.text.size().width - 3 * scale
-        let fonts = [self.agentsLabelFont, NSFont.systemFont(ofSize: 7.5 * scale, weight: .medium)]
+        // Times are figures, so they take the figures' rounded face, as the countdowns do.
+        let fonts = [8.5, 7.5].map { Self.roundedDigitFont(ofSize: $0 * scale, weight: .medium) }
         let beside = fonts.first {
             symbolWidth + self.agentsSmallText(time, color: color, font: $0).size().width <= room
         }
-        let font = beside ?? self.agentsLabelFont
+        let font = beside ?? fonts[0]
         let midY = baseline + number.font.capHeight / 2
         if let symbol {
             self.drawAgentsSymbol(
@@ -904,8 +905,10 @@ extension DockUsageContentView {
         let textArea = self.agentsTextArea(for: row)
         let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
         let font = self.agentsLabelFont
-        let value = self.agentsSmallText(time.short, color: reminder ? .systemOrange : .labelColor,
-                                         font: self.agentsWordFont)
+        let value = self.agentsSmallText(
+            time.short,
+            color: reminder ? .systemOrange : .labelColor,
+            font: Self.roundedDigitFont(ofSize: 8.5 * scale, weight: .semibold))
         let baselineY = textArea.midY - font.capHeight / 2 + font.descender
         let valueX = textArea.maxX - value.size().width
         value.draw(at: CGPoint(x: valueX, y: baselineY))
