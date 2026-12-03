@@ -427,6 +427,10 @@ public final class DockPanelController {
         }
     }
 
+    /// Black under the readout of a Liquid Glass panel at rest, so white text keeps 4.5:1 and secondary text 3:1
+    /// over a light wallpaper. Over a dark one the glass is already darker than this needs.
+    static let glassRestingShade: CGFloat = 0.35
+
     private func installBackground() {
         let container = NSView(frame: CGRect(origin: .zero, size: self.panel.frame.size))
         container.autoresizingMask = [.width, .height]
@@ -438,6 +442,7 @@ public final class DockPanelController {
         self.contentView.drawsInteractionWash = true
 
         let background: NSView
+        self.attentionOverlay.restingShade = 0
         switch self.configuration.style {
         case .glass:
             if #available(macOS 26.0, *) {
@@ -446,6 +451,9 @@ public final class DockPanelController {
                 // over any wallpaper.
                 glass.style = .clear
                 glass.tintColor = NSColor(calibratedWhite: 0, alpha: 0.3)
+                // The tint alone leaves the glass mid-grey over a light wallpaper (white text near 2.7:1). The
+                // overlay's resting shade deepens it to the floor the attention highlight already keeps.
+                self.attentionOverlay.restingShade = Self.glassRestingShade
                 glass.appearance = NSAppearance(named: .darkAqua)
                 glass.contentView = content
                 if #available(macOS 27.0, *) {
