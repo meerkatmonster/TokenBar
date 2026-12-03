@@ -402,7 +402,10 @@ corners at their narrowest.
   with no Keychain access and no prompt. When it is not trusted and the fingerprint differs from the last build's,
   or none was recorded, it shows the system prompt. It never shows it twice for one signature, so declining, or
   switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
-- **It says so while untrusted.** Both panels' tooltips and accessibility values start with "Token Bar needs
+- **It says so while untrusted.** Both panels draw a small orange warning triangle in their top-right corner
+  (`DockPanelContentView.accessibilityNoticeRect`, which a panel may move); clicking it, or the **Allow
+  Accessibility…** custom action VoiceOver offers, does what the menu item below does. Both panels' tooltips and
+  accessibility values start with "Token Bar needs
   Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
   Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
   Accessibility; it does not show the system prompt.

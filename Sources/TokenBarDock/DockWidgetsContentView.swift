@@ -70,6 +70,12 @@ final class DockWidgetsContentView: DockPanelContentView {
         self.setAccessibilityHelp("Click for details")
     }
 
+    /// Offers "Allow Accessibility…" while it is missing, like the notice glyph.
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        let actions = self.accessibilityNoticeActions
+        return actions.isEmpty ? super.accessibilityCustomActions() : actions
+    }
+
     // Series colours for the network trend, validated together for dark surfaces. Identity is also
     // carried by the arrows, never by colour alone.
     private static let downloadColor = NSColor(srgbRed: 0x33 / 255, green: 0x8C / 255, blue: 0xED / 255, alpha: 1)

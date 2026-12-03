@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import Testing
 @testable import TokenBarDock
@@ -422,5 +422,66 @@ struct DockCalendarTests {
     func `a build without a calendar usage description never asks for access`() {
         // The test runner's bundle declares no calendar usage, so asking would get the process killed.
         #expect(DockCalendarMonitor.currentAccess(bundle: .main) == .unavailable)
+    }
+}
+
+@MainActor
+struct DockPanelChromeTests {
+    private static func strip(needsAccessibility: Bool) -> DockWidgetsContentView {
+        let metrics = DockPanelMetrics(tileSize: 52)
+        let kinds: [DockWidgetKind] = [.cpu, .memory]
+        let view = DockWidgetsContentView(frame: CGRect(
+            x: 0, y: 0,
+            width: DockWidgetLayout.length(for: kinds, metrics: metrics),
+            height: metrics.thickness))
+        view.metrics = metrics
+        view.kinds = kinds
+        view.needsAccessibility = needsAccessibility
+        return view
+    }
+
+    @Test
+    func `the accessibility notice sits in the content's top right corner only while it is missing`() throws {
+        #expect(Self.strip(needsAccessibility: false).accessibilityNoticeRect == nil)
+        let view = Self.strip(needsAccessibility: true)
+        let content = try #require(view.contentRect)
+        let notice = try #require(view.accessibilityNoticeRect)
+        #expect(notice.maxX == content.maxX && notice.maxY == content.maxY)
+        #expect(notice.width == DockPanelContentView.accessibilityNoticeSize(scale: view.metrics.scale))
+    }
+
+    @Test
+    func `a click on the notice opens the Accessibility settings and nothing else`() throws {
+        let view = Self.strip(needsAccessibility: true)
+        var allowed = 0
+        var clicked = 0
+        view.onAllowAccessibility = { allowed += 1 }
+        view.onClick = { clicked += 1 }
+        let notice = try #require(view.accessibilityNoticeRect)
+        view.handleClick(at: CGPoint(x: notice.midX, y: notice.midY))
+        #expect(allowed == 1 && clicked == 0)
+        view.handleClick(at: CGPoint(x: view.bounds.minX + 20, y: view.bounds.midY))
+        view.handleClick(at: nil)
+        #expect(allowed == 1 && clicked == 2)
+        #expect(view.accessibilityCustomActions()?.count == 1)
+
+        view.needsAccessibility = false
+        view.handleClick(at: CGPoint(x: notice.midX, y: notice.midY))
+        #expect(allowed == 1 && clicked == 3)
+        #expect(view.accessibilityCustomActions()?.isEmpty ?? true)
+    }
+
+    @Test
+    func `a missing reading is a light, smaller dash that keeps the figure size for sharing`() {
+        let view = Self.strip(needsAccessibility: false)
+        let missing = view.valueText(nil, unit: "%", color: .labelColor, preferredSize: 13.5, fitting: 100)
+        let present = view.valueText("82", unit: "%", color: .labelColor, preferredSize: 13.5, fitting: 100)
+        #expect(missing.text.string == "–")
+        #expect(missing.font.pointSize == present.font.pointSize)
+        let font = missing.text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        #expect(abs((font?.pointSize ?? 0) - 13.5 * 0.7) < 0.01)
+        #expect(font.map { NSFontManager.shared.weight(of: $0) } ?? 99 <= 5)
+        #expect(missing.text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+            == .tertiaryLabelColor)
     }
 }
