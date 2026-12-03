@@ -347,7 +347,8 @@ public struct AgentActivityHistory: Codable, Equatable, Sendable {
         return (1...12).contains(month) && (1...31).contains(day)
     }
 
-    private struct Lossy<Value: Decodable>: Decodable {
+    /// One array element that decodes to nil instead of failing the whole file. Shared with ``TemperatureHistory``.
+    struct Lossy<Value: Decodable>: Decodable {
         var value: Value?
 
         init(from decoder: any Decoder) throws {
