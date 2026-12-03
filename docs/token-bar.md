@@ -118,6 +118,10 @@ Hooks in upstream files, to re-check after every upstream merge:
   `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), so no Claude CLI probe runs as part of an agent's session. This applies to
   every build, CodexBar's too. A `CLAUDE_CODE_*` setting given to the app with `launchctl setenv` no longer reaches
   the probe either.
+- The same file and `ClaudeStatusProbe.swift` carry upstream pull request 5172 (not yet merged upstream), ported as
+  it is with its tests: `/usage` runs in a fresh Claude process and everything printed since launch is parsed, so a
+  partial redraw can no longer drop the all-models week; identity prefers `/status`. After upstream merges it, take
+  upstream's version. Its CHANGELOG entry was left out.
 - `AGENTS.md`: the Token Bar fork section.
 - `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
   upstream's README, unchanged.
