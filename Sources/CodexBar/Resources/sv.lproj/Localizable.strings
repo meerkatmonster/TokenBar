@@ -3128,3 +3128,9 @@
 "dock_agents_quit_keep_failed_message" = "Valet kunde inte sparas. Om du avslutar återupptar Token Bars hjälpprogram agenterna efter ungefär en minut.";
 "dock_agents_quit_anyway" = "Avsluta ändå";
 "dock_agents_quit_dont" = "Avsluta inte";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Ingen gräns";
+"dock_usage_no_session_limit" = "%@ rapporterar för närvarande ingen sessionsgräns. Veckogränserna gäller fortfarande.";
+"dock_usage_no_weekly_limit" = "%@ rapporterar för närvarande ingen veckogräns. Sessionsgränserna gäller fortfarande.";
+"dock_usage_no_claude_session_limit" = "%@ rapporterar ingen sessionsgräns på 5 timmar (verifierade Ultra-konton har ingen sådan gräns). Veckogränserna gäller fortfarande.";

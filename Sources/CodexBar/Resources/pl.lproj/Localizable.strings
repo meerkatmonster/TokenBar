@@ -3133,3 +3133,9 @@
 "dock_agents_quit_keep_failed_message" = "Nie udało się zapisać tego wyboru. Jeśli zakończysz, pomocnik Token Bar wznowi agentów po około minucie.";
 "dock_agents_quit_anyway" = "Zakończ mimo to";
 "dock_agents_quit_dont" = "Nie kończ";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Bez limitu";
+"dock_usage_no_session_limit" = "%@ obecnie nie podaje limitu sesji. Limity tygodniowe nadal obowiązują.";
+"dock_usage_no_weekly_limit" = "%@ obecnie nie podaje limitu tygodniowego. Limity sesji nadal obowiązują.";
+"dock_usage_no_claude_session_limit" = "%@ nie podaje limitu sesji 5-godzinnej (zweryfikowane konta Ultra go nie mają). Limity tygodniowe nadal obowiązują.";

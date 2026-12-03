@@ -4,6 +4,42 @@ import Testing
 
 struct DockUsageEdgeCaseTests {
     @MainActor
+    @Test(arguments: 1...6, [DockEdge.bottom, .left, .right])
+    func `reported omissions reach the tooltip and accessibility value`(tiles: Int, edge: DockEdge) {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let metrics = DockPanelMetrics(tileSize: 48)
+        let length = metrics.length(tiles: tiles)
+        let size = edge.isHorizontal ? CGSize(width: length, height: 66) : CGSize(width: 66, height: length)
+        let view = DockUsageContentView(frame: CGRect(origin: .zero, size: size))
+        view.now = { now }
+        view.metrics = metrics
+        view.edge = edge
+        let claude = DockProviderUsage(
+            id: "claude", name: "Claude", tint: .systemOrange, weekly: DockUsageWindow(percentLeft: 72),
+            updatedAt: now)
+        let other = DockProviderUsage(
+            id: "example", name: "Example", tint: .systemTeal, session: DockUsageWindow(percentLeft: 21),
+            updatedAt: now)
+        let otherWeeklyOnly = DockProviderUsage(
+            id: "other", name: "Other", tint: .systemTeal, weekly: DockUsageWindow(percentLeft: 72),
+            updatedAt: now)
+        view.snapshot = DockPanelSnapshot(providers: [claude, other, otherWeeklyOnly])
+        #expect(view.isCompact == (tiles == 1))
+        let description = view.toolTipText(for: .usage)
+        #expect(description.contains(
+            "Claude isn't reporting a 5-hour session limit (verified Ultra plans have none); weekly limits still apply."))
+        #expect(description.contains("Example isn't reporting a weekly limit right now; session limits still apply."))
+        #expect(description.contains("Other isn't reporting a session limit right now; weekly limits still apply."))
+        #expect(view.accessibilityValue() as? String == description)
+
+        var failed = claude
+        failed.isStale = true
+        view.snapshot = DockPanelSnapshot(providers: [failed])
+        #expect(view.toolTipText(for: .usage) == "Claude: weekly 72% left. Last refresh failed; updated just now.")
+        #expect(view.accessibilityValue() as? String == view.toolTipText(for: .usage))
+    }
+
+    @MainActor
     @Test(arguments: [true, false])
     func `the usage tooltip distinguishes zero from missing and clamps quota extremes`(showsUsed: Bool) {
         let view = DockUsageContentView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))

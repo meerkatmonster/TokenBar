@@ -3129,3 +3129,9 @@
 "dock_agents_quit_keep_failed_message" = "その選択を保存できませんでした。終了すると、約1分後に Token Bar のヘルパーがエージェントを再開します。";
 "dock_agents_quit_anyway" = "終了する";
 "dock_agents_quit_dont" = "終了しない";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "制限なし";
+"dock_usage_no_session_limit" = "%@ は現在セッション制限を報告していません。週ごとの制限は引き続き適用されます。";
+"dock_usage_no_weekly_limit" = "%@ は現在週ごとの制限を報告していません。セッション制限は引き続き適用されます。";
+"dock_usage_no_claude_session_limit" = "%@ は5時間のセッション制限を報告していません（認証済みの Ultra アカウントにはこの制限がありません）。週ごとの制限は引き続き適用されます。";

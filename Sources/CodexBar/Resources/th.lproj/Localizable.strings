@@ -3131,3 +3131,9 @@
 "dock_agents_quit_keep_failed_message" = "บันทึกตัวเลือกนั้นไม่ได้ หากคุณออก ตัวช่วยของ Token Bar จะให้เอเจนต์ทำต่อในราวหนึ่งนาที";
 "dock_agents_quit_anyway" = "ออกต่อไป";
 "dock_agents_quit_dont" = "ไม่ออก";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "ไม่มีขีดจำกัด";
+"dock_usage_no_session_limit" = "ขณะนี้ %@ ไม่ได้รายงานขีดจำกัดต่อเซสชัน ขีดจำกัดรายสัปดาห์ยังคงมีผล";
+"dock_usage_no_weekly_limit" = "ขณะนี้ %@ ไม่ได้รายงานขีดจำกัดรายสัปดาห์ ขีดจำกัดต่อเซสชันยังคงมีผล";
+"dock_usage_no_claude_session_limit" = "%@ ไม่ได้รายงานขีดจำกัดต่อเซสชัน 5 ชั่วโมง (บัญชี Ultra ที่ยืนยันแล้วไม่มีขีดจำกัดนี้) ขีดจำกัดรายสัปดาห์ยังคงมีผล";

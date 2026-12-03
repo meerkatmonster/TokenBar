@@ -3132,3 +3132,9 @@
 "dock_agents_quit_keep_failed_message" = "Bu seçim kaydedilemedi. Çıkarsan, Token Bar yardımcısı ajanları yaklaşık bir dakika içinde sürdürür.";
 "dock_agents_quit_anyway" = "Yine de çık";
 "dock_agents_quit_dont" = "Çıkma";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Sınır yok";
+"dock_usage_no_session_limit" = "%@ şu anda oturum sınırı bildirmiyor. Haftalık sınırlar geçerli olmaya devam ediyor.";
+"dock_usage_no_weekly_limit" = "%@ şu anda haftalık sınır bildirmiyor. Oturum sınırları geçerli olmaya devam ediyor.";
+"dock_usage_no_claude_session_limit" = "%@ 5 saatlik oturum sınırı bildirmiyor (doğrulanmış Ultra hesaplarında bu sınır yoktur). Haftalık sınırlar geçerli olmaya devam ediyor.";

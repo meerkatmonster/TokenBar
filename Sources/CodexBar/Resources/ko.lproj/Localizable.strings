@@ -3097,3 +3097,9 @@
 "dock_agents_quit_keep_failed_message" = "그 선택을 저장할 수 없습니다. 종료하면 약 1분 뒤 Token Bar 도우미가 에이전트를 재개합니다.";
 "dock_agents_quit_anyway" = "그래도 종료";
 "dock_agents_quit_dont" = "종료 안 함";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "한도 없음";
+"dock_usage_no_session_limit" = "%@에서 현재 세션 한도를 보고하지 않습니다. 주간 한도는 계속 적용됩니다.";
+"dock_usage_no_weekly_limit" = "%@에서 현재 주간 한도를 보고하지 않습니다. 세션 한도는 계속 적용됩니다.";
+"dock_usage_no_claude_session_limit" = "%@에서 5시간 세션 한도를 보고하지 않습니다(인증된 Ultra 계정에는 이 한도가 없습니다). 주간 한도는 계속 적용됩니다.";

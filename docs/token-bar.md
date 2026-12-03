@@ -18,6 +18,13 @@ two floating panels beside the macOS Dock:
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
   ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
   "reset" rather than a countdown until the next refresh brings new figures.
+  Figures use the normal label colour and provider-tinted bars, including when 25% or less remains. At 10%
+  remaining or less they turn amber, and at zero they turn red. In the used-quota view those boundaries
+  are 90% used and 100% used. Percentages and reset descriptions also identify the reading.
+  When a fresh reading reports only one window, the other shows **No limit** (or **∞** where space is tight)
+  without a track. The tooltip and VoiceOver name the omitted limit and say that the other limit still applies.
+  For example, [verified Claude Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan)
+  have weekly limits and no five-hour limit.
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
@@ -111,7 +118,8 @@ swift run --disable-sandbox TokenBarDockDemo          # panels with sample usage
 
 With only Command Line Tools installed, add `--build-system native` to the `swift run` line. The demo's
 `--dock-tile-size N` previews another Dock size on the Dock's real edge, bottom or side; it prints the panel
-frames once the first layout has settled.
+frames once the first layout has settled. Use `--weekly-only-claude` to preview an omitted session limit
+beside a Codex session with 21% remaining.
 
 `swiftformat` and `swiftlint` are not installed on the original development Mac, so `make check` has not been run
 against the fork's code.

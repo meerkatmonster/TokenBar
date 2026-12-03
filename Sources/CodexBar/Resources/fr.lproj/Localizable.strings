@@ -3129,3 +3129,9 @@
 "dock_agents_quit_keep_failed_message" = "Ce choix n’a pas pu être enregistré. Si vous quittez, l’assistant de Token Bar reprendra les agents dans une minute environ.";
 "dock_agents_quit_anyway" = "Quitter quand même";
 "dock_agents_quit_dont" = "Ne pas quitter";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Sans limite";
+"dock_usage_no_session_limit" = "%@ n’indique actuellement aucune limite de session ; les limites hebdomadaires s’appliquent toujours.";
+"dock_usage_no_weekly_limit" = "%@ n’indique actuellement aucune limite hebdomadaire ; les limites de session s’appliquent toujours.";
+"dock_usage_no_claude_session_limit" = "%@ n’indique aucune limite de session de 5 heures (les comptes Ultra vérifiés n’en ont pas) ; les limites hebdomadaires s’appliquent toujours.";

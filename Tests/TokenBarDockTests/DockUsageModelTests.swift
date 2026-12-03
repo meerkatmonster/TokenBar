@@ -21,6 +21,52 @@ struct DockUsageModelTests {
         #expect(DockUsageWindow(percentLeft: 0).level == .critical)
     }
 
+    @Test(arguments: [false, true])
+    func `quota colours stay the same when showing used or left`(showsUsed: Bool) {
+        let cases: [(left: Double, used: Double, warning: NSColor?)] = [
+            (72, 28, nil),
+            (25, 75, nil),
+            (21, 79, nil),
+            (10.1, 89.9, nil),
+            (10, 90, .systemOrange),
+            (1, 99, .systemOrange),
+            (0, 100, .systemRed),
+        ]
+        for (left, used, warning) in cases {
+            let window = DockUsageWindow(percentLeft: left)
+            #expect(window.displayPercent(showsUsed: showsUsed) == (showsUsed ? used : left))
+            #expect(window.quotaColor(normal: .labelColor) == (warning ?? .labelColor))
+            #expect(window.quotaColor(normal: .systemTeal) == (warning ?? .systemTeal))
+        }
+    }
+
+    @Test
+    func `only a fresh partial reading confirms an omitted limit`() {
+        let window = DockUsageWindow(percentLeft: 100)
+        var provider = DockProviderUsage(id: "claude", name: "Claude", tint: .systemOrange, weekly: window)
+        #expect(provider.cell(.session, now: Self.now) == .unavailable)
+        provider.updatedAt = Self.now
+        let absent = provider.cell(.session, now: Self.now)
+        #expect(absent == .noLimit)
+        #expect(!absent.showsTrack)
+        #expect(provider.cell(.weekly, now: Self.now) == .measured(window))
+        #expect(provider.cell(.weekly, now: Self.now).showsTrack)
+
+        provider.isStale = true
+        #expect(provider.cell(.session, now: Self.now) == .unavailable)
+        #expect(provider.cell(.weekly, now: Self.now) == .measured(window))
+        provider.isStale = false
+        let later = Self.now.addingTimeInterval(DockUsageFormatting.outdatedAge)
+        #expect(provider.cell(.session, now: later) == .unavailable)
+
+        provider.session = window
+        provider.weekly = nil
+        #expect(provider.cell(.weekly, now: Self.now) == .noLimit)
+        provider.session = nil
+        #expect(provider.cell(.weekly, now: Self.now) == .unavailable)
+        #expect(provider.cell(.weekly, now: Self.now).showsTrack)
+    }
+
     @Test
     func `countdowns stay compact`() {
         func countdown(_ seconds: TimeInterval) -> String {
@@ -134,7 +180,7 @@ struct DockUsageModelTests {
             DockProviderUsage(id: "d", name: "Failed early", tint: .systemTeal, isStale: true),
         ])
         #expect(DockUsageFormatting.summary(for: snapshot, now: Self.now) == """
-        Fresh: session 82% left. Updated 3 min ago.
+        Fresh: session 82% left. Fresh isn't reporting a weekly limit right now; session limits still apply. Updated 3 min ago.
         Old: session 82% left. Out of date: updated 19 min ago.
         Failed: session 82% left. Last refresh failed; updated 25 min ago.
         Failed early: no data. Last refresh failed; figures may be out of date.

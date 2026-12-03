@@ -18,9 +18,19 @@ public struct DockUsageWindow: Equatable, Sendable {
     public var level: DockUsageLevel {
         DockUsageLevel(percentLeft: self.percentLeft)
     }
+
+    func displayPercent(showsUsed: Bool) -> Double {
+        showsUsed ? self.percentUsed : self.percentLeft
+    }
+
+    /// Quota colours are independent of the display mode and of the widgets' warning policy.
+    func quotaColor(normal: NSColor) -> NSColor {
+        if self.percentLeft == 0 { return .systemRed }
+        return self.level == .critical ? .systemOrange : normal
+    }
 }
 
-/// How urgently a quota window needs attention. Drives the warning colours in the panel.
+/// Remaining-capacity thresholds shared by quota windows and system widgets.
 public enum DockUsageLevel: Equatable, Sendable {
     case normal
     case low
@@ -120,12 +130,31 @@ public enum DockUsageWindowKind: Equatable, Sendable {
     case weekly
 }
 
+/// A missing measurement is only an omitted limit when the other window was reported in a fresh reading.
+enum DockUsageCell: Equatable {
+    case measured(DockUsageWindow)
+    case noLimit
+    case unavailable
+
+    var showsTrack: Bool {
+        self != .noLimit
+    }
+}
+
 extension DockProviderUsage {
     public func window(_ kind: DockUsageWindowKind) -> DockUsageWindow? {
         switch kind {
         case .session: self.session
         case .weekly: self.weekly
         }
+    }
+
+    func cell(_ kind: DockUsageWindowKind, now: Date) -> DockUsageCell {
+        if let window = self.window(kind) { return .measured(window) }
+        guard self.updatedAt != nil, !self.isOutdated(now: now), self.session != nil || self.weekly != nil else {
+            return .unavailable
+        }
+        return .noLimit
     }
 }
 
@@ -199,22 +228,42 @@ public enum DockUsageFormatting {
         guard !snapshot.providers.isEmpty else { return snapshot.emptyText }
         let suffix = snapshot.showsUsed ? "used" : "left"
         return snapshot.providers.map { provider in
-            let parts = [
-                (snapshot.sessionTitle, provider.session),
-                (snapshot.weeklyTitle, provider.weekly),
-            ].compactMap { title, window -> String? in
-                guard let window else { return nil }
-                let value = snapshot.showsUsed ? window.percentUsed : window.percentLeft
-                var text = "\(title.lowercased()) \(Int(value.rounded()))% \(suffix)"
-                if let resetsAt = window.resetsAt {
-                    text += " (\(Self.resetDescription(at: resetsAt, now: now)))"
+            let columns: [(DockUsageWindowKind, String)] = [
+                (.session, snapshot.sessionTitle),
+                (.weekly, snapshot.weeklyTitle),
+            ]
+            var limits: [String] = []
+            var omissions: [String] = []
+            for (kind, title) in columns {
+                switch provider.cell(kind, now: now) {
+                case let .measured(window):
+                    let value = window.displayPercent(showsUsed: snapshot.showsUsed)
+                    var text = "\(title.lowercased()) \(Int(value.rounded()))% \(suffix)"
+                    if let resetsAt = window.resetsAt {
+                        text += " (\(Self.resetDescription(at: resetsAt, now: now)))"
+                    }
+                    limits.append(text)
+                case .noLimit:
+                    omissions.append(Self.noLimitDescription(kind, provider: provider))
+                case .unavailable:
+                    break
                 }
-                return text
             }
-            let detail = parts.isEmpty ? "no data" : parts.joined(separator: ", ")
+            let detail = limits.isEmpty ? "no data" : limits.joined(separator: ", ")
             let freshness = Self.freshness(of: provider, now: now)
-            return freshness.isEmpty ? "\(provider.name): \(detail)" : "\(provider.name): \(detail). \(freshness)"
+            let notes = omissions + [freshness].filter { !$0.isEmpty }
+            let reading = "\(provider.name): \(detail)"
+            return notes.isEmpty ? reading : reading + ". " + notes.joined(separator: " ")
         }.joined(separator: "\n")
+    }
+
+    private static func noLimitDescription(_ kind: DockUsageWindowKind, provider: DockProviderUsage) -> String {
+        let key = switch kind {
+        case .session where provider.id == "claude": "dock_usage_no_claude_session_limit"
+        case .session: "dock_usage_no_session_limit"
+        case .weekly: "dock_usage_no_weekly_limit"
+        }
+        return DockAgentsText.format(key, provider.name)
     }
 }
 

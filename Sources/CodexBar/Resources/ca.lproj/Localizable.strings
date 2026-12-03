@@ -3131,3 +3131,9 @@
 "dock_agents_quit_keep_failed_message" = "No s’ha pogut desar aquesta elecció. Si surts, l’assistent de Token Bar reprendrà els agents d’aquí a un minut aproximadament.";
 "dock_agents_quit_anyway" = "Surt igualment";
 "dock_agents_quit_dont" = "No surtis";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Sense límit";
+"dock_usage_no_session_limit" = "%@ ara mateix no indica cap límit de sessió; els límits setmanals continuen vigents.";
+"dock_usage_no_weekly_limit" = "%@ ara mateix no indica cap límit setmanal; els límits de sessió continuen vigents.";
+"dock_usage_no_claude_session_limit" = "%@ no indica cap límit de sessió de 5 hores (els comptes Ultra verificats no en tenen); els límits setmanals continuen vigents.";
