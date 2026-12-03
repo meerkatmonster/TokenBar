@@ -43,6 +43,23 @@ two floating panels beside the macOS Dock:
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
+  **Strip layout.** Every ring's figure takes one shared size (the largest at which all fit), and the main values
+  (ring figures, battery, the calendar's day and event title, both clocks) sit on one baseline, `midY − 2 × scale`,
+  with the text widgets' caption lines on another, `midY − 14 × scale`. Beside the calendar, the clock drops its
+  date. A muted volume shows the muted symbol and MUTED; memory reads PRESSURE, in the ring's colour, when memory
+  pressure (not the share in use) is what colours it. The network trend is blue down and violet up; orange and red
+  mean a reading needs attention. On a side Dock the calendar shows only its date block and, under it, today's next
+  start time ("Until 8:00 PM" for an event in progress); the title is in the hover text.
+  **Calendar times.** An event in progress reads "Until 8:00 PM", or "Until Fri 8:00 PM" when it ends on a later
+  day. A range that crosses midnight names its end day, and its start day too when that is not today
+  ("Wed 11:30 PM – Thu 1:30 AM"). The widget menu uses the same words.
+  **Durations** are compact on the strip ("5h 12m left") and in words in menus, hover text and VoiceOver
+  ("5 hr 12 min left").
+
+Both panels in the Glass style carry a resting black shade of 0.35 under their readout
+(`DockPanelController.glassRestingShade`, drawn by the attention overlay's shade layer), so over a light wallpaper
+the glass measures L ≈ 0.11–0.14 and white text keeps 4.5:1, secondary text 3:1. Without it the clear glass came out
+mid-grey (L ≈ 0.29) and white text fell to about 2.7:1. Over a dark wallpaper it changes little.
 
 It records each day's peak chip temperature while the temperature widget shows (see "Temperature history" below).
 
@@ -71,6 +88,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
+| `Sources/TokenBarDock/DockWidgetText.swift` | Every word the widget strip draws or speaks and the widget menu shows, with its catalog key. |
 | `Sources/TokenBarDock/DockUsageText.swift` | The words the usage figures use for an omitted limit, with their catalog keys. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -104,13 +122,15 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane, its widget names, the `dock_accessibility_*`, `dock_temp_*` and `dock_usage_no_*` strings,
+  Settings → Dock pane, its widget names, the `dock_accessibility_*`, `dock_temp_*`, `dock_usage_no_*`,
+  `dock_widget_strip_*` and `dock_widget_menu_*` strings,
   and every `dock_agents_*` string of the Orca agents section, menus, VoiceOver text and quit prompts, with their
   plurals) are added to every locale.
   `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses,
-  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones, `DockTemperatureText` for `dock_temp_*` and
-  `DockUsageText.catalog` for `dock_usage_no_*`; `TokenBarAgentsTextTests`, `TokenBarAccessibilityTextTests`,
-  `TokenBarTemperatureTextTests` and `TokenBarUsageTextTests` keep the tables equal to them. These are the files
+  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones, `DockTemperatureText` for `dock_temp_*`,
+  `DockUsageText.catalog` for `dock_usage_no_*` and `DockWidgetText.catalog` for `dock_widget_strip_*` and
+  `dock_widget_menu_*`; `TokenBarAgentsTextTests`, `TokenBarAccessibilityTextTests`, `TokenBarTemperatureTextTests`,
+  `TokenBarUsageTextTests` and `TokenBarWidgetTextTests` keep the tables equal to them. These are the files
   most likely to conflict in an upstream merge; keep both sides' keys. The non-English values are unreviewed machine
   translations. Run `node Scripts/check-app-locales.mjs` after resolving.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
@@ -402,7 +422,10 @@ corners at their narrowest.
   with no Keychain access and no prompt. When it is not trusted and the fingerprint differs from the last build's,
   or none was recorded, it shows the system prompt. It never shows it twice for one signature, so declining, or
   switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
-- **It says so while untrusted.** Both panels' tooltips and accessibility values start with "Token Bar needs
+- **It says so while untrusted.** Both panels draw a small orange warning triangle in their top-right corner
+  (`DockPanelContentView.accessibilityNoticeRect`, which a panel may move); clicking it, or the **Allow
+  Accessibility…** custom action VoiceOver offers, does what the menu item below does. Both panels' tooltips and
+  accessibility values start with "Token Bar needs
   Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
   Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
   Accessibility; it does not show the system prompt.
@@ -502,8 +525,8 @@ instead; needs-you wins when both are present. It follows what the section shows
   pulses or repeats; with Reduce Motion it changes at once. The fade runs in the render server and nothing runs while
   the panel is steady (measured with the demo: 0.00 s of CPU over 15 s without the highlight, 0.01 s over 30 s with
   it, which is the panel's existing 30-second redraw).
-- **Legibility.** A neutral shade under the tint keeps the white figures at 4.5:1 or better even over a light
-  wallpaper, where the untinted glass gives only about 3:1, so the tinted panel is a little darker than usual. On the
+- **Legibility.** A neutral shade under the tint (black at 0.42, deeper than the resting panels' 0.35) keeps the
+  white figures at 4.5:1 or better even over a light wallpaper, so the tinted panel is a little darker than usual. On the
   tint the attention words ("asks", "approve", "failed") and their dots turn white and bold, so they do not vanish
   into the colour; the words carry the meaning, and amber and rose differ in lightness as well as hue.
 - **Accessibility settings.** Increase Contrast swaps the glow for a solid 2 pt rim and lightens the tint; Reduce

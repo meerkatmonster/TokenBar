@@ -541,7 +541,7 @@ struct CapacityAdvisorTests {
         let advice = Self.advise(Self.history(days: 14, usedGigabytes: 22, elevatedShare: 0.2, swapGigabytes: 3))
         let menu = SystemStatsMenu.make(snapshot: SystemStatsSnapshot(), processes: [], unit: .celsius, advice: advice)
         let text = menu.items.map(\.title).joined(separator: "\n").replacingOccurrences(of: "\n", with: " ")
-        #expect(text.contains("Is This Mac Enough?"))
+        #expect(text.contains("Is this Mac enough?"))
         #expect(text.contains("Memory: Consider 32 GB of memory"))
         #expect(SystemStatsMenu.wrapped("one two three four", width: 9) == "one two\nthree\nfour")
     }
@@ -735,7 +735,7 @@ extension CapacityAdvisorTests {
             advice: advice,
             showCapacityDetails: {})
         let text = menu.items.map(\.title).joined(separator: "\n").replacingOccurrences(of: "\n", with: " ")
-        #expect(text.contains("Is This Mac Enough?"))
+        #expect(text.contains("Is this Mac enough?"))
         #expect(text.contains("Recording is off"))
         #expect(!text.contains("Still learning"))
         #expect(!text.contains("days recorded so far"))

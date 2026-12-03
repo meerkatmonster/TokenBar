@@ -30,7 +30,7 @@ public enum DockTemperatureText {
             + "Mac. This cannot be undone.",
         // Settings and the widget menu
         "dock_temp_throttle_note": "Fanless MacBook Airs slow down when hot.",
-        "dock_temp_visible_note": "Recorded while the temperature widget shows.",
+        "dock_temp_visible_note": "Recorded only while the temperature widget is on screen.",
         "dock_temp_off_note": "Temperature history is off.",
         // Widget menu
         "dock_temp_peak_today": "Peak today",

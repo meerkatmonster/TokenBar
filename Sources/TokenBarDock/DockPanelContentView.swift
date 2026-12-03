@@ -20,6 +20,9 @@ class DockPanelContentView: NSView {
         didSet { if self.needsAccessibility != oldValue { self.refreshDescription() } }
     }
 
+    /// What a click on the Accessibility notice does: the same as the context menu's "Allow Accessibility…".
+    var onAllowAccessibility: @MainActor () -> Void = { DockAccessibilityNotice.openSettings() }
+
     var onClick: (() -> Void)?
     var onDragBegan: (() -> Void)?
     /// Called with the mouse movement since the drag began, in screen points.
@@ -89,7 +92,61 @@ class DockPanelContentView: NSView {
     /// A click that was not a drag. `point` is where the press began, in view coordinates; nil when an assistive
     /// app pressed the panel. Subclasses route clicks on parts of the panel; the default opens the panel's menu.
     func handleClick(at point: CGPoint?) {
+        if self.handleAccessibilityNoticeClick(at: point) { return }
         self.onClick?()
+    }
+
+    // MARK: - Accessibility notice
+
+    /// Where the missing-Accessibility glyph is drawn: the content's top-right corner. Nil while trusted or when
+    /// the panel is too small to draw anything. Subclasses move it when their readout needs that corner.
+    var accessibilityNoticeRect: CGRect? {
+        guard self.needsAccessibility, let content = self.contentRect else { return nil }
+        let side = Self.accessibilityNoticeSize(scale: self.metrics.scale)
+        return CGRect(x: content.maxX - side, y: content.maxY - side, width: side, height: side)
+    }
+
+    /// The glyph's side: 8 pt at the reference Dock size.
+    static func accessibilityNoticeSize(scale: CGFloat) -> CGFloat {
+        (8 * scale).rounded()
+    }
+
+    /// The glyph's click target: a little larger than the glyph, so it is not a pixel hunt.
+    var accessibilityNoticeHitRect: CGRect? {
+        self.accessibilityNoticeRect.map { $0.insetBy(dx: -4 * self.metrics.scale, dy: -4 * self.metrics.scale) }
+    }
+
+    /// Opens the Accessibility settings when `point` is on the notice glyph. True when it was, so the caller stops
+    /// routing the click. Subclasses that override ``handleClick(at:)`` call this first.
+    func handleAccessibilityNoticeClick(at point: CGPoint?) -> Bool {
+        guard let point, let target = self.accessibilityNoticeHitRect, target.contains(point) else { return false }
+        DockClickTrace.log("accessibilityNotice view=\(self.traceName)")
+        self.onAllowAccessibility()
+        return true
+    }
+
+    /// The custom action assistive apps offer while Accessibility is missing, for subclasses to list.
+    var accessibilityNoticeActions: [NSAccessibilityCustomAction] {
+        guard self.needsAccessibility else { return [] }
+        let name = DockAccessibilityNotice.string("dock_accessibility_allow")
+        return [NSAccessibilityCustomAction(name: name) { [weak self] in
+            self?.onAllowAccessibility()
+            return true
+        }]
+    }
+
+    private func drawAccessibilityNotice() {
+        guard let rect = self.accessibilityNoticeRect else { return }
+        let configuration = NSImage.SymbolConfiguration(pointSize: rect.height, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.systemOrange]))
+        guard let image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        else { return }
+        // Fit the symbol's own aspect inside the square, centred.
+        let fit = min(rect.width / image.size.width, rect.height / image.size.height)
+        let size = CGSize(width: image.size.width * fit, height: image.size.height * fit)
+        image.draw(in: CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
+                              width: size.width, height: size.height))
     }
 
     /// The pointer moved over the panel (`point`), or left it (nil). For hover feedback on parts of the panel.
@@ -229,6 +286,7 @@ class DockPanelContentView: NSView {
         self.drawInteractionWash()
         guard let content = self.contentRect else { return }
         self.drawContent(in: content)
+        self.drawAccessibilityNotice()
     }
 
     /// The Dock-matched rectangle the readout draws in; nil when the panel is too small to draw anything.
@@ -329,16 +387,27 @@ class DockPanelContentView: NSView {
                 ]))
                 text = composed
             } else {
-                text = NSAttributedString(string: "–", attributes: [
-                    .font: font,
-                    .foregroundColor: NSColor.tertiaryLabelColor,
-                ])
+                text = Self.missingValueText(figureFont: font)
             }
             if text.size().width <= width || size <= 7 {
                 return (text, font)
             }
             size -= 0.5
         }
+    }
+
+    /// The dash drawn where a figure has no reading: regular weight at 0.7 of the figure's size, in the tertiary
+    /// colour. Drawn at the figure's size and weight it became a short bold pill that read as a tiny meter. It is
+    /// raised to sit where the middle of the figure's digits would, so it still lines up with figures beside it.
+    static func missingValueText(figureFont: NSFont) -> NSAttributedString {
+        let font = NSFont.systemFont(ofSize: figureFont.pointSize * 0.7, weight: .regular)
+        // An en dash sits at about half the x-height; centre it on the figure's cap height instead.
+        let raise = max(0, figureFont.capHeight / 2 - font.xHeight / 2)
+        return NSAttributedString(string: "–", attributes: [
+            .font: font,
+            .foregroundColor: NSColor.tertiaryLabelColor,
+            .baselineOffset: raise,
+        ])
     }
 
     static func roundedDigitFont(ofSize size: CGFloat, weight: NSFont.Weight) -> NSFont {

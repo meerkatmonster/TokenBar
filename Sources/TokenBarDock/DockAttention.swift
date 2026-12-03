@@ -244,6 +244,23 @@ public enum DockAttentionAnnouncement {
 @MainActor
 final class DockAttentionOverlayView: NSView {
     private(set) var treatment: DockAttentionTreatment = .none
+    /// Black, at this opacity, under the readout while no highlight shows: the glass panels' legibility floor over
+    /// light wallpapers. A highlight's own, deeper shade replaces it rather than adding to it.
+    var restingShade: CGFloat = 0 {
+        didSet {
+            guard self.restingShade != oldValue else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            self.shadeLayer.backgroundColor = CGColor(gray: 0, alpha: self.shade)
+            CATransaction.commit()
+        }
+    }
+
+    /// The shade drawn now: the highlight's, or the resting floor when that is deeper.
+    var shade: CGFloat {
+        max(self.treatment.shade, self.restingShade)
+    }
+
     var cornerRadius: CGFloat = 0 {
         didSet { if self.cornerRadius != oldValue { self.needsLayout = true } }
     }
@@ -307,7 +324,7 @@ final class DockAttentionOverlayView: NSView {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        self.shadeLayer.backgroundColor = CGColor(gray: 0, alpha: treatment.shade)
+        self.shadeLayer.backgroundColor = CGColor(gray: 0, alpha: self.shade)
         self.wash.colors = [treatment.washTop.cgColor, treatment.washBottom.cgColor]
         // Layer y grows upward in an unflipped view: start at the top.
         self.wash.startPoint = CGPoint(x: 0.5, y: 1)
