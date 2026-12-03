@@ -494,6 +494,8 @@ struct TokenBarAgentsControllerTests {
         let items = harness.controller.contextMenuItems()
         #expect(items.map(\.title) == ["Show Orca Agents", "Pause All Agents…", "Open Orca"])
         #expect(items.first?.state == .on)
+        // Nothing is paused, so the widget strip's menu gains no agents items.
+        #expect(harness.controller.contextMenuItems(resumeOnly: true).isEmpty)
 
         if let toggle = items.first, let action = toggle.action, let target = toggle.target as? NSObject {
             target.perform(action, with: toggle)
@@ -502,6 +504,8 @@ struct TokenBarAgentsControllerTests {
 
         harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
         await Self.settle { harness.controller.pauseState.isPaused }
+        // The widget strip's menu offers only Resume.
+        #expect(harness.controller.contextMenuItems(resumeOnly: true).map(\.title) == ["Resume All Agents"])
         harness.orca.isOrcaInstalled = false
         #expect(harness.controller.contextMenuItems().map(\.title) == ["Resume All Agents"])
     }

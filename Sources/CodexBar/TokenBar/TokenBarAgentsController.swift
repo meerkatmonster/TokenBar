@@ -649,8 +649,11 @@ final class TokenBarAgentsController {
 
     /// Items for the panels' right-click menu: the section toggle, Pause or Resume, and Open Orca. Resume stays
     /// whenever a pause may hold agents, even when Orca is gone or the section is off.
-    func contextMenuItems() -> [NSMenuItem] {
-        let installed = self.orca.isOrcaInstalled
+    ///
+    /// `resumeOnly` is the widget strip's menu: nothing while agents run, and otherwise only Resume, so a pause can
+    /// be ended from whichever panel is showing.
+    func contextMenuItems(resumeOnly: Bool = false) -> [NSMenuItem] {
+        let installed = self.orca.isOrcaInstalled && !resumeOnly
         var items: [NSMenuItem] = []
         if installed {
             let showsAgents = self.settings().showsAgents

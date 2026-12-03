@@ -5,41 +5,14 @@ import TokenBarDock
 @MainActor
 struct TokenBarDockPane: View {
     @Bindable var model: TokenBarDockSettings
+    /// Which screen edge the Dock is on, which decides what the usage panel's two sides are called.
+    @State var dockEdge = DockPreferences.current().edge
 
     var body: some View {
         Form {
             if self.model.needsAccessibility {
                 TokenBarAccessibilitySection()
             }
-
-            Section {
-                Toggle(isOn: self.$model.preferences.showsSystemStatsPanel) {
-                    SettingsRowLabel(
-                        L("dock_show_widgets_title"),
-                        subtitle: L("dock_show_widgets_subtitle"))
-                }
-                .tokenBarAccessibilityName(L("dock_show_widgets_title"), help: L("dock_show_widgets_subtitle"))
-            }
-
-            Section {
-                ForEach(self.model.preferences.widgetOrder, id: \.self) { kind in
-                    TokenBarDockWidgetRow(model: self.model, kind: kind)
-                }
-                .onMove { source, destination in
-                    self.model.moveWidgets(fromOffsets: source, toOffset: destination)
-                }
-            } header: {
-                TokenBarSectionHeader(L("dock_section_widgets"))
-            } footer: {
-                Text(L("dock_widgets_footer"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(!self.model.preferences.showsSystemStatsPanel)
-
-            TokenBarCapacitySection(model: self.model)
-
-            TokenBarTemperatureSection(model: self.model)
 
             Section {
                 Toggle(isOn: self.$model.preferences.showsUsagePanel) {
@@ -56,10 +29,11 @@ struct TokenBarDockPane: View {
                 .accessibilityLabel(Text(L("dock_usage_width")))
                 .disabled(!self.model.preferences.showsUsagePanel)
                 Picker(L("dock_usage_side"), selection: self.usageSide) {
-                    Text(L("dock_usage_side_after")).tag(true)
-                    Text(L("dock_usage_side_before")).tag(false)
+                    Text(TokenBarDockSideTitle.title(for: .dockTrailing, dockEdge: self.dockEdge)).tag(true)
+                    Text(TokenBarDockSideTitle.title(for: .dockLeading, dockEdge: self.dockEdge)).tag(false)
                 }
                 .accessibilityLabel(Text(L("dock_usage_side")))
+                .disabled(!self.model.preferences.showsUsagePanel)
             } header: {
                 TokenBarSectionHeader(L("dock_section_usage_panel"))
             } footer: {
@@ -69,6 +43,29 @@ struct TokenBarDockPane: View {
             }
 
             TokenBarOrcaAgentsSection(model: self.model)
+
+            Section {
+                Toggle(isOn: self.$model.preferences.showsSystemStatsPanel) {
+                    SettingsRowLabel(
+                        L("dock_show_widgets_title"),
+                        subtitle: L("dock_show_widgets_subtitle"))
+                }
+                .tokenBarAccessibilityName(L("dock_show_widgets_title"), help: L("dock_show_widgets_subtitle"))
+                ForEach(self.model.preferences.widgetOrder, id: \.self) { kind in
+                    TokenBarDockWidgetRow(model: self.model, kind: kind)
+                        .disabled(!self.model.preferences.showsSystemStatsPanel)
+                        .moveDisabled(!self.model.preferences.showsSystemStatsPanel)
+                }
+                .onMove { source, destination in
+                    self.model.moveWidgets(fromOffsets: source, toOffset: destination)
+                }
+            } header: {
+                TokenBarSectionHeader(L("dock_section_widgets"))
+            } footer: {
+                Text(L("dock_widgets_footer"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
 
             Section {
                 Picker(L("dock_size"), selection: self.$model.preferences.matchesDockSize) {
@@ -99,9 +96,14 @@ struct TokenBarDockPane: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            TokenBarCapacitySection(model: self.model)
+
+            TokenBarTemperatureSection(model: self.model)
         }
         .formStyle(.grouped)
         .onAppear {
+            self.dockEdge = DockPreferences.current().edge
             self.model.recheckAccessibilityHandler?()
         }
     }
@@ -111,6 +113,18 @@ struct TokenBarDockPane: View {
         Binding(
             get: { self.model.preferences.usagePlacement != .dockLeading },
             set: { self.model.preferences.usagePlacement = $0 ? .dockTrailing : .dockLeading })
+    }
+}
+
+/// What the usage panel's two sides are called, in Settings and the right-click menu: the Dock's right or left end,
+/// or below or above a Dock on a side of the screen.
+enum TokenBarDockSideTitle {
+    static func title(for placement: DockPanelPlacement, dockEdge: DockEdge) -> String {
+        let isLeading = placement == .dockLeading
+        if dockEdge.isHorizontal {
+            return isLeading ? L("dock_usage_side_before") : L("dock_usage_side_after")
+        }
+        return isLeading ? L("dock_side_above") : L("dock_side_below")
     }
 }
 
@@ -567,7 +581,7 @@ extension View {
 /// Widget names and descriptions come from TokenBarDock, which cannot reach the app's string tables, so the pane
 /// localizes them here. A missing entry falls back to the module's English text.
 extension DockWidgetKind {
-    fileprivate var localizedTitle: String {
+    var localizedTitle: String {
         let text = switch self {
         case .cpu: L("dock_widget_cpu_title")
         case .memory: L("dock_widget_memory_title")

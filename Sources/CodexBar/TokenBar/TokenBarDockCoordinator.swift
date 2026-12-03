@@ -84,14 +84,14 @@ final class TokenBarDockCoordinator {
             self?.update { $0.usagePlacement = placement }
         }
         self.usagePanel.menuProvider = { [weak self] in
-            self?.makeContextMenu()
+            self?.makeContextMenu(for: .usage)
         }
 
         self.statsPanel.onClick = { [weak self] in
             self?.presentWidgetsMenu()
         }
         self.statsPanel.menuProvider = { [weak self] in
-            self?.makeContextMenu()
+            self?.makeContextMenu(for: .widgets)
         }
         self.statsMonitor.onUpdate = { [weak self] snapshot in
             guard let self else { return }
@@ -558,123 +558,21 @@ final class TokenBarDockCoordinator {
 
     // MARK: - Menus
 
-    private func makeContextMenu() -> NSMenu {
-        let menu = NSMenu()
-        let preferences = self.preferences
-
+    private func makeContextMenu(for content: DockPanelContent) -> NSMenu {
         self.accessibility.check()
-        DockAccessibilityNotice
+        let accessibilityItems = DockAccessibilityNotice
             .menuItems(needsAccessibility: !self.accessibility.isTrusted) { DockAccessibilityNotice.openSettings() }
-            .forEach(menu.addItem)
-
-        menu.addItem(DockMenuItem(title: "Refresh Now") { [weak self] in
-            self?.statusController?.refreshNow()
-        })
-        menu.addItem(DockMenuItem(title: "Settings…") { [weak self] in
-            self?.openSettings()
-        })
-        menu.addItem(.separator())
-
-        menu.addItem(DockMenuItem(title: "Show Widgets", isOn: preferences.showsSystemStatsPanel) { [weak self] in
-            self?.update { $0.showsSystemStatsPanel.toggle() }
-        })
-        let widgets = NSMenuItem(title: "Widgets", action: nil, keyEquivalent: "")
-        widgets.submenu = NSMenu()
-        for kind in preferences.widgetOrder {
-            widgets.submenu?.addItem(DockMenuItem(
-                title: kind.title,
-                isOn: !preferences.hiddenWidgets.contains(kind))
-            { [weak self] in
-                self?.dockSettings.setEnabled(preferences.hiddenWidgets.contains(kind), for: kind)
-            })
-        }
-        widgets.submenu?.addItem(.separator())
-        widgets.submenu?.addItem(DockMenuItem(title: "Reorder in Settings…") { [weak self] in
-            self?.openSettings()
-        })
-        menu.addItem(widgets)
-        menu.addItem(DockMenuItem(
-            title: "Show Over Full-Screen Apps",
-            isOn: preferences.showsOverFullScreenApps)
-        { [weak self] in
-            self?.update { $0.showsOverFullScreenApps.toggle() }
-        })
-
-        let width = NSMenuItem(title: "Usage Width", action: nil, keyEquivalent: "")
-        width.submenu = NSMenu()
-        for tiles in DockPanelConfiguration.widthRange {
-            width.submenu?.addItem(DockMenuItem(
-                title: "\(tiles) Dock Icons",
-                isOn: preferences.usageWidthInTiles == tiles)
-            { [weak self] in
-                self?.update { $0.usageWidthInTiles = tiles }
-            })
-        }
-        menu.addItem(width)
-
-        let side = NSMenuItem(title: "Usage Side", action: nil, keyEquivalent: "")
-        side.submenu = NSMenu()
-        side.submenu?.addItem(DockMenuItem(
-            title: "After the Dock",
-            isOn: preferences.usagePlacement == .dockTrailing)
-        { [weak self] in
-            self?.update { $0.usagePlacement = .dockTrailing }
-        })
-        side.submenu?.addItem(DockMenuItem(
-            title: "Before the Dock",
-            isOn: preferences.usagePlacement == .dockLeading)
-        { [weak self] in
-            self?.update { $0.usagePlacement = .dockLeading }
-        })
-        menu.addItem(side)
-
-        let crowded = NSMenuItem(title: "When the Dock Is Crowded", action: nil, keyEquivalent: "")
-        crowded.submenu = NSMenu()
-        crowded.submenu?.addItem(DockMenuItem(title: "Shrink to Fit", isOn: preferences.shrinksWhenCrowded) { [weak self] in
-            self?.update { $0.shrinksWhenCrowded = true }
-        })
-        crowded.submenu?.addItem(DockMenuItem(
-            title: "Keep Size and Float Above the Dock",
-            isOn: !preferences.shrinksWhenCrowded)
-        { [weak self] in
-            self?.update { $0.shrinksWhenCrowded = false }
-        })
-        menu.addItem(crowded)
-
-        let size = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
-        size.submenu = NSMenu()
-        size.submenu?.addItem(DockMenuItem(title: "Readable", isOn: !preferences.matchesDockSize) { [weak self] in
-            self?.update { $0.matchesDockSize = false }
-        })
-        size.submenu?.addItem(DockMenuItem(title: "Match Dock Size", isOn: preferences.matchesDockSize) { [weak self] in
-            self?.update { $0.matchesDockSize = true }
-        })
-        menu.addItem(size)
-
-        let style = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
-        style.submenu = NSMenu()
-        for option in DockPanelStyle.allCases {
-            let title = switch option {
-            case .glass: "Glass"
-            case .dark: "Solid Dark"
-            }
-            style.submenu?.addItem(DockMenuItem(title: title, isOn: preferences.style == option) { [weak self] in
-                self?.update { $0.style = option }
-            })
-        }
-        menu.addItem(style)
-
-        let agentItems = self.agents.contextMenuItems()
-        if !agentItems.isEmpty {
-            menu.addItem(.separator())
-            agentItems.forEach(menu.addItem)
-        }
-
-        menu.addItem(.separator())
-        menu.addItem(DockMenuItem(title: "Quit Token Bar") { [weak self] in
-            self?.statusController?.quit()
-        })
-        return menu
+        return TokenBarDockContextMenu.make(
+            for: content,
+            preferences: self.preferences,
+            dockEdge: DockPreferences.current().edge,
+            // The widget strip's menu offers only what must never be out of reach: resuming paused agents.
+            items: (leading: accessibilityItems, agents: self.agents.contextMenuItems(resumeOnly: content == .widgets)),
+            actions: TokenBarDockContextMenu.Actions(
+                refreshNow: { [weak self] in self?.statusController?.refreshNow() },
+                change: { [weak self] change in self?.update(change) },
+                openSettings: { [weak self] in self?.openSettings() },
+                quit: { [weak self] in self?.statusController?.quit() }))
     }
 }
 
@@ -744,5 +642,98 @@ struct TokenBarUsageRow {
     private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
         guard let measured = rateWindow?.measured else { return nil }
         return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
+    }
+}
+
+/// The panels' right-click menus: only what a right-click is for. Size, style, crowding and full-screen behaviour
+/// are in Settings → Dock, whose words these menus share.
+@MainActor
+enum TokenBarDockContextMenu {
+    struct Actions {
+        var refreshNow: @MainActor () -> Void
+        var change: @MainActor ((inout DockPanelPreferences) -> Void) -> Void
+        var openSettings: @MainActor () -> Void
+        var quit: @MainActor () -> Void
+    }
+
+    /// - Parameter items: `leading` are shown first (the Accessibility request while Token Bar is not trusted);
+    ///   `agents` are the Orca agents items this panel offers.
+    static func make(
+        for content: DockPanelContent,
+        preferences: DockPanelPreferences,
+        dockEdge: DockEdge,
+        items: (leading: [NSMenuItem], agents: [NSMenuItem]),
+        actions: Actions) -> NSMenu
+    {
+        let menu = NSMenu()
+        items.leading.forEach(menu.addItem)
+        switch content {
+        case .usage:
+            menu.addItem(DockMenuItem(title: L("dock_menu_refresh_now"), handler: actions.refreshNow))
+            menu.addItem(self.widthItem(preferences: preferences, actions: actions))
+            menu.addItem(self.sideItem(preferences: preferences, dockEdge: dockEdge, actions: actions))
+        case .widgets:
+            menu.addItem(self.widgetsItem(preferences: preferences, actions: actions))
+            menu.addItem(DockMenuItem(title: L("dock_menu_hide_widgets")) {
+                actions.change { $0.showsSystemStatsPanel = false }
+            })
+        }
+        if !items.agents.isEmpty {
+            menu.addItem(.separator())
+            items.agents.forEach(menu.addItem)
+        }
+        menu.addItem(.separator())
+        menu.addItem(DockMenuItem(title: L("dock_menu_settings"), handler: actions.openSettings))
+        menu.addItem(DockMenuItem(title: L("dock_menu_quit"), handler: actions.quit))
+        return menu
+    }
+
+    private static func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = NSMenu(title: title)
+        items.forEach { item.submenu?.addItem($0) }
+        return item
+    }
+
+    private static func widthItem(preferences: DockPanelPreferences, actions: Actions) -> NSMenuItem {
+        self.submenu(L("dock_usage_width"), items: DockPanelConfiguration.widthRange.map { tiles in
+            DockMenuItem(title: L("dock_usage_width_tiles", tiles), isOn: preferences.usageWidthInTiles == tiles) {
+                actions.change { $0.usageWidthInTiles = tiles }
+            }
+        })
+    }
+
+    /// Neither side is ticked while the panel sits where it was dragged to.
+    private static func sideItem(
+        preferences: DockPanelPreferences,
+        dockEdge: DockEdge,
+        actions: Actions) -> NSMenuItem
+    {
+        self.submenu(L("dock_usage_side"), items: [DockPanelPlacement.dockTrailing, .dockLeading].map { placement in
+            DockMenuItem(
+                title: TokenBarDockSideTitle.title(for: placement, dockEdge: dockEdge),
+                isOn: preferences.usagePlacement == placement)
+            {
+                actions.change { $0.usagePlacement = placement }
+            }
+        })
+    }
+
+    private static func widgetsItem(preferences: DockPanelPreferences, actions: Actions) -> NSMenuItem {
+        var items: [NSMenuItem] = preferences.widgetOrder.map { kind in
+            let isOn = !preferences.hiddenWidgets.contains(kind)
+            return DockMenuItem(title: kind.localizedTitle, isOn: isOn) {
+                actions.change { preferences in
+                    if isOn {
+                        preferences.hiddenWidgets.insert(kind)
+                    } else {
+                        preferences.hiddenWidgets.remove(kind)
+                    }
+                }
+            }
+        }
+        items.append(.separator())
+        items.append(DockMenuItem(title: L("dock_menu_reorder_widgets"), handler: actions.openSettings))
+        return self.submenu(L("dock_section_widgets"), items: items)
     }
 }

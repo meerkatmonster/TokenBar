@@ -49,6 +49,12 @@ two floating panels beside the macOS Dock:
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
 
+**Right-click menus** hold only what a right-click is for, in the app's language. The usage panel's has Refresh
+Now, Width, Side, the Orca agents items, Dock Settings… and Quit Token Bar. The widget strip's has Widgets, Hide
+Widgets, Dock Settings… and Quit Token Bar, plus Resume All Agents while a pause may hold agents. Size, style,
+crowding and full-screen behaviour are in **Settings → Dock** only, which is ordered: usage panel, Orca agents,
+widgets, appearance, then the two histories.
+
 It records each day's peak chip temperature while the temperature widget shows (see "Temperature history" below).
 
 It also records memory and disk history and, once it holds at least seven days and 24 hours of readings, says
@@ -81,6 +87,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
 | `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
+| `Tests/CodexBarTests/TokenBarDockMenuTests.swift` | The right-click menus and the words they share with Settings. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
 | `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
 | `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |
@@ -587,7 +594,7 @@ shell setting from wherever Token Bar was started can redirect it. Orca is broug
 
 Pausing freezes the process trees of Orca's verified agents (SIGSTOP), so they stop using CPU at once, and thaws
 them on resume (SIGCONT). Open it from the pause glyph in the AGENTS header, from the Agents menu, from a panel's
-right-click menu, or with VoiceOver's "Pause agents…" action.
+right-click menu (the usage panel's), or with VoiceOver's "Pause agents…" action.
 
 **The pause menu is the confirmation.** It opens at once: it shows the last measured plan, or "Checking agents…"
 until the first one arrives a second or so later, and fills itself in while open (measuring takes about 1.3 s, for
@@ -712,7 +719,7 @@ Mac's Orca and prints counts; neither signals any process it did not start.
 Scripts/tokenbar_verify.sh wait-visible 300            # add usage or widgets to wait for one panel only
 Scripts/tokenbar_verify.sh capture /tmp/dock.png
 Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
-Scripts/tokenbar_verify.sh context-menu usage "Settings"
+Scripts/tokenbar_verify.sh context-menu usage "Dock Settings"
 ```
 
 The terminal that runs the tool needs Accessibility access for `click`, `context-menu` and `dock`, and Screen
