@@ -620,13 +620,13 @@ struct TokenBarUsageRow {
     private func usage(sessionTitle: String, weeklyTitle: String) -> DockProviderUsage {
         let session = Self.window(from: self.snapshot?.primary)
         var weekly = Self.window(from: self.snapshot?.secondary)
-        var weeklySpokenName = self.weeklyLabel == weeklyTitle ? nil : self.weeklyLabel.lowercased()
+        var weeklySpokenName = self.weeklyLabel == weeklyTitle ? nil : Self.spokenName(self.weeklyLabel)
         // With neither regular window (Claude can leave out its all-models week), the most constrained
         // model-scoped week stands in, as in upstream's menu bar metric, and the hover text names the model.
         if session == nil, weekly == nil, let scoped = self.snapshot?.claudeScopedWeeklyWindow {
             weekly = Self.window(from: scoped.window)
             let model = AccountMenuLayoutPlanner.shortLabel(forWindowTitle: scoped.title)
-            weeklySpokenName = "\(self.weeklyLabel.lowercased()) (\(model))"
+            weeklySpokenName = "\(Self.spokenName(self.weeklyLabel)) (\(model))"
         }
         return DockProviderUsage(
             id: self.id,
@@ -639,8 +639,14 @@ struct TokenBarUsageRow {
             updatedAt: self.snapshot?.updatedAt,
             sessionName: self.sessionLabel,
             weeklyName: self.weeklyLabel,
-            sessionSpokenName: self.sessionLabel == sessionTitle ? nil : self.sessionLabel.lowercased(),
+            sessionSpokenName: self.sessionLabel == sessionTitle ? nil : Self.spokenName(self.sessionLabel),
             weeklySpokenName: weeklySpokenName)
+    }
+
+    /// A window's name as the hover text says it: upstream's translation where it has one, lower case in English.
+    private static func spokenName(_ label: String) -> String {
+        let name = L(label)
+        return codexBarLocalizedResourceLocale().language.languageCode == .english ? name.lowercased() : name
     }
 
     private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {

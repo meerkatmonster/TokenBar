@@ -150,6 +150,38 @@ struct TokenBarDockUsageRowTests {
     }
 
     @Test
+    func `a row's own window names are said in the app language`() {
+        let measured = Self.snapshot(primary: Self.window(used: 10), secondary: Self.window(used: 20))
+        let scoped = Self.snapshot(extra: [Self.scoped("Fable", used: 8)])
+        CodexBarLocalizationOverride.$appLanguage.withValue("de") {
+            let panel = Self.panel([
+                Self.row("Codex", measured),
+                Self.row("Cursor", measured, session: "Spend", weekly: "Balance"),
+            ])
+            #expect(panel.sessionTitle == "Kurz")
+            #expect(panel.weeklyTitle == "Lang")
+            #expect(panel.providers.map(\.sessionSpokenName) == ["Sitzung", "Ausgaben"])
+            #expect(panel.providers.map(\.weeklySpokenName) == ["Wöchentlich", "Guthaben"])
+            // The names the omitted-limit sentence looks at stay the provider's.
+            #expect(panel.providers.map(\.sessionName) == ["Session", "Spend"])
+            #expect(Self.panel([Self.row("Claude", scoped)]).providers.first?.weeklySpokenName
+                == "Wöchentlich (Fable)")
+        }
+    }
+
+    @Test
+    func `a window name upstream has no word for is said as it is`() {
+        let measured = Self.snapshot(primary: Self.window(used: 10), secondary: Self.window(used: 20))
+        CodexBarLocalizationOverride.$appLanguage.withValue("de") {
+            let panel = Self.panel([
+                Self.row("Codex", measured),
+                Self.row("Sample", measured, session: "Sketch pool", weekly: "Draft pool"),
+            ])
+            #expect(panel.providers.last?.sessionSpokenName == "Sketch pool")
+        }
+    }
+
+    @Test
     func `each half chooses its title on its own`() {
         #expect(TokenBarUsageRow.sharedWindowTitle(["Session"], fallback: "Short") == "Session")
         #expect(TokenBarUsageRow.sharedWindowTitle(["Weekly", "Weekly"], fallback: "Long") == "Weekly")
