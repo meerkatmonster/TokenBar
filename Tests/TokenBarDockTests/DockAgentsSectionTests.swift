@@ -488,6 +488,50 @@ struct DockAgentsSectionTests {
         #expect((view.accessibilityValue() as? String)?.contains("Still paused 47 min") == true)
     }
 
+    private static func paused(minutes: Double, resumesIn: Double? = nil) -> DockAgentsSummary {
+        Self.summary(pause: .paused(
+            since: Self.now.addingTimeInterval(-minutes * 60),
+            resumesAt: resumesIn.map { Self.now.addingTimeInterval($0 * 60) },
+            agentCount: 9))
+    }
+
+    @Test
+    func `the full header holds the time, and the narrow one leaves it to the first row`() {
+        let view = Self.view(tiles: 6, agents: Self.paused(minutes: 12))
+        func header(_ summary: DockAgentsSummary, _ style: DockAgentsStyle, width: CGFloat) -> DockAgentsPausedHeader {
+            view.pausedHeader(summary, style: style, hasTimeRow: false, width: width, now: Self.now)
+        }
+        #expect(header(Self.paused(minutes: 12), .full, width: 500)
+            == DockAgentsPausedHeader(title: "Paused", showsSymbol: true, time: "12m"))
+        #expect(header(Self.paused(minutes: 14, resumesIn: 31), .full, width: 500).time == "31m left")
+        // Too little room: the time goes to the row whole, never as a bare duration.
+        #expect(header(Self.paused(minutes: 14, resumesIn: 31), .full, width: 60).time == nil)
+        #expect(header(Self.paused(minutes: 12), .narrow, width: 500)
+            == DockAgentsPausedHeader(title: "Paused", showsSymbol: false, time: nil))
+        // The reminder is tried in words at every width.
+        #expect(header(Self.paused(minutes: 52), .full, width: 500).title == "Still paused")
+        #expect(header(Self.paused(minutes: 52), .narrow, width: 500).title == "Still paused")
+        #expect(header(Self.paused(minutes: 52), .narrow, width: 50).title == "Paused")
+    }
+
+    @Test(arguments: [CGFloat(48), 52, 68])
+    func `the Resume capsule keeps its word at three icons`(tileSize: CGFloat) throws {
+        for edge in [DockEdge.bottom, .left] {
+            let view = Self.view(tiles: 3, edge: edge, tileSize: tileSize, agents: Self.paused(minutes: 12))
+            let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+            let resume = try #require(inner.resume)
+            #expect(view.resumeLabel(fitting: resume.width)?.string == "Resume", "\(edge)")
+        }
+    }
+
+    @Test
+    func `a narrow side section gives the pause time its own row`() throws {
+        #expect(try self.rows(tiles: 3, edge: .left, Self.paused(minutes: 12)) == [.frozen, .pauseTime, .resume])
+        let view = Self.view(tiles: 3, edge: .left, agents: Self.summary())
+        let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+        #expect(inner.rows.count == 2)
+    }
+
     // MARK: - Hover previews
 
     @Test(arguments: [DockEdge.bottom, .left])

@@ -194,7 +194,14 @@ struct DockUsageSectionLayout: Equatable {
     }
 }
 
-/// What one of the section's two rows shows.
+/// What the PAUSED header holds: its title, whether the pause symbol leads it, and the time beside it.
+struct DockAgentsPausedHeader: Equatable {
+    var title: String
+    var showsSymbol: Bool
+    var time: String?
+}
+
+/// What one of the section's rows shows.
 enum DockAgentsRow: Equatable {
     /// "active" and the active count.
     case active
@@ -442,8 +449,12 @@ extension DockUsageContentView {
             case let .more(count):
                 self.drawMoreRow(count: count, hidden: Array(summary.attention.suffix(count)), in: row)
             case .frozen:
-                self.drawFrozenRow(in: row, style: style, showsTime: !inner.rowContents.contains(.pauseTime),
-                                   hasHeader: inner.header != nil, summary: summary, now: now)
+                // The row takes the time when neither the header nor a row of its own holds it.
+                let showsTime = !inner.rowContents.contains(.pauseTime) && inner.header.map {
+                    self.pausedHeader(summary, style: style, hasTimeRow: false, width: $0.width, now: now).time == nil
+                } ?? true
+                self.drawFrozenRow(
+                    in: row, showsTime: showsTime, hasHeader: inner.header != nil, summary: summary, now: now)
             case .pauseTime:
                 self.drawPauseTimeRow(in: row, summary: summary, now: now)
             case .resume:
@@ -475,44 +486,14 @@ extension DockUsageContentView {
     {
         let scale = self.metrics.scale
         let origin = CGPoint(x: header.minX, y: header.minY)
-        let trailing = inner.glyph.map { $0.minX - 4 * scale } ?? header.maxX
+        let trailing = inner.glyph.map { $0.minX - 3 * scale } ?? header.maxX
 
         if let glyph = inner.glyph {
             self.drawHeaderGlyph(in: glyph, isHovered: self.hoveredAgentsTarget == .pauseButton)
         }
 
         if case .paused = summary.pause {
-            let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
-            let timeColor: NSColor = reminder ? .systemOrange : .secondaryLabelColor
-            let timeInHeader = style == .full && !inner.rowContents.contains(.pauseTime)
-            let time = timeInHeader ? DockAgentsFormatting.pauseTime(summary.pause, now: now) : nil
-            // In order of preference; the last always draws, clipped if it must be.
-            var candidates: [(title: String, time: String?)] = []
-            let paused = DockAgentsText.string("dock_agents_header_paused")
-            let stillPaused = DockAgentsText.string("dock_agents_header_still_paused")
-            for title in reminder ? [stillPaused, paused] : [paused] {
-                if let time {
-                    candidates += [(title, time.full), (title, time.short)]
-                }
-            }
-            // Without a time beside it, the reminder still shows in words when they fit.
-            if reminder {
-                candidates.append((stillPaused, nil))
-            }
-            candidates.append((paused, nil))
-            for (index, candidate) in candidates.enumerated() {
-                let titleText = self.headerText(candidate.title, color: .systemOrange)
-                let timeText = candidate.time.map {
-                    self.agentsSmallText($0, color: timeColor, font: self.headerDigitFont)
-                }
-                let needed = titleText.size().width + (timeText.map { $0.size().width + 4 * scale } ?? 0)
-                guard needed <= trailing - header.minX || index == candidates.count - 1 else { continue }
-                self.drawClipped(titleText, at: origin, maxX: trailing)
-                if let timeText {
-                    timeText.draw(at: CGPoint(x: trailing - timeText.size().width, y: header.minY))
-                }
-                break
-            }
+            self.drawPausedHeader(in: header, inner: inner, style: style, summary: summary, now: now)
             return
         }
 
@@ -528,27 +509,114 @@ extension DockUsageContentView {
         }
 
         let title: String
-        var titleColor = NSColor.secondaryLabelColor
         var showsCounts = false
         switch summary.pause {
         case .pausing:
             title = DockAgentsText.string("dock_agents_header_pausing")
-            titleColor = .systemOrange
         case .resuming:
             title = DockAgentsText.string("dock_agents_header_resuming")
         case .running, .failed, .paused:
             title = DockAgentsText.string("dock_agents_header")
             showsCounts = true
         }
-        let titleText = self.headerText(title, color: titleColor)
+        let titleText = self.headerText(title)
         self.drawClipped(titleText, at: origin, maxX: trailing)
 
         // With attention rows in its place, the header carries the active count the rows gave up. The peak stays in
         // the hover preview and the Agents menu.
         guard style == .full, showsCounts, !inner.rowContents.contains(.active) else { return }
-        let count = self.headerActiveText(summary)
-        guard count.size().width <= trailing - header.minX - titleText.size().width - 5 * scale else { return }
+        let room = trailing - header.minX - titleText.size().width - 2.5 * scale
+        // A size smaller before it is dropped, for a small Dock or a long word.
+        guard let count = [1, 0.9, 0.82].lazy.map({ self.headerActiveText(summary, fontScale: $0) })
+            .first(where: { $0.size().width <= room })
+        else { return }
         count.draw(at: CGPoint(x: trailing - count.size().width, y: header.minY))
+    }
+
+    /// What the PAUSED header holds at one width. A deliberate pause is not a warning: it is drawn in the secondary
+    /// colour, and turns orange only once the reminder is due.
+    func pausedHeader(
+        _ summary: DockAgentsSummary,
+        style: DockAgentsStyle,
+        hasTimeRow: Bool,
+        width: CGFloat,
+        now: Date) -> DockAgentsPausedHeader
+    {
+        let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
+        let paused = DockAgentsText.string("dock_agents_header_paused")
+        let stillPaused = DockAgentsText.string("dock_agents_header_still_paused")
+        let titles = reminder ? [stillPaused, paused] : [paused]
+        // Only a full section has room for the time beside the title; a narrow one leaves it to the first row, which
+        // carries the pause symbol too. A time left is never cut to a bare duration, which would read as elapsed.
+        let full = style == .full
+        let time = full && !hasTimeRow ? DockAgentsFormatting.pauseTime(summary.pause, now: now)?.full : nil
+        // In order of preference; the last always draws, clipped if it must be.
+        var candidates: [DockAgentsPausedHeader] = []
+        if let time {
+            for title in titles {
+                candidates.append(DockAgentsPausedHeader(title: title, showsSymbol: true, time: time))
+                candidates.append(DockAgentsPausedHeader(title: title, showsSymbol: false, time: time))
+            }
+        }
+        for title in titles {
+            if full {
+                candidates.append(DockAgentsPausedHeader(title: title, showsSymbol: true, time: nil))
+            }
+            candidates.append(DockAgentsPausedHeader(title: title, showsSymbol: false, time: nil))
+        }
+        return candidates.first { self.width(of: $0, reminder: reminder) <= width }
+            ?? DockAgentsPausedHeader(title: paused, showsSymbol: false, time: nil)
+    }
+
+    private func width(of header: DockAgentsPausedHeader, reminder: Bool) -> CGFloat {
+        let scale = self.metrics.scale
+        var width = self.headerText(header.title).size().width
+        if header.showsSymbol, let symbol = self.headerPauseSymbol {
+            width += symbol.size.width + 3 * scale
+        }
+        if let time = header.time {
+            width += self.agentsSmallText(time, color: .labelColor, font: self.headerDigitFont).size().width
+                + 4 * scale
+        }
+        return width
+    }
+
+    private var headerPauseSymbol: NSImage? {
+        self.agentsSymbol("pause.fill", pointSize: 6.5 * self.metrics.scale, weight: .bold)
+    }
+
+    private func drawPausedHeader(
+        in header: CGRect,
+        inner: DockAgentsSectionLayout,
+        style: DockAgentsStyle,
+        summary: DockAgentsSummary,
+        now: Date)
+    {
+        let scale = self.metrics.scale
+        let content = self.pausedHeader(
+            summary,
+            style: style,
+            hasTimeRow: inner.rowContents.contains(.pauseTime),
+            width: header.width,
+            now: now)
+        let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
+        let color: NSColor = reminder ? .systemOrange : .secondaryLabelColor
+        var x = header.minX
+        if content.showsSymbol, let symbol = self.headerPauseSymbol {
+            // Centred on the title's capitals.
+            let midY = header.minY - self.headerFont.descender + self.headerFont.capHeight / 2
+            self.drawAgentsSymbol(
+                symbol, in: CGRect(origin: CGPoint(x: x, y: midY - symbol.size.height / 2), size: symbol.size),
+                color: color)
+            x += symbol.size.width + 3 * scale
+        }
+        var maxX = header.maxX
+        if let time = content.time {
+            let text = self.agentsSmallText(time, color: color, font: self.headerDigitFont)
+            text.draw(at: CGPoint(x: header.maxX - text.size().width, y: header.minY))
+            maxX -= text.size().width + 4 * scale
+        }
+        self.drawClipped(self.headerText(content.title, color: color), at: CGPoint(x: x, y: header.minY), maxX: maxX)
     }
 
     private var headerDigitFont: NSFont {
@@ -556,18 +624,18 @@ extension DockUsageContentView {
     }
 
     /// "7 active" for the header: the count bold in the label colour, the word secondary.
-    func headerActiveText(_ summary: DockAgentsSummary) -> NSAttributedString {
+    func headerActiveText(_ summary: DockAgentsSummary, fontScale: CGFloat = 1) -> NSAttributedString {
         let count = self.agentsCountText(summary.activeCount, summary: summary) ?? "–"
-        let font = self.headerDigitFont
+        let size = 7.5 * self.metrics.scale * fontScale
         let phrase = DockAgentsText.format("dock_agents_header_active_count", count)
         let text = NSMutableAttributedString(string: phrase, attributes: [
-            .font: font,
+            .font: NSFont.systemFont(ofSize: size, weight: .medium),
             .foregroundColor: NSColor.secondaryLabelColor,
         ])
         let range = (phrase as NSString).range(of: count)
         if range.location != NSNotFound {
             text.addAttributes([
-                .font: Self.roundedDigitFont(ofSize: font.pointSize * 1.12, weight: .bold),
+                .font: Self.roundedDigitFont(ofSize: size * 1.1, weight: .bold),
                 .foregroundColor: NSColor.labelColor,
             ], range: range)
         }
@@ -582,16 +650,33 @@ extension DockUsageContentView {
             NSColor.labelColor.withAlphaComponent(0.14).setFill()
             NSBezierPath(roundedRect: wash, xRadius: 2.5 * scale, yRadius: 2.5 * scale).fill()
         }
-        let color: NSColor = isHovered ? .labelColor : .secondaryLabelColor
-        self.agentsSymbol("pause.circle", pointSize: glyph.height, weight: .semibold, color: color)?
-            .draw(in: glyph)
+        guard let symbol = self.agentsSymbol("pause.circle", pointSize: glyph.height, weight: .semibold)
+        else { return }
+        self.drawAgentsSymbol(symbol, in: glyph, color: isHovered ? .labelColor : .secondaryLabelColor)
     }
 
-    /// A system symbol in one colour.
-    func agentsSymbol(_ name: String, pointSize: CGFloat, weight: NSFont.Weight, color: NSColor) -> NSImage? {
-        NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(
-            NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
-                .applying(NSImage.SymbolConfiguration(paletteColors: [color])))
+    func agentsSymbol(_ name: String, pointSize: CGFloat, weight: NSFont.Weight) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight))
+    }
+
+    /// Draws a template symbol in `color`, as large as fits `rect` in its own proportions, centred.
+    func drawAgentsSymbol(_ symbol: NSImage, in rect: CGRect, color: NSColor) {
+        guard symbol.size.width > 0, symbol.size.height > 0,
+              let context = NSGraphicsContext.current?.cgContext
+        else { return }
+        let fit = min(rect.width / symbol.size.width, rect.height / symbol.size.height)
+        let size = CGSize(width: symbol.size.width * fit, height: symbol.size.height * fit)
+        let target = CGRect(
+            x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height)
+        // Tint the template inside its own layer so the fill only lands on the symbol's pixels.
+        context.saveGState()
+        context.beginTransparencyLayer(in: target, auxiliaryInfo: nil)
+        symbol.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1)
+        color.setFill()
+        target.fill(using: .sourceAtop)
+        context.endTransparencyLayer()
+        context.restoreGState()
     }
 
     func drawPauseBars(in rect: CGRect, color: NSColor) {
@@ -630,19 +715,19 @@ extension DockUsageContentView {
 
         var labelMaxX = numberX - 3 * scale
         if let dot {
-            let side = (5 * scale).rounded()
+            let side = (4.5 * scale).rounded()
             let dotRect = CGRect(x: labelMaxX - side, y: baseline + number.font.capHeight / 2 - side / 2,
                                  width: side, height: side)
             dot.setFill()
             NSBezierPath(ovalIn: dotRect).fill()
-            labelMaxX = dotRect.minX - 3 * scale
+            labelMaxX = dotRect.minX - 1.5 * scale
         }
-        let labelFont = self.agentsLabelFont
-        for label in labels {
-            let text = self.agentsSmallText(label, color: labelColor, font: labelFont)
+        let fonts = [self.agentsLabelFont, NSFont.systemFont(ofSize: 7.5 * scale, weight: .medium)]
+        for (font, label) in fonts.flatMap({ font in labels.map { (font, $0) } }) {
+            let text = self.agentsSmallText(label, color: labelColor, font: font)
             guard text.size().width <= labelMaxX - textArea.minX else { continue }
-            text.draw(at: CGPoint(x: textArea.minX, y: baseline + labelFont.descender
-                    + (number.font.capHeight - labelFont.capHeight) / 2))
+            text.draw(at: CGPoint(x: textArea.minX, y: baseline + font.descender
+                    + (number.font.capHeight - font.capHeight) / 2))
             break
         }
     }
@@ -723,36 +808,74 @@ extension DockUsageContentView {
         return candidates.first { $0.size().width <= width - 1 * scale } ?? candidates[candidates.count - 1]
     }
 
-    /// While paused: how many agents are paused, with the time on the left when the header has no room for it.
+    /// While paused: how many agents are paused, with the time on the left when nothing else holds it.
     private func drawFrozenRow(
         in row: CGRect,
-        style: DockAgentsStyle,
         showsTime: Bool,
         hasHeader: Bool,
         summary: DockAgentsSummary,
         now: Date)
     {
-        guard case let .paused(_, _, agentCount) = summary.pause else { return }
+        guard case let .paused(_, resumesAt, agentCount) = summary.pause else { return }
+        let count = agentCount > 99 ? "99+" : "\(agentCount)"
+        let time = DockAgentsFormatting.pauseTime(summary.pause, now: now)
+        let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
         let labels: [String]
-        let time = DockAgentsFormatting.pauseTime(summary.pause, now: now)?.short
         if !hasHeader {
             // No PAUSED header at this size: the row says it, and says "still paused" once the reminder is due.
             let paused = DockAgentsText.string("dock_agents_row_paused")
-            let words = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
-                ? [DockAgentsText.string("dock_agents_row_still_paused"), paused] : [paused]
-            labels = (words + [time ?? ""]).filter { !$0.isEmpty }
-        } else if style == .full || !showsTime {
-            labels = [DockAgentsText.string("dock_agents_row_agents_frozen")]
+            let words = reminder ? [DockAgentsText.string("dock_agents_row_still_paused"), paused] : [paused]
+            labels = (words + [time?.short ?? ""]).filter { !$0.isEmpty }
+        } else if showsTime, let time {
+            self.drawPausedTime(in: row, time: time.full, isElapsed: resumesAt == nil, count: count,
+                                color: reminder ? .systemOrange : .secondaryLabelColor)
+            return
         } else {
-            labels = [time ?? ""]
+            labels = [DockAgentsText.string("dock_agents_row_agents_frozen")]
         }
         self.drawAgentsCountRow(
             in: row,
             labels: labels,
-            value: agentCount > 99 ? "99+" : "\(agentCount)",
+            value: count,
             color: .labelColor,
-            labelColor: hasHeader ? .secondaryLabelColor : .systemOrange,
+            labelColor: reminder && !hasHeader ? .systemOrange : .secondaryLabelColor,
             dot: nil)
+    }
+
+    /// A narrow section's time and count. Time since an untimed pause began is led by the pause symbol; time left on
+    /// a timed one says "left". Where both do not fit, the time says more than the count.
+    private func drawPausedTime(in row: CGRect, time: String, isElapsed: Bool, count: String, color: NSColor) {
+        let scale = self.metrics.scale
+        let textArea = self.agentsTextArea(for: row)
+        let number = self.valueText(
+            count,
+            unit: "",
+            color: .labelColor,
+            preferredSize: min(15 * scale, textArea.height + 2 * scale),
+            fitting: textArea.width)
+        let baseline = textArea.midY - number.font.capHeight / 2
+        let symbol = isElapsed ? self.agentsSymbol("pause.fill", pointSize: 7 * scale, weight: .semibold) : nil
+        let symbolWidth = symbol.map { $0.size.width + 2 * scale } ?? 0
+        let room = textArea.width - number.text.size().width - 3 * scale
+        let fonts = [self.agentsLabelFont, NSFont.systemFont(ofSize: 7.5 * scale, weight: .medium)]
+        let beside = fonts.first {
+            symbolWidth + self.agentsSmallText(time, color: color, font: $0).size().width <= room
+        }
+        let font = beside ?? self.agentsLabelFont
+        let midY = baseline + number.font.capHeight / 2
+        if let symbol {
+            self.drawAgentsSymbol(
+                symbol,
+                in: CGRect(origin: CGPoint(x: textArea.minX, y: midY - symbol.size.height / 2), size: symbol.size),
+                color: color)
+        }
+        self.agentsSmallText(time, color: color, font: font).draw(at: CGPoint(
+            x: textArea.minX + symbolWidth,
+            y: midY - font.capHeight / 2 + font.descender))
+        guard beside != nil else { return }
+        number.text.draw(at: CGPoint(
+            x: textArea.maxX - number.text.size().width,
+            y: baseline + number.font.descender))
     }
 
     /// "for 12m" or "left 31m": the pause's time on its own row, orange once the reminder is due.
@@ -796,30 +919,43 @@ extension DockUsageContentView {
         fill.setFill()
         NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
 
-        let font = NSFont.systemFont(ofSize: 8.5 * scale, weight: .semibold)
-        let triangleHeight = (font.capHeight * 0.95).rounded()
-        let triangleWidth = triangleHeight * 0.85
-        let gap = 3 * scale
-        let label = NSAttributedString(string: DockAgentsText.string("dock_agents_resume_button"), attributes: [
-            .font: font,
-            .foregroundColor: NSColor.labelColor,
-        ])
-        let showsLabel = label.size().width + triangleWidth + gap <= rect.width - 6 * scale
-        let total = showsLabel ? triangleWidth + gap + label.size().width : triangleWidth
+        let label = self.resumeLabel(fitting: rect.width)
+        let font = label?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+            ?? NSFont.systemFont(ofSize: 8.5 * scale, weight: .semibold)
+        let triangle = self.resumeTriangleSize(font: font)
+        let gap = 2 * scale
+        let total = triangle.width + (label.map { gap + $0.size().width } ?? 0)
         let startX = rect.midX - total / 2
         let baseline = rect.midY - font.capHeight / 2
 
-        let triangle = NSBezierPath()
-        triangle.move(to: CGPoint(x: startX, y: baseline))
-        triangle.line(to: CGPoint(x: startX, y: baseline + triangleHeight))
-        triangle.line(to: CGPoint(x: startX + triangleWidth, y: baseline + triangleHeight / 2))
-        triangle.close()
+        let path = NSBezierPath()
+        path.move(to: CGPoint(x: startX, y: baseline))
+        path.line(to: CGPoint(x: startX, y: baseline + triangle.height))
+        path.line(to: CGPoint(x: startX + triangle.width, y: baseline + triangle.height / 2))
+        path.close()
         (reminder ? NSColor.systemOrange : NSColor.labelColor).setFill()
-        triangle.fill()
+        path.fill()
 
-        if showsLabel {
-            label.draw(at: CGPoint(x: startX + triangleWidth + gap, y: baseline + font.descender))
+        label?.draw(at: CGPoint(x: startX + triangle.width + gap, y: baseline + font.descender))
+    }
+
+    private func resumeTriangleSize(font: NSFont) -> CGSize {
+        let height = (font.capHeight * 0.95).rounded()
+        return CGSize(width: height * 0.85, height: height)
+    }
+
+    /// The Resume button's word, a size smaller where it must be. Nil only where the triangle has to stand alone.
+    func resumeLabel(fitting width: CGFloat) -> NSAttributedString? {
+        let scale = self.metrics.scale
+        for size in [8.5, 7.5] {
+            let font = NSFont.systemFont(ofSize: size * scale, weight: .semibold)
+            let label = self.agentsSmallText(
+                DockAgentsText.string("dock_agents_resume_button"), color: .labelColor, font: font)
+            if label.size().width + self.resumeTriangleSize(font: font).width + 2 * scale <= width - 2 * scale {
+                return label
+            }
         }
+        return nil
     }
 
     // MARK: Badge
@@ -865,13 +1001,9 @@ extension DockUsageContentView {
 
         let reminder = DockAgentsFormatting.isPauseReminderDue(summary.pause, now: now)
         let hovered = self.hoveredAgentsTarget != nil
-        let fill: NSColor
-        if summary.pause.isPaused {
-            // Once the reminder is due the pill turns solid, a change that reads without colour or motion.
-            fill = reminder ? NSColor.systemOrange : NSColor.systemOrange.withAlphaComponent(0.2)
-        } else {
-            fill = NSColor.labelColor.withAlphaComponent(hovered ? 0.18 : 0.1)
-        }
+        // Once the reminder is due the pill turns solid orange, a change that reads without colour or motion.
+        let fill = summary.pause.isPaused && reminder ? NSColor.systemOrange
+            : NSColor.labelColor.withAlphaComponent(hovered ? 0.18 : 0.1)
         fill.setFill()
         NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
 
@@ -881,7 +1013,7 @@ extension DockUsageContentView {
             let width = (height * 0.9).rounded()
             self.drawPauseBars(
                 in: CGRect(x: pill.midX - width / 2, y: pill.midY - height / 2, width: width, height: height),
-                color: reminder ? .white : .systemOrange)
+                color: reminder ? .white : .secondaryLabelColor)
             return
         case .alert:
             let font = NSFont.systemFont(ofSize: 8 * scale, weight: .heavy)
