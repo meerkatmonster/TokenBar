@@ -87,7 +87,7 @@ final class DockWidgetsContentView: DockPanelContentView {
         let spacing = DockWidgetLayout.spacing(metrics: self.metrics)
         var offset: CGFloat = 0
         for kind in self.kinds {
-            let length = DockWidgetLayout.length(of: kind, metrics: self.metrics)
+            let length = DockWidgetLayout.length(of: kind, metrics: self.metrics, edge: self.edge)
             let rect = self.edge.isHorizontal
                 ? CGRect(x: content.minX + offset, y: content.minY, width: length, height: content.height)
                 // Side Docks stack the widgets from the top.
@@ -397,6 +397,10 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     /// Today's date on the left; the event in progress or coming up next on the right.
     private func drawCalendar(in rect: CGRect) {
+        guard self.edge.isHorizontal else {
+            self.drawCalendarColumn(in: rect)
+            return
+        }
         let scale = self.metrics.scale
         let now = self.now()
 
@@ -438,6 +442,70 @@ final class DockWidgetsContentView: DockPanelContentView {
             height: rect.height)
         let lines = self.calendarLines(now: now)
         self.drawCalendarLines(lines, in: textRect)
+    }
+
+    /// A side Dock's calendar: the date block, and under it when today's next event starts (or, for one in progress,
+    /// when it ends). The title is in the hover text; the column is too narrow for it.
+    private func drawCalendarColumn(in rect: CGRect) {
+        let scale = self.metrics.scale
+        let now = self.now()
+        let weekday = NSAttributedString(
+            string: self.formatters.weekday.string(from: now).uppercased(),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 7 * scale, weight: .bold),
+                .foregroundColor: NSColor.systemRed,
+                .kern: 0.4 * scale,
+            ])
+        let day = self.valueText(
+            "\(self.formatters.calendar.component(.day, from: now))",
+            unit: "",
+            color: .labelColor,
+            preferredSize: 21 * scale,
+            fitting: rect.width)
+        let time = self.calendarColumnTime(now: now).map { text in
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.lineBreakMode = .byTruncatingTail
+            var size = 8 * scale
+            var line: NSAttributedString
+            // Shrink a long "Until" line a little before it is cut short.
+            repeat {
+                line = NSAttributedString(string: text, attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .paragraphStyle: paragraph,
+                ])
+                size -= 0.5
+            } while line.size().width > rect.width && size >= 6.5 * scale
+            return line
+        }
+        let weekdaySize = weekday.size()
+        let daySize = day.text.size()
+        let gap = 3 * scale
+        let timeHeight = time.map { ceil($0.size().height) } ?? 0
+        let blockHeight = weekdaySize.height * 0.8 + gap + day.font.capHeight
+            + (time == nil ? 0 : gap + timeHeight * 0.8)
+        let top = rect.midY + blockHeight / 2
+        weekday.draw(at: CGPoint(x: rect.midX - weekdaySize.width / 2, y: top - weekdaySize.height * 0.9))
+        let dayBaseline = top - weekdaySize.height * 0.8 - gap - day.font.capHeight
+        day.text.draw(at: CGPoint(x: rect.midX - daySize.width / 2, y: dayBaseline + day.font.descender))
+        if let time {
+            time.draw(
+                with: CGRect(x: rect.minX, y: dayBaseline - gap - timeHeight * 0.9, width: rect.width, height: timeHeight),
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        }
+    }
+
+    /// The side Dock calendar's third line: today's next start time, "Until 8:00 PM" for an event in progress, or
+    /// "All day". Nil without access, without an event, and for an event tomorrow, whose time alone would read as
+    /// today's.
+    private func calendarColumnTime(now: Date) -> String? {
+        guard self.calendar.access == .granted, let event = self.calendar.nextEvent(now: now) else { return nil }
+        if event.isAllDay || event.start <= now {
+            return DockCalendarFormatting.timeRange(for: event, now: now, timeZone: self.formatters.calendar.timeZone)
+        }
+        guard self.formatters.calendar.isDate(event.start, inSameDayAs: now) else { return nil }
+        return self.formatters.time.string(from: event.start)
     }
 
     private struct CalendarLines {

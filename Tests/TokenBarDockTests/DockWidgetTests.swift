@@ -52,6 +52,21 @@ struct DockWidgetLayoutTests {
     }
 
     @Test
+    func `a side Dock's calendar is only its date block long`() {
+        #expect(DockWidgetLayout.length(of: .calendar, metrics: Self.metrics) == 132)
+        for edge in [DockEdge.left, .right] {
+            #expect(DockWidgetLayout.length(of: .calendar, metrics: Self.metrics, edge: edge) == 64)
+            // Only the calendar changes.
+            #expect(DockWidgetLayout.length(of: .clock, metrics: Self.metrics, edge: edge) == 68)
+            let kinds: [DockWidgetKind] = [.cpu, .calendar]
+            let room = DockWidgetLayout.length(for: kinds, metrics: Self.metrics, edge: edge)
+            #expect(room == CGFloat(46 + 10 + 64 + 24))
+            #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics, edge: edge) == kinds)
+            #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics) == [.cpu])
+        }
+    }
+
+    @Test
     func `the battery widget needs a battery`() {
         let desktop = SystemStatsSnapshot()
         let laptop = SystemStatsSnapshot(battery: SystemBatteryStatus(percent: 80, isCharging: false, isPluggedIn: false))

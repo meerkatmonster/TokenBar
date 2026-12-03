@@ -89,7 +89,14 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Length along the Dock at the reference Dock size. Gauges are compact; text widgets need more.
+    /// Length along the Dock at the reference Dock size on `edge`. Gauges are compact; text widgets need more.
+    func referenceLength(edge: DockEdge) -> CGFloat {
+        // A side Dock's column is only the Dock's thickness wide, so the calendar shows its date block alone.
+        if self == .calendar, !edge.isHorizontal { return 64 }
+        return self.referenceLength
+    }
+
+    /// Length along a bottom Dock at the reference Dock size.
     var referenceLength: CGFloat {
         switch self {
         case .cpu, .memory, .gpu, .temperature, .disk, .volume: 46
@@ -121,14 +128,18 @@ public enum DockWidgetLayout {
     /// Padding at each end of the strip, added to the Dock bar padding.
     static let referenceEndInset: CGFloat = 2
 
-    public static func length(of kind: DockWidgetKind, metrics: DockPanelMetrics) -> CGFloat {
-        (kind.referenceLength * metrics.scale).rounded()
+    public static func length(of kind: DockWidgetKind, metrics: DockPanelMetrics, edge: DockEdge = .bottom)
+        -> CGFloat
+    {
+        (kind.referenceLength(edge: edge) * metrics.scale).rounded()
     }
 
     /// Total strip length for a set of widgets, including spacing and end padding.
-    public static func length(for kinds: [DockWidgetKind], metrics: DockPanelMetrics) -> CGFloat {
+    public static func length(for kinds: [DockWidgetKind], metrics: DockPanelMetrics, edge: DockEdge = .bottom)
+        -> CGFloat
+    {
         guard !kinds.isEmpty else { return 0 }
-        let widgets = kinds.reduce(0) { $0 + self.length(of: $1, metrics: metrics) }
+        let widgets = kinds.reduce(0) { $0 + self.length(of: $1, metrics: metrics, edge: edge) }
         let spacing = CGFloat(kinds.count - 1) * self.spacing(metrics: metrics)
         return widgets + spacing + self.endInset(metrics: metrics) * 2
     }
@@ -137,11 +148,12 @@ public enum DockWidgetLayout {
     public static func visible(
         _ kinds: [DockWidgetKind],
         availableLength: CGFloat,
-        metrics: DockPanelMetrics)
+        metrics: DockPanelMetrics,
+        edge: DockEdge = .bottom)
         -> [DockWidgetKind]
     {
         var visible = kinds
-        while !visible.isEmpty, self.length(for: visible, metrics: metrics) > availableLength {
+        while !visible.isEmpty, self.length(for: visible, metrics: metrics, edge: edge) > availableLength {
             visible.removeLast()
         }
         return visible

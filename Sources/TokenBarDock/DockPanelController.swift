@@ -598,7 +598,8 @@ public final class DockPanelController {
         let available = DockPanelPlacementResolver.availableWidgetLength(
             placement: self.configuration.placement,
             geometry: geometry)
-        let visible = DockWidgetLayout.visible(kinds, availableLength: available, metrics: metrics)
+        let edge = geometry.preferences.edge
+        let visible = DockWidgetLayout.visible(kinds, availableLength: available, metrics: metrics, edge: edge)
         (self.contentView as? DockWidgetsContentView)?.kinds = visible
 
         self.isCollapsed = visible.isEmpty
@@ -606,7 +607,7 @@ public final class DockPanelController {
             self.panel.orderOut(nil)
             return false
         }
-        self.currentLength = DockWidgetLayout.length(for: visible, metrics: metrics)
+        self.currentLength = DockWidgetLayout.length(for: visible, metrics: metrics, edge: edge)
         return true
     }
 
