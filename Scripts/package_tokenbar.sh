@@ -645,7 +645,8 @@ for target in "${RUNTIME_TARGETS[@]}"; do
   check_runtime "$target"
 done
 if [[ -n "$TEAM" && "$TIMESTAMP" == 1 ]]; then
-  codesign -dv "$APP" 2>&1 | grep -q '^Timestamp=' || die "The app signature has no secure timestamp."
+  # The Timestamp= line only appears at verbosity 2 (-dvv); at -dv it is never printed.
+  codesign -dvv "$APP" 2>&1 | grep -q '^Timestamp=' || die "The app signature has no secure timestamp."
   printf 'Verified the Hardened Runtime on %d pieces of code, and the secure timestamp.\n' "${#RUNTIME_TARGETS[@]}"
 elif [[ -n "$TEAM" ]]; then
   printf 'Verified the Hardened Runtime on %d pieces of code (no timestamp requested).\n' "${#RUNTIME_TARGETS[@]}"

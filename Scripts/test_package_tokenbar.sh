@@ -227,7 +227,8 @@ elif "--verify" in args:
             path.write_bytes(plistlib.dumps(info))
     elif failure == "source-seal":
         sys.exit("mock input signature verification failure")
-elif "-dv" in args:
+elif any(a.startswith("-dv") for a in args):
+    verbose = "-dvv" in args
     team = os.environ.get("MOCK_TEAM", "not set")
     if failure == "team" and target.suffix == ".app":
         team = "OTHERTEAM0"
@@ -237,7 +238,8 @@ elif "-dv" in args:
     runtime = signed.get("runtime") and not (failure == "no-runtime" and target.name == "CodexBarClaudeWatchdog")
     flags = "0x10000(runtime)" if runtime else "0x0(none)"
     print(f"CodeDirectory v=20500 size=100 flags={flags} hashes=1+7 location=embedded", file=sys.stderr)
-    if signed.get("timestamp") and failure != "no-timestamp":
+    # Like the real codesign, the Timestamp= line only appears at verbosity 2 (-dvv).
+    if verbose and signed.get("timestamp") and failure != "no-timestamp":
         print("Timestamp=Dec 3, 2026 at 09:00:00", file=sys.stderr)
     print(f"TeamIdentifier={team}", file=sys.stderr)
 elif "--entitlements" in args:
