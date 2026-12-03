@@ -138,6 +138,11 @@ public final class DockPanelController {
         }
     }
 
+    /// Recorded temperatures: today's peak for the gauge's marker and hover text. Nil when nothing records them.
+    public var temperatureOverview: TemperatureOverview? {
+        didSet { (self.contentView as? DockWidgetsContentView)?.temperatureOverview = self.temperatureOverview }
+    }
+
     /// Recent readings for widgets that draw a trend.
     public var systemStatsHistory = SystemStatsHistory() {
         didSet { (self.contentView as? DockWidgetsContentView)?.history = self.systemStatsHistory }
