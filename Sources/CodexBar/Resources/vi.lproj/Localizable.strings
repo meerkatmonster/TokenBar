@@ -3150,3 +3150,10 @@
 "dock_accessibility_needed" = "Token Bar cần quyền Trợ năng để bám theo Dock";
 "dock_accessibility_allow" = "Cho phép Trợ năng…";
 "dock_accessibility_how" = "Cho đến lúc đó, các bảng vẫn nằm ở góc màn hình. Trong danh sách, hãy bật Token Bar. Nếu không có trong danh sách, hãy thêm bằng +. Nếu trông như đã bật, hãy xóa bằng − rồi thêm lại.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Không giới hạn";
+"dock_usage_no_session_limit" = "%@ hiện không báo giới hạn phiên. Các giới hạn hằng tuần vẫn áp dụng.";
+"dock_usage_no_weekly_limit" = "%@ hiện không báo giới hạn hằng tuần. Các giới hạn phiên vẫn áp dụng.";
+"dock_usage_no_claude_session_limit" = "%@ hiện không báo giới hạn phiên (5 giờ). Các giới hạn hằng tuần vẫn áp dụng. Gói Ultra đã xác minh không có giới hạn 5 giờ.";
+"dock_usage_no_named_limit" = "%1$@ hiện không báo giới hạn “%2$@”. Giới hạn còn lại vẫn áp dụng.";

@@ -3151,3 +3151,10 @@
 "dock_accessibility_needed" = "Token Bar memerlukan izin Aksesibilitas untuk mengikuti Dock";
 "dock_accessibility_allow" = "Izinkan Aksesibilitas…";
 "dock_accessibility_how" = "Sebelum itu, panel tetap berada di sudut layar. Di daftar, aktifkan Token Bar. Jika tidak tercantum, tambahkan dengan +. Jika tampak sudah aktif, hapus dengan − lalu tambahkan lagi.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Tanpa batas";
+"dock_usage_no_session_limit" = "%@ saat ini tidak melaporkan batas sesi; batas mingguan tetap berlaku.";
+"dock_usage_no_weekly_limit" = "%@ saat ini tidak melaporkan batas mingguan; batas sesi tetap berlaku.";
+"dock_usage_no_claude_session_limit" = "%@ saat ini tidak melaporkan batas sesi (5 jam); batas mingguan tetap berlaku. Paket Ultra terverifikasi tidak memiliki batas 5 jam.";
+"dock_usage_no_named_limit" = "%1$@ saat ini tidak melaporkan batas “%2$@”; batas lainnya tetap berlaku.";

@@ -467,6 +467,8 @@ final class TokenBarDockCoordinator {
             let metadata = self.store.metadata(for: provider)
             let labels = snapshot.map { descriptor.presentation.rateWindowLabels(metadata: metadata, snapshot: $0) }
             let color = descriptor.branding.color
+            let primaryLabel = labels?.primary ?? metadata.sessionLabel
+            let secondaryLabel = labels?.secondary ?? metadata.weeklyLabel
             let usage = DockProviderUsage(
                 id: instanceID.rawValue,
                 name: metadata.displayName,
@@ -475,8 +477,10 @@ final class TokenBarDockCoordinator {
                 session: Self.window(from: snapshot?.primary),
                 weekly: Self.window(from: snapshot?.secondary),
                 isStale: self.store.isStale(provider: provider),
-                updatedAt: snapshot?.updatedAt)
-            return (usage, labels?.primary ?? metadata.sessionLabel, labels?.secondary ?? metadata.weeklyLabel)
+                updatedAt: snapshot?.updatedAt,
+                sessionName: primaryLabel,
+                weeklyName: secondaryLabel)
+            return (usage, primaryLabel, secondaryLabel)
         }
         return DockPanelSnapshot(
             providers: rows.map(\.usage),

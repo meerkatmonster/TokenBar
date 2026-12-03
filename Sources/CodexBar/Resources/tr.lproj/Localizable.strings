@@ -3152,3 +3152,10 @@
 "dock_accessibility_needed" = "Token Bar’ın Dock’u izlemesi için Erişilebilirlik izni gerekiyor";
 "dock_accessibility_allow" = "Erişilebilirliğe İzin Ver…";
 "dock_accessibility_how" = "O zamana kadar paneller ekran köşelerinde kalır. Listede Token Bar’ı açın. Listede yoksa + ile ekleyin. Zaten açık görünüyorsa − ile kaldırıp yeniden ekleyin.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Sınır yok";
+"dock_usage_no_session_limit" = "%@ şu anda oturum sınırı bildirmiyor. Haftalık sınırlar geçerli olmaya devam ediyor.";
+"dock_usage_no_weekly_limit" = "%@ şu anda haftalık sınır bildirmiyor. Oturum sınırları geçerli olmaya devam ediyor.";
+"dock_usage_no_claude_session_limit" = "%@ şu anda oturum (5 saatlik) sınırı bildirmiyor. Haftalık sınırlar geçerli olmaya devam ediyor. Doğrulanmış Ultra planlarında 5 saatlik sınır yoktur.";
+"dock_usage_no_named_limit" = "%1$@ şu anda “%2$@” sınırı bildirmiyor. Diğer sınır geçerli olmaya devam ediyor.";

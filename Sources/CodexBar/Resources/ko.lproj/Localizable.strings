@@ -3117,3 +3117,10 @@
 "dock_accessibility_needed" = "Token Bar가 Dock을 따라가려면 손쉬운 사용 권한이 필요합니다";
 "dock_accessibility_allow" = "손쉬운 사용 허용…";
 "dock_accessibility_how" = "허용하기 전까지 패널은 화면 모서리에 머무릅니다. 목록에서 Token Bar를 켜십시오. 목록에 없으면 +로 추가하십시오. 이미 켜진 것처럼 보이면 −로 제거한 다음 다시 추가하십시오.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "한도 없음";
+"dock_usage_no_session_limit" = "%@에서 현재 세션 한도를 보고하지 않습니다. 주간 한도는 계속 적용됩니다.";
+"dock_usage_no_weekly_limit" = "%@에서 현재 주간 한도를 보고하지 않습니다. 세션 한도는 계속 적용됩니다.";
+"dock_usage_no_claude_session_limit" = "%@에서 현재 세션(5시간) 한도를 보고하지 않습니다. 주간 한도는 계속 적용됩니다. 인증된 Ultra 요금제에는 5시간 한도가 없습니다.";
+"dock_usage_no_named_limit" = "%1$@에서 현재 ‘%2$@’ 한도를 보고하지 않습니다. 다른 한도는 계속 적용됩니다.";

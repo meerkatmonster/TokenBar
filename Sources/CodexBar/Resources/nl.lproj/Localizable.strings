@@ -3146,3 +3146,10 @@
 "dock_accessibility_needed" = "Token Bar heeft toestemming voor Toegankelijkheid nodig om het Dock te volgen";
 "dock_accessibility_allow" = "Toegankelijkheid toestaan…";
 "dock_accessibility_how" = "Tot die tijd blijven de panelen in de hoeken van het scherm. Zet Token Bar aan in de lijst. Staat het er niet in, voeg het dan toe met +. Lijkt het al aan te staan, verwijder het dan met − en voeg het opnieuw toe.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Geen limiet";
+"dock_usage_no_session_limit" = "%@ meldt momenteel geen sessielimiet. Weeklimieten blijven gelden.";
+"dock_usage_no_weekly_limit" = "%@ meldt momenteel geen weeklimiet. Sessielimieten blijven gelden.";
+"dock_usage_no_claude_session_limit" = "%@ meldt momenteel geen sessielimiet (5 uur). Weeklimieten blijven gelden. Geverifieerde Ultra-abonnementen hebben geen limiet van 5 uur.";
+"dock_usage_no_named_limit" = "%1$@ meldt momenteel geen limiet ‘%2$@’. De andere limiet blijft gelden.";

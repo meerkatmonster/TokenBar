@@ -3127,3 +3127,10 @@
 "dock_accessibility_needed" = "Token Bar 需要「輔助使用」權限才能跟隨 Dock";
 "dock_accessibility_allow" = "允許輔助使用…";
 "dock_accessibility_how" = "在此之前，面板會停留在螢幕角落。請在列表中開啟 Token Bar。如果列表中沒有，請用「+」加入。如果看起來已經開啟，請用「−」移除後重新加入。";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "無限額";
+"dock_usage_no_session_limit" = "%@ 目前未回報工作階段限額；每週限額仍然適用。";
+"dock_usage_no_weekly_limit" = "%@ 目前未回報每週限額；工作階段限額仍然適用。";
+"dock_usage_no_claude_session_limit" = "%@ 目前未回報工作階段（5 小時）限額；每週限額仍然適用。已驗證的 Ultra 方案沒有 5 小時限額。";
+"dock_usage_no_named_limit" = "%1$@ 目前未回報「%2$@」限額；另一項限額仍然適用。";

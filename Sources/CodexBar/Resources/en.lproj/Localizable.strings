@@ -3154,3 +3154,10 @@
 "dock_accessibility_needed" = "Token Bar needs Accessibility permission to follow the Dock";
 "dock_accessibility_allow" = "Allow Accessibility…";
 "dock_accessibility_how" = "Until then the panels stay in the screen corners. In the list, turn Token Bar on. If it is not listed, add it with +. If it already looks on, remove it with − and add it again.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "No limit";
+"dock_usage_no_session_limit" = "%@ isn't reporting a session limit right now; weekly limits still apply.";
+"dock_usage_no_weekly_limit" = "%@ isn't reporting a weekly limit right now; session limits still apply.";
+"dock_usage_no_claude_session_limit" = "%@ isn't reporting a session (5-hour) limit right now; weekly limits still apply. Verified Ultra plans have no 5-hour limit.";
+"dock_usage_no_named_limit" = "%1$@ isn't reporting a “%2$@” limit right now; its other limit still applies.";

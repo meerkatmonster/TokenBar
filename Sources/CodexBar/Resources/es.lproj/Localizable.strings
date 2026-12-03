@@ -3148,3 +3148,10 @@
 "dock_accessibility_needed" = "Token Bar necesita permiso de accesibilidad para seguir al Dock";
 "dock_accessibility_allow" = "Permitir accesibilidad…";
 "dock_accessibility_how" = "Hasta entonces, los paneles se quedan en las esquinas de la pantalla. En la lista, activa Token Bar. Si no aparece, añádelo con +. Si ya parece activado, quítalo con − y vuelve a añadirlo.";
+
+/* Dock usage panel */
+"dock_usage_no_limit" = "Sin límite";
+"dock_usage_no_session_limit" = "%@ no informa de un límite de sesión en este momento; los límites semanales siguen vigentes.";
+"dock_usage_no_weekly_limit" = "%@ no informa de un límite semanal en este momento; los límites de sesión siguen vigentes.";
+"dock_usage_no_claude_session_limit" = "%@ no informa de un límite de sesión (5 horas) en este momento; los límites semanales siguen vigentes. Los planes Ultra verificados no tienen límite de 5 horas.";
+"dock_usage_no_named_limit" = "%1$@ no informa de un límite «%2$@» en este momento; su otro límite sigue vigente.";
