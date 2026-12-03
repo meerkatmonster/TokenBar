@@ -18,13 +18,28 @@ two floating panels beside the macOS Dock:
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
   ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
   "reset" rather than a countdown until the next refresh brings new figures.
-  Figures use the normal label colour and provider-tinted bars, including when 25% or less remains. At 10%
-  remaining or less they turn amber, and at zero they turn red. In the used-quota view those boundaries
-  are 90% used and 100% used. Percentages and reset descriptions also identify the reading.
-  When a fresh reading reports only one window, the other shows **No limit** (or **∞** where space is tight)
-  without a track. The tooltip and VoiceOver name the omitted limit and say that the other limit still applies.
-  For example, [verified Claude Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan)
-  have weekly limits and no five-hour limit.
+  **Quota colours.** A figure is drawn in the label colour and its bar in the provider's own tint (Codex teal,
+  Claude terracotta), a low window included: 21% left looks like 72% left. Colour is a warning only at the end:
+
+  | Window | Showing left | Showing used | Figure and bar |
+  | --- | --- | --- | --- |
+  | Normal | 11% or more | 89% or less | Label colour and provider tint |
+  | Critical | 1–10% | 90–99% | Amber |
+  | Exhausted | 0% | 100% | Red (with nothing left to fill, the empty track turns red) |
+
+  The state follows the whole percent on screen, so a "10%" is never drawn as normal. Colour is not the only signal:
+  the figure says how much is left, wide panels show the time to the reset beside it, and the tooltip and VoiceOver
+  give both at every width. The widget strip keeps its own thresholds (`DockUsageLevel`).
+
+  **No limit.** When a fresh reading reports one window but not the other, the missing one reads **No limit** (**∞**
+  where the words do not fit) with no bar, because an empty bar looks like missing data or a used-up quota. The
+  tooltip and VoiceOver name the provider and the window and say the other limit still applies; a provider whose
+  windows are not a session and a week ("Balance", "Spend") has the missing one named. A failed or out-of-date
+  reading, or one with neither window, is not taken to mean there is no limit: it keeps the dash, the empty bar and
+  the dimming above. An omitted session is what Claude reports for
+  [verified Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), which have no
+  five-hour limit; Claude's sentence says so. The words are in `DockUsageText.catalog` and every locale's
+  `dock_usage_no_*` keys.
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
@@ -53,6 +68,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
+| `Sources/TokenBarDock/DockUsageText.swift` | The words the usage figures use for an omitted limit, with their catalog keys. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
@@ -85,12 +101,14 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane, its widget names, the `dock_accessibility_*` strings, and every `dock_agents_*` string of
-  the Orca agents section, menus, VoiceOver text and quit prompts, with their plurals) are added to every locale.
-  `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses and
-  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones; `TokenBarAgentsTextTests` and
-  `TokenBarAccessibilityTextTests` keep the tables equal to them. These are the files most likely to conflict in an upstream merge; keep both sides' keys. The non-English
-  values are unreviewed machine translations. Run `node Scripts/check-app-locales.mjs` after resolving.
+  Settings → Dock pane, its widget names, the `dock_accessibility_*` and `dock_usage_no_*` strings, and every
+  `dock_agents_*` string of the Orca agents section, menus, VoiceOver text and quit prompts, with their plurals) are
+  added to every locale. `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses,
+  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones and `DockUsageText.catalog` for the
+  `dock_usage_no_*` ones; `TokenBarAgentsTextTests`, `TokenBarAccessibilityTextTests` and `TokenBarUsageTextTests`
+  keep the tables equal to them. These are the files most likely to conflict in an upstream merge; keep both sides'
+  keys. The non-English values are unreviewed machine translations. Run `node Scripts/check-app-locales.mjs` after
+  resolving.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
   `AgentSessionEnvironment`'s variables (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
   `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), so no Claude CLI probe runs as part of an agent's session. This applies to
