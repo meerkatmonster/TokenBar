@@ -224,17 +224,17 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>zero</key>
-      <string>لا وكلاء مجمّدون</string>
+      <string>لا وكلاء</string>
       <key>one</key>
-      <string>وكيل واحد مجمّد</string>
+      <string>وكيل واحد</string>
       <key>two</key>
-      <string>وكيلان مجمّدان</string>
+      <string>وكيلان</string>
       <key>few</key>
-      <string>%d وكلاء مجمّدون</string>
+      <string>%d وكلاء</string>
       <key>many</key>
-      <string>%d وكيلًا مجمّدًا</string>
+      <string>%d وكيلًا</string>
       <key>other</key>
-      <string>%d وكيل مجمّد</string>
+      <string>%d وكيل</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -435,6 +435,30 @@
       <string>%d وكيلًا يردون الآن: قد تنتهي ردودهم الحالية بخطأ بعد الاستئناف وتحتاج إلى طلب جديد.</string>
       <key>other</key>
       <string>%d وكيل يردون الآن: قد تنتهي ردودهم الحالية بخطأ بعد الاستئناف وتحتاج إلى طلب جديد.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>zero</key>
+      <string>لا مزوّدين آخرين في قائمة الاستخدام</string>
+      <key>one</key>
+      <string>مزوّد واحد آخر في قائمة الاستخدام</string>
+      <key>two</key>
+      <string>مزوّدان آخران في قائمة الاستخدام</string>
+      <key>few</key>
+      <string>%d مزوّدين آخرين في قائمة الاستخدام</string>
+      <key>many</key>
+      <string>%d مزوّدًا آخر في قائمة الاستخدام</string>
+      <key>other</key>
+      <string>%d مزوّد آخر في قائمة الاستخدام</string>
     </dict>
   </dict>
 </dict>

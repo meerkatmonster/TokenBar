@@ -85,7 +85,7 @@ struct AgentPauseMenuTests {
     }
 
     @Test
-    func `durations come in the contract's order with until i resume first and marked default`() throws {
+    func `until i resume comes first, then the timed pauses shortest first, with no subtitles`() throws {
         let recorder = Recorder()
         let plan = Self.plan([Self.target("harbor-fix", cpu: 50, gigabytes: 1)])
         let menu = Self.menu(.running, plan: plan, recorder: recorder)
@@ -93,11 +93,11 @@ struct AgentPauseMenuTests {
 
         #expect(choices.map(\.title) == [
             "Pause Until I Resume",
-            "Pause for 45 Minutes",
             "Pause for 15 Minutes",
+            "Pause for 45 Minutes",
             "Pause for 90 Minutes",
         ])
-        #expect(Self.subtitle(choices.first) == "Default")
+        #expect(choices.allSatisfy { (Self.subtitle($0) ?? "").isEmpty })
         #expect(choices.allSatisfy { $0.isEnabled })
 
         let first = try #require(choices.first)
@@ -115,10 +115,10 @@ struct AgentPauseMenuTests {
             return text.replacingOccurrences(of: "\n", with: " ")
         }
         #expect(notes.contains(AgentPauseMenu.explanation))
-        #expect(AgentPauseMenu.explanation.contains("CPU at once"))
-        #expect(AgentPauseMenu.explanation.contains("as the Mac needs it"))
-        // The known cost: a streaming reply can end with an error and need another prompt.
-        #expect(AgentPauseMenu.explanation.contains("need another prompt"))
+        #expect(AgentPauseMenu.explanation.contains("Frees CPU now"))
+        #expect(AgentPauseMenu.explanation.contains("as macOS needs it"))
+        // The known costs of a long pause.
+        #expect(AgentPauseMenu.explanation.contains("interrupt a streaming reply or time out a command"))
     }
 
     @Test
@@ -141,6 +141,19 @@ struct AgentPauseMenuTests {
         #expect(!menu.items.contains { $0.title.hasPrefix("Pause for") })
         Self.choose(resume)
         #expect(recorder.resumed == 1)
+    }
+
+    @Test
+    func `a long untimed pause says how long once`() {
+        let state = AgentPauseState.paused(since: Self.now.addingTimeInterval(-52 * 60), resumesAt: nil, agentCount: 2)
+        let menu = Self.menu(state, plan: Self.plan([]))
+        let notes = menu.items.compactMap { item -> String? in
+            guard let item = item as? SystemStatsReadOnlyItem, case let .note(text, _) = item.content else {
+                return nil
+            }
+            return text
+        }
+        #expect(notes == ["2 agents paused for 52 min"])
     }
 
     @Test

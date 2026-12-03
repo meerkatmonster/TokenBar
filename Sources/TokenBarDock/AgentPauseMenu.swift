@@ -20,6 +20,16 @@ public enum AgentPauseMenu {
     /// Target rows shown before the rest collapse into "… N more", so the menu fits above the Dock.
     static let maximumTargetRows = 6
 
+    /// The choices as listed: until the user resumes (the default, first by position), then the timed pauses, shortest
+    /// first.
+    static var durations: [AgentPauseDuration] {
+        let minutes = AgentPauseDuration.menuChoices.compactMap { choice -> Int? in
+            guard case let .minutes(minutes) = choice else { return nil }
+            return minutes
+        }
+        return [.untilResumed] + minutes.sorted().map { .minutes($0) }
+    }
+
     public static var explanation: String { DockAgentsText.string("dock_agents_pause_explanation") }
 
     /// - Parameters:
@@ -94,12 +104,9 @@ public enum AgentPauseMenu {
             }
         }
         menu.addItem(.separator())
-        for (index, duration) in AgentPauseDuration.menuChoices.enumerated() {
+        for duration in self.durations {
             let item = DockMenuItem(title: self.title(for: duration)) {
                 actions.pause(duration)
-            }
-            if index == 0 {
-                AgentMenuParts.setSubtitle(DockAgentsText.string("dock_agents_pause_default"), of: item)
             }
             item.isEnabled = canPause
             menu.addItem(item)
@@ -117,14 +124,11 @@ public enum AgentPauseMenu {
         if let line = self.statusLine(state, now: now) {
             menu.addItem(AgentMenuParts.note(line))
         }
-        if case let .paused(since, resumesAt, _) = state {
-            if let resumesAt {
-                let time = AgentMenuFormatting.time(resumesAt)
-                menu.addItem(AgentMenuParts.note(
-                    DockAgentsText.format("dock_agents_pause_resumes_at", time), isDetail: true))
-            } else if AgentPauseReminder.isDue(state, now: now) {
-                menu.addItem(AgentMenuParts.note(AgentPauseReminder.text(since: since, now: now), isDetail: true))
-            }
+        // An untimed pause needs no reminder line here: the status line above already says how long it has lasted.
+        if case let .paused(_, resumesAt?, _) = state {
+            let time = AgentMenuFormatting.time(resumesAt)
+            menu.addItem(AgentMenuParts.note(
+                DockAgentsText.format("dock_agents_pause_resumes_at", time), isDetail: true))
         }
         menu.addItem(.separator())
         menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) {

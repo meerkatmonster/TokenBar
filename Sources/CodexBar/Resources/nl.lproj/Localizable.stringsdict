@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d agent bevroren</string>
+      <string>%d agent</string>
       <key>other</key>
-      <string>%d agents bevroren</string>
+      <string>%d agents</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -299,6 +299,22 @@
       <string>%d agent is aan het antwoorden: het huidige antwoord kan na het hervatten met een fout eindigen en een nieuwe prompt nodig hebben.</string>
       <key>other</key>
       <string>%d agents zijn aan het antwoorden: hun huidige antwoorden kunnen na het hervatten met een fout eindigen en een nieuwe prompt nodig hebben.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>Nog %d aanbieder in het gebruiksmenu</string>
+      <key>other</key>
+      <string>Nog %d aanbieders in het gebruiksmenu</string>
     </dict>
   </dict>
 </dict>

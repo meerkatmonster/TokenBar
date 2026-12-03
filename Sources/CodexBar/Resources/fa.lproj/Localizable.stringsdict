@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d عامل منجمد</string>
+      <string>%d عامل</string>
       <key>other</key>
-      <string>%d عامل منجمد</string>
+      <string>%d عامل</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
@@ -299,6 +299,22 @@
       <string>%d عامل در حال پاسخ است: پاسخ فعلی‌اش ممکن است پس از ادامه با خطا تمام شود و به درخواست تازه نیاز داشته باشد.</string>
       <key>other</key>
       <string>%d عامل در حال پاسخ هستند: پاسخ‌های فعلی‌شان ممکن است پس از ادامه با خطا تمام شوند و به درخواست تازه نیاز داشته باشند.</string>
+    </dict>
+  </dict>
+  <key>dock_usage_more_providers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>d</string>
+      <key>one</key>
+      <string>%d ارائه‌دهندهٔ دیگر در منوی مصرف</string>
+      <key>other</key>
+      <string>%d ارائه‌دهندهٔ دیگر در منوی مصرف</string>
     </dict>
   </dict>
 </dict>
