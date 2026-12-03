@@ -107,7 +107,21 @@ final class DockUsageContentView: DockPanelContentView {
             isCompact: self.isCompact,
             showsAgents: self.agents != nil,
             badgeWidth: self.agents.map { self.agentsBadgeContent(for: $0).width } ?? 0,
-            hairline: self.hairline)
+            hairline: self.hairline,
+            notice: self.accessibilityNoticeRect)
+    }
+
+    /// `rect` ended short of the Accessibility notice, when the notice sits over it: the readout makes room, so the
+    /// notice keeps the same corner at every size.
+    func clearingNotice(_ rect: CGRect) -> CGRect {
+        Self.clearing(self.accessibilityNoticeRect, from: rect, scale: self.metrics.scale)
+    }
+
+    nonisolated static func clearing(_ notice: CGRect?, from rect: CGRect, scale: CGFloat) -> CGRect {
+        guard let notice, rect.intersects(notice) else { return rect }
+        var clear = rect
+        clear.size.width = max(0, notice.minX - 2 * scale - rect.minX)
+        return clear
     }
 
     /// The inside of the full or narrow section, when one is shown.
@@ -122,13 +136,16 @@ final class DockUsageContentView: DockPanelContentView {
             summary: agents,
             bounds: self.bounds,
             metrics: self.metrics,
-            edge: self.edge)
+            edge: self.edge,
+            notice: self.accessibilityNoticeRect)
     }
 
     // MARK: - Click routing
 
     /// Which part of the AGENTS section `point` (view coordinates) falls on; nil outside it.
     func agentsHitTarget(at point: CGPoint) -> DockAgentsHitTarget? {
+        // The Accessibility notice lies over the section's corner at some sizes, and takes the click there.
+        if self.accessibilityNoticeHitRect?.contains(point) == true { return nil }
         guard let agents, let layout = self.sectionLayout else { return nil }
         if let badgeHit = layout.badgeHitRect {
             guard badgeHit.contains(point) else { return nil }
@@ -143,6 +160,7 @@ final class DockUsageContentView: DockPanelContentView {
     }
 
     override func handleClick(at point: CGPoint?) {
+        if self.handleAccessibilityNoticeClick(at: point) { return }
         if let point, let onAgentsClick, let target = self.agentsHitTarget(at: point) {
             DockClickTrace.log("agentsClick target=\(target)")
             onAgentsClick(target)
@@ -289,8 +307,12 @@ final class DockUsageContentView: DockPanelContentView {
 
     /// Show agents, pause and resume, beside the panel's own press (usage menu) and show-menu actions.
     override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
-        guard let agents, self.onAgentsClick != nil else { return super.accessibilityCustomActions() }
-        var actions = [self.agentsAction(DockAgentsText.string("dock_agents_action_show"), target: .agents)]
+        // First while Accessibility is missing, as in the context menu.
+        let notice = self.accessibilityNoticeActions
+        guard let agents, self.onAgentsClick != nil else {
+            return notice.isEmpty ? super.accessibilityCustomActions() : notice
+        }
+        var actions = notice + [self.agentsAction(DockAgentsText.string("dock_agents_action_show"), target: .agents)]
         switch agents.pause {
         case .paused, .failed:
             // A pause that went wrong may still hold agents: resuming is always offered, and always safe.
@@ -344,7 +366,9 @@ final class DockUsageContentView: DockPanelContentView {
         } else if let session = layout.session, let weekly = layout.weekly {
             self.drawSeparators(layout)
             let countdowns = self.countdownPlacement(now: now)
-            let reserve = layout.badge.map { $0.width + 3 * self.metrics.scale }
+            // From the badge's left edge to the half's right: the badge itself keeps clear of the notice.
+            let badgeHalfMaxX = (layout.badgeHalf == .session ? session : weekly).maxX
+            let reserve = layout.badge.map { badgeHalfMaxX - $0.minX + 3 * self.metrics.scale }
             let headerStyle = self.headerStyle(in: layout)
             self.drawHalf(
                 .session,
@@ -393,10 +417,15 @@ final class DockUsageContentView: DockPanelContentView {
 
         // Column headers shrink to their initials: "S" and "W".
         let headerHeight = DockUsageSectionLayout.headerHeight(metrics: self.metrics)
+        // The Accessibility notice takes the corner: "W" moves left of it, and "S" half as far to stay evenly spaced.
+        let lastColumn = CGRect(
+            x: content.maxX - columnWidth, y: content.maxY - headerHeight, width: columnWidth, height: headerHeight)
+        let shift = lastColumn.maxX - self.clearingNotice(lastColumn).maxX
         for column in columns {
             let header = self.headerText(String(column.title.prefix(1)))
+            let inset = column.kind == .weekly ? shift : shift / 2
             header.draw(at: CGPoint(
-                x: column.minX + columnWidth - header.size().width,
+                x: column.minX + columnWidth - inset - header.size().width,
                 y: content.maxY - headerHeight))
         }
 
@@ -577,18 +606,22 @@ final class DockUsageContentView: DockPanelContentView {
     }
 
     /// A half's title as its header draws it.
-    func usageHeaderText(_ title: String, style: DockUsageHeaderStyle) -> NSAttributedString {
+    func usageHeaderText(
+        _ title: String,
+        style: DockUsageHeaderStyle,
+        color: NSColor = .secondaryLabelColor) -> NSAttributedString
+    {
         switch style {
         case .regular:
-            return self.headerText(title)
+            return self.headerText(title, color: color)
         case .small:
             return NSAttributedString(string: title.uppercased(), attributes: [
                 .font: NSFont.systemFont(ofSize: 6.5 * self.metrics.scale, weight: .semibold),
-                .foregroundColor: NSColor.secondaryLabelColor,
+                .foregroundColor: color,
                 .kern: 0.2 * self.metrics.scale,
             ])
         case .initial:
-            return self.headerText(String(title.prefix(1)))
+            return self.headerText(String(title.prefix(1)), color: color)
         }
     }
 
@@ -597,11 +630,18 @@ final class DockUsageContentView: DockPanelContentView {
     func headerStyle(in layout: DockUsageSectionLayout) -> DockUsageHeaderStyle {
         guard let session = layout.session, let weekly = layout.weekly else { return .initial }
         let scale = self.metrics.scale
-        let badge = layout.badge.map { $0.width + 3 * scale } ?? 0
         let more = self.hiddenCountText(self.hiddenProviderCount).map { $0.size().width + 3 * scale } ?? 0
+        // What each title has: its half, less the agents badge or the Accessibility notice over its header.
+        func room(_ kind: DockUsageWindowKind, _ half: CGRect) -> CGFloat {
+            if layout.badgeHalf == kind, let badge = layout.badge {
+                return badge.minX - 3 * scale - half.minX
+            }
+            let header = self.halfLayout(in: half, reservesHeader: layout.badge != nil).header
+            return header.map { self.clearingNotice($0).width } ?? half.width
+        }
         let titles: [(String, CGFloat)] = [
-            (self.snapshot.sessionTitle, session.width - (layout.badgeHalf == .session ? badge : 0)),
-            (self.snapshot.weeklyTitle, weekly.width - (layout.badgeHalf == .weekly ? badge : 0) - more),
+            (self.snapshot.sessionTitle, room(.session, session)),
+            (self.snapshot.weeklyTitle, room(.weekly, weekly) - more),
         ]
         return [DockUsageHeaderStyle.regular, .small].first { style in
             titles.allSatisfy { self.usageHeaderText($0.0, style: style).size().width <= $0.1 }
@@ -621,7 +661,7 @@ final class DockUsageContentView: DockPanelContentView {
     {
         let half = self.halfLayout(in: rect, reservesHeader: reservesHeader)
         if let headerRect = half.header {
-            var available = rect.width - (trailingReserve ?? 0)
+            var available = min(rect.width - (trailingReserve ?? 0), self.clearingNotice(headerRect).width)
             if let more = self.hiddenCountText(hiddenCount) {
                 more.draw(at: CGPoint(x: rect.minX + available - more.size().width, y: headerRect.minY))
                 available -= more.size().width + 3 * self.metrics.scale

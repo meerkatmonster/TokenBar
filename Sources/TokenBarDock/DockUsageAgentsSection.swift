@@ -70,7 +70,8 @@ struct DockUsageSectionLayout: Equatable {
         isCompact: Bool,
         showsAgents: Bool,
         badgeWidth: CGFloat = 0,
-        hairline: CGFloat = 0.5)
+        hairline: CGFloat = 0.5,
+        notice: CGRect? = nil)
     {
         let scale = metrics.scale
         let horizontal = edge.isHorizontal
@@ -164,8 +165,11 @@ struct DockUsageSectionLayout: Equatable {
                              height: bounds.maxY - badge.minY + 2 * scale)
                 self.badgeHalf = nil
             } else {
-                // Two icons: the top-right corner, in the header row of the weekly half (session on a side Dock).
-                badge = CGRect(x: content.maxX - width, y: top - headerHeight, width: width, height: headerHeight)
+                // Two icons: the top-right corner, in the header row of the weekly half (session on a side Dock),
+                // or just left of the Accessibility notice while that holds the corner.
+                let corner = CGRect(x: content.maxX - width, y: top - headerHeight, width: width, height: headerHeight)
+                let maxX = notice.map { $0.intersects(corner) ? $0.minX - 2 * scale : corner.maxX } ?? corner.maxX
+                badge = corner.offsetBy(dx: maxX - corner.maxX, dy: 0)
                 let hitMinX = min(badge.minX - 4 * scale, bounds.maxX - bounds.width * 0.3)
                 hit = CGRect(x: hitMinX, y: badge.minY - 2 * scale, width: bounds.maxX - hitMinX,
                              height: bounds.maxY - badge.minY + 2 * scale)
@@ -274,7 +278,8 @@ struct DockAgentsSectionLayout: Equatable {
         summary: DockAgentsSummary,
         bounds: CGRect,
         metrics: DockPanelMetrics,
-        edge: DockEdge)
+        edge: DockEdge,
+        notice: CGRect? = nil)
     {
         let scale = metrics.scale
         let showsHeader = metrics.tileSize >= DockUsageSectionLayout.headerMinimumTileSize
@@ -282,8 +287,11 @@ struct DockAgentsSectionLayout: Equatable {
 
         var rowsArea = section
         if showsHeader {
-            let header = CGRect(x: section.minX, y: section.maxY - headerHeight, width: section.width,
-                                height: headerHeight)
+            let header = DockUsageContentView.clearing(
+                notice,
+                from: CGRect(
+                    x: section.minX, y: section.maxY - headerHeight, width: section.width, height: headerHeight),
+                scale: scale)
             self.header = header
             rowsArea.size.height -= headerHeight + 3 * scale
         }
@@ -325,9 +333,9 @@ struct DockAgentsSectionLayout: Equatable {
             let font = NSFont.systemFont(ofSize: 7.5 * scale, weight: .semibold)
             // Centred on the title's capitals.
             let midY = header.minY - font.descender + font.capHeight / 2
-            self.glyph = CGRect(x: section.maxX - side, y: midY - side / 2, width: side, height: side)
+            self.glyph = CGRect(x: header.maxX - side, y: midY - side / 2, width: side, height: side)
             let top = edge.isHorizontal ? bounds.maxY : header.maxY + 1.5 * scale
-            let minX = section.maxX - (5.2 * scale).rounded() - 6 * scale
+            let minX = header.maxX - (5.2 * scale).rounded() - 6 * scale
             self.glyphHitRect = CGRect(
                 x: minX,
                 y: header.minY - 1.5 * scale,
@@ -394,15 +402,7 @@ extension DockUsageContentView {
             }
             return
         }
-        guard let section = layout.agentsSection, let region = layout.agentsRegion else { return }
-        let inner = DockAgentsSectionLayout(
-            section: section,
-            region: region,
-            style: style,
-            summary: summary,
-            bounds: self.bounds,
-            metrics: self.metrics,
-            edge: self.edge)
+        guard let inner = self.agentsSectionLayout(in: layout) else { return }
         if let header = inner.header {
             self.drawAgentsHeader(in: header, inner: inner, style: style, summary: summary, now: now)
         }
@@ -544,7 +544,10 @@ extension DockUsageContentView {
             // In words, so a pause that may have left agents frozen cannot pass for a normal section.
             let keys = style == .full ? ["dock_agents_header_pause_problem", "dock_agents_header_problem"]
                 : ["dock_agents_header_problem"]
-            let titles = keys.map { self.headerText(DockAgentsText.string($0), color: .systemRed) }
+            var titles = keys.map { self.headerText(DockAgentsText.string($0), color: .systemRed) }
+            // A size smaller before it would be cut off, on a small narrow section.
+            titles.append(self.usageHeaderText(
+                DockAgentsText.string("dock_agents_header_problem"), style: .small, color: .systemRed))
             if let title = titles.first(where: { $0.size().width <= header.width }) ?? titles.last {
                 self.drawClipped(title, at: origin, maxX: header.maxX)
             }

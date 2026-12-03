@@ -434,8 +434,9 @@ corners at their narrowest.
   switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
 - **It says so while untrusted.** Both panels draw a small orange warning triangle in their top-right corner
   (`DockPanelContentView.accessibilityNoticeRect`, which a panel may move); clicking it, or the **Allow
-  Accessibility…** custom action VoiceOver offers, does what the menu item below does. Both panels' tooltips and
-  accessibility values start with "Token Bar needs
+  Accessibility…** custom action VoiceOver offers, does what the menu item below does. The usage panel keeps the
+  triangle in that corner at every size: its titles, "+2", agents badge and pause control end short of it (in the
+  one-icon grid, "S" and "W" move left). Both panels' tooltips and accessibility values start with "Token Bar needs
   Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
   Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
   Accessibility; it does not show the system prompt.

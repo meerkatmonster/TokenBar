@@ -85,6 +85,52 @@ struct DockUsagePanelLayoutTests {
         #expect(roomy.headerStyle(in: try #require(roomy.sectionLayout)) == .regular)
     }
 
+    // MARK: - The Accessibility notice
+
+    @Test(arguments: [DockEdge.bottom, .left], 1...6)
+    func `nothing is drawn where the Accessibility notice sits`(edge: DockEdge, tiles: Int) throws {
+        let states: [DockAgentsSummary?] = [
+            nil,
+            DockAgentsSectionTests.summary(active: 14, attention: DockAgentsSectionTests.busy),
+            DockAgentsSectionTests.summary(pause: .failed(message: "")),
+        ]
+        for agents in states {
+            let view = Self.view(tiles: tiles, edge: edge, tileSize: 52)
+            view.snapshot.agents = agents
+            view.needsAccessibility = true
+            let notice = try #require(view.accessibilityNoticeRect)
+            let layout = try #require(view.sectionLayout)
+            if let badge = layout.badge { #expect(!badge.intersects(notice)) }
+            if let inner = view.agentsSectionLayout(in: layout) {
+                if let header = inner.header { #expect(!header.intersects(notice)) }
+                if let glyph = inner.glyph { #expect(!glyph.intersects(notice)) }
+            }
+        }
+    }
+
+    @Test(arguments: 1...4)
+    func `a click on the notice opens the settings, over any part of the panel`(tiles: Int) throws {
+        let view = Self.view(tiles: tiles, tileSize: 52)
+        view.snapshot.agents = DockAgentsSectionTests.summary()
+        view.needsAccessibility = true
+        var allowed = 0
+        var agents = 0
+        var usage = 0
+        view.onAllowAccessibility = { allowed += 1 }
+        view.onAgentsClick = { _ in agents += 1 }
+        view.onClick = { usage += 1 }
+        let notice = try #require(view.accessibilityNoticeRect)
+        view.handleClick(at: CGPoint(x: notice.midX, y: notice.midY))
+        #expect(allowed == 1 && agents == 0 && usage == 0)
+        #expect(view.agentsHitTarget(at: CGPoint(x: notice.midX, y: notice.midY)) == nil)
+        view.handleClick(at: CGPoint(x: view.bounds.minX + 12, y: view.bounds.minY + 12))
+        #expect(allowed == 1 && usage == 1)
+        // VoiceOver is offered the same, beside the agents actions.
+        let names = (view.accessibilityCustomActions() ?? []).map(\.name)
+        #expect(names.first == DockAccessibilityNotice.string("dock_accessibility_allow"))
+        #expect(names.contains("Show Orca agents"))
+    }
+
     // MARK: - Side Dock rows
 
     @Test(arguments: [DockEdge.left, .right], 4...6)
