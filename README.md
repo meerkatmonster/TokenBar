@@ -1,3 +1,5 @@
+> <img src="docs/token-bar-icon.png" alt="Token Bar's icon: a smiling gold coin on a red bar stool" width="72" height="72" align="right" />
+>
 > **This repository is Token Bar, a fork of [CodexBar](https://github.com/steipete/CodexBar).**
 > It keeps everything CodexBar does and adds two floating panels beside the macOS Dock: a large session and weekly
 > usage panel, and an optional strip of system widgets (CPU, memory, temperature, calendar and more).
