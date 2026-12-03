@@ -1,0 +1,85 @@
+import AppKit
+import Testing
+@testable import TokenBarDock
+
+/// Layout decisions the usage panel makes once for the whole panel.
+@MainActor
+struct DockUsagePanelLayoutTests {
+    static let now = Date(timeIntervalSince1970: 1_780_000_000)
+
+    /// Two providers whose session countdown ("2h 14m") is wider than their weekly one ("3d 4h").
+    static func provider(_ id: String, sessionReset: TimeInterval? = 8040, weekly: Bool = true) -> DockProviderUsage {
+        DockProviderUsage(
+            id: id,
+            name: "Example \(id)",
+            tint: .systemTeal,
+            session: DockUsageWindow(percentLeft: 82, resetsAt: sessionReset.map { Self.now.addingTimeInterval($0) }),
+            weekly: weekly ? DockUsageWindow(percentLeft: 41, resetsAt: Self.now.addingTimeInterval(273_600)) : nil,
+            updatedAt: Self.now)
+    }
+
+    static func view(
+        tiles: Int,
+        edge: DockEdge = .bottom,
+        tileSize: CGFloat = 68,
+        providers: [DockProviderUsage] = [Self.provider("a"), Self.provider("b")]) -> DockUsageContentView
+    {
+        let metrics = DockPanelMetrics(tileSize: tileSize)
+        let view = DockUsageContentView(frame: CGRect(origin: .zero, size: metrics.size(tiles: tiles, edge: edge)))
+        view.now = { Self.now }
+        view.metrics = metrics
+        view.edge = edge
+        view.snapshot = DockPanelSnapshot(providers: providers)
+        return view
+    }
+
+    // MARK: - Reset countdowns
+
+    @Test
+    func `countdowns are shown on every row or on none`() {
+        // At three icons the weekly countdowns would fit and the session ones would not.
+        #expect(Self.view(tiles: 3).countdownPlacement(now: Self.now) == .none)
+        #expect(Self.view(tiles: 6).countdownPlacement(now: Self.now) == .beside)
+        // With the long countdown gone, the short ones fit again.
+        let short = [Self.provider("a", sessionReset: nil), Self.provider("b", sessionReset: nil)]
+        #expect(Self.view(tiles: 3, providers: short).countdownPlacement(now: Self.now) == .beside)
+        // One long countdown anywhere hides them all, and a passed reset ("reset") counts as one.
+        let one = [Self.provider("a", sessionReset: nil), Self.provider("b")]
+        #expect(Self.view(tiles: 3, providers: one).countdownPlacement(now: Self.now) == .none)
+        let passed = [Self.provider("a", sessionReset: -600), Self.provider("b", sessionReset: nil)]
+        #expect(Self.view(tiles: 3, providers: passed).countdownPlacement(now: Self.now) == .beside)
+    }
+
+    @Test
+    func `a side Dock with height to spare puts countdowns under the figures`() {
+        #expect(Self.view(tiles: 6, edge: .left).countdownPlacement(now: Self.now) == .below)
+        // Two icons leave no height for a second line.
+        #expect(Self.view(tiles: 2, edge: .left).countdownPlacement(now: Self.now) == .none)
+        #expect(Self.view(tiles: 1).countdownPlacement(now: Self.now) == .none)
+    }
+
+    // MARK: - Side Dock rows
+
+    @Test(arguments: [DockEdge.left, .right], 4...6)
+    func `side Dock rows stop growing and sit centred in their half with the header`(edge: DockEdge, tiles: Int) throws {
+        let view = Self.view(tiles: tiles, edge: edge)
+        let session = try #require(view.sectionLayout?.session)
+        let half = view.halfLayout(in: session, reservesHeader: false)
+        let header = try #require(half.header)
+        let scale = view.metrics.scale
+        #expect(half.rows.count == 2)
+        #expect(half.rows.allSatisfy { abs($0.height - DockUsageContentView.sideRowHeight * scale) < 0.01 })
+        let lowest = try #require(half.rows.map(\.minY).min())
+        #expect(abs((header.maxY - session.midY) - (session.midY - lowest)) < 1)
+        #expect(header.maxY <= session.maxY + 0.01 && lowest >= session.minY - 0.01)
+    }
+
+    @Test
+    func `rows beside a bottom Dock still fill their half`() throws {
+        let view = Self.view(tiles: 6, providers: [Self.provider("a")])
+        let session = try #require(view.sectionLayout?.session)
+        let half = view.halfLayout(in: session, reservesHeader: false)
+        #expect(abs((half.rows.first?.minY ?? 0) - session.minY) < 0.01)
+        #expect(half.header?.maxY == session.maxY)
+    }
+}
