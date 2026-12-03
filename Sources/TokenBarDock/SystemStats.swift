@@ -289,7 +289,7 @@ public enum SystemStatsFormatting {
     /// One direction of network traffic: a rate, "unavailable", or nil while the first interval is measured.
     public static func networkRate(_ rate: Double?, unavailable: Bool) -> String? {
         if let rate { return self.rate(rate) }
-        return unavailable ? "unavailable" : nil
+        return unavailable ? DockWidgetText.string("dock_widget_strip_unavailable") : nil
     }
 
     /// A transfer rate as a short number and unit: `("1.2", "MB/s")`.
@@ -454,6 +454,6 @@ public enum SystemStatsFormatting {
         guard let down = self.networkRate(snapshot.networkDownRate, unavailable: snapshot.isNetworkDownUnavailable),
               let up = self.networkRate(snapshot.networkUpRate, unavailable: snapshot.isNetworkUpUnavailable)
         else { return nil }
-        return "\(down) down, \(up) up"
+        return DockWidgetText.format("dock_widget_strip_network_rates", down, up)
     }
 }

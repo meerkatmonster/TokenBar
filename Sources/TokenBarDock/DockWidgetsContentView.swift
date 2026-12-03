@@ -47,7 +47,7 @@ final class DockWidgetsContentView: DockPanelContentView {
     private var timeObservers: [NSObjectProtocol] = []
 
     override var accessibilityTitle: String {
-        "Token Bar widgets"
+        DockWidgetText.string("dock_widget_strip_name")
     }
 
     /// One line per widget on screen, in screen order, read by VoiceOver.
@@ -67,7 +67,7 @@ final class DockWidgetsContentView: DockPanelContentView {
         super.refreshDescription()
         let summary = self.withAccessibilityNotice(self.shortDescription)
         self.toolTip = summary.isEmpty ? nil : summary
-        self.setAccessibilityHelp("Click for details")
+        self.setAccessibilityHelp(DockWidgetText.string("dock_widget_strip_click_for_details"))
     }
 
     /// Offers "Allow Accessibility…" while it is missing, like the notice glyph.
@@ -171,7 +171,10 @@ final class DockWidgetsContentView: DockPanelContentView {
         case .gpu:
             return percent(snapshot.gpuUsage, level: .normal, caption: "GPU")
         case .disk:
-            return percent(snapshot.diskUsage, level: snapshot.diskLevel, caption: DockWidgetText.string("dock_widget_strip_disk"))
+            return percent(
+                snapshot.diskUsage,
+                level: snapshot.diskLevel,
+                caption: DockWidgetText.string("dock_widget_strip_disk"))
         case .memory:
             var reading = percent(
                 snapshot.memoryUsage,
@@ -291,7 +294,11 @@ final class DockWidgetsContentView: DockPanelContentView {
                 pointSize: 11 * scale,
                 color: .secondaryLabelColor,
                 weight: .regular,
-                centeredIn: CGRect(x: center.x - innerWidth / 2, y: numberBaseline, width: innerWidth, height: numberHeight))
+                centeredIn: CGRect(
+                    x: center.x - innerWidth / 2,
+                    y: numberBaseline,
+                    width: innerWidth,
+                    height: numberHeight))
         } else {
             number.text.draw(at: CGPoint(x: center.x - numberSize.width / 2, y: numberBaseline + number.font.descender))
         }
@@ -610,7 +617,11 @@ final class DockWidgetsContentView: DockPanelContentView {
         day.text.draw(at: CGPoint(x: rect.midX - daySize.width / 2, y: dayBaseline + day.font.descender))
         if let time {
             time.draw(
-                with: CGRect(x: rect.minX, y: dayBaseline - gap - timeHeight * 0.9, width: rect.width, height: timeHeight),
+                with: CGRect(
+                    x: rect.minX,
+                    y: dayBaseline - gap - timeHeight * 0.9,
+                    width: rect.width,
+                    height: timeHeight),
                 options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         }
     }
@@ -859,49 +870,81 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     private func spokenDescription(of kind: DockWidgetKind, now: Date) -> String {
         let snapshot = self.snapshot
-        func percent(_ value: Double?) -> String {
-            value.map { "\(Int($0.rounded()))%" } ?? "measuring"
+        func text(_ key: String) -> String {
+            DockWidgetText.string(key)
         }
+        func percent(_ value: Double?) -> String {
+            value.map { "\(Int($0.rounded()))%" } ?? text("dock_widget_strip_measuring")
+        }
+        let unavailable = text("dock_widget_strip_unavailable")
         switch kind {
         case .cpu:
-            return "CPU: \(percent(snapshot.cpuUsage))"
+            return DockWidgetText.format("dock_widget_strip_cpu_line", percent(snapshot.cpuUsage))
         case .memory:
-            guard let usage = snapshot.memoryUsage else { return "Memory: unavailable" }
-            let pressure = switch snapshot.memoryPressure {
-            case .normal: "normal"
-            case .warning: "elevated"
-            case .critical: "critical"
+            guard let usage = snapshot.memoryUsage else {
+                return DockWidgetText.format("dock_widget_strip_memory_line", unavailable)
             }
-            return "Memory: \(Int(usage.rounded()))% used, pressure \(pressure)"
+            let pressure = switch snapshot.memoryPressure {
+            case .normal: text("dock_widget_strip_pressure_normal")
+            case .warning: text("dock_widget_strip_pressure_elevated")
+            case .critical: text("dock_widget_strip_pressure_critical")
+            }
+            return DockWidgetText.format("dock_widget_strip_memory_spoken", "\(Int(usage.rounded()))%", pressure)
         case .gpu:
-            return "GPU: \(percent(snapshot.gpuUsage))"
+            return DockWidgetText.format("dock_widget_strip_gpu_line", percent(snapshot.gpuUsage))
         case .temperature:
             let reading = snapshot.temperature.map {
-                "\(SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)) hottest"
+                DockWidgetText.format(
+                    "dock_widget_strip_hottest",
+                    SystemStatsFormatting.temperature($0, unit: self.temperatureUnit))
             }
             return self.temperatureDescription(reading, now: now)
         case .network:
-            return "Network: \(SystemStatsFormatting.networkDescription(snapshot) ?? "measuring")"
+            return DockWidgetText.format(
+                "dock_widget_strip_network_line",
+                SystemStatsFormatting.networkDescription(snapshot) ?? text("dock_widget_strip_measuring"))
         case .battery:
-            guard let battery = snapshot.battery else { return "Battery: unavailable" }
-            return "Battery: \(Int(battery.percent.rounded()))%, \(SystemStatsFormatting.batteryStatus(battery))"
+            guard let battery = snapshot.battery else {
+                return DockWidgetText.format("dock_widget_strip_battery_line", unavailable)
+            }
+            return DockWidgetText.format(
+                "dock_widget_strip_battery_spoken",
+                "\(Int(battery.percent.rounded()))%",
+                SystemStatsFormatting.batteryStatus(battery))
         case .calendar:
             let lines = self.calendarLines(now: now)
             let caption = lines.caption.prefix(1) + lines.caption.dropFirst().lowercased()
-            let more = lines.others > 0 ? ", " + DockWidgetText.format("dock_widget_strip_more_today", lines.others) : ""
+            let more = lines.others > 0
+                ? ", " + DockWidgetText.format("dock_widget_strip_more_today", lines.others)
+                : ""
             let date = self.formatters.date.string(from: now)
-            return "Calendar, \(date). \(caption): \(lines.title), \(lines.detail)\(more)"
+            return DockWidgetText.format(
+                "dock_widget_strip_calendar_spoken",
+                date,
+                String(caption),
+                lines.title,
+                lines.detail) + more
         case .clock:
-            return "Time: \(self.formatters.time.string(from: now)), \(self.formatters.date.string(from: now))"
+            return DockWidgetText.format(
+                "dock_widget_strip_time_spoken",
+                self.formatters.time.string(from: now),
+                self.formatters.date.string(from: now))
         case .disk:
             guard let usage = snapshot.diskUsage, let total = snapshot.diskTotalBytes,
                   let available = snapshot.diskAvailableBytes
-            else { return "Disk: unavailable" }
-            return "Disk: \(Int(usage.rounded()))% used, \(SystemStatsFormatting.diskSize(available)) free of "
-                + SystemStatsFormatting.diskSize(total)
+            else { return DockWidgetText.format("dock_widget_strip_disk_line", unavailable) }
+            return DockWidgetText.format(
+                "dock_widget_strip_disk_spoken",
+                "\(Int(usage.rounded()))%",
+                SystemStatsFormatting.diskSize(available),
+                SystemStatsFormatting.diskSize(total))
         case .volume:
-            guard let volume = snapshot.outputVolume else { return "Volume: unavailable" }
-            return snapshot.isOutputMuted ? "Volume: muted" : "Volume: \(Int((volume * 100).rounded()))%"
+            guard let volume = snapshot.outputVolume else {
+                return DockWidgetText.format("dock_widget_strip_volume_line", unavailable)
+            }
+            return snapshot.isOutputMuted
+                ? text("dock_widget_strip_volume_muted")
+                : DockWidgetText.format("dock_widget_strip_volume_line", "\(Int((volume * 100).rounded()))%")
         case .worldClock:
             return self.worldClockDescription(now: now)
         }
@@ -910,19 +953,23 @@ final class DockWidgetsContentView: DockPanelContentView {
     /// The tooltip line for a widget; nil for a clock, whose face already says everything.
     private func shortDescription(of kind: DockWidgetKind, now: Date) -> String? {
         let snapshot = self.snapshot
+        let unavailable = DockWidgetText.string("dock_widget_strip_unavailable")
         switch kind {
         case .cpu, .gpu, .volume, .battery, .network, .worldClock:
             return self.spokenDescription(of: kind, now: now)
         case .memory:
-            return snapshot.memoryUsage.map { "Memory: \(Int($0.rounded()))%" } ?? "Memory: unavailable"
+            return DockWidgetText.format(
+                "dock_widget_strip_memory_line",
+                snapshot.memoryUsage.map { "\(Int($0.rounded()))%" } ?? unavailable)
         case .temperature:
             let reading = snapshot.temperature.map {
                 SystemStatsFormatting.temperature($0, unit: self.temperatureUnit)
             }
             return self.temperatureDescription(reading, now: now)
         case .disk:
-            return snapshot.diskAvailableBytes.map { "Disk: \(SystemStatsFormatting.diskSize($0)) free" }
-                ?? "Disk: unavailable"
+            return snapshot.diskAvailableBytes.map {
+                DockWidgetText.format("dock_widget_strip_disk_free", SystemStatsFormatting.diskSize($0))
+            } ?? DockWidgetText.format("dock_widget_strip_disk_line", unavailable)
         case .calendar:
             let lines = self.calendarLines(now: now)
             return "\(lines.title), \(lines.detail)"
@@ -940,7 +987,10 @@ final class DockWidgetsContentView: DockPanelContentView {
     private func temperatureDescription(_ reading: String?, now: Date) -> String {
         let formatting = TemperatureFormatting(unit: self.temperatureUnit, calendar: Self.temperatureCalendar)
         let peak = formatting.hoverPeak(self.temperatureOverview, now: now)
-        return (["Temperature: \(reading ?? "unavailable")"] + [peak].compactMap(\.self)).joined(separator: ", ")
+        let line = DockWidgetText.format(
+            "dock_widget_strip_temperature_line",
+            reading ?? DockWidgetText.string("dock_widget_strip_unavailable"))
+        return ([line] + [peak].compactMap(\.self)).joined(separator: ", ")
     }
 
     // MARK: - Time

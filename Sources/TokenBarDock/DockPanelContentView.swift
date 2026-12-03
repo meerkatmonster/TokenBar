@@ -128,7 +128,8 @@ class DockPanelContentView: NSView {
     /// The custom action assistive apps offer while Accessibility is missing, for subclasses to list.
     var accessibilityNoticeActions: [NSAccessibilityCustomAction] {
         guard self.needsAccessibility else { return [] }
-        return [NSAccessibilityCustomAction(name: DockAccessibilityNotice.string("dock_accessibility_allow")) { [weak self] in
+        let name = DockAccessibilityNotice.string("dock_accessibility_allow")
+        return [NSAccessibilityCustomAction(name: name) { [weak self] in
             self?.onAllowAccessibility()
             return true
         }]

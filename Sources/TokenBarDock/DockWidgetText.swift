@@ -70,6 +70,7 @@ public enum DockWidgetText {
         "dock_widget_strip_more_today": "%d more today",
         "dock_widget_strip_time_spoken": "Time: %1$@, %2$@",
         "dock_widget_strip_disk_spoken": "Disk: %1$@ used, %2$@ free of %3$@",
+        "dock_widget_strip_disk_line": "Disk: %@",
         "dock_widget_strip_disk_free": "Disk: %@ free",
         "dock_widget_strip_volume_line": "Volume: %@",
         "dock_widget_strip_volume_muted": "Volume: muted",
