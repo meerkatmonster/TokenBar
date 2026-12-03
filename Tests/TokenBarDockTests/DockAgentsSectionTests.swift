@@ -561,6 +561,16 @@ struct DockAgentsSectionTests {
         }
     }
 
+    @Test(arguments: [CGFloat(48), 52, 68])
+    func `a narrow section keeps the words beside both counts`(tileSize: CGFloat) throws {
+        let view = Self.view(tiles: 3, tileSize: tileSize, agents: Self.summary(attention: Self.busy))
+        let inner = try #require(view.sectionLayout.flatMap { view.agentsSectionLayout(in: $0) })
+        let active = try #require(inner.rows.first)
+        let peak = try #require(inner.rows.last)
+        #expect(view.countRowFit(labels: ["active"], value: "7", hasDot: true, in: active)?.label == "active")
+        #expect(view.countRowFit(labels: ["peak"], value: "12", hasDot: false, in: peak)?.label == "peak")
+    }
+
     @Test
     func `a narrow side section gives the pause time its own row`() throws {
         #expect(try self.rows(tiles: 3, edge: .left, Self.paused(minutes: 12)) == [.frozen, .pauseTime, .resume])

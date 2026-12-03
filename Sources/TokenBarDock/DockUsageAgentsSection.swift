@@ -410,6 +410,7 @@ extension DockUsageContentView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()
         defer { context.restoreGState() }
+        let level = self.sharedCountRowLevel(inner: inner, style: style, summary: summary)
         for (row, content) in zip(inner.rows, inner.rowContents) {
             context.saveGState()
             defer { context.restoreGState() }
@@ -423,7 +424,7 @@ extension DockUsageContentView {
                 // Not a missing figure: a full section has the room to say why there is none.
                 if style == .full, summary.status == .notRunning, self.drawOrcaClosedRow(in: row) { continue }
                 let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
-                var label = DockAgentsText.string("dock_agents_row_active")
+                var label = self.activeRowLabel
                 var labelColor = NSColor.secondaryLabelColor
                 if case .failed = summary.pause, inner.header == nil {
                     // No header at this size to say a pause went wrong, so the row marks it.
@@ -436,15 +437,16 @@ extension DockUsageContentView {
                     value: self.agentsCountText(summary.activeCount, summary: summary),
                     color: .labelColor,
                     labelColor: labelColor,
-                    dot: dot)
+                    dot: dot,
+                    minimumLevel: level)
             case .peak:
                 self.drawAgentsCountRow(
                     in: row,
-                    labels: ((style == .narrow ? [] : ["dock_agents_row_peak_today"]) + ["dock_agents_row_peak"])
-                        .map(DockAgentsText.string),
-                    value: summary.status == .formatChanged && summary.peakToday == 0 ? nil : "\(summary.peakToday)",
+                    labels: self.peakRowLabels(style: style),
+                    value: self.peakRowValue(summary),
                     color: .secondaryLabelColor,
-                    dot: nil)
+                    dot: nil,
+                    minimumLevel: level)
             case let .attention(index):
                 guard summary.attention.indices.contains(index) else { continue }
                 self.drawAttentionRow(summary.attention[index], in: row)
@@ -466,6 +468,45 @@ extension DockUsageContentView {
                 }
             }
         }
+    }
+
+    private var activeRowLabel: String {
+        DockAgentsText.string("dock_agents_row_active")
+    }
+
+    private func peakRowLabels(style: DockAgentsStyle) -> [String] {
+        ((style == .narrow ? [] : ["dock_agents_row_peak_today"]) + ["dock_agents_row_peak"])
+            .map(DockAgentsText.string)
+    }
+
+    private func peakRowValue(_ summary: DockAgentsSummary) -> String? {
+        summary.status == .formatChanged && summary.peakToday == 0 ? nil : "\(summary.peakToday)"
+    }
+
+    /// The active and peak rows take one size, the smaller of what each needs for its label.
+    private func sharedCountRowLevel(
+        inner: DockAgentsSectionLayout,
+        style: DockAgentsStyle,
+        summary: DockAgentsSummary) -> Int
+    {
+        zip(inner.rows, inner.rowContents).compactMap { row, content in
+            switch content {
+            case .active:
+                self.countRowFit(
+                    labels: [self.activeRowLabel],
+                    value: self.agentsCountText(summary.activeCount, summary: summary),
+                    hasDot: style == .narrow && self.drawnUrgentColor(for: summary) != nil,
+                    in: row)?.level
+            case .peak:
+                self.countRowFit(
+                    labels: self.peakRowLabels(style: style),
+                    value: self.peakRowValue(summary),
+                    hasDot: false,
+                    in: row)?.level
+            default:
+                nil
+            }
+        }.max() ?? 0
     }
 
     /// The active count as drawn: a dash while Orca cannot be read.
@@ -705,38 +746,73 @@ extension DockUsageContentView {
         value: String?,
         color: NSColor,
         labelColor: NSColor = .secondaryLabelColor,
-        dot: NSColor?)
+        dot: NSColor?,
+        minimumLevel: Int = 0)
     {
         let scale = self.metrics.scale
         let textArea = self.agentsTextArea(for: row)
-        let number = self.valueText(
-            value,
-            unit: "",
-            color: color,
-            preferredSize: min(15 * scale, textArea.height + 2 * scale),
-            fitting: textArea.width)
+        let fit = self.countRowFit(labels: labels, value: value, hasDot: dot != nil, in: row, from: minimumLevel)
+        let number = self.countNumber(value, color: color, level: fit?.level ?? minimumLevel, textArea: textArea)
         let numberSize = number.text.size()
         let baseline = textArea.midY - number.font.capHeight / 2
         let numberX = textArea.maxX - numberSize.width
         number.text.draw(at: CGPoint(x: numberX, y: baseline + number.font.descender))
 
-        var labelMaxX = numberX - 3 * scale
         if let dot {
             let side = (4.5 * scale).rounded()
-            let dotRect = CGRect(x: labelMaxX - side, y: baseline + number.font.capHeight / 2 - side / 2,
-                                 width: side, height: side)
+            let dotRect = CGRect(
+                x: numberX - 3 * scale - side, y: baseline + number.font.capHeight / 2 - side / 2,
+                width: side, height: side)
             dot.setFill()
             NSBezierPath(ovalIn: dotRect).fill()
-            labelMaxX = dotRect.minX - 1.5 * scale
         }
-        let fonts = [self.agentsLabelFont, NSFont.systemFont(ofSize: 7.5 * scale, weight: .medium)]
-        for (font, label) in fonts.flatMap({ font in labels.map { (font, $0) } }) {
-            let text = self.agentsSmallText(label, color: labelColor, font: font)
-            guard text.size().width <= labelMaxX - textArea.minX else { continue }
-            text.draw(at: CGPoint(x: textArea.minX, y: baseline + font.descender
-                    + (number.font.capHeight - font.capHeight) / 2))
-            break
+        guard let fit else { return }
+        let font = self.countLabelFont(level: fit.level)
+        self.agentsSmallText(fit.label, color: labelColor, font: font).draw(at: CGPoint(
+            x: textArea.minX,
+            y: baseline + font.descender + (number.font.capHeight - font.capHeight) / 2))
+    }
+
+    /// The sizes a count row steps down through before its label is dropped: the figure's share of its usual size,
+    /// and the label's size. A long word in a narrow section needs them.
+    private static let countRowLevels: [(figure: CGFloat, label: CGFloat)] = [
+        (1, 8.5), (1, 7.5), (0.8, 7.5), (0.8, 6.5),
+    ]
+
+    private func countLabelFont(level: Int) -> NSFont {
+        NSFont.systemFont(ofSize: Self.countRowLevels[level].label * self.metrics.scale, weight: .medium)
+    }
+
+    private func countNumber(_ value: String?, color: NSColor, level: Int, textArea: CGRect)
+        -> (text: NSAttributedString, font: NSFont)
+    {
+        let preferred = min(15 * self.metrics.scale, textArea.height + 2 * self.metrics.scale)
+        return self.valueText(
+            value,
+            unit: "",
+            color: color,
+            preferredSize: preferred * Self.countRowLevels[level].figure,
+            fitting: textArea.width)
+    }
+
+    /// The first size from `level` on at which one of `labels` fits beside the figure; nil when none does.
+    func countRowFit(labels: [String], value: String?, hasDot: Bool, in row: CGRect, from level: Int = 0)
+        -> (level: Int, label: String)?
+    {
+        let scale = self.metrics.scale
+        let textArea = self.agentsTextArea(for: row)
+        for level in level..<Self.countRowLevels.count {
+            let number = self.countNumber(value, color: .labelColor, level: level, textArea: textArea)
+            let dot = hasDot ? (4.5 * scale).rounded() + 1.5 * scale : 0
+            let room = textArea.width - number.text.size().width - 3 * scale - dot
+            let font = self.countLabelFont(level: level)
+            if let label = labels.first(where: {
+                self.agentsSmallText($0, color: .labelColor, font: font).size().width <= room
+            }) {
+                return (level, label)
+            }
         }
+        return nil
     }
 
     /// "Orca closed" in place of "active –". False, drawing nothing, where the words do not fit.
@@ -968,7 +1044,7 @@ extension DockUsageContentView {
     /// The Resume button's word, a size smaller where it must be. Nil only where the triangle has to stand alone.
     func resumeLabel(fitting width: CGFloat) -> NSAttributedString? {
         let scale = self.metrics.scale
-        for size in [8.5, 7.5] {
+        for size in [8.5, 7.5, 6.5] {
             let font = NSFont.systemFont(ofSize: size * scale, weight: .semibold)
             let label = self.agentsSmallText(
                 DockAgentsText.string("dock_agents_resume_button"), color: .labelColor, font: font)
