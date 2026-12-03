@@ -124,7 +124,7 @@ final class DockWidgetsContentView: DockPanelContentView {
                 marker: TemperatureGaugeMarker.fraction(
                     overview: self.temperatureOverview,
                     now: self.now(),
-                    calendar: self.formatters.calendar,
+                    calendar: Self.temperatureCalendar,
                     scale: self.metrics.scale),
                 in: rect)
         case .network:
@@ -706,9 +706,14 @@ final class DockWidgetsContentView: DockPanelContentView {
         }
     }
 
+    /// The recorder's calendar: it follows a time zone change even when no clock widget is rebuilding formatters.
+    private static var temperatureCalendar: Calendar {
+        .autoupdatingCurrent
+    }
+
     /// "Temperature: 64°C, peak today 98°C at 2:05 PM", without the peak while there is none to report.
     private func temperatureDescription(_ reading: String?, now: Date) -> String {
-        let formatting = TemperatureFormatting(unit: self.temperatureUnit, calendar: self.formatters.calendar)
+        let formatting = TemperatureFormatting(unit: self.temperatureUnit, calendar: Self.temperatureCalendar)
         let peak = formatting.hoverPeak(self.temperatureOverview, now: now)
         return (["Temperature: \(reading ?? "unavailable")"] + [peak].compactMap(\.self)).joined(separator: ", ")
     }
