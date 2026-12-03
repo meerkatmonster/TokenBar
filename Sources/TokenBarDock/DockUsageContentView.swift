@@ -217,6 +217,10 @@ final class DockUsageContentView: DockPanelContentView {
 
     /// The preview for one part of the panel, built when AppKit asks so ages are current.
     func toolTipText(for part: DockUsageToolTipPart) -> String {
+        self.withAccessibilityNotice(self.partDescription(for: part))
+    }
+
+    private func partDescription(for part: DockUsageToolTipPart) -> String {
         let now = self.now()
         guard let agents else { return DockUsageFormatting.summary(for: self.snapshot, now: now) }
         switch part {

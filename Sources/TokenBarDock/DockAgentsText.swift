@@ -33,9 +33,14 @@ public enum DockAgentsText {
 
     /// The text for `key`, from the app's tables, or the English in ``catalog``.
     public static func string(_ key: String) -> String {
+        self.localized(key) ?? self.catalog[key] ?? key
+    }
+
+    /// The installed lookup's text for `key`; nil without one, or when it has no entry.
+    static func localized(_ key: String) -> String? {
         let lookup = self.configuration.withLock(\.lookup)
-        if let localized = lookup?(key), !localized.isEmpty, localized != key { return localized }
-        return self.catalog[key] ?? key
+        guard let localized = lookup?(key), !localized.isEmpty, localized != key else { return nil }
+        return localized
     }
 
     /// `key`'s format filled with `arguments`, in the app's locale.

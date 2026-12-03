@@ -3129,6 +3129,9 @@
 "dock_agents_quit_keep_failed_message" = "Não foi possível salvar essa escolha. Se você sair, o auxiliar do Token Bar retomará os agentes em cerca de um minuto.";
 "dock_agents_quit_anyway" = "Sair mesmo assim";
 "dock_agents_quit_dont" = "Não sair";
+"dock_accessibility_needed" = "O Token Bar precisa da permissão de Acessibilidade para acompanhar o Dock";
+"dock_accessibility_allow" = "Permitir Acessibilidade…";
+"dock_accessibility_how" = "Até lá, os painéis ficam nos cantos da tela. Na lista, ative o Token Bar. Se ele não aparecer, adicione-o com +. Se já parecer ativado, remova-o com − e adicione-o novamente.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Sem limite";

@@ -3131,6 +3131,9 @@
 "dock_agents_quit_keep_failed_message" = "No s’ha pogut desar aquesta elecció. Si surts, l’assistent de Token Bar reprendrà els agents d’aquí a un minut aproximadament.";
 "dock_agents_quit_anyway" = "Surt igualment";
 "dock_agents_quit_dont" = "No surtis";
+"dock_accessibility_needed" = "Token Bar necessita el permís d’accessibilitat per seguir el Dock";
+"dock_accessibility_allow" = "Permet l’accessibilitat…";
+"dock_accessibility_how" = "Fins aleshores, els panells es queden als cantons de la pantalla. A la llista, activa Token Bar. Si no hi surt, afegeix-lo amb +. Si ja sembla activat, treu-lo amb − i torna’l a afegir.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Sense límit";

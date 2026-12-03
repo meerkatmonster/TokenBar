@@ -3107,6 +3107,9 @@
 "dock_agents_quit_keep_failed_message" = "無法儲存該選擇。如果你結束，Token Bar 的輔助程式會在約一分鐘後恢復這些代理。";
 "dock_agents_quit_anyway" = "仍要結束";
 "dock_agents_quit_dont" = "不要結束";
+"dock_accessibility_needed" = "Token Bar 需要「輔助使用」權限才能跟隨 Dock";
+"dock_accessibility_allow" = "允許輔助使用…";
+"dock_accessibility_how" = "在此之前，面板會停留在螢幕角落。請在列表中開啟 Token Bar。如果列表中沒有，請用「+」加入。如果看起來已經開啟，請用「−」移除後重新加入。";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "無限額";

@@ -116,6 +116,16 @@ public final class DockPanelController {
     /// Speaks a sentence through VoiceOver. Tests replace it.
     public var announce: @MainActor (String) -> Void = DockAttentionAnnouncement.post
 
+    /// This app is not trusted for Accessibility, so the panel cannot follow the Dock; its tooltip and
+    /// accessibility value say so.
+    public var needsAccessibility: Bool {
+        get { self.contentView.needsAccessibility }
+        set { self.contentView.needsAccessibility = newValue }
+    }
+
+    /// Called when a new Dock reading moved or resized the Dock, or lost it.
+    public var onDockChanged: (() -> Void)?
+
     /// Machine vitals to draw. Used by ``DockPanelContent/widgets`` panels.
     public var systemStats = SystemStatsSnapshot() {
         didSet {
@@ -725,6 +735,7 @@ public final class DockPanelController {
         guard self.geometryObserver == nil else { return }
         self.geometryObserver = self.geometryMonitor.addObserver(owner: self) { [weak self] in
             self?.relayout(animated: true)
+            self?.onDockChanged?()
         }
     }
 

@@ -3129,6 +3129,9 @@
 "dock_agents_quit_keep_failed_message" = "その選択を保存できませんでした。終了すると、約1分後に Token Bar のヘルパーがエージェントを再開します。";
 "dock_agents_quit_anyway" = "終了する";
 "dock_agents_quit_dont" = "終了しない";
+"dock_accessibility_needed" = "Token BarがDockに追従するには、アクセシビリティの許可が必要です";
+"dock_accessibility_allow" = "アクセシビリティを許可…";
+"dock_accessibility_how" = "許可されるまで、パネルは画面の隅に表示されます。一覧でToken Barをオンにしてください。一覧にない場合は「+」で追加します。すでにオンに見える場合は、「−」で削除してから追加し直してください。";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "制限なし";

@@ -3130,6 +3130,9 @@
 "dock_agents_quit_keep_failed_message" = "Không lưu được lựa chọn đó. Nếu bạn thoát, trình trợ giúp của Token Bar sẽ tiếp tục tác tử sau khoảng một phút.";
 "dock_agents_quit_anyway" = "Vẫn thoát";
 "dock_agents_quit_dont" = "Không thoát";
+"dock_accessibility_needed" = "Token Bar cần quyền Trợ năng để bám theo Dock";
+"dock_accessibility_allow" = "Cho phép Trợ năng…";
+"dock_accessibility_how" = "Cho đến lúc đó, các bảng vẫn nằm ở góc màn hình. Trong danh sách, hãy bật Token Bar. Nếu không có trong danh sách, hãy thêm bằng +. Nếu trông như đã bật, hãy xóa bằng − rồi thêm lại.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Không giới hạn";

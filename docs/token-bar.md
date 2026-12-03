@@ -51,6 +51,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. |
 | `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Token Bar (see "Things that will surprise you"). |
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
+| `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
@@ -84,10 +85,11 @@ Hooks in upstream files, to re-check after every upstream merge:
   `NousProviderImplementation.swift`, whose settings subtitles are built from joined literals that no string table
   holds, so the packaging rename cannot reach them.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` and `.stringsdict` (46 files): the fork's keys (the
-  Settings → Dock pane, its widget names, and every `dock_agents_*` string of the Orca agents section, menus,
-  VoiceOver text and quit prompts, with their plurals) are added to every locale. `DockAgentsText.catalog` is the
-  English source for the `dock_agents_*` keys the module uses; `TokenBarAgentsTextTests` keeps the tables equal to
-  it. These are the files most likely to conflict in an upstream merge; keep both sides' keys. The non-English
+  Settings → Dock pane, its widget names, the `dock_accessibility_*` strings, and every `dock_agents_*` string of
+  the Orca agents section, menus, VoiceOver text and quit prompts, with their plurals) are added to every locale.
+  `DockAgentsText.catalog` is the English source for the `dock_agents_*` keys the module uses and
+  `DockAccessibilityNotice.catalog` for the `dock_accessibility_*` ones; `TokenBarAgentsTextTests` and
+  `TokenBarAccessibilityTextTests` keep the tables equal to them. These are the files most likely to conflict in an upstream merge; keep both sides' keys. The non-English
   values are unreviewed machine translations. Run `node Scripts/check-app-locales.mjs` after resolving.
 - `Sources/CodexBarCore/Providers/Claude/ClaudeCLISession.swift`: one line in `launchEnvironment` that removes
   `AgentSessionEnvironment`'s variables (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
@@ -271,8 +273,7 @@ default and has not been run yet; a Developer ID build without it prints that it
 (and Keychain item access) to the designated requirement, which names the certificate, so after the first build
 with a new identity:
 
-- grant Accessibility again: remove the old Token Bar entry in System Settings → Privacy & Security →
-  Accessibility (or `tccutil reset Accessibility dev.tokenbar.TokenBar`), then add or allow the new one;
+- grant Accessibility again (Token Bar asks; see "Accessibility and re-signing" below);
 - Calendars: `tccutil reset Calendar dev.tokenbar.TokenBar`, then allow it when the Calendar widget asks;
 - Automation (Terminal) is asked for on the first terminal launch;
 - Keychain items Token Bar created may ask once more; choose Always Allow.
@@ -334,8 +335,9 @@ the bundle path, so keep it in `/Applications`.
 A fresh install asks for two things as soon as it starts, before you click anything:
 
 - **Accessibility**, once, so the panels can follow the Dock's ends as it grows and shrinks. Without it the
-  panels park in the screen corners. Token Bar does not ask again if you decline; grant it later in System
-  Settings → Privacy & Security → Accessibility.
+  panels park in the screen corners and say why. Token Bar does not ask again if you decline (unless a later build
+  is signed differently); allow it later from a panel's right-click menu or Settings → Dock. See "Accessibility
+  and re-signing" below.
 - **Calendars** (full access), because the Calendar widget is on by default. Declining leaves the widget showing
   "Allow access"; switching the widget off in Settings → Dock stops the request.
 
@@ -360,6 +362,50 @@ installed either: `~/.config/codexbar/` (provider config), `~/Library/Applicatio
 `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
 `com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
 `dev.tokenbar.TokenBar` above.
+
+## Accessibility and re-signing
+
+**Re-signing Token Bar with a different identity resets its Accessibility and Calendar grants.** macOS ties each
+grant to the signature that was running when you made it. A build signed with another identity (a self-signed
+certificate replaced by an Apple Development one, another certificate, or any ad-hoc rebuild) no longer matches:
+System Settings may still list Token Bar as switched on, `AXIsProcessTrusted()` answers false, and `tccd` logs
+"Failed to match existing code requirement for subject dev.tokenbar.TokenBar and service
+kTCCServiceAccessibility". Without Accessibility the panels cannot read the Dock, so they park in the screen
+corners at their narrowest.
+
+**What Token Bar does about Accessibility:**
+
+- **It asks again, once per signature.** At launch it records a fingerprint of its own signature: the Team ID and
+  the SHA-256 of the signing certificate (for an ad-hoc signature, the code directory hash), read with `SecCode`,
+  with no Keychain access and no prompt. When it is not trusted and the fingerprint differs from the last build's,
+  or none was recorded, it shows the system prompt. It never shows it twice for one signature, so declining, or
+  switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
+- **It says so while untrusted.** Both panels' tooltips and accessibility values start with "Token Bar needs
+  Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
+  Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
+  Accessibility; it does not show the system prompt.
+- **It notices the grant.** It re-checks when macOS posts `com.apple.accessibility.api` (at once, then after 0.25
+  and 1 second), and every 2 seconds while untrusted with a panel showing, in case that notification does not
+  arrive. Once trusted it reads the Dock at once and the polling stops.
+- **It logs each change once:** trust lost, granted, or missing after a signature change, naming the old and new
+  signatures only by short prefixes of the team and certificate hash.
+  `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "accessibility"'`.
+
+It keeps this in its own defaults: `tokenBarDockHasRequestedAccessibility`, `tokenBarDockAccessibilitySignature`,
+`tokenBarDockAccessibilityWasTrusted` and `tokenBarDockAccessibilityAskedSignatures`.
+
+**Fixing it by hand**, if switching Token Bar on in System Settings has no effect:
+
+1. `tccutil reset Accessibility dev.tokenbar.TokenBar`, which removes the old grant.
+2. In System Settings → Privacy & Security → Accessibility, switch Token Bar on again; if it is not listed, add
+   `/Applications/Token Bar.app` with **+**. (Removing the entry with **−** and adding it again does the same
+   without the command.) A running Token Bar should follow within a few seconds; quit and reopen it if it does not.
+
+`tccutil` alone does not make Token Bar show the system prompt again: it has already asked for this signature.
+
+**Calendars** has the same cause but none of this handling. If the Calendar widget stays without access after a
+re-sign, run `tccutil reset Calendar dev.tokenbar.TokenBar`, then choose **Allow Calendar Access…** in the widget
+menu.
 
 ## Orca agents and Pause All Agents
 
@@ -695,7 +741,8 @@ lives in the app's own defaults domain, so a build with another bundle identifie
     reads the Dock through a helper: a child copy of its own executable started with `--tokenbar-dock-reader`,
     which tccd attributes to Token Bar. Only a refusal starts one. While Token Bar is not trusted, or the Dock is
     starting or busy (no bar yet, `kAXErrorCannotComplete`), reads stay in Token Bar on the normal 2-second poll,
-    so a fresh Accessibility grant or a slow login is followed within one poll.
+    so a fresh Accessibility grant or a slow login is followed within one poll (see also "Accessibility and
+    re-signing").
   - **An unconfirmed assumption.** That the Dock checks the helper afresh assumes it keys its answer by client
     process, not by responsible app. The incident does not settle it: the relaunched Token Bar was both. To
     confirm it, a signed tool that is not in the Accessibility list reads the Dock (so the Dock refuses it), is

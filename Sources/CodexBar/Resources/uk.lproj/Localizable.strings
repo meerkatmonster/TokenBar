@@ -3130,6 +3130,9 @@
 "dock_agents_quit_keep_failed_message" = "Не вдалося зберегти цей вибір. Якщо ви вийдете, помічник Token Bar відновить агентів приблизно за хвилину.";
 "dock_agents_quit_anyway" = "Однаково вийти";
 "dock_agents_quit_dont" = "Не виходити";
+"dock_accessibility_needed" = "Token Bar потрібен дозвіл «Доступність», щоб стежити за Dock";
+"dock_accessibility_allow" = "Дозволити доступність…";
+"dock_accessibility_how" = "До того часу панелі залишаються в кутах екрана. Увімкніть Token Bar у списку. Якщо його там немає, додайте кнопкою +. Якщо він уже виглядає увімкненим, вилучіть його кнопкою − і додайте знову.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Без ліміту";

@@ -3133,6 +3133,9 @@
 "dock_agents_quit_keep_failed_message" = "این انتخاب ذخیره نشد. اگر خارج شوید، دستیار Token Bar حدود یک دقیقه بعد عامل‌ها را ادامه می‌دهد.";
 "dock_agents_quit_anyway" = "به هر حال خارج شو";
 "dock_agents_quit_dont" = "خارج نشو";
+"dock_accessibility_needed" = "Token Bar برای دنبال کردن Dock به مجوز دسترس‌پذیری نیاز دارد";
+"dock_accessibility_allow" = "اجازهٔ دسترس‌پذیری…";
+"dock_accessibility_how" = "تا آن زمان پانل‌ها در گوشه‌های صفحه می‌مانند. Token Bar را در فهرست روشن کنید. اگر در فهرست نیست، با + آن را اضافه کنید. اگر روشن به نظر می‌رسد، با − حذفش کنید و دوباره اضافه کنید.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "بدون محدودیت";

@@ -61,7 +61,7 @@ final class DockWidgetsContentView: DockPanelContentView {
 
     override func refreshDescription() {
         super.refreshDescription()
-        let summary = self.shortDescription
+        let summary = self.withAccessibilityNotice(self.shortDescription)
         self.toolTip = summary.isEmpty ? nil : summary
         self.setAccessibilityHelp("Click for details")
     }

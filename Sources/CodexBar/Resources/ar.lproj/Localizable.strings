@@ -3133,6 +3133,9 @@
 "dock_agents_quit_keep_failed_message" = "تعذّر حفظ هذا الاختيار. إذا خرجت، سيستأنف مساعد Token Bar الوكلاء بعد دقيقة تقريبًا.";
 "dock_agents_quit_anyway" = "الخروج على أي حال";
 "dock_agents_quit_dont" = "عدم الخروج";
+"dock_accessibility_needed" = "يحتاج Token Bar إلى إذن تسهيلات الاستخدام ليتبع الـ Dock";
+"dock_accessibility_allow" = "السماح بتسهيلات الاستخدام…";
+"dock_accessibility_how" = "إلى ذلك الحين تبقى اللوحات في زوايا الشاشة. فعّل Token Bar في القائمة. وإذا لم يكن مدرجًا، فأضفه بالزر +. وإذا بدا مفعّلًا بالفعل، فأزله بالزر − ثم أضفه من جديد.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "بلا حد";

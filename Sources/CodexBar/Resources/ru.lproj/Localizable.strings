@@ -3130,6 +3130,9 @@
 "dock_agents_quit_keep_failed_message" = "Не удалось сохранить этот выбор. Если вы выйдете, помощник Token Bar возобновит агентов примерно через минуту.";
 "dock_agents_quit_anyway" = "Всё равно выйти";
 "dock_agents_quit_dont" = "Не выходить";
+"dock_accessibility_needed" = "Token Bar нужно разрешение «Универсальный доступ», чтобы следовать за Dock";
+"dock_accessibility_allow" = "Разрешить универсальный доступ…";
+"dock_accessibility_how" = "До этого панели остаются в углах экрана. Включите Token Bar в списке. Если его там нет, добавьте кнопкой +. Если он уже выглядит включённым, удалите его кнопкой − и добавьте снова.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Без лимита";

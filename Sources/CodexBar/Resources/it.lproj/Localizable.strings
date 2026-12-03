@@ -3133,6 +3133,9 @@
 "dock_agents_quit_keep_failed_message" = "Non è stato possibile salvare la scelta. Se esci, l’helper di Token Bar riprenderà gli agenti tra circa un minuto.";
 "dock_agents_quit_anyway" = "Esci comunque";
 "dock_agents_quit_dont" = "Non uscire";
+"dock_accessibility_needed" = "Token Bar richiede il permesso di accessibilità per seguire il Dock";
+"dock_accessibility_allow" = "Consenti accessibilità…";
+"dock_accessibility_how" = "Fino ad allora i pannelli restano negli angoli dello schermo. Nell’elenco, attiva Token Bar. Se non è presente, aggiungilo con +. Se sembra già attivo, rimuovilo con − e aggiungilo di nuovo.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Nessun limite";

@@ -3097,6 +3097,9 @@
 "dock_agents_quit_keep_failed_message" = "그 선택을 저장할 수 없습니다. 종료하면 약 1분 뒤 Token Bar 도우미가 에이전트를 재개합니다.";
 "dock_agents_quit_anyway" = "그래도 종료";
 "dock_agents_quit_dont" = "종료 안 함";
+"dock_accessibility_needed" = "Token Bar가 Dock을 따라가려면 손쉬운 사용 권한이 필요합니다";
+"dock_accessibility_allow" = "손쉬운 사용 허용…";
+"dock_accessibility_how" = "허용하기 전까지 패널은 화면 모서리에 머무릅니다. 목록에서 Token Bar를 켜십시오. 목록에 없으면 +로 추가하십시오. 이미 켜진 것처럼 보이면 −로 제거한 다음 다시 추가하십시오.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "한도 없음";
