@@ -8,6 +8,10 @@ struct TokenBarDockPane: View {
 
     var body: some View {
         Form {
+            if self.model.needsAccessibility {
+                TokenBarAccessibilitySection()
+            }
+
             Section {
                 Toggle(isOn: self.$model.preferences.showsSystemStatsPanel) {
                     SettingsRowLabel(
@@ -95,6 +99,9 @@ struct TokenBarDockPane: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            self.model.recheckAccessibilityHandler?()
+        }
     }
 
     /// True when the usage panel sits after (right of, or below) the Dock.
@@ -102,6 +109,31 @@ struct TokenBarDockPane: View {
         Binding(
             get: { self.model.preferences.usagePlacement != .dockLeading },
             set: { self.model.preferences.usagePlacement = $0 ? .dockTrailing : .dockLeading })
+    }
+}
+
+/// Shown while Token Bar is not trusted for Accessibility: what that costs, and the way to allow it.
+private struct TokenBarAccessibilitySection: View {
+    var body: some View {
+        Section {
+            Label {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L("dock_accessibility_needed"))
+                    Text(L("dock_accessibility_how"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Button(L("dock_accessibility_allow")) {
+                DockAccessibilityNotice.openSettings()
+            }
+            // Named explicitly, so the row's other text cannot be merged into or replace the button's name.
+            .accessibilityLabel(Text(L("dock_accessibility_allow")))
+        }
     }
 }
 

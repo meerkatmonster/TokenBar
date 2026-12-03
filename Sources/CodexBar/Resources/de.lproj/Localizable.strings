@@ -3127,3 +3127,6 @@
 "dock_agents_quit_keep_failed_message" = "Die Auswahl konnte nicht gespeichert werden. Wenn du beendest, setzt der Helfer von Token Bar die Agenten nach etwa einer Minute fort.";
 "dock_agents_quit_anyway" = "Trotzdem beenden";
 "dock_agents_quit_dont" = "Nicht beenden";
+"dock_accessibility_needed" = "Token Bar benötigt die Bedienungshilfen-Berechtigung, um dem Dock zu folgen";
+"dock_accessibility_allow" = "Bedienungshilfen erlauben…";
+"dock_accessibility_how" = "Bis dahin bleiben die Leisten in den Bildschirmecken. Aktiviere Token Bar in der Liste. Fehlt es dort, füge es mit + hinzu. Wirkt es bereits aktiviert, entferne es mit − und füge es erneut hinzu.";

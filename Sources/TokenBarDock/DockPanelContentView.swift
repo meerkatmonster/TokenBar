@@ -15,6 +15,11 @@ class DockPanelContentView: NSView {
     /// Draws a hover/press wash. Off for interactive glass, which reacts on its own.
     var drawsInteractionWash = true
 
+    /// This app is not trusted for Accessibility: the tooltip and the accessibility value say so first.
+    var needsAccessibility = false {
+        didSet { if self.needsAccessibility != oldValue { self.refreshDescription() } }
+    }
+
     var onClick: (() -> Void)?
     var onDragBegan: (() -> Void)?
     /// Called with the mouse movement since the drag began, in screen points.
@@ -64,11 +69,16 @@ class DockPanelContentView: NSView {
 
     /// Call after the data behind ``contentDescription`` changes. Also used for periodic redraws.
     func refreshDescription() {
-        let description = self.contentDescription
+        let description = self.withAccessibilityNotice(self.contentDescription)
         self.applyToolTips(description: description)
         self.setAccessibilityLabel(self.accessibilityTitle)
         self.setAccessibilityValue(description)
         self.needsDisplay = true
+    }
+
+    /// `text` led by the missing-permission sentence while ``needsAccessibility`` is set.
+    func withAccessibilityNotice(_ text: String) -> String {
+        DockAccessibilityNotice.prefixing(text, needsAccessibility: self.needsAccessibility)
     }
 
     /// Sets the hover text. Subclasses that give parts of the panel their own previews override this.

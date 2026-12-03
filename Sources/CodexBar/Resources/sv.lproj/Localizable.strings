@@ -3128,3 +3128,6 @@
 "dock_agents_quit_keep_failed_message" = "Valet kunde inte sparas. Om du avslutar återupptar Token Bars hjälpprogram agenterna efter ungefär en minut.";
 "dock_agents_quit_anyway" = "Avsluta ändå";
 "dock_agents_quit_dont" = "Avsluta inte";
+"dock_accessibility_needed" = "Token Bar behöver behörigheten Hjälpmedel för att följa Dock";
+"dock_accessibility_allow" = "Tillåt hjälpmedel…";
+"dock_accessibility_how" = "Tills dess stannar panelerna i skärmens hörn. Slå på Token Bar i listan. Finns det inte med, lägg till det med +. Ser det redan påslaget ut, ta bort det med − och lägg till det igen.";

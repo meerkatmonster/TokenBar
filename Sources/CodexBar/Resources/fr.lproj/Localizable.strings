@@ -3129,3 +3129,6 @@
 "dock_agents_quit_keep_failed_message" = "Ce choix n’a pas pu être enregistré. Si vous quittez, l’assistant de Token Bar reprendra les agents dans une minute environ.";
 "dock_agents_quit_anyway" = "Quitter quand même";
 "dock_agents_quit_dont" = "Ne pas quitter";
+"dock_accessibility_needed" = "Token Bar a besoin de l’autorisation d’accessibilité pour suivre le Dock";
+"dock_accessibility_allow" = "Autoriser l’accessibilité…";
+"dock_accessibility_how" = "En attendant, les panneaux restent dans les coins de l’écran. Dans la liste, activez Token Bar. S’il n’y figure pas, ajoutez-le avec +. S’il semble déjà activé, retirez-le avec − puis ajoutez-le de nouveau.";

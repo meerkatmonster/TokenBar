@@ -3134,3 +3134,6 @@
 "dock_agents_quit_keep_failed_message" = "It could not save that choice. If you quit, Token Bar's helper resumes the agents in about a minute.";
 "dock_agents_quit_anyway" = "Quit Anyway";
 "dock_agents_quit_dont" = "Don't Quit";
+"dock_accessibility_needed" = "Token Bar needs Accessibility permission to follow the Dock";
+"dock_accessibility_allow" = "Allow Accessibility…";
+"dock_accessibility_how" = "Until then the panels stay in the screen corners. In the list, turn Token Bar on. If it is not listed, add it with +. If it already looks on, remove it with − and add it again.";

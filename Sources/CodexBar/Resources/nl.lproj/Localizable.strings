@@ -3126,3 +3126,6 @@
 "dock_agents_quit_keep_failed_message" = "Die keuze kon niet worden bewaard. Als je stopt, hervat de helper van Token Bar de agents na ongeveer een minuut.";
 "dock_agents_quit_anyway" = "Toch stoppen";
 "dock_agents_quit_dont" = "Niet stoppen";
+"dock_accessibility_needed" = "Token Bar heeft toestemming voor Toegankelijkheid nodig om het Dock te volgen";
+"dock_accessibility_allow" = "Toegankelijkheid toestaan…";
+"dock_accessibility_how" = "Tot die tijd blijven de panelen in de hoeken van het scherm. Zet Token Bar aan in de lijst. Staat het er niet in, voeg het dan toe met +. Lijkt het al aan te staan, verwijder het dan met − en voeg het opnieuw toe.";
