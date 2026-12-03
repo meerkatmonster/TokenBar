@@ -44,7 +44,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
     public var summary: String {
         switch self {
         case .cpu: "Processor use across all cores"
-        case .memory: "Memory in use, coloured by memory pressure"
+        case .memory: "Memory in use, colored by memory pressure"
         case .gpu: "Graphics processor use"
         case .temperature: "Hottest chip sensor"
         case .network: "Download and upload speed with a recent trend"

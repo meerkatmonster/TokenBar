@@ -623,7 +623,11 @@ struct TokenBarUsageRow {
         var weeklyModel: String?
         // With neither regular window (Claude can leave out its all-models week), the most constrained
         // model-scoped week stands in, as in upstream's menu bar metric, and the hover text names the model.
-        if session == nil, weekly == nil, let scoped = self.snapshot?.claudeScopedWeeklyWindow {
+        // Upstream's order: a measured Sonnet/Opus week first, then the most constrained scoped week.
+        if session == nil, weekly == nil, let modelWeek = Self.window(from: self.snapshot?.tertiary) {
+            weekly = modelWeek
+            weeklyModel = UsageProvider(rawValue: self.id).flatMap { ProviderDefaults.metadata[$0]?.opusLabel }
+        } else if session == nil, weekly == nil, let scoped = self.snapshot?.claudeScopedWeeklyWindow {
             weekly = Self.window(from: scoped.window)
             weeklyModel = AccountMenuLayoutPlanner.shortLabel(forWindowTitle: scoped.title)
         }

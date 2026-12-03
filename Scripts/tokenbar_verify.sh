@@ -5,7 +5,7 @@
 #   Scripts/tokenbar_verify.sh wait-visible 300            # both panels; add usage or widgets for one
 #   Scripts/tokenbar_verify.sh capture /tmp/dock.png
 #   Scripts/tokenbar_verify.sh click usage /tmp/usage-menu.png --timeout 6
-#   Scripts/tokenbar_verify.sh context-menu usage "Settings"
+#   Scripts/tokenbar_verify.sh context-menu usage "Dock Settings"
 #
 # Do not invoke "Refresh Now" this way: a manual refresh is what may raise the Claude Keychain prompt.
 #
