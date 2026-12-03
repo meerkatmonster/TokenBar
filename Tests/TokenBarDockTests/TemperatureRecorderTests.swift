@@ -330,6 +330,29 @@ struct TemperatureRecorderTests {
     }
 
     @Test
+    func `a failed write is reported once and not retried by every further gap`() throws {
+        let url = Self.file()
+        let folder = url.deletingLastPathComponent()
+        defer { Self.remove(url) }
+        // A file where the folder should be: every write fails.
+        try Data().write(to: folder)
+        var events: [TemperatureRecorderEvent] = []
+        let recorder = TemperatureRecorder(fileURL: url, calendar: Self.calendar, now: Self.morning) {
+            events.append($0)
+        }
+        recorder.start()
+        Self.feed(recorder, [60, 60])
+        recorder.markGap()
+        recorder.markGap()
+        recorder.stop()
+        #expect(events.count(where: \.isFailure) == 1)
+        // Once writing works again, the unsaved day lands.
+        try FileManager.default.removeItem(at: folder)
+        recorder.stop()
+        #expect(TemperatureRecorder.load(from: url, now: Self.morning, calendar: Self.calendar)?.days.first?.peak == 60)
+    }
+
+    @Test
     func `readings that change nothing write nothing`() {
         let url = Self.file()
         defer { Self.remove(url) }

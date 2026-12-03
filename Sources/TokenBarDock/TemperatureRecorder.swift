@@ -99,6 +99,9 @@ public final class TemperatureRecorder {
     /// Serial: every write and the clear's delete run here in the order they were asked for.
     let queue = DispatchQueue(label: "TokenBarDock.TemperatureRecorder", qos: .utility)
     private var filter = TemperatureSampleFilter()
+    /// A reading has arrived since the last gap. The host reports a gap every couple of seconds while the widget
+    /// stays hidden; only the first one does anything, so a failing write is not retried that often.
+    private var hasReadingsSinceGap = false
     /// Changes made, the count covered by the newest queued write, and the count known to be on disk.
     private var changeCount = 0
     private var queuedCount = 0
@@ -158,6 +161,7 @@ public final class TemperatureRecorder {
     @discardableResult
     public func record(_ celsius: Double?, at now: Date = Date(), uptime: TimeInterval) -> Bool {
         guard self.isRecording, let celsius else { return false }
+        self.hasReadingsSinceGap = true
         var changed = false
         for accepted in self.filter.feed(.init(celsius: celsius, at: now, uptime: uptime)) {
             changed = self.apply(accepted) || changed
@@ -185,6 +189,8 @@ public final class TemperatureRecorder {
     /// Readings stopped for a while: the next one starts afresh, and anything unsaved is written now rather than
     /// waiting for readings that may be hours away.
     public func markGap() {
+        guard self.hasReadingsSinceGap else { return }
+        self.hasReadingsSinceGap = false
         self.filter.reset()
         self.save()
     }
