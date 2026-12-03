@@ -39,6 +39,8 @@ struct TokenBarDockPane: View {
 
             TokenBarCapacitySection(model: self.model)
 
+            TokenBarTemperatureSection(model: self.model)
+
             Section {
                 Toggle(isOn: self.$model.preferences.showsUsagePanel) {
                     SettingsRowLabel(
@@ -373,6 +375,66 @@ private struct TokenBarCapacitySection: View {
     private func summary(_ advice: CapacityAdvice) -> String {
         if advice.isRecording { return advice.summary }
         return advice.hasNoAdviceWhileOff ? L("dock_capacity_off_no_advice") : L("dock_capacity_off_stale")
+    }
+}
+
+/// The temperature history: the switch that turns recording on and off, and the action that deletes it. Safe in
+/// the same way as the capacity section's: clearing asks first, and says so when it could not delete everything.
+private struct TokenBarTemperatureSection: View {
+    @Bindable var model: TokenBarDockSettings
+    @State private var isConfirmingClear = false
+    /// Set when the last clear left history behind; the button stays available to try again.
+    @State private var clearFailed = false
+
+    var body: some View {
+        Section {
+            Toggle(isOn: self.$model.preferences.recordsTemperatureHistory) {
+                SettingsRowLabel(
+                    L("dock_temp_record_title"),
+                    subtitle: L("dock_temp_record_subtitle"))
+            }
+            .tokenBarAccessibilityName(L("dock_temp_record_title"), help: L("dock_temp_record_subtitle"))
+
+            HStack {
+                if let days = self.model.temperatureDaysStored {
+                    Text(days > 0 ? L("dock_capacity_days_stored", days) : L("dock_capacity_no_history_stored"))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(L("dock_capacity_clear_button")) {
+                    self.isConfirmingClear = true
+                }
+                .disabled(!self.model.canClearTemperatureHistory)
+                // Named explicitly; the hint tells it apart from the capacity section's button of the same name.
+                .accessibilityLabel(Text(L("dock_capacity_clear_button")))
+                .accessibilityHint(Text(L("dock_temp_history_title")))
+            }
+            if self.clearFailed {
+                Label(L("dock_capacity_clear_failed"), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            TokenBarSectionHeader(L("dock_temp_history_title"))
+        } footer: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("dock_temp_throttle_note"))
+                Text(L("dock_temp_visible_note"))
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .alert(
+            L("dock_temp_clear_confirm_title"),
+            isPresented: self.$isConfirmingClear,
+            actions: {
+                Button(L("dock_capacity_clear_confirm_button"), role: .destructive) {
+                    self.clearFailed = !self.model.clearTemperatureHistory()
+                }
+                Button(L("cancel"), role: .cancel) {}
+            },
+            message: {
+                Text(L("dock_temp_clear_confirm_message"))
+            })
     }
 }
 

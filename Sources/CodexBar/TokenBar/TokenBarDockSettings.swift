@@ -32,6 +32,12 @@ final class TokenBarDockSettings {
     /// owns the recorder.
     @ObservationIgnored var clearCapacityHistoryHandler: (@MainActor () -> Bool)?
 
+    /// Days of temperature history stored. Nil until the coordinator has published it.
+    var temperatureDaysStored: Int?
+
+    /// Deletes the recorded temperature history and returns whether all of it is gone. Set by the coordinator.
+    @ObservationIgnored var clearTemperatureHistoryHandler: (@MainActor () -> Bool)?
+
     /// The usage panel's AGENTS section and the Agents menu. On by default when Orca is installed; saved only once
     /// the user changes it, so installing Orca later turns it on.
     var showsOrcaAgents: Bool {
@@ -84,6 +90,17 @@ final class TokenBarDockSettings {
     @discardableResult
     func clearCapacityHistory() -> Bool {
         self.clearCapacityHistoryHandler?() ?? false
+    }
+
+    /// Whether the clear action has anything to act on: a recorder to clear.
+    var canClearTemperatureHistory: Bool {
+        self.clearTemperatureHistoryHandler != nil
+    }
+
+    /// False when some of the history could not be deleted and was kept, or there is no recorder to clear.
+    @discardableResult
+    func clearTemperatureHistory() -> Bool {
+        self.clearTemperatureHistoryHandler?() ?? false
     }
 
     func isEnabled(_ kind: DockWidgetKind) -> Bool {

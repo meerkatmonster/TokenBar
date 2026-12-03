@@ -34,6 +34,9 @@ final class TokenBarDockCoordinator {
     /// Records memory and disk history for upgrade advice, whether or not any panel is showing, unless the user
     /// has switched recording off. Save failures and permission repairs go to the app log.
     private let capacityRecorder = CapacityRecorder(trace: TokenBarDockCoordinator.logCapacityEvent)
+    /// Keeps each day's peak temperature from the readings the widgets already take, unless the user has switched
+    /// recording off.
+    private let temperatureRecorder = TemperatureRecorder(trace: TokenBarDockCoordinator.logTemperatureEvent)
     private var widgetVisibilityTimer: Timer?
     /// Orca agent activity and Pause All Agents, shown in the usage panel's AGENTS section.
     private lazy var agents = self.makeAgentsController()
@@ -93,6 +96,7 @@ final class TokenBarDockCoordinator {
         self.statsMonitor.onUpdate = { [weak self] snapshot in
             guard let self else { return }
             self.statsPanel.systemStatsHistory = self.statsMonitor.history
+            self.recordTemperature(snapshot)
             self.statsPanel.systemStats = snapshot
             self.updateWidgetSampling()
         }
@@ -121,6 +125,9 @@ final class TokenBarDockCoordinator {
         self.dockSettings.clearCapacityHistoryHandler = { [weak self] in
             self?.capacityRecorder.clear() ?? false
         }
+        self.dockSettings.clearTemperatureHistoryHandler = { [weak self] in
+            self?.clearTemperatureHistory() ?? false
+        }
         // `pkill`, `kill` and tools restarting the app send SIGTERM, which skips `applicationWillTerminate` and so
         // `stop()`; without this, readings since the last periodic save were lost.
         CapacityRecorder.saveOnTerminationSignal()
@@ -144,6 +151,8 @@ final class TokenBarDockCoordinator {
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
         self.dockSettings.clearCapacityHistoryHandler = nil
+        self.dockSettings.clearTemperatureHistoryHandler = nil
+        self.temperatureRecorder.stop()
         self.dockSettings.recheckAccessibilityHandler = nil
         self.dockSettings.needsAccessibility = false
         self.accessibility.stop()
@@ -197,6 +206,10 @@ final class TokenBarDockCoordinator {
         } else {
             self.statsMonitor.start()
         }
+        // The temperature widget is off screen, or nobody can see it: what comes next starts a new run.
+        if !sources.contains(.temperature) {
+            self.temperatureRecorder.markGap()
+        }
         self.updateCalendarMonitor(reads: isSeen && visible.contains(.calendar))
     }
 
@@ -241,6 +254,7 @@ final class TokenBarDockCoordinator {
         self.updateWidgetSampling()
         self.askForCalendarAccessWhenTurnedOn()
         self.updateCapacityRecording()
+        self.updateTemperatureRecording()
         self.agents.settingsChanged()
     }
 
@@ -252,6 +266,39 @@ final class TokenBarDockCoordinator {
             self.capacityRecorder.stop()
         }
         self.publishCapacityAdvice()
+    }
+
+    // MARK: - Temperature history
+
+    /// Turning recording off writes what is unsaved and keeps the stored days; only "Clear History…" removes them.
+    private func updateTemperatureRecording() {
+        if self.preferences.recordsTemperatureHistory {
+            self.temperatureRecorder.start()
+        } else if self.temperatureRecorder.isRecording {
+            self.temperatureRecorder.stop()
+        }
+        self.publishTemperatureHistory()
+    }
+
+    /// Records a reading the monitor took. It reads the temperature only while the widget can be seen.
+    private func recordTemperature(_ snapshot: SystemStatsSnapshot) {
+        guard snapshot.sampledSources.contains(.temperature) else { return }
+        self.temperatureRecorder.record(snapshot.temperature, uptime: snapshot.uptime)
+        self.publishTemperatureHistory()
+    }
+
+    private func publishTemperatureHistory() {
+        self.statsPanel.temperatureOverview = self.temperatureRecorder.overview
+        let days = self.temperatureRecorder.history.days.count
+        if self.dockSettings.temperatureDaysStored != days {
+            self.dockSettings.temperatureDaysStored = days
+        }
+    }
+
+    private func clearTemperatureHistory() -> Bool {
+        let cleared = self.temperatureRecorder.clear()
+        self.publishTemperatureHistory()
+        return cleared
     }
 
     /// The calendar is read only while its widget is on screen.
@@ -280,6 +327,15 @@ final class TokenBarDockCoordinator {
 
     private func requestCalendarAccess() {
         self.calendarMonitor.requestAccess()
+    }
+
+    private static func logTemperatureEvent(_ event: TemperatureRecorderEvent) {
+        let logger = CodexBarLog.logger("token-bar-temperature")
+        if event.isFailure {
+            logger.error(event.description)
+        } else {
+            logger.info(event.description)
+        }
     }
 
     private static func logCapacityEvent(_ event: CapacityRecorderEvent) {
@@ -321,12 +377,18 @@ final class TokenBarDockCoordinator {
             advice: self.capacityRecorder.advice,
             showCapacityDetails: { [weak self] in
                 self?.openSettings()
-            })
+            },
+            temperature: self.temperatureRecorder.overview)
         self.widgetsMenu = menu
         defer { self.widgetsMenu = nil }
         self.statsMonitor.sampleForMenu { [weak self, weak menu] snapshot in
             guard let self, let menu, self.widgetsMenu === menu else { return }
-            SystemStatsMenu.update(menu, snapshot: snapshot)
+            // The menu reads every sensor; it counts only while the strip is showing the temperature too, so the
+            // menu never shows a reading hotter than the peak below it for a widget that is on screen.
+            if self.statsMonitor.sources.contains(.temperature) {
+                self.recordTemperature(snapshot)
+            }
+            SystemStatsMenu.update(menu, snapshot: snapshot, temperature: self.temperatureRecorder.overview)
         }
         self.statsPanel.popUp(menu: menu)
     }
