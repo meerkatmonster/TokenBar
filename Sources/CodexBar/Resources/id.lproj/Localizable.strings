@@ -3081,7 +3081,7 @@
 "dock_agents_action_pause" = "Jeda agen…";
 "dock_agents_action_pause_options" = "Opsi jeda";
 "dock_agents_menu_title" = "Agen Orca";
-"dock_agents_menu_footer" = "Puncak dihitung selama Token Bar berjalan";
+"dock_agents_menu_footer" = "Puncak hanya dihitung selama Token Bar berjalan.";
 "dock_agents_menu_opens_workspace" = "Membuka ruang kerja";
 "dock_agents_menu_needs_you" = "Butuh kamu (%d)";
 "dock_agents_menu_ended" = "Gagal atau dihentikan (%d)";
@@ -3109,8 +3109,7 @@
 "dock_agents_pause_title" = "Jeda semua agen";
 "dock_agents_pause_checking" = "Memeriksa agen…";
 "dock_agents_pause_none" = "Tidak ada agen Orca yang berjalan";
-"dock_agents_pause_explanation" = "Menjeda langsung membebaskan CPU; memori dibebaskan saat Mac membutuhkannya. Setelah jeda panjang, balasan yang sedang dialirkan bisa berakhir dengan galat dan perlu prompt baru, dan beberapa perintah bisa kehabisan waktu.";
-"dock_agents_pause_default" = "Bawaan";
+"dock_agents_pause_explanation" = "Membebaskan CPU sekarang dan memori saat macOS membutuhkannya. Jeda panjang bisa memutus balasan yang sedang dialirkan atau membuat perintah kehabisan waktu.";
 "dock_agents_pause_until_resumed" = "Jeda sampai saya lanjutkan";
 "dock_agents_pause_resumes_at" = "Lanjut sendiri pukul %@";
 "dock_agents_pause_did_not_finish" = "Jeda atau lanjut tidak selesai";

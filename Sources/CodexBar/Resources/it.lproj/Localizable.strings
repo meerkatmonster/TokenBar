@@ -3083,7 +3083,7 @@
 "dock_agents_action_pause" = "Metti in pausa gli agenti…";
 "dock_agents_action_pause_options" = "Opzioni di pausa";
 "dock_agents_menu_title" = "Agenti Orca";
-"dock_agents_menu_footer" = "Il picco conta mentre Token Bar è aperto";
+"dock_agents_menu_footer" = "I picchi vengono contati solo mentre Token Bar è aperto.";
 "dock_agents_menu_opens_workspace" = "Apre lo spazio di lavoro";
 "dock_agents_menu_needs_you" = "Ti cercano (%d)";
 "dock_agents_menu_ended" = "Falliti o fermati (%d)";
@@ -3111,8 +3111,7 @@
 "dock_agents_pause_title" = "Metti in pausa tutti gli agenti";
 "dock_agents_pause_checking" = "Controllo degli agenti…";
 "dock_agents_pause_none" = "Nessun agente Orca in esecuzione";
-"dock_agents_pause_explanation" = "La pausa libera subito la CPU; la memoria viene liberata quando serve al Mac. Dopo una lunga pausa, una risposta in streaming può terminare con un errore e richiedere un altro prompt, e alcuni comandi possono andare in timeout.";
-"dock_agents_pause_default" = "Predefinito";
+"dock_agents_pause_explanation" = "Libera subito la CPU e la memoria quando serve a macOS. Una lunga pausa può interrompere una risposta in streaming o mandare in timeout un comando.";
 "dock_agents_pause_until_resumed" = "Pausa finché non riprendo";
 "dock_agents_pause_resumes_at" = "Riprende da sola alle %@";
 "dock_agents_pause_did_not_finish" = "La pausa o la ripresa non è stata completata";

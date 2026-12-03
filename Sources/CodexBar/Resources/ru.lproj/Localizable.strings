@@ -3080,7 +3080,7 @@
 "dock_agents_action_pause" = "Поставить агентов на паузу…";
 "dock_agents_action_pause_options" = "Параметры паузы";
 "dock_agents_menu_title" = "Агенты Orca";
-"dock_agents_menu_footer" = "Пик считается, пока работает Token Bar";
+"dock_agents_menu_footer" = "Пики считаются, только пока работает Token Bar.";
 "dock_agents_menu_opens_workspace" = "Открывает рабочее пространство";
 "dock_agents_menu_needs_you" = "Ждут вас (%d)";
 "dock_agents_menu_ended" = "Сбой или остановлены (%d)";
@@ -3108,8 +3108,7 @@
 "dock_agents_pause_title" = "Поставить всех агентов на паузу";
 "dock_agents_pause_checking" = "Проверка агентов…";
 "dock_agents_pause_none" = "Агенты Orca не запущены";
-"dock_agents_pause_explanation" = "Пауза сразу освобождает процессор; память освобождается, когда она нужна Mac. После долгой паузы ответ, который передавался, может завершиться ошибкой и потребовать нового запроса, а некоторые команды могут превысить время ожидания.";
-"dock_agents_pause_default" = "По умолчанию";
+"dock_agents_pause_explanation" = "Сразу освобождает процессор, а память — когда она нужна macOS. Долгая пауза может прервать передаваемый ответ или превысить время ожидания команды.";
 "dock_agents_pause_until_resumed" = "Пауза до возобновления";
 "dock_agents_pause_resumes_at" = "Продолжит сама в %@";
 "dock_agents_pause_did_not_finish" = "Пауза или возобновление не завершились";

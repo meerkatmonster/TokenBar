@@ -3083,7 +3083,7 @@
 "dock_agents_action_pause" = "Wstrzymaj agentów…";
 "dock_agents_action_pause_options" = "Opcje wstrzymania";
 "dock_agents_menu_title" = "Agenci Orca";
-"dock_agents_menu_footer" = "Szczyt liczy się, gdy Token Bar działa";
+"dock_agents_menu_footer" = "Szczyty są liczone tylko wtedy, gdy Token Bar działa.";
 "dock_agents_menu_opens_workspace" = "Otwiera obszar roboczy";
 "dock_agents_menu_needs_you" = "Czekają na ciebie (%d)";
 "dock_agents_menu_ended" = "Z błędem lub zatrzymani (%d)";
@@ -3111,8 +3111,7 @@
 "dock_agents_pause_title" = "Wstrzymaj wszystkich agentów";
 "dock_agents_pause_checking" = "Sprawdzanie agentów…";
 "dock_agents_pause_none" = "Żaden agent Orca nie działa";
-"dock_agents_pause_explanation" = "Wstrzymanie od razu zwalnia procesor; pamięć jest zwalniana, gdy Mac jej potrzebuje. Po długim wstrzymaniu przesyłana odpowiedź może zakończyć się błędem i wymagać nowego promptu, a niektóre polecenia mogą przekroczyć limit czasu.";
-"dock_agents_pause_default" = "Domyślnie";
+"dock_agents_pause_explanation" = "Zwalnia procesor od razu, a pamięć, gdy macOS jej potrzebuje. Długa pauza może przerwać przesyłaną odpowiedź lub przekroczyć limit czasu polecenia.";
 "dock_agents_pause_until_resumed" = "Wstrzymaj, aż wznowię";
 "dock_agents_pause_resumes_at" = "Wznowi się sam o %@";
 "dock_agents_pause_did_not_finish" = "Wstrzymanie lub wznowienie się nie zakończyło";

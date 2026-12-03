@@ -3076,7 +3076,7 @@
 "dock_agents_action_pause" = "Agents pauzeren…";
 "dock_agents_action_pause_options" = "Pauzeopties";
 "dock_agents_menu_title" = "Orca-agents";
-"dock_agents_menu_footer" = "De piek telt terwijl Token Bar draait";
+"dock_agents_menu_footer" = "Pieken worden alleen geteld terwijl Token Bar draait.";
 "dock_agents_menu_opens_workspace" = "Opent de werkruimte";
 "dock_agents_menu_needs_you" = "Hebben je nodig (%d)";
 "dock_agents_menu_ended" = "Mislukt of gestopt (%d)";
@@ -3104,8 +3104,7 @@
 "dock_agents_pause_title" = "Alle agents pauzeren";
 "dock_agents_pause_checking" = "Agents controleren…";
 "dock_agents_pause_none" = "Er draaien geen Orca-agents";
-"dock_agents_pause_explanation" = "Pauzeren maakt direct CPU vrij; geheugen komt vrij zodra de Mac het nodig heeft. Na een lange pauze kan een antwoord dat werd gestreamd met een fout eindigen en een nieuwe prompt nodig hebben, en sommige opdrachten kunnen een time-out krijgen.";
-"dock_agents_pause_default" = "Standaard";
+"dock_agents_pause_explanation" = "Maakt direct CPU vrij en geheugen zodra macOS het nodig heeft. Een lange pauze kan een gestreamd antwoord afbreken of een opdracht laten verlopen.";
 "dock_agents_pause_until_resumed" = "Pauzeren tot ik hervat";
 "dock_agents_pause_resumes_at" = "Gaat om %@ vanzelf verder";
 "dock_agents_pause_did_not_finish" = "Pauzeren of hervatten is niet voltooid";

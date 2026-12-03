@@ -3083,7 +3083,7 @@
 "dock_agents_action_pause" = "مکث عامل‌ها…";
 "dock_agents_action_pause_options" = "گزینه‌های مکث";
 "dock_agents_menu_title" = "عامل‌های Orca";
-"dock_agents_menu_footer" = "اوج تا وقتی Token Bar اجرا می‌شود شمرده می‌شود";
+"dock_agents_menu_footer" = "اوج فقط تا وقتی Token Bar اجرا می‌شود شمرده می‌شود.";
 "dock_agents_menu_opens_workspace" = "فضای کاری را باز می‌کند";
 "dock_agents_menu_needs_you" = "به شما نیاز دارند (%d)";
 "dock_agents_menu_ended" = "ناموفق یا متوقف (%d)";
@@ -3111,8 +3111,7 @@
 "dock_agents_pause_title" = "مکث همهٔ عامل‌ها";
 "dock_agents_pause_checking" = "در حال بررسی عامل‌ها…";
 "dock_agents_pause_none" = "هیچ عامل Orca در حال اجرا نیست";
-"dock_agents_pause_explanation" = "مکث بی‌درنگ پردازنده را آزاد می‌کند؛ حافظه وقتی مک به آن نیاز داشته باشد آزاد می‌شود. پس از مکثی طولانی، پاسخی که در حال پخش بود ممکن است با خطا تمام شود و به درخواست تازه نیاز داشته باشد، و برخی فرمان‌ها ممکن است مهلتشان تمام شود.";
-"dock_agents_pause_default" = "پیش‌فرض";
+"dock_agents_pause_explanation" = "پردازنده را بی‌درنگ و حافظه را وقتی macOS نیاز داشته باشد آزاد می‌کند. مکث طولانی ممکن است پاسخ در حال پخش را قطع کند یا مهلت فرمانی را تمام کند.";
 "dock_agents_pause_until_resumed" = "مکث تا وقتی ادامه دهم";
 "dock_agents_pause_resumes_at" = "خودبه‌خود در %@ ادامه می‌یابد";
 "dock_agents_pause_did_not_finish" = "مکث یا ادامه کامل نشد";

@@ -3057,7 +3057,7 @@
 "dock_agents_action_pause" = "暫停代理…";
 "dock_agents_action_pause_options" = "暫停選項";
 "dock_agents_menu_title" = "Orca 代理";
-"dock_agents_menu_footer" = "峰值只在 Token Bar 執行時計算";
+"dock_agents_menu_footer" = "峰值只在 Token Bar 執行時計算。";
 "dock_agents_menu_opens_workspace" = "打開工作區";
 "dock_agents_menu_needs_you" = "需要你（%d）";
 "dock_agents_menu_ended" = "失敗或已停止（%d）";
@@ -3085,8 +3085,7 @@
 "dock_agents_pause_title" = "暫停所有代理";
 "dock_agents_pause_checking" = "正在檢查代理…";
 "dock_agents_pause_none" = "沒有正在執行的 Orca 代理";
-"dock_agents_pause_explanation" = "暫停會立即釋出 CPU；記憶體會在 Mac 需要時釋出。長時間暫停後，正在串流的回覆可能以錯誤結束並需要重新提示，部分指令也可能逾時。";
-"dock_agents_pause_default" = "預設";
+"dock_agents_pause_explanation" = "立即釋出 CPU，記憶體在 macOS 需要時釋出。長時間暫停可能中斷正在串流的回覆，或使指令逾時。";
 "dock_agents_pause_until_resumed" = "暫停到我恢復為止";
 "dock_agents_pause_resumes_at" = "將於 %@ 自動恢復";
 "dock_agents_pause_did_not_finish" = "暫停或恢復未完成";

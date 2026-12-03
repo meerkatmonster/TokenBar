@@ -334,8 +334,8 @@ public enum OrcaAgentsMenu {
 
     // MARK: - Rows
 
-    /// One agent: where it runs as the title, then its kind, state and how long ago that began. A chat also says
-    /// that the click opens its workspace, since Orca has no external route to the chat tab itself yet.
+    /// One agent: where it runs as the title, then its kind, state and how long ago that began. A chat's tooltip also
+    /// says that the click opens its workspace, since Orca has no external route to the chat tab itself yet.
     static func row(
         for agent: OrcaAgent,
         now: Date,
@@ -349,8 +349,9 @@ public enum OrcaAgentsMenu {
             actions.open(agent)
         }
         let opensWorkspace = agent.surface == .chat ? [Self.opensWorkspace] : []
-        let subtitle = (includesLocation ? [detail] : []) + opensWorkspace
-        AgentMenuParts.setSubtitle(subtitle.joined(separator: "\n"), of: item)
+        if includesLocation {
+            AgentMenuParts.setSubtitle(detail, of: item)
+        }
         item.image = self.marker(for: agent.state)
         item.toolTip = ([self.location(agent.workspace), detail] + opensWorkspace).joined(separator: " — ")
         item.representedObject = agent.id

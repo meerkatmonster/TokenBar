@@ -3083,7 +3083,7 @@
 "dock_agents_action_pause" = "إيقاف الوكلاء مؤقتًا…";
 "dock_agents_action_pause_options" = "خيارات الإيقاف";
 "dock_agents_menu_title" = "وكلاء Orca";
-"dock_agents_menu_footer" = "تُحسب الذروة أثناء عمل Token Bar";
+"dock_agents_menu_footer" = "تُحسب الذروة فقط أثناء عمل Token Bar.";
 "dock_agents_menu_opens_workspace" = "يفتح مساحة العمل";
 "dock_agents_menu_needs_you" = "تحتاجك (%d)";
 "dock_agents_menu_ended" = "فشلت أو توقفت (%d)";
@@ -3111,8 +3111,7 @@
 "dock_agents_pause_title" = "إيقاف كل الوكلاء مؤقتًا";
 "dock_agents_pause_checking" = "جارٍ فحص الوكلاء…";
 "dock_agents_pause_none" = "لا يعمل أي وكيل من Orca";
-"dock_agents_pause_explanation" = "الإيقاف يحرر المعالج فورًا، وتُحرَّر الذاكرة عندما يحتاجها الماك. بعد إيقاف طويل قد ينتهي رد كان يُبث بخطأ ويحتاج إلى طلب جديد، وقد تنتهي مهلة بعض الأوامر.";
-"dock_agents_pause_default" = "افتراضي";
+"dock_agents_pause_explanation" = "يحرر المعالج الآن والذاكرة عندما يحتاجها macOS. قد يقطع الإيقاف الطويل ردًا قيد البث أو يُنهي مهلة أحد الأوامر.";
 "dock_agents_pause_until_resumed" = "إيقاف حتى أستأنف";
 "dock_agents_pause_resumes_at" = "يُستأنف تلقائيًا عند %@";
 "dock_agents_pause_did_not_finish" = "لم يكتمل الإيقاف أو الاستئناف";

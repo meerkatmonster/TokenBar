@@ -3081,7 +3081,7 @@
 "dock_agents_action_pause" = "Pausa els agents…";
 "dock_agents_action_pause_options" = "Opcions de pausa";
 "dock_agents_menu_title" = "Agents d’Orca";
-"dock_agents_menu_footer" = "El màxim compta mentre Token Bar està obert";
+"dock_agents_menu_footer" = "Els màxims només es compten mentre Token Bar està obert.";
 "dock_agents_menu_opens_workspace" = "Obre l’espai de treball";
 "dock_agents_menu_needs_you" = "Et necessiten (%d)";
 "dock_agents_menu_ended" = "Fallits o aturats (%d)";
@@ -3109,8 +3109,7 @@
 "dock_agents_pause_title" = "Pausa tots els agents";
 "dock_agents_pause_checking" = "S’estan comprovant els agents…";
 "dock_agents_pause_none" = "No hi ha cap agent d’Orca en execució";
-"dock_agents_pause_explanation" = "La pausa allibera CPU a l’instant; la memòria s’allibera quan el Mac la necessita. Després d’una pausa llarga, una resposta que s’estava transmetent pot acabar amb un error i necessitar un altre prompt, i algunes ordres poden esgotar el temps.";
-"dock_agents_pause_default" = "Per defecte";
+"dock_agents_pause_explanation" = "Allibera CPU ara i memòria quan macOS la necessita. Una pausa llarga pot interrompre una resposta en curs o fer que una ordre esgoti el temps.";
 "dock_agents_pause_until_resumed" = "Pausa fins que la reprengui";
 "dock_agents_pause_resumes_at" = "Es reprèn sola a les %@";
 "dock_agents_pause_did_not_finish" = "La pausa o la represa no ha acabat";

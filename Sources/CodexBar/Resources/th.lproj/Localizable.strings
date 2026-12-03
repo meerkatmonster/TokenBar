@@ -3081,7 +3081,7 @@
 "dock_agents_action_pause" = "หยุดเอเจนต์…";
 "dock_agents_action_pause_options" = "ตัวเลือกการหยุด";
 "dock_agents_menu_title" = "เอเจนต์ Orca";
-"dock_agents_menu_footer" = "นับค่าสูงสุดขณะที่ Token Bar ทำงาน";
+"dock_agents_menu_footer" = "นับค่าสูงสุดเฉพาะขณะที่ Token Bar ทำงานเท่านั้น";
 "dock_agents_menu_opens_workspace" = "เปิดพื้นที่ทำงาน";
 "dock_agents_menu_needs_you" = "รอคุณ (%d)";
 "dock_agents_menu_ended" = "ล้มเหลวหรือหยุด (%d)";
@@ -3109,8 +3109,7 @@
 "dock_agents_pause_title" = "หยุดเอเจนต์ทั้งหมด";
 "dock_agents_pause_checking" = "กำลังตรวจสอบเอเจนต์…";
 "dock_agents_pause_none" = "ไม่มีเอเจนต์ Orca ที่กำลังทำงาน";
-"dock_agents_pause_explanation" = "การหยุดคืน CPU ทันที ส่วนหน่วยความจำจะถูกคืนเมื่อ Mac ต้องการ หลังหยุดนาน คำตอบที่กำลังสตรีมอาจจบด้วยข้อผิดพลาดและต้องส่งพรอมต์ใหม่ และบางคำสั่งอาจหมดเวลา";
-"dock_agents_pause_default" = "ค่าเริ่มต้น";
+"dock_agents_pause_explanation" = "คืน CPU ทันที และคืนหน่วยความจำเมื่อ macOS ต้องการ การหยุดนานอาจทำให้คำตอบที่กำลังสตรีมถูกตัด หรือคำสั่งหมดเวลา";
 "dock_agents_pause_until_resumed" = "หยุดจนกว่าฉันจะให้ทำต่อ";
 "dock_agents_pause_resumes_at" = "ทำต่อเองเวลา %@";
 "dock_agents_pause_did_not_finish" = "การหยุดหรือการทำต่อไม่เสร็จ";

@@ -133,7 +133,7 @@ struct OrcaAgentsMenuTests {
     }
 
     @Test
-    func `rows say the kind, the state in words and how long ago, and chats say they open the workspace`() throws {
+    func `rows say the kind, state and how long ago, and a chat's tooltip says it opens the workspace`() throws {
         let menu = Self.menu([
             Self.agent("q", .needsAnswer, minutesAgo: 3),
             Self.agent("t", .needsApproval, minutesAgo: 75, kind: .codex, surface: .terminal(handle: "term_abc"),
@@ -142,7 +142,7 @@ struct OrcaAgentsMenuTests {
         let question = try #require(Self.item(menu, titled: "Lighthouse / harbor-fix"))
         let approval = try #require(Self.item(menu, titled: "Pantry / track-a"))
 
-        #expect(Self.subtitle(question) == "Claude asks a question · 3 min ago\nOpens the workspace")
+        #expect(Self.subtitle(question) == "Claude asks a question · 3 min ago")
         #expect(Self.subtitle(approval) == "Codex wants approval · 1 hr 15 min ago")
         #expect(question.toolTip
             == "Lighthouse / harbor-fix — Claude asks a question · 3 min ago — Opens the workspace")
@@ -199,7 +199,8 @@ struct OrcaAgentsMenuTests {
             "Claude working · 50 min ago",
             "Claude working · 5 min ago",
         ])
-        #expect(Self.subtitle(submenu.items[1]) == "Opens the workspace")
+        #expect((Self.subtitle(submenu.items[1]) ?? "").isEmpty)
+        #expect(submenu.items[1].toolTip?.hasSuffix("Opens the workspace") == true)
     }
 
     @Test

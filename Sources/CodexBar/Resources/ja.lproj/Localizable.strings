@@ -3079,7 +3079,7 @@
 "dock_agents_action_pause" = "エージェントを一時停止…";
 "dock_agents_action_pause_options" = "一時停止のオプション";
 "dock_agents_menu_title" = "Orca エージェント";
-"dock_agents_menu_footer" = "最大数は Token Bar の起動中に数えます";
+"dock_agents_menu_footer" = "最大数は Token Bar の起動中のみ数えます。";
 "dock_agents_menu_opens_workspace" = "ワークスペースを開きます";
 "dock_agents_menu_needs_you" = "対応待ち (%d)";
 "dock_agents_menu_ended" = "失敗または停止 (%d)";
@@ -3107,8 +3107,7 @@
 "dock_agents_pause_title" = "すべてのエージェントを一時停止";
 "dock_agents_pause_checking" = "エージェントを確認しています…";
 "dock_agents_pause_none" = "実行中の Orca エージェントはありません";
-"dock_agents_pause_explanation" = "一時停止すると CPU はすぐに空きます。メモリは Mac が必要とするときに解放されます。長く停止すると、ストリーミング中の応答がエラーで終わって再度のプロンプトが必要になったり、一部のコマンドがタイムアウトしたりすることがあります。";
-"dock_agents_pause_default" = "デフォルト";
+"dock_agents_pause_explanation" = "CPU はすぐに、メモリは macOS が必要とするときに解放されます。長く停止すると、ストリーミング中の応答が中断したり、コマンドがタイムアウトしたりすることがあります。";
 "dock_agents_pause_until_resumed" = "再開するまで一時停止";
 "dock_agents_pause_resumes_at" = "%@ に自動で再開";
 "dock_agents_pause_did_not_finish" = "一時停止または再開が完了しませんでした";

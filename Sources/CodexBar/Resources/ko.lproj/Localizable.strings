@@ -3047,7 +3047,7 @@
 "dock_agents_action_pause" = "에이전트 일시 정지…";
 "dock_agents_action_pause_options" = "일시 정지 옵션";
 "dock_agents_menu_title" = "Orca 에이전트";
-"dock_agents_menu_footer" = "최고치는 Token Bar가 실행 중일 때 셉니다";
+"dock_agents_menu_footer" = "최고치는 Token Bar가 실행 중일 때만 셉니다.";
 "dock_agents_menu_opens_workspace" = "작업 공간을 엽니다";
 "dock_agents_menu_needs_you" = "확인 필요 (%d)";
 "dock_agents_menu_ended" = "실패 또는 중지 (%d)";
@@ -3075,8 +3075,7 @@
 "dock_agents_pause_title" = "모든 에이전트 일시 정지";
 "dock_agents_pause_checking" = "에이전트 확인 중…";
 "dock_agents_pause_none" = "실행 중인 Orca 에이전트가 없습니다";
-"dock_agents_pause_explanation" = "일시 정지하면 CPU가 즉시 확보되고, 메모리는 Mac이 필요할 때 해제됩니다. 오래 정지하면 스트리밍 중이던 응답이 오류로 끝나 새 프롬프트가 필요할 수 있고, 일부 명령은 시간 초과될 수 있습니다.";
-"dock_agents_pause_default" = "기본값";
+"dock_agents_pause_explanation" = "CPU는 즉시, 메모리는 macOS가 필요할 때 확보됩니다. 오래 정지하면 스트리밍 중인 응답이 끊기거나 명령이 시간 초과될 수 있습니다.";
 "dock_agents_pause_until_resumed" = "재개할 때까지 일시 정지";
 "dock_agents_pause_resumes_at" = "%@에 자동으로 재개";
 "dock_agents_pause_did_not_finish" = "일시 정지 또는 재개가 끝나지 않았습니다";

@@ -3080,7 +3080,7 @@
 "dock_agents_action_pause" = "Tạm dừng tác tử…";
 "dock_agents_action_pause_options" = "Tùy chọn tạm dừng";
 "dock_agents_menu_title" = "Tác tử Orca";
-"dock_agents_menu_footer" = "Đỉnh được tính khi Token Bar đang chạy";
+"dock_agents_menu_footer" = "Đỉnh chỉ được tính khi Token Bar đang chạy.";
 "dock_agents_menu_opens_workspace" = "Mở không gian làm việc";
 "dock_agents_menu_needs_you" = "Cần bạn (%d)";
 "dock_agents_menu_ended" = "Lỗi hoặc đã dừng (%d)";
@@ -3108,8 +3108,7 @@
 "dock_agents_pause_title" = "Tạm dừng mọi tác tử";
 "dock_agents_pause_checking" = "Đang kiểm tra tác tử…";
 "dock_agents_pause_none" = "Không có tác tử Orca nào đang chạy";
-"dock_agents_pause_explanation" = "Tạm dừng giải phóng CPU ngay; bộ nhớ được giải phóng khi máy Mac cần. Sau khi tạm dừng lâu, một câu trả lời đang truyền có thể kết thúc với lỗi và cần lời nhắc mới, và một số lệnh có thể hết thời gian chờ.";
-"dock_agents_pause_default" = "Mặc định";
+"dock_agents_pause_explanation" = "Giải phóng CPU ngay và bộ nhớ khi macOS cần. Tạm dừng lâu có thể làm gián đoạn câu trả lời đang truyền hoặc khiến một lệnh hết thời gian chờ.";
 "dock_agents_pause_until_resumed" = "Tạm dừng đến khi tôi tiếp tục";
 "dock_agents_pause_resumes_at" = "Tự tiếp tục lúc %@";
 "dock_agents_pause_did_not_finish" = "Tạm dừng hoặc tiếp tục chưa hoàn tất";

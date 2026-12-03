@@ -3084,7 +3084,7 @@
 "dock_agents_action_pause" = "Pause agents…";
 "dock_agents_action_pause_options" = "Pause options";
 "dock_agents_menu_title" = "Orca Agents";
-"dock_agents_menu_footer" = "Peak counts while Token Bar is running";
+"dock_agents_menu_footer" = "Peaks are counted only while Token Bar is running.";
 "dock_agents_menu_opens_workspace" = "Opens the workspace";
 "dock_agents_menu_needs_you" = "Needs You (%d)";
 "dock_agents_menu_ended" = "Failed or Stopped (%d)";
@@ -3112,8 +3112,7 @@
 "dock_agents_pause_title" = "Pause All Agents";
 "dock_agents_pause_checking" = "Checking agents…";
 "dock_agents_pause_none" = "No Orca agents are running";
-"dock_agents_pause_explanation" = "Pausing frees CPU at once; memory is freed as the Mac needs it. After a long pause, a reply that was streaming may end with an error and need another prompt, and some commands may time out.";
-"dock_agents_pause_default" = "Default";
+"dock_agents_pause_explanation" = "Frees CPU now and memory as macOS needs it. A long pause can interrupt a streaming reply or time out a command.";
 "dock_agents_pause_until_resumed" = "Pause Until I Resume";
 "dock_agents_pause_resumes_at" = "Resumes on its own at %@";
 "dock_agents_pause_did_not_finish" = "Pausing or resuming did not finish";

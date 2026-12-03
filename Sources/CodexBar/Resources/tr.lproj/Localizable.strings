@@ -3082,7 +3082,7 @@
 "dock_agents_action_pause" = "Ajanları duraklat…";
 "dock_agents_action_pause_options" = "Duraklatma seçenekleri";
 "dock_agents_menu_title" = "Orca Ajanları";
-"dock_agents_menu_footer" = "Zirve, Token Bar çalışırken sayılır";
+"dock_agents_menu_footer" = "Zirveler yalnızca Token Bar çalışırken sayılır.";
 "dock_agents_menu_opens_workspace" = "Çalışma alanını açar";
 "dock_agents_menu_needs_you" = "Seni bekleyenler (%d)";
 "dock_agents_menu_ended" = "Başarısız veya durdurulan (%d)";
@@ -3110,8 +3110,7 @@
 "dock_agents_pause_title" = "Tüm ajanları duraklat";
 "dock_agents_pause_checking" = "Ajanlar denetleniyor…";
 "dock_agents_pause_none" = "Çalışan Orca ajanı yok";
-"dock_agents_pause_explanation" = "Duraklatma CPU'yu hemen boşaltır; bellek Mac'in ihtiyacı oldukça boşalır. Uzun bir duraklatmadan sonra akmakta olan bir yanıt hatayla bitip yeni bir istem gerektirebilir ve bazı komutlar zaman aşımına uğrayabilir.";
-"dock_agents_pause_default" = "Varsayılan";
+"dock_agents_pause_explanation" = "CPU'yu hemen, belleği macOS ihtiyaç duydukça boşaltır. Uzun bir duraklatma akmakta olan bir yanıtı kesebilir veya bir komutu zaman aşımına uğratabilir.";
 "dock_agents_pause_until_resumed" = "Ben sürdürene kadar duraklat";
 "dock_agents_pause_resumes_at" = "%@ saatinde kendiliğinden sürer";
 "dock_agents_pause_did_not_finish" = "Duraklatma veya sürdürme tamamlanmadı";

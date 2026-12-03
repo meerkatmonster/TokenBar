@@ -3079,7 +3079,7 @@
 "dock_agents_action_pause" = "Mettre les agents en pause…";
 "dock_agents_action_pause_options" = "Options de pause";
 "dock_agents_menu_title" = "Agents Orca";
-"dock_agents_menu_footer" = "Le pic compte pendant que Token Bar est ouvert";
+"dock_agents_menu_footer" = "Les pics ne sont comptés que pendant que Token Bar est ouvert.";
 "dock_agents_menu_opens_workspace" = "Ouvre l’espace de travail";
 "dock_agents_menu_needs_you" = "Ont besoin de vous (%d)";
 "dock_agents_menu_ended" = "Échoués ou arrêtés (%d)";
@@ -3107,8 +3107,7 @@
 "dock_agents_pause_title" = "Mettre tous les agents en pause";
 "dock_agents_pause_checking" = "Vérification des agents…";
 "dock_agents_pause_none" = "Aucun agent Orca n’est en cours";
-"dock_agents_pause_explanation" = "La pause libère le processeur tout de suite ; la mémoire est libérée quand le Mac en a besoin. Après une longue pause, une réponse en cours de diffusion peut se terminer par une erreur et demander un nouveau prompt, et certaines commandes peuvent expirer.";
-"dock_agents_pause_default" = "Par défaut";
+"dock_agents_pause_explanation" = "Libère le processeur tout de suite et la mémoire quand macOS en a besoin. Une longue pause peut interrompre une réponse en cours ou faire expirer une commande.";
 "dock_agents_pause_until_resumed" = "Pause jusqu’à la reprise";
 "dock_agents_pause_resumes_at" = "Reprend seul à %@";
 "dock_agents_pause_did_not_finish" = "La pause ou la reprise n’a pas abouti";
