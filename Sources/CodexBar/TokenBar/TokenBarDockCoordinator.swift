@@ -39,8 +39,8 @@ final class TokenBarDockCoordinator {
     private lazy var agents = self.makeAgentsController()
     private var usageRefreshScheduled = false
     private var isStarted = false
-
-    private static let hasRequestedAccessibilityKey = "tokenBarDockHasRequestedAccessibility"
+    /// Whether Token Bar may use Accessibility to follow the Dock, and when to ask for it.
+    private let accessibility: DockAccessibilityMonitor
     /// Off unless set: records each step of a panel click to `~/Library/Logs/Token Bar/dock-click-trace.log`.
     private static let clickTracingKey = "tokenBarDockClickTracing"
     private lazy var clickTraceLog = DockTraceLog()
@@ -59,6 +59,7 @@ final class TokenBarDockCoordinator {
         self.defaults = defaults
         self.dockSettings = dockSettings
         self.openSettings = openSettings
+        self.accessibility = DockAccessibilityMonitor(defaults: defaults)
         let preferences = dockSettings.preferences
         self.usagePanel = DockPanelController(content: .usage, configuration: preferences.usageConfiguration)
         self.statsPanel = DockPanelController(content: .widgets, configuration: preferences.widgetConfiguration)
@@ -131,7 +132,7 @@ final class TokenBarDockCoordinator {
 
         self.refreshUsage()
         self.observePreferences()
-        self.requestDockTrackingAccessOnce()
+        self.followAccessibility()
     }
 
     func stop() {
@@ -143,6 +144,9 @@ final class TokenBarDockCoordinator {
         self.statsMonitor.stop()
         self.calendarMonitor.stop()
         self.dockSettings.clearCapacityHistoryHandler = nil
+        self.dockSettings.recheckAccessibilityHandler = nil
+        self.dockSettings.needsAccessibility = false
+        self.accessibility.stop()
         self.capacityRecorder.stop()
         self.agents.stop()
         self.usagePanel.hide()
@@ -232,6 +236,7 @@ final class TokenBarDockCoordinator {
         } else {
             self.statsPanel.hide()
         }
+        self.accessibility.panelsShowing = self.usagePanel.isVisible || self.statsPanel.isVisible
         self.trackWidgetVisibility(self.showsWidgets && self.activity.isActive)
         self.updateWidgetSampling()
         self.askForCalendarAccessWhenTurnedOn()
@@ -335,14 +340,29 @@ final class TokenBarDockCoordinator {
         }
     }
 
-    /// Following the Dock's ends as it grows and shrinks needs Accessibility access. Ask once;
-    /// without it the panels park in the screen corners.
-    private func requestDockTrackingAccessOnce() {
-        guard !DockAccessibility.isTrusted, !self.defaults.bool(forKey: Self.hasRequestedAccessibilityKey) else {
-            return
+    /// Following the Dock's ends as it grows and shrinks needs Accessibility access; without it the panels park in
+    /// the screen corners. Asks once per signature, and says so in the panels, their menus and Settings meanwhile.
+    private func followAccessibility() {
+        self.accessibility.onChange = { [weak self] isTrusted in
+            self?.applyAccessibility(isTrusted: isTrusted)
         }
-        self.defaults.set(true, forKey: Self.hasRequestedAccessibilityKey)
-        DockAccessibility.requestAccess()
+        self.dockSettings.recheckAccessibilityHandler = { [weak self] in
+            self?.accessibility.check()
+        }
+        // A Dock reading that disappears can mean the permission was just taken away.
+        self.usagePanel.onDockChanged = { [weak self] in self?.accessibility.check() }
+        self.statsPanel.onDockChanged = { [weak self] in self?.accessibility.check() }
+        self.accessibility.start()
+    }
+
+    private func applyAccessibility(isTrusted: Bool) {
+        self.usagePanel.needsAccessibility = !isTrusted
+        self.statsPanel.needsAccessibility = !isTrusted
+        self.dockSettings.needsAccessibility = !isTrusted
+        // Read the Dock now rather than at the next poll, so the panels snap to it.
+        if isTrusted, self.usagePanel.isVisible || self.statsPanel.isVisible {
+            DockGeometryMonitor.shared.refresh()
+        }
     }
 
     // MARK: - Usage
@@ -494,6 +514,11 @@ final class TokenBarDockCoordinator {
         let menu = NSMenu()
         let preferences = self.preferences
 
+        self.accessibility.check()
+        DockAccessibilityNotice
+            .menuItems(needsAccessibility: !self.accessibility.isTrusted) { DockAccessibilityNotice.openSettings() }
+            .forEach(menu.addItem)
+
         menu.addItem(DockMenuItem(title: "Refresh Now") { [weak self] in
             self?.statusController?.refreshNow()
         })
@@ -590,13 +615,6 @@ final class TokenBarDockCoordinator {
             })
         }
         menu.addItem(style)
-
-        if !DockAccessibility.isTrusted {
-            menu.addItem(.separator())
-            menu.addItem(DockMenuItem(title: "Allow Following the Dock…") {
-                DockAccessibility.requestAccess()
-            })
-        }
 
         let agentItems = self.agents.contextMenuItems()
         if !agentItems.isEmpty {

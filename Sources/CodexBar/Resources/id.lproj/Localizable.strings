@@ -3131,3 +3131,6 @@
 "dock_agents_quit_keep_failed_message" = "Pilihan itu tidak dapat disimpan. Jika kamu keluar, pembantu Token Bar akan melanjutkan agen dalam sekitar satu menit.";
 "dock_agents_quit_anyway" = "Tetap keluar";
 "dock_agents_quit_dont" = "Jangan keluar";
+"dock_accessibility_needed" = "Token Bar memerlukan izin Aksesibilitas untuk mengikuti Dock";
+"dock_accessibility_allow" = "Izinkan Aksesibilitas…";
+"dock_accessibility_how" = "Sebelum itu, panel tetap berada di sudut layar. Di daftar, aktifkan Token Bar. Jika tidak tercantum, tambahkan dengan +. Jika tampak sudah aktif, hapus dengan − lalu tambahkan lagi.";

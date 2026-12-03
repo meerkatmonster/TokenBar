@@ -3132,3 +3132,6 @@
 "dock_agents_quit_keep_failed_message" = "Bu seçim kaydedilemedi. Çıkarsan, Token Bar yardımcısı ajanları yaklaşık bir dakika içinde sürdürür.";
 "dock_agents_quit_anyway" = "Yine de çık";
 "dock_agents_quit_dont" = "Çıkma";
+"dock_accessibility_needed" = "Token Bar’ın Dock’u izlemesi için Erişilebilirlik izni gerekiyor";
+"dock_accessibility_allow" = "Erişilebilirliğe İzin Ver…";
+"dock_accessibility_how" = "O zamana kadar paneller ekran köşelerinde kalır. Listede Token Bar’ı açın. Listede yoksa + ile ekleyin. Zaten açık görünüyorsa − ile kaldırıp yeniden ekleyin.";

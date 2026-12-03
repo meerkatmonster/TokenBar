@@ -3131,3 +3131,6 @@
 "dock_agents_quit_keep_failed_message" = "บันทึกตัวเลือกนั้นไม่ได้ หากคุณออก ตัวช่วยของ Token Bar จะให้เอเจนต์ทำต่อในราวหนึ่งนาที";
 "dock_agents_quit_anyway" = "ออกต่อไป";
 "dock_agents_quit_dont" = "ไม่ออก";
+"dock_accessibility_needed" = "Token Bar ต้องได้รับสิทธิ์การช่วยการเข้าถึงจึงจะติดตาม Dock ได้";
+"dock_accessibility_allow" = "อนุญาตการช่วยการเข้าถึง…";
+"dock_accessibility_how" = "จนกว่าจะอนุญาต แผงจะอยู่ที่มุมหน้าจอ ให้เปิด Token Bar ในรายการ หากไม่มีในรายการ ให้เพิ่มด้วย + หากดูเหมือนเปิดอยู่แล้ว ให้ลบด้วย − แล้วเพิ่มใหม่อีกครั้ง";

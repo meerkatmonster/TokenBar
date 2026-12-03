@@ -22,6 +22,12 @@ final class TokenBarDockSettings {
     /// Upgrade advice from recorded memory and disk history. Nil until the recorder has started.
     var capacityAdvice: CapacityAdvice?
 
+    /// Token Bar is not trusted for Accessibility, so the panels cannot follow the Dock. Set by the coordinator.
+    var needsAccessibility = false
+
+    /// Asks the system again whether Token Bar is trusted. Set by the coordinator.
+    @ObservationIgnored var recheckAccessibilityHandler: (@MainActor () -> Void)?
+
     /// Deletes the recorded capacity history and returns whether all of it is gone. Set by the coordinator that
     /// owns the recorder.
     @ObservationIgnored var clearCapacityHistoryHandler: (@MainActor () -> Bool)?

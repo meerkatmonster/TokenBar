@@ -3121,3 +3121,6 @@
 "dock_agents_quit_keep_failed_message" = "无法保存该选择。如果你退出，Token Bar 的辅助程序会在约一分钟后恢复这些代理。";
 "dock_agents_quit_anyway" = "仍然退出";
 "dock_agents_quit_dont" = "不退出";
+"dock_accessibility_needed" = "Token Bar 需要“辅助功能”权限才能跟随程序坞";
+"dock_accessibility_allow" = "允许辅助功能…";
+"dock_accessibility_how" = "在此之前，面板会停留在屏幕角落。请在列表中打开 Token Bar。如果列表中没有，请用“+”添加。如果看起来已经打开，请用“−”移除后重新添加。";
