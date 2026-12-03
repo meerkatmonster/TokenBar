@@ -572,3 +572,83 @@ struct DockPanelChromeTests {
             == .tertiaryLabelColor)
     }
 }
+
+@MainActor
+struct DockWidgetStripDrawingTests {
+    private static func strip(_ kinds: [DockWidgetKind], snapshot: SystemStatsSnapshot = SystemStatsSnapshot())
+        -> DockWidgetsContentView
+    {
+        let metrics = DockPanelMetrics(tileSize: 68)
+        let view = DockWidgetsContentView(frame: CGRect(
+            x: 0, y: 0,
+            width: DockWidgetLayout.length(for: kinds, metrics: metrics),
+            height: metrics.thickness))
+        view.metrics = metrics
+        view.kinds = kinds
+        view.snapshot = snapshot
+        return view
+    }
+
+    @Test
+    func `every ring on the strip draws its figure at one size`() throws {
+        let view = Self.strip(
+            [.cpu, .memory],
+            snapshot: SystemStatsSnapshot(cpuUsage: 100, memoryUsedBytes: 72, memoryTotalBytes: 100))
+        let rect = CGRect(x: 0, y: 0, width: 60, height: view.metrics.thickness - 20)
+        let size = view.sharedGaugeFigureSize([(.cpu, rect), (.memory, rect)])
+        let width = view.gaugeMetrics(in: rect).innerWidth
+        let preferred = 13.5 * view.metrics.scale
+        let hundred = view.valueText("100", unit: "%", color: .labelColor, preferredSize: preferred, fitting: width)
+        // "100%" sets the size, and "72%" follows it instead of drawing larger.
+        #expect(size == hundred.font.pointSize)
+        #expect(size < preferred)
+        #expect(view.sharedGaugeFigureSize([(.memory, rect)]) == preferred)
+    }
+
+    @Test
+    func `the main values share one baseline and the captions another`() {
+        let view = Self.strip([.battery, .clock])
+        let rect = CGRect(x: 10, y: 4, width: 80, height: 60)
+        #expect(view.primaryBaseline(in: rect) == rect.midY - 2 * view.metrics.scale)
+        #expect(view.captionBaseline(in: rect) == rect.midY - 14 * view.metrics.scale)
+    }
+
+    @Test
+    func `a muted volume shows the muted symbol and says so`() throws {
+        let muted = Self.strip([.volume], snapshot: SystemStatsSnapshot(outputVolume: 0.6, isOutputMuted: true))
+        let reading = try #require(muted.gaugeReading(.volume))
+        #expect(reading.value == nil && reading.symbol == "speaker.slash.fill" && reading.caption == "MUTED")
+        let playing = Self.strip([.volume], snapshot: SystemStatsSnapshot(outputVolume: 0.6))
+        #expect(playing.gaugeReading(.volume)?.value == "60")
+        #expect(playing.gaugeReading(.volume)?.caption == "VOL")
+    }
+
+    @Test
+    func `memory names pressure when pressure colours its ring`() throws {
+        func reading(_ pressure: SystemMemoryPressure, used: UInt64) throws -> DockWidgetsContentView.GaugeReading {
+            try #require(Self.strip([.memory], snapshot: SystemStatsSnapshot(
+                memoryUsedBytes: used, memoryTotalBytes: 100, memoryPressure: pressure)).gaugeReading(.memory))
+        }
+        #expect(try reading(.normal, used: 50).caption == "MEM")
+        // Red for the share in use: the figure already says why.
+        #expect(try reading(.normal, used: 90).caption == "MEM")
+        for pressure in [SystemMemoryPressure.warning, .critical] {
+            let shown = try reading(pressure, used: 50)
+            #expect(shown.caption == "PRESSURE" && shown.captionShowsLevel)
+        }
+    }
+
+    @Test
+    func `the clock drops its date beside the calendar`() {
+        #expect(Self.strip([.clock]).clockShowsDate)
+        #expect(!Self.strip([.calendar, .clock]).clockShowsDate)
+    }
+
+    @Test
+    func `the upload trend is not a warning colour`() throws {
+        let upload = try #require(DockWidgetsContentView.uploadColor.usingColorSpace(.sRGB))
+        // Violet: blue-dominant, unlike the reserved orange and red.
+        #expect(upload.blueComponent > upload.redComponent && upload.blueComponent > upload.greenComponent)
+        #expect(upload != DockWidgetsContentView.downloadColor)
+    }
+}
