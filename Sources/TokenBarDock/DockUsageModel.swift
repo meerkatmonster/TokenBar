@@ -534,7 +534,8 @@ public enum DockAgentsFormatting {
     }
 
     /// The section's hover preview and spoken text: the pause, the counts, and the first few attention items
-    /// with their workspaces.
+    /// with their workspaces. While paused it leaves out how many agents are active: Orca still counts the paused
+    /// ones as working, which would contradict the sentence above.
     public static func summary(for agents: DockAgentsSummary, now: Date = Date()) -> String {
         var lines: [String] = []
         if let pause = self.pauseSentence(agents.pause, now: now) {
@@ -552,6 +553,14 @@ public enum DockAgentsFormatting {
         case .formatChanged:
             lines.append(self.text("dock_agents_format_changed_sentence") + peakText)
             return lines.joined(separator: "\n")
+        case .unreachable where agents.pause.isPaused:
+            lines.append(DockAgentsText.format(
+                "dock_agents_unreachable_unknown_sentence",
+                self.spokenAgo(now.timeIntervalSince(agents.takenAt))) + peakText)
+        case .ready where agents.pause.isPaused:
+            if agents.peakToday > 0 {
+                lines.append(DockAgentsText.format("dock_agents_peak_sentence", agents.peakToday))
+            }
         case .unreachable:
             let age = self.spokenAgo(now.timeIntervalSince(agents.takenAt))
             // A timeout while the last list still stands is a busy Orca, not a gone one.
@@ -565,7 +574,9 @@ public enum DockAgentsFormatting {
                 self.countsSentence(active: agents.activeCount, peak: agents.peakToday)))
         }
 
-        if !agents.isCountKnown {
+        if agents.pause.isPaused {
+            // No counts to qualify.
+        } else if !agents.isCountKnown {
             lines[lines.count - 1] = DockAgentsText.format(
                 "dock_agents_unreachable_unknown_sentence",
                 self.spokenAgo(now.timeIntervalSince(agents.takenAt)))
@@ -574,7 +585,7 @@ public enum DockAgentsFormatting {
                 "dock_agents_updated_sentence",
                 self.spokenAgo(now.timeIntervalSince(agents.takenAt))))
         }
-        if let gap = agents.gap, agents.isCountKnown {
+        if let gap = agents.gap, agents.isCountKnown, !agents.pause.isPaused {
             lines.append(self.text(gap == .agents ? "dock_agents_partial_agents_sentence"
                 : "dock_agents_partial_sentence"))
         }

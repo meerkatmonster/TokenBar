@@ -3045,6 +3045,7 @@
 "dock_agents_row_more" = "till";
 "dock_agents_row_need_you" = "behöver dig";
 "dock_agents_row_need_attention" = "behöver uppmärksamhet";
+"dock_agents_row_orca_closed" = "Orca stängd";
 "dock_agents_resume_button" = "Återuppta";
 "dock_agents_label_usage" = "Token Bar-användning";
 "dock_agents_label_usage_and_agents" = "Token Bar-användning och Orca-agenter";

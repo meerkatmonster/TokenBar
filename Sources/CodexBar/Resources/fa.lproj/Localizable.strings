@@ -3050,6 +3050,7 @@
 "dock_agents_row_more" = "دیگر";
 "dock_agents_row_need_you" = "به شما نیاز دارند";
 "dock_agents_row_need_attention" = "توجه می‌خواهند";
+"dock_agents_row_orca_closed" = "Orca بسته است";
 "dock_agents_resume_button" = "ادامه";
 "dock_agents_label_usage" = "مصرف Token Bar";
 "dock_agents_label_usage_and_agents" = "مصرف Token Bar و عامل‌های Orca";

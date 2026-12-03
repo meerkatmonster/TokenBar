@@ -160,7 +160,9 @@ public enum OrcaAgentsMenu {
         }
 
         menu.addItem(.separator())
-        for item in self.pauseItems(pause, actions: actions) {
+        // With Orca closed or unreadable there is nothing a pause could be checked against.
+        let canPause = snapshot.status == .ready || snapshot.status == .unreachable
+        for item in self.pauseItems(pause, canPause: canPause, actions: actions) {
             menu.addItem(item)
         }
         menu.addItem(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_open_orca")) {
@@ -306,10 +308,16 @@ public enum OrcaAgentsMenu {
             }
     }
 
-    private static func pauseItems(_ pause: AgentPauseState, actions: OrcaAgentsMenuActions) -> [NSMenuItem] {
+    private static func pauseItems(
+        _ pause: AgentPauseState,
+        canPause: Bool,
+        actions: OrcaAgentsMenuActions) -> [NSMenuItem]
+    {
         switch pause {
         case .running:
-            return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { actions.pauseAll() }]
+            let item = DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { actions.pauseAll() }
+            item.isEnabled = canPause
+            return [item]
         case .paused, .failed:
             // A failed pause or resume may have left some agents frozen; resuming is always safe.
             return [DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) { actions.resumeAll() }]

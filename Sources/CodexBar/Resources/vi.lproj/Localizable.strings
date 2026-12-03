@@ -3047,6 +3047,7 @@
 "dock_agents_row_more" = "nữa";
 "dock_agents_row_need_you" = "cần bạn";
 "dock_agents_row_need_attention" = "cần chú ý";
+"dock_agents_row_orca_closed" = "Orca đã đóng";
 "dock_agents_resume_button" = "Tiếp tục";
 "dock_agents_label_usage" = "Mức dùng Token Bar";
 "dock_agents_label_usage_and_agents" = "Mức dùng Token Bar và tác tử Orca";

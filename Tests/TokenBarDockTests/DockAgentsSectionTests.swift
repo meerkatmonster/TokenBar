@@ -406,6 +406,43 @@ struct DockAgentsSectionTests {
     }
 
     @Test
+    func `while paused the hover text says nothing about active agents`() {
+        var summary = Self.paused(minutes: 12)
+        #expect(DockAgentsFormatting.summary(for: summary, now: Self.now)
+            == "Paused 12 min · 9 agents · until you resume\nPeak 12 today.")
+        summary.peakToday = 0
+        #expect(DockAgentsFormatting.summary(for: summary, now: Self.now)
+            == "Paused 12 min · 9 agents · until you resume")
+        summary.status = .unreachable
+        summary.takenAt = Self.now.addingTimeInterval(-180)
+        let stale = DockAgentsFormatting.summary(for: summary, now: Self.now)
+        #expect(stale.contains("Orca is not responding; its last answer was 3 min ago."))
+        #expect(!stale.contains("active"))
+        // Agents that still need an answer are listed all the same.
+        var waiting = Self.paused(minutes: 12)
+        waiting.attention = Self.busy
+        #expect(DockAgentsFormatting.summary(for: waiting, now: Self.now).contains("2 need you:"))
+    }
+
+    @Test
+    func `pausing is offered only while there may be agents`() {
+        func actions(_ summary: DockAgentsSummary) -> [String] {
+            let view = Self.view(tiles: 6, agents: summary)
+            view.onAgentsClick = { _ in }
+            return (view.accessibilityCustomActions() ?? []).map(\.name)
+        }
+        #expect(actions(Self.summary()).contains("Pause agents…"))
+        #expect(actions(Self.summary(.unreachable)).contains("Pause agents…"))
+        #expect(!actions(Self.summary(.notRunning)).contains("Pause agents…"))
+        #expect(!actions(Self.summary(.formatChanged)).contains("Pause agents…"))
+        var unknown = Self.summary(.unreachable)
+        unknown.isCountKnown = false
+        #expect(!actions(unknown).contains("Pause agents…"))
+        let glyphless = Self.view(tiles: 6, agents: unknown)
+        #expect(glyphless.sectionLayout.flatMap { glyphless.agentsSectionLayout(in: $0) }?.glyph == nil)
+    }
+
+    @Test
     func `pause and resume are custom actions beside press and show menu`() async throws {
         let view = Self.view(tiles: 6, agents: Self.summary())
         // No actions until the app handles them.

@@ -3048,6 +3048,7 @@
 "dock_agents_row_more" = "més";
 "dock_agents_row_need_you" = "et necessiten";
 "dock_agents_row_need_attention" = "demanen atenció";
+"dock_agents_row_orca_closed" = "Orca tancat";
 "dock_agents_resume_button" = "Reprèn";
 "dock_agents_label_usage" = "Ús de Token Bar";
 "dock_agents_label_usage_and_agents" = "Ús de Token Bar i agents d’Orca";

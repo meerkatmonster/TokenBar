@@ -420,6 +420,8 @@ extension DockUsageContentView {
             }
             switch content {
             case .active:
+                // Not a missing figure: a full section has the room to say why there is none.
+                if style == .full, summary.status == .notRunning, self.drawOrcaClosedRow(in: row) { continue }
                 let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
                 var label = DockAgentsText.string("dock_agents_row_active")
                 var labelColor = NSColor.secondaryLabelColor
@@ -530,6 +532,11 @@ extension DockUsageContentView {
         guard let count = [1, 0.9, 0.82].lazy.map({ self.headerActiveText(summary, fontScale: $0) })
             .first(where: { $0.size().width <= room })
         else { return }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        if summary.isDimmed {
+            NSGraphicsContext.current?.cgContext.setAlpha(0.45)
+        }
         count.draw(at: CGPoint(x: trailing - count.size().width, y: header.minY))
     }
 
@@ -730,6 +737,17 @@ extension DockUsageContentView {
                     + (number.font.capHeight - font.capHeight) / 2))
             break
         }
+    }
+
+    /// "Orca closed" in place of "active –". False, drawing nothing, where the words do not fit.
+    private func drawOrcaClosedRow(in row: CGRect) -> Bool {
+        let textArea = self.agentsTextArea(for: row)
+        let font = self.agentsLabelFont
+        let text = self.agentsSmallText(
+            DockAgentsText.string("dock_agents_row_orca_closed"), color: .secondaryLabelColor, font: font)
+        guard text.size().width <= textArea.width else { return false }
+        text.draw(at: CGPoint(x: textArea.minX, y: textArea.midY - font.capHeight / 2 + font.descender))
+        return true
     }
 
     /// The part of a row text is centred in: above where a provider row draws its bar, so the section's numbers

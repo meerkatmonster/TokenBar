@@ -3048,6 +3048,7 @@
 "dock_agents_row_more" = "lagi";
 "dock_agents_row_need_you" = "butuh kamu";
 "dock_agents_row_need_attention" = "butuh perhatian";
+"dock_agents_row_orca_closed" = "Orca ditutup";
 "dock_agents_resume_button" = "Lanjutkan";
 "dock_agents_label_usage" = "Penggunaan Token Bar";
 "dock_agents_label_usage_and_agents" = "Penggunaan Token Bar dan agen Orca";

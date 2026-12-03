@@ -3043,6 +3043,7 @@
 "dock_agents_row_more" = "meer";
 "dock_agents_row_need_you" = "hebben je nodig";
 "dock_agents_row_need_attention" = "vragen aandacht";
+"dock_agents_row_orca_closed" = "Orca gesloten";
 "dock_agents_resume_button" = "Hervat";
 "dock_agents_label_usage" = "Token Bar-gebruik";
 "dock_agents_label_usage_and_agents" = "Token Bar-gebruik en Orca-agents";

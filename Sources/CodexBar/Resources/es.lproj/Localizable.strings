@@ -3045,6 +3045,7 @@
 "dock_agents_row_more" = "más";
 "dock_agents_row_need_you" = "te necesitan";
 "dock_agents_row_need_attention" = "requieren atención";
+"dock_agents_row_orca_closed" = "Orca cerrado";
 "dock_agents_resume_button" = "Reanudar";
 "dock_agents_label_usage" = "Uso de Token Bar";
 "dock_agents_label_usage_and_agents" = "Uso de Token Bar y agentes de Orca";

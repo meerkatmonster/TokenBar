@@ -3047,6 +3047,7 @@
 "dock_agents_row_more" = "ще";
 "dock_agents_row_need_you" = "чекають на вас";
 "dock_agents_row_need_attention" = "потребують уваги";
+"dock_agents_row_orca_closed" = "Orca закрито";
 "dock_agents_resume_button" = "Продовжити";
 "dock_agents_label_usage" = "Використання Token Bar";
 "dock_agents_label_usage_and_agents" = "Використання Token Bar і агенти Orca";

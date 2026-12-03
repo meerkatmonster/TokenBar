@@ -279,7 +279,7 @@ final class DockUsageContentView: DockPanelContentView {
                 DockAgentsText.string("dock_agents_action_pause_options"),
                 target: .pauseButton))
         case .running:
-            if agents.status != .notRunning, agents.status != .notInstalled {
+            if DockAgentsSectionLayout.mayHaveAgents(agents) {
                 actions.append(self.agentsAction(
                     DockAgentsText.string("dock_agents_action_pause"),
                     target: .pauseButton))

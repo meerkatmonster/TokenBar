@@ -3049,6 +3049,7 @@
 "dock_agents_row_more" = "daha";
 "dock_agents_row_need_you" = "seni bekliyor";
 "dock_agents_row_need_attention" = "ilgi bekliyor";
+"dock_agents_row_orca_closed" = "Orca kapalı";
 "dock_agents_resume_button" = "Sürdür";
 "dock_agents_label_usage" = "Token Bar kullanımı";
 "dock_agents_label_usage_and_agents" = "Token Bar kullanımı ve Orca ajanları";

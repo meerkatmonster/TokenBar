@@ -3024,6 +3024,7 @@
 "dock_agents_row_more" = "個";
 "dock_agents_row_need_you" = "需要你";
 "dock_agents_row_need_attention" = "需要注意";
+"dock_agents_row_orca_closed" = "Orca 已關閉";
 "dock_agents_resume_button" = "恢復";
 "dock_agents_label_usage" = "Token Bar 用量";
 "dock_agents_label_usage_and_agents" = "Token Bar 用量與 Orca 代理";

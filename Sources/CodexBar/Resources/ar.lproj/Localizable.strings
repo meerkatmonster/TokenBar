@@ -3050,6 +3050,7 @@
 "dock_agents_row_more" = "أخرى";
 "dock_agents_row_need_you" = "تحتاجك";
 "dock_agents_row_need_attention" = "تحتاج انتباهًا";
+"dock_agents_row_orca_closed" = "Orca مغلق";
 "dock_agents_resume_button" = "استئناف";
 "dock_agents_label_usage" = "استخدام Token Bar";
 "dock_agents_label_usage_and_agents" = "استخدام Token Bar ووكلاء Orca";

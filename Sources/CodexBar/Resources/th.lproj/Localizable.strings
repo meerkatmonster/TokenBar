@@ -3048,6 +3048,7 @@
 "dock_agents_row_more" = "เพิ่ม";
 "dock_agents_row_need_you" = "รอคุณ";
 "dock_agents_row_need_attention" = "ต้องดูแล";
+"dock_agents_row_orca_closed" = "Orca ปิดอยู่";
 "dock_agents_resume_button" = "ทำต่อ";
 "dock_agents_label_usage" = "การใช้งาน Token Bar";
 "dock_agents_label_usage_and_agents" = "การใช้งาน Token Bar และเอเจนต์ Orca";

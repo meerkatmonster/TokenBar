@@ -3046,6 +3046,7 @@
 "dock_agents_row_more" = "件";
 "dock_agents_row_need_you" = "対応待ち";
 "dock_agents_row_need_attention" = "要確認";
+"dock_agents_row_orca_closed" = "Orca 終了中";
 "dock_agents_resume_button" = "再開";
 "dock_agents_label_usage" = "Token Bar の使用状況";
 "dock_agents_label_usage_and_agents" = "Token Bar の使用状況と Orca エージェント";

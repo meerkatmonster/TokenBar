@@ -159,6 +159,7 @@ public enum DockAgentsText {
         "dock_agents_row_more": "more",
         "dock_agents_row_need_you": "need you",
         "dock_agents_row_need_attention": "need attention",
+        "dock_agents_row_orca_closed": "Orca closed",
         "dock_agents_resume_button": "Resume",
 
         // Hover previews and VoiceOver

@@ -247,6 +247,18 @@ struct OrcaAgentsMenuTests {
         #expect(stale.contains("Working (1)"))
     }
 
+    @Test(arguments: [OrcaFeedStatus.notRunning, .formatChanged, .notInstalled])
+    func `pause all is disabled when Orca cannot be read`(status: OrcaFeedStatus) {
+        let menu = Self.menu([], status: status)
+        #expect(Self.item(menu, titled: "Pause All Agents…")?.isEnabled == false)
+        #expect(Self.item(menu, titled: "Open Orca")?.isEnabled == true)
+    }
+
+    @Test(arguments: [OrcaFeedStatus.ready, .unreachable])
+    func `pause all stays available while Orca answers or is slow`(status: OrcaFeedStatus) {
+        #expect(Self.item(Self.menu([], status: status), titled: "Pause All Agents…")?.isEnabled == true)
+    }
+
     @Test
     func `while paused the menu offers resume and says how long`() {
         let pause = AgentPauseState.paused(since: Self.now.addingTimeInterval(-12 * 60), resumesAt: nil, agentCount: 9)
