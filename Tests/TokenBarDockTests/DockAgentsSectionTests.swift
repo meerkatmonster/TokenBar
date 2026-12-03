@@ -452,11 +452,11 @@ struct DockAgentsSectionTests {
         #expect(!DockAgentsFormatting.isPauseReminderDue(.running, now: Self.now))
 
         #expect(DockAgentsFormatting.pauseSentence(before, now: Self.now)
-            == "Agents paused for 44 min: 9 agents frozen, until you resume.")
+            == "Paused 44 min · 9 agents · until you resume")
         #expect(DockAgentsFormatting.pauseSentence(after, now: Self.now)
-            == "Agents still paused after 45 min: 9 agents frozen. Resume when you are ready.")
+            == "Still paused 45 min · 9 agents · resume when you are ready")
         #expect(DockAgentsFormatting.pauseSentence(timed, now: Self.now)
-            == "Agents paused for 3 hr: 9 agents frozen; resumes in 10 min.")
+            == "Paused 3 hr · 9 agents · resumes in 10 min")
     }
 
     @Test
@@ -473,7 +473,7 @@ struct DockAgentsSectionTests {
         #expect(DockAgentsFormatting.pauseTime(overdue, now: Self.now)?.full == "resuming")
         #expect(DockAgentsFormatting.pauseTime(.running, now: Self.now) == nil)
         #expect(DockAgentsFormatting.pauseSentence(.paused(since: Self.now, resumesAt: nil, agentCount: 1),
-                                                   now: Self.now)?.contains("1 agent frozen") == true)
+                                                   now: Self.now)?.contains("· 1 agent ·") == true)
     }
 
     @Test
@@ -482,10 +482,10 @@ struct DockAgentsSectionTests {
         var clock = Self.now
         view.now = { clock }
         view.snapshot.agents = Self.summary(pause: .paused(since: Self.now, resumesAt: nil, agentCount: 9))
-        #expect((view.accessibilityValue() as? String)?.contains("Agents paused for under a minute") == true)
+        #expect((view.accessibilityValue() as? String)?.contains("Paused under a minute") == true)
         clock = Self.now.addingTimeInterval(AgentPauseDuration.reminderAfter + 120)
         view.refreshDescription()
-        #expect((view.accessibilityValue() as? String)?.contains("Agents still paused after 47 min") == true)
+        #expect((view.accessibilityValue() as? String)?.contains("Still paused 47 min") == true)
     }
 
     // MARK: - Hover previews
@@ -537,6 +537,36 @@ struct DockAgentsSectionTests {
     }
 
     @Test
+    func `attention words are state nouns`() {
+        #expect(DockAgentsFormatting.stateWord(.needsAnswer) == "question")
+        #expect(DockAgentsFormatting.stateWord(.needsApproval) == "approval")
+        #expect(DockAgentsFormatting.stateWord(.failed) == "failed")
+        #expect(DockAgentsFormatting.stateWord(.stopped) == "stopped")
+    }
+
+    @Test
+    func `the plus N row says need you only when every hidden item does, like the spoken count`() {
+        let view = Self.view(tiles: 6, agents: Self.summary())
+        let failed = Self.agent(.claude, .failed, workspace: "Gamma Workspace")
+        let waiting = view.moreRowText(count: 2, hidden: Self.busy, fitting: 500)
+        let mixed = view.moreRowText(count: 3, hidden: Self.busy + [failed], fitting: 500)
+        #expect(waiting.string == "+2 more need you")
+        #expect(mixed.string == "+3 more need attention")
+        #expect(DockAgentsFormatting.moreCount(for: Self.busy + [failed]) == "3 more need attention")
+        // Any hidden item that needs the user still colours the count.
+        #expect(mixed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .systemOrange)
+        let ended = view.moreRowText(count: 1, hidden: [failed], fitting: 500)
+        #expect(ended.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .secondaryLabelColor)
+    }
+
+    @Test
+    func `the header gives the active count in the rows' own word`() {
+        let view = Self.view(tiles: 6, agents: Self.summary(attention: Self.busy))
+        #expect(view.headerActiveText(Self.summary(attention: Self.busy)).string == "7 active")
+        #expect(view.headerActiveText(Self.summary(active: 140)).string == "99+ active")
+    }
+
+    @Test
     func `the workspace label skips a project name that repeats the workspace`() {
         func label(_ name: String, _ project: String) -> String {
             DockAgentsFormatting.workspaceLabel(OrcaWorkspaceRef(
@@ -552,7 +582,7 @@ struct DockAgentsSectionTests {
     func `row words and kinds are short and never empty for attention states`() {
         for state in [OrcaAgentState.needsAnswer, .needsApproval, .failed, .stopped] {
             #expect(!DockAgentsFormatting.stateWord(state).isEmpty)
-            #expect(DockAgentsFormatting.stateWord(state).count <= 7)
+            #expect(DockAgentsFormatting.stateWord(state).count <= 8)
         }
         #expect(DockAgentsFormatting.kindName(.other) == "Agent")
         #expect(DockAgentsFormatting.shortDuration(30) == "<1m")

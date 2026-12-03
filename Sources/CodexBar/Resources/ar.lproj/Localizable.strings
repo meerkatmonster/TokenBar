@@ -2987,7 +2987,7 @@
 "dock_orca_not_installed" = "Orca غير مثبّت على هذا الـ Mac.";
 "dock_orca_agents_footer" = "يقرأ Token Bar حالات الوكلاء من Orca على هذا الـ Mac. لا يقرأ أبدًا الطلبات أو الردود ولا يرسل أي شيء إلى أي مكان. يجمّد «إيقاف جميع الوكلاء مؤقتًا» الوكلاء لتحرير المعالج فورًا؛ وتُحرَّر الذاكرة حين يحتاج إليها الـ Mac.";
 "dock_agents_quit_title" = "هل تريد استئناف وكلاء Orca قبل الإنهاء؟";
-"dock_agents_quit_message" = "بعض وكلاء Orca متوقفون مؤقتًا. إذا أبقيتهم متوقفين، فسيظلون مجمّدين حتى تفتح Token Bar مجددًا وتستأنفهم.";
+"dock_agents_quit_message" = "بعض وكلاء Orca متوقفون مؤقتًا. إذا أبقيتهم متوقفين، فسيبقون كذلك حتى تفتح Token Bar مجددًا وتستأنفهم.";
 "dock_agents_quit_resume" = "استئناف وإنهاء";
 "dock_agents_quit_keep" = "الإبقاء متوقفًا والإنهاء";
 "dock_agents_quit_cancel" = "إلغاء";
@@ -2999,7 +2999,7 @@
 "dock_agents_kind_other" = "وكيل";
 "dock_agents_kind_worker" = "عامل %@";
 "dock_agents_kind_in_terminal" = "%@ في الطرفية";
-"dock_agents_word_asks" = "يسأل";
+"dock_agents_word_asks" = "سؤال";
 "dock_agents_word_approve" = "موافقة";
 "dock_agents_word_failed" = "فشل";
 "dock_agents_word_stopped" = "متوقف";
@@ -3036,13 +3036,11 @@
 "dock_agents_header_problem" = "مشكلة";
 "dock_agents_header_pausing" = "جارٍ الإيقاف…";
 "dock_agents_header_resuming" = "جارٍ الاستئناف…";
+"dock_agents_header_active_count" = "%@ نشط";
 "dock_agents_row_active" = "نشط";
-"dock_agents_row_now" = "الآن";
 "dock_agents_row_peak_today" = "ذروة اليوم";
 "dock_agents_row_peak" = "الذروة";
-"dock_agents_row_peak_short" = "ذروة";
-"dock_agents_row_frozen" = "مجمّد";
-"dock_agents_row_agents_frozen" = "وكلاء مجمّدون";
+"dock_agents_row_agents_frozen" = "وكلاء";
 "dock_agents_row_paused" = "متوقف";
 "dock_agents_row_still_paused" = "ما زال متوقفًا";
 "dock_agents_row_paused_for" = "متوقف منذ";
@@ -3064,9 +3062,9 @@
 "dock_agents_resuming_sentence" = "جارٍ استئناف الوكلاء…";
 "dock_agents_resumes_in" = "يُستأنف خلال %@";
 "dock_agents_resuming_now" = "يُستأنف الآن";
-"dock_agents_paused_timed_sentence" = "الوكلاء متوقفون منذ %1$@: %2$@؛ %3$@.";
-"dock_agents_paused_reminder_sentence" = "ما زال الوكلاء متوقفين بعد %1$@: %2$@. استأنفهم عندما تكون جاهزًا.";
-"dock_agents_paused_untimed_sentence" = "الوكلاء متوقفون منذ %1$@: %2$@، حتى تستأنفهم.";
+"dock_agents_paused_timed_sentence" = "متوقف مؤقتًا %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "ما زال متوقفًا %1$@ · %2$@ · استأنف عندما تكون جاهزًا";
+"dock_agents_paused_untimed_sentence" = "متوقف مؤقتًا %1$@ · %2$@ · حتى تستأنف";
 "dock_agents_counts_peak" = "%1$@، الذروة اليوم %2$d.";
 "dock_agents_counts" = "%@.";
 "dock_agents_not_installed_sentence" = "Orca غير مثبّت.";

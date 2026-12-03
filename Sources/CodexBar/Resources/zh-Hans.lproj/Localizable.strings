@@ -2975,7 +2975,7 @@
 "dock_orca_not_installed" = "此 Mac 上未安装 Orca。";
 "dock_orca_agents_footer" = "Token Bar 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会冻结代理，立即释放 CPU；内存会在 Mac 需要时释放。";
 "dock_agents_quit_title" = "退出前恢复 Orca 代理吗？";
-"dock_agents_quit_message" = "部分 Orca 代理已暂停。如果保持暂停，它们会一直处于冻结状态，直到你再次打开 Token Bar 并恢复它们。";
+"dock_agents_quit_message" = "部分 Orca 代理已暂停。如果保持暂停，它们会一直如此，直到你再次打开 Token Bar 并恢复它们。";
 "dock_agents_quit_resume" = "恢复并退出";
 "dock_agents_quit_keep" = "保持暂停并退出";
 "dock_agents_quit_cancel" = "取消";
@@ -2988,7 +2988,7 @@
 "dock_agents_kind_worker" = "%@ 工作者";
 "dock_agents_kind_in_terminal" = "终端中的 %@";
 "dock_agents_word_asks" = "提问";
-"dock_agents_word_approve" = "待批准";
+"dock_agents_word_approve" = "审批";
 "dock_agents_word_failed" = "失败";
 "dock_agents_word_stopped" = "已停止";
 "dock_agents_state_asks" = "正在提问";
@@ -3024,13 +3024,11 @@
 "dock_agents_header_problem" = "出错";
 "dock_agents_header_pausing" = "正在暂停…";
 "dock_agents_header_resuming" = "正在恢复…";
+"dock_agents_header_active_count" = "%@ 活跃";
 "dock_agents_row_active" = "活跃";
-"dock_agents_row_now" = "当前";
 "dock_agents_row_peak_today" = "今日峰值";
 "dock_agents_row_peak" = "峰值";
-"dock_agents_row_peak_short" = "峰";
-"dock_agents_row_frozen" = "已冻结";
-"dock_agents_row_agents_frozen" = "代理已冻结";
+"dock_agents_row_agents_frozen" = "代理";
 "dock_agents_row_paused" = "已暂停";
 "dock_agents_row_still_paused" = "仍在暂停";
 "dock_agents_row_paused_for" = "已暂停";
@@ -3052,9 +3050,9 @@
 "dock_agents_resuming_sentence" = "正在恢复代理…";
 "dock_agents_resumes_in" = "%@后恢复";
 "dock_agents_resuming_now" = "即将恢复";
-"dock_agents_paused_timed_sentence" = "代理已暂停 %1$@：%2$@；%3$@。";
-"dock_agents_paused_reminder_sentence" = "已过 %1$@，代理仍在暂停：%2$@。准备好后再恢复。";
-"dock_agents_paused_untimed_sentence" = "代理已暂停 %1$@：%2$@，直到你恢复。";
+"dock_agents_paused_timed_sentence" = "已暂停 %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "仍在暂停 %1$@ · %2$@ · 准备好后再恢复";
+"dock_agents_paused_untimed_sentence" = "已暂停 %1$@ · %2$@ · 直到你恢复";
 "dock_agents_counts_peak" = "%1$@，今日峰值 %2$d。";
 "dock_agents_counts" = "%@。";
 "dock_agents_not_installed_sentence" = "未安装 Orca。";

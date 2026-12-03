@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d عامل منجمد</string>
+      <string>%d عامل</string>
       <key>other</key>
-      <string>%d عامل منجمد</string>
+      <string>%d عامل</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d Agent angehalten</string>
+      <string>%d Agent</string>
       <key>other</key>
-      <string>%d Agenten angehalten</string>
+      <string>%d Agenten</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

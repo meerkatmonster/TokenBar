@@ -2987,7 +2987,7 @@
 "dock_orca_not_installed" = "Orca روی این Mac نصب نیست.";
 "dock_orca_agents_footer" = "Token Bar وضعیت عامل‌ها را از Orca روی این Mac می‌خواند. هرگز درخواست‌ها یا پاسخ‌ها را نمی‌خواند و چیزی به جایی نمی‌فرستد. «توقف موقت همهٔ عامل‌ها» عامل‌ها را منجمد می‌کند تا پردازنده فوراً آزاد شود؛ حافظه هر وقت Mac نیاز داشته باشد آزاد می‌شود.";
 "dock_agents_quit_title" = "پیش از خروج، عامل‌های Orca ادامه پیدا کنند؟";
-"dock_agents_quit_message" = "برخی عامل‌های Orca موقتاً متوقف شده‌اند. اگر متوقف بمانند، تا وقتی Token Bar را دوباره باز کنید و ادامه‌شان دهید منجمد می‌مانند.";
+"dock_agents_quit_message" = "برخی عامل‌های Orca موقتاً متوقف شده‌اند. اگر متوقف بمانند، تا وقتی Token Bar را دوباره باز کنید و ادامه‌شان دهید همین‌طور می‌مانند.";
 "dock_agents_quit_resume" = "ادامه و خروج";
 "dock_agents_quit_keep" = "متوقف بماند و خروج";
 "dock_agents_quit_cancel" = "لغو";
@@ -3036,13 +3036,11 @@
 "dock_agents_header_problem" = "مشکل";
 "dock_agents_header_pausing" = "در حال مکث…";
 "dock_agents_header_resuming" = "در حال ادامه…";
+"dock_agents_header_active_count" = "%@ فعال";
 "dock_agents_row_active" = "فعال";
-"dock_agents_row_now" = "اکنون";
 "dock_agents_row_peak_today" = "اوج امروز";
 "dock_agents_row_peak" = "اوج";
-"dock_agents_row_peak_short" = "اوج";
-"dock_agents_row_frozen" = "منجمد";
-"dock_agents_row_agents_frozen" = "عامل منجمد";
+"dock_agents_row_agents_frozen" = "عامل";
 "dock_agents_row_paused" = "مکث";
 "dock_agents_row_still_paused" = "هنوز مکث";
 "dock_agents_row_paused_for" = "مکث از";
@@ -3064,9 +3062,9 @@
 "dock_agents_resuming_sentence" = "در حال ادامهٔ عامل‌ها…";
 "dock_agents_resumes_in" = "%@ دیگر ادامه می‌یابد";
 "dock_agents_resuming_now" = "اکنون ادامه می‌یابد";
-"dock_agents_paused_timed_sentence" = "عامل‌ها %1$@ است مکث شده‌اند: %2$@؛ %3$@.";
-"dock_agents_paused_reminder_sentence" = "عامل‌ها پس از %1$@ هنوز مکث هستند: %2$@. هر وقت آماده بودید ادامه دهید.";
-"dock_agents_paused_untimed_sentence" = "عامل‌ها %1$@ است مکث شده‌اند: %2$@، تا وقتی ادامه دهید.";
+"dock_agents_paused_timed_sentence" = "مکث %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "هنوز مکث %1$@ · %2$@ · هر وقت آماده بودید ادامه دهید";
+"dock_agents_paused_untimed_sentence" = "مکث %1$@ · %2$@ · تا وقتی ادامه دهید";
 "dock_agents_counts_peak" = "%1$@، اوج امروز %2$d.";
 "dock_agents_counts" = "%@.";
 "dock_agents_not_installed_sentence" = "Orca نصب نیست.";

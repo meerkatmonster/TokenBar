@@ -152,9 +152,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d axente conxelado</string>
+      <string>%d axente</string>
       <key>other</key>
-      <string>%d axentes conxelados</string>
+      <string>%d axentes</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

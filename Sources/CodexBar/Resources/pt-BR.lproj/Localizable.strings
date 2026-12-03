@@ -2983,7 +2983,7 @@
 "dock_orca_not_installed" = "O Orca não está instalado neste Mac.";
 "dock_orca_agents_footer" = "O Token Bar lê o estado dos agentes do Orca neste Mac. Ele nunca lê prompts ou respostas e não envia nada para lugar nenhum. Pausar todos os agentes congela os agentes para liberar a CPU na hora; a memória é liberada quando o Mac precisa dela.";
 "dock_agents_quit_title" = "Retomar os agentes do Orca antes de encerrar?";
-"dock_agents_quit_message" = "Alguns agentes do Orca estão pausados. Se continuarem pausados, ficarão congelados até você abrir o Token Bar de novo e retomá-los.";
+"dock_agents_quit_message" = "Alguns agentes do Orca estão pausados. Se continuarem pausados, ficarão assim até você abrir o Token Bar de novo e retomá-los.";
 "dock_agents_quit_resume" = "Retomar e encerrar";
 "dock_agents_quit_keep" = "Manter pausados e encerrar";
 "dock_agents_quit_cancel" = "Cancelar";
@@ -2996,7 +2996,7 @@
 "dock_agents_kind_worker" = "Worker do %@";
 "dock_agents_kind_in_terminal" = "%@ em um terminal";
 "dock_agents_word_asks" = "pergunta";
-"dock_agents_word_approve" = "aprovar";
+"dock_agents_word_approve" = "aprovação";
 "dock_agents_word_failed" = "falhou";
 "dock_agents_word_stopped" = "parado";
 "dock_agents_state_asks" = "faz uma pergunta";
@@ -3032,13 +3032,11 @@
 "dock_agents_header_problem" = "Problema";
 "dock_agents_header_pausing" = "Pausando…";
 "dock_agents_header_resuming" = "Retomando…";
+"dock_agents_header_active_count" = "%@ ativos";
 "dock_agents_row_active" = "ativos";
-"dock_agents_row_now" = "agora";
 "dock_agents_row_peak_today" = "pico hoje";
 "dock_agents_row_peak" = "pico";
-"dock_agents_row_peak_short" = "máx";
-"dock_agents_row_frozen" = "congelados";
-"dock_agents_row_agents_frozen" = "agentes congelados";
+"dock_agents_row_agents_frozen" = "agentes";
 "dock_agents_row_paused" = "pausado";
 "dock_agents_row_still_paused" = "ainda pausado";
 "dock_agents_row_paused_for" = "pausado há";
@@ -3060,9 +3058,9 @@
 "dock_agents_resuming_sentence" = "Retomando agentes…";
 "dock_agents_resumes_in" = "volta em %@";
 "dock_agents_resuming_now" = "retomando agora";
-"dock_agents_paused_timed_sentence" = "Agentes pausados há %1$@: %2$@; %3$@.";
-"dock_agents_paused_reminder_sentence" = "Agentes ainda pausados após %1$@: %2$@. Retome quando quiser.";
-"dock_agents_paused_untimed_sentence" = "Agentes pausados há %1$@: %2$@, até você retomar.";
+"dock_agents_paused_timed_sentence" = "Pausado há %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "Ainda pausado há %1$@ · %2$@ · retome quando quiser";
+"dock_agents_paused_untimed_sentence" = "Pausado há %1$@ · %2$@ · até você retomar";
 "dock_agents_counts_peak" = "%1$@, pico de %2$d hoje.";
 "dock_agents_counts" = "%@.";
 "dock_agents_not_installed_sentence" = "O Orca não está instalado.";

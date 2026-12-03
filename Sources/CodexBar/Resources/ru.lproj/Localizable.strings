@@ -2984,7 +2984,7 @@
 "dock_orca_not_installed" = "Orca не установлена на этом Mac.";
 "dock_orca_agents_footer" = "Token Bar считывает состояние агентов из Orca на этом Mac. Он никогда не читает запросы или ответы и ничего никуда не отправляет. «Приостановить всех агентов» замораживает агентов и сразу освобождает процессор; память освобождается, когда она нужна Mac.";
 "dock_agents_quit_title" = "Возобновить агентов Orca перед выходом?";
-"dock_agents_quit_message" = "Некоторые агенты Orca приостановлены. Если оставить их приостановленными, они будут заморожены, пока вы снова не откроете Token Bar и не возобновите их.";
+"dock_agents_quit_message" = "Некоторые агенты Orca приостановлены. Если оставить их приостановленными, они останутся такими, пока вы снова не откроете Token Bar и не возобновите их.";
 "dock_agents_quit_resume" = "Возобновить и выйти";
 "dock_agents_quit_keep" = "Оставить на паузе и выйти";
 "dock_agents_quit_cancel" = "Отмена";
@@ -2997,7 +2997,7 @@
 "dock_agents_kind_worker" = "Воркер %@";
 "dock_agents_kind_in_terminal" = "%@ в терминале";
 "dock_agents_word_asks" = "вопрос";
-"dock_agents_word_approve" = "одобрить";
+"dock_agents_word_approve" = "одобрение";
 "dock_agents_word_failed" = "сбой";
 "dock_agents_word_stopped" = "остановлен";
 "dock_agents_state_asks" = "задаёт вопрос";
@@ -3033,13 +3033,11 @@
 "dock_agents_header_problem" = "Сбой";
 "dock_agents_header_pausing" = "Пауза…";
 "dock_agents_header_resuming" = "Возобновление…";
+"dock_agents_header_active_count" = "активны: %@";
 "dock_agents_row_active" = "активны";
-"dock_agents_row_now" = "сейчас";
 "dock_agents_row_peak_today" = "пик сегодня";
 "dock_agents_row_peak" = "пик";
-"dock_agents_row_peak_short" = "пик";
-"dock_agents_row_frozen" = "заморожены";
-"dock_agents_row_agents_frozen" = "агенты заморожены";
+"dock_agents_row_agents_frozen" = "агенты";
 "dock_agents_row_paused" = "пауза";
 "dock_agents_row_still_paused" = "всё ещё пауза";
 "dock_agents_row_paused_for" = "на паузе";
@@ -3061,9 +3059,9 @@
 "dock_agents_resuming_sentence" = "Агенты возобновляются…";
 "dock_agents_resumes_in" = "продолжит через %@";
 "dock_agents_resuming_now" = "продолжает сейчас";
-"dock_agents_paused_timed_sentence" = "Агенты на паузе %1$@: %2$@; %3$@.";
-"dock_agents_paused_reminder_sentence" = "Агенты всё ещё на паузе спустя %1$@: %2$@. Возобновите, когда будете готовы.";
-"dock_agents_paused_untimed_sentence" = "Агенты на паузе %1$@: %2$@, пока вы не возобновите.";
+"dock_agents_paused_timed_sentence" = "Пауза %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "Всё ещё пауза %1$@ · %2$@ · возобновите, когда будете готовы";
+"dock_agents_paused_untimed_sentence" = "Пауза %1$@ · %2$@ · до возобновления";
 "dock_agents_counts_peak" = "%1$@, пик сегодня — %2$d.";
 "dock_agents_counts" = "%@.";
 "dock_agents_not_installed_sentence" = "Orca не установлен.";

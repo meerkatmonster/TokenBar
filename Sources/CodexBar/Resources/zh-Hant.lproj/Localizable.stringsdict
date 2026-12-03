@@ -140,7 +140,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>other</key>
-      <string>%d 個代理已凍結</string>
+      <string>%d 個代理</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

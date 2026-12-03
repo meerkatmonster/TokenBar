@@ -140,7 +140,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>other</key>
-      <string>%d tác tử đóng băng</string>
+      <string>%d tác tử</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

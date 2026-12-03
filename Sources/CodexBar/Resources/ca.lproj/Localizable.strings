@@ -2985,7 +2985,7 @@
 "dock_orca_not_installed" = "Orca no està instal·lat en aquest Mac.";
 "dock_orca_agents_footer" = "Token Bar llegeix l'estat dels agents d'Orca en aquest Mac. Mai no llegeix les peticions ni les respostes i no envia res enlloc. Pausa tots els agents congela els agents per alliberar la CPU a l'instant; la memòria s'allibera quan el Mac la necessita.";
 "dock_agents_quit_title" = "Vols reprendre els agents d'Orca abans de sortir?";
-"dock_agents_quit_message" = "Alguns agents d'Orca estan en pausa. Si els mantens en pausa, es quedaran congelats fins que tornis a obrir Token Bar i els reprenguis.";
+"dock_agents_quit_message" = "Alguns agents d'Orca estan en pausa. Si els mantens en pausa, continuaran així fins que tornis a obrir Token Bar i els reprenguis.";
 "dock_agents_quit_resume" = "Reprèn i surt";
 "dock_agents_quit_keep" = "Mantén en pausa i surt";
 "dock_agents_quit_cancel" = "Cancel·la";
@@ -2998,7 +2998,7 @@
 "dock_agents_kind_worker" = "Worker de %@";
 "dock_agents_kind_in_terminal" = "%@ en un terminal";
 "dock_agents_word_asks" = "pregunta";
-"dock_agents_word_approve" = "aprova";
+"dock_agents_word_approve" = "aprovació";
 "dock_agents_word_failed" = "ha fallat";
 "dock_agents_word_stopped" = "aturat";
 "dock_agents_state_asks" = "fa una pregunta";
@@ -3034,13 +3034,11 @@
 "dock_agents_header_problem" = "Problema";
 "dock_agents_header_pausing" = "Pausant…";
 "dock_agents_header_resuming" = "Reprenent…";
+"dock_agents_header_active_count" = "%@ actius";
 "dock_agents_row_active" = "actius";
-"dock_agents_row_now" = "ara";
 "dock_agents_row_peak_today" = "màxim avui";
 "dock_agents_row_peak" = "màxim";
-"dock_agents_row_peak_short" = "màx";
-"dock_agents_row_frozen" = "congelats";
-"dock_agents_row_agents_frozen" = "agents congelats";
+"dock_agents_row_agents_frozen" = "agents";
 "dock_agents_row_paused" = "en pausa";
 "dock_agents_row_still_paused" = "encara en pausa";
 "dock_agents_row_paused_for" = "en pausa fa";
@@ -3062,9 +3060,9 @@
 "dock_agents_resuming_sentence" = "Reprenent els agents…";
 "dock_agents_resumes_in" = "es reprèn en %@";
 "dock_agents_resuming_now" = "es reprèn ara";
-"dock_agents_paused_timed_sentence" = "Agents en pausa des de fa %1$@: %2$@; %3$@.";
-"dock_agents_paused_reminder_sentence" = "Els agents continuen en pausa després de %1$@: %2$@. Reprèn-los quan vulguis.";
-"dock_agents_paused_untimed_sentence" = "Agents en pausa des de fa %1$@: %2$@, fins que els reprenguis.";
+"dock_agents_paused_timed_sentence" = "En pausa %1$@ · %2$@ · %3$@";
+"dock_agents_paused_reminder_sentence" = "Encara en pausa %1$@ · %2$@ · reprèn quan vulguis";
+"dock_agents_paused_untimed_sentence" = "En pausa %1$@ · %2$@ · fins que reprenguis";
 "dock_agents_counts_peak" = "%1$@, màxim de %2$d avui.";
 "dock_agents_counts" = "%@.";
 "dock_agents_not_installed_sentence" = "Orca no està instal·lat.";

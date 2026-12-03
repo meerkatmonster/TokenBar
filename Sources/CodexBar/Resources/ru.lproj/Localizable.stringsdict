@@ -188,13 +188,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>one</key>
-      <string>%d агент заморожен</string>
+      <string>%d агент</string>
       <key>few</key>
-      <string>%d агента заморожены</string>
+      <string>%d агента</string>
       <key>many</key>
-      <string>%d агентов заморожены</string>
+      <string>%d агентов</string>
       <key>other</key>
-      <string>%d агента заморожены</string>
+      <string>%d агента</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>

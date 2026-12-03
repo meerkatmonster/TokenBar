@@ -414,8 +414,7 @@ extension DockUsageContentView {
             switch content {
             case .active:
                 let dot = style == .narrow ? self.drawnUrgentColor(for: summary) : nil
-                var label = DockAgentsText.string(
-                    style == .narrow ? "dock_agents_row_now" : "dock_agents_row_active")
+                var label = DockAgentsText.string("dock_agents_row_active")
                 var labelColor = NSColor.secondaryLabelColor
                 if case .failed = summary.pause, inner.header == nil {
                     // No header at this size to say a pause went wrong, so the row marks it.
@@ -432,8 +431,8 @@ extension DockUsageContentView {
             case .peak:
                 self.drawAgentsCountRow(
                     in: row,
-                    labels: ((style == .narrow ? [] : ["dock_agents_row_peak_today"])
-                        + ["dock_agents_row_peak", "dock_agents_row_peak_short"]).map(DockAgentsText.string),
+                    labels: ((style == .narrow ? [] : ["dock_agents_row_peak_today"]) + ["dock_agents_row_peak"])
+                        .map(DockAgentsText.string),
                     value: summary.status == .formatChanged && summary.peakToday == 0 ? nil : "\(summary.peakToday)",
                     color: .secondaryLabelColor,
                     dot: nil)
@@ -544,55 +543,33 @@ extension DockUsageContentView {
         let titleText = self.headerText(title, color: titleColor)
         self.drawClipped(titleText, at: origin, maxX: trailing)
 
-        // With attention rows below, the header carries the counts the rows gave up.
-        guard style == .full, showsCounts else { return }
-        let start = header.minX + titleText.size().width + 5 * scale
-        let contents = inner.rowContents
-        let showsActive = !contents.contains(.active)
-        let showsPeak = !contents.contains(.peak) && summary.peakToday > 0
-        guard showsActive || showsPeak else { return }
-        let active = self.agentsCountText(summary.activeCount, summary: summary) ?? "–"
-        var candidates: [NSAttributedString] = []
-        if showsActive, showsPeak {
-            // A bare second number would read as a ratio; without room for "pk", the peak goes.
-            let short = DockAgentsText.string("dock_agents_row_peak_short")
-            candidates.append(self.headerCounts(active: active, peak: "\(short)\u{2009}\(summary.peakToday)"))
-        }
-        if showsActive {
-            candidates.append(self.headerCounts(active: active, peak: nil))
-        } else {
-            let short = DockAgentsText.string("dock_agents_row_peak_short")
-            candidates.append(self.headerCounts(active: nil, peak: "\(short) \(summary.peakToday)"))
-        }
-        guard let fitting = candidates.first(where: { $0.size().width <= trailing - start }) else { return }
-        fitting.draw(at: CGPoint(x: trailing - fitting.size().width, y: header.minY))
+        // With attention rows in its place, the header carries the active count the rows gave up. The peak stays in
+        // the hover preview and the Agents menu.
+        guard style == .full, showsCounts, !inner.rowContents.contains(.active) else { return }
+        let count = self.headerActiveText(summary)
+        guard count.size().width <= trailing - header.minX - titleText.size().width - 5 * scale else { return }
+        count.draw(at: CGPoint(x: trailing - count.size().width, y: header.minY))
     }
 
     private var headerDigitFont: NSFont {
         NSFont.monospacedDigitSystemFont(ofSize: 7.5 * self.metrics.scale, weight: .semibold)
     }
 
-    /// "7 · pk 12" in the header: the active count in the label colour, the peak secondary.
-    private func headerCounts(active: String?, peak: String?) -> NSAttributedString {
+    /// "7 active" for the header: the count bold in the label colour, the word secondary.
+    func headerActiveText(_ summary: DockAgentsSummary) -> NSAttributedString {
+        let count = self.agentsCountText(summary.activeCount, summary: summary) ?? "–"
         let font = self.headerDigitFont
-        let text = NSMutableAttributedString()
-        if let active {
-            text.append(NSAttributedString(string: active, attributes: [
+        let phrase = DockAgentsText.format("dock_agents_header_active_count", count)
+        let text = NSMutableAttributedString(string: phrase, attributes: [
+            .font: font,
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        let range = (phrase as NSString).range(of: count)
+        if range.location != NSNotFound {
+            text.addAttributes([
                 .font: Self.roundedDigitFont(ofSize: font.pointSize * 1.12, weight: .bold),
                 .foregroundColor: NSColor.labelColor,
-            ]))
-        }
-        if let peak {
-            if active != nil {
-                text.append(NSAttributedString(string: "\u{2009}·\u{2009}", attributes: [
-                    .font: font,
-                    .foregroundColor: NSColor.tertiaryLabelColor,
-                ]))
-            }
-            text.append(NSAttributedString(string: peak, attributes: [
-                .font: font,
-                .foregroundColor: NSColor.secondaryLabelColor,
-            ]))
+            ], range: range)
         }
         return text
     }
@@ -697,10 +674,17 @@ extension DockUsageContentView {
         let wordFont = self.neutralAttentionAccents
             ? NSFont.systemFont(ofSize: self.agentsWordFont.pointSize, weight: .bold)
             : self.agentsWordFont
-        let word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color, font: wordFont)
-        let wordX = textArea.maxX - word.size().width
         let kindX = dotRect.maxX + 3 * scale
-        word.draw(at: CGPoint(x: max(kindX, wordX), y: baselineY))
+        var word = self.agentsSmallText(DockAgentsFormatting.stateWord(agent.state), color: color, font: wordFont)
+        // A long word in a narrow side column shrinks to stay inside the section.
+        let room = textArea.maxX - kindX
+        if word.size().width > room {
+            let size = wordFont.pointSize * room / word.size().width
+            word = self.agentsSmallText(word.string, color: color, font: NSFont.systemFont(
+                ofSize: (size * 2).rounded(.down) / 2, weight: self.neutralAttentionAccents ? .bold : .semibold))
+        }
+        let wordX = textArea.maxX - word.size().width
+        word.draw(at: CGPoint(x: wordX, y: baselineY))
 
         let kind = self.agentsSmallText(DockAgentsFormatting.kindName(agent.kind), color: .labelColor, font: font)
         if kind.size().width <= wordX - 3 * scale - kindX {
@@ -708,33 +692,38 @@ extension DockUsageContentView {
         }
     }
 
-    /// "+N more need you", shortened to "+N more" and "+N" when the row is narrow.
     private func drawMoreRow(count: Int, hidden: [OrcaAgent], in row: CGRect) {
-        let scale = self.metrics.scale
         let textArea = self.agentsTextArea(for: row)
         let font = self.agentsLabelFont
-        let needsYou = hidden.contains(where: \.state.needsUser)
-        let countColor: NSColor = needsYou ? (self.neutralAttentionAccents ? .labelColor : .systemOrange)
+        self.moreRowText(count: count, hidden: hidden, fitting: textArea.width)
+            .draw(at: CGPoint(x: textArea.minX, y: textArea.midY - font.capHeight / 2 + font.descender))
+    }
+
+    /// "+N more need you", shortened to "+N more" and "+N" when the row is narrow. The words say "need you" only
+    /// when every hidden item does, as the hover text and VoiceOver do; the orange "+N" marks that any of them does.
+    func moreRowText(count: Int, hidden: [OrcaAgent], fitting width: CGFloat) -> NSAttributedString {
+        let scale = self.metrics.scale
+        let countColor: NSColor = hidden.contains(where: \.state.needsUser)
+            ? (self.neutralAttentionAccents ? .labelColor : .systemOrange)
             : .secondaryLabelColor
         let more = DockAgentsText.string("dock_agents_row_more")
-        let verb = DockAgentsText.string(needsYou ? "dock_agents_row_need_you" : "dock_agents_row_need_attention")
+        let verb = DockAgentsText.string(
+            hidden.allSatisfy(\.state.needsUser) ? "dock_agents_row_need_you" : "dock_agents_row_need_attention")
         let candidates = [" \(more) \(verb)", " \(more)", ""].map { rest -> NSAttributedString in
             let text = NSMutableAttributedString(string: "+\(count)", attributes: [
                 .font: self.agentsWordFont,
                 .foregroundColor: countColor,
             ])
             text.append(NSAttributedString(string: rest, attributes: [
-                .font: font,
+                .font: self.agentsLabelFont,
                 .foregroundColor: NSColor.secondaryLabelColor,
             ]))
             return text
         }
-        let text = candidates.first { $0.size().width <= textArea.width - 1 * scale }
-            ?? candidates[candidates.count - 1]
-        text.draw(at: CGPoint(x: textArea.minX, y: textArea.midY - font.capHeight / 2 + font.descender))
+        return candidates.first { $0.size().width <= width - 1 * scale } ?? candidates[candidates.count - 1]
     }
 
-    /// While paused: how many agents are frozen, with the time on the left when the header has no room for it.
+    /// While paused: how many agents are paused, with the time on the left when the header has no room for it.
     private func drawFrozenRow(
         in row: CGRect,
         style: DockAgentsStyle,
@@ -746,7 +735,6 @@ extension DockUsageContentView {
         guard case let .paused(_, _, agentCount) = summary.pause else { return }
         let labels: [String]
         let time = DockAgentsFormatting.pauseTime(summary.pause, now: now)?.short
-        let frozen = DockAgentsText.string("dock_agents_row_frozen")
         if !hasHeader {
             // No PAUSED header at this size: the row says it, and says "still paused" once the reminder is due.
             let paused = DockAgentsText.string("dock_agents_row_paused")
@@ -754,9 +742,9 @@ extension DockUsageContentView {
                 ? [DockAgentsText.string("dock_agents_row_still_paused"), paused] : [paused]
             labels = (words + [time ?? ""]).filter { !$0.isEmpty }
         } else if style == .full || !showsTime {
-            labels = [DockAgentsText.string("dock_agents_row_agents_frozen"), frozen]
+            labels = [DockAgentsText.string("dock_agents_row_agents_frozen")]
         } else {
-            labels = [time ?? "", frozen].filter { !$0.isEmpty }
+            labels = [time ?? ""]
         }
         self.drawAgentsCountRow(
             in: row,

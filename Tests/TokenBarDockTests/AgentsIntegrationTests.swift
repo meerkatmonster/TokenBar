@@ -278,8 +278,8 @@ struct AgentsIntegrationTests {
     func `the text catalog speaks English until the app installs its tables`() {
         DockAgentsText.install(lookup: nil, locale: nil)
         #expect(DockAgentsText.string("dock_agents_menu_resume_all") == "Resume All Agents")
-        #expect(DockAgentsText.plural("dock_agents_frozen_count", count: 1) == "1 agent frozen")
-        #expect(DockAgentsText.plural("dock_agents_frozen_count", count: 4) == "4 agents frozen")
+        #expect(DockAgentsText.plural("dock_agents_frozen_count", count: 1) == "1 agent")
+        #expect(DockAgentsText.plural("dock_agents_frozen_count", count: 4) == "4 agents")
         #expect(DockAgentsFormatting.wordDuration(65 * 60) == "1 hr 5 min")
         #expect(DockAgentsFormatting.wordDuration(2 * 86400) == "2 days")
         #expect(AgentPauseMenu.title(for: .minutes(90)) == "Pause for 90 Minutes")

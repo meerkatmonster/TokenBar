@@ -140,7 +140,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>d</string>
       <key>other</key>
-      <string>%d agen dibekukan</string>
+      <string>%d agen</string>
     </dict>
   </dict>
   <key>dock_agents_paused_count</key>
