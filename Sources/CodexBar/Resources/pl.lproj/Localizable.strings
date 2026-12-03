@@ -2940,6 +2940,8 @@
 "dock_full_screen_subtitle" = "Dock chowa się w pełnoekranowych przestrzeniach (Spaces), a panele też, chyba że ta opcja jest włączona.";
 "dock_section_appearance" = "Wygląd";
 "dock_appearance_footer" = "„Czytelny” utrzymuje panele w standardowym rozmiarze Docka, nawet gdy sam Dock jest ustawiony na mniejszy.";
+"dock_window_short" = "Krótki";
+"dock_window_long" = "Długi";
 "dock_widget_hidden_no_room" = "Na razie ukryty — w Docku brak miejsca";
 "dock_widget_higher_priority" = "Wyższy priorytet";
 "dock_widget_lower_priority" = "Niższy priorytet";

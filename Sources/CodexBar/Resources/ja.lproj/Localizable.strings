@@ -2937,6 +2937,8 @@
 "dock_full_screen_subtitle" = "フルスクリーンの操作スペースではDockが隠れます。この設定がオンでない限り、パネルも隠れます。";
 "dock_section_appearance" = "外観";
 "dock_appearance_footer" = "「読みやすさ優先」では、Dock自体を小さく設定していても、パネルを標準のDockサイズに保ちます。";
+"dock_window_short" = "短期";
+"dock_window_long" = "長期";
 "dock_widget_hidden_no_room" = "一時的に非表示 — Dockに空きがありません";
 "dock_widget_higher_priority" = "優先度を上げる";
 "dock_widget_lower_priority" = "優先度を下げる";

@@ -96,6 +96,10 @@ public struct DockProviderUsage: Identifiable {
     /// The provider's own names for its two windows, such as "Session" or "Balance". Nil means session and weekly.
     public var sessionName: String?
     public var weeklyName: String?
+    /// What the hover text and VoiceOver call this row's window, as written, when its half's title does not name it:
+    /// "spend", "weekly (Fable)". Nil uses the title.
+    public var sessionSpokenName: String?
+    public var weeklySpokenName: String?
 
     public init(
         id: String,
@@ -107,7 +111,9 @@ public struct DockProviderUsage: Identifiable {
         isStale: Bool = false,
         updatedAt: Date? = nil,
         sessionName: String? = nil,
-        weeklyName: String? = nil)
+        weeklyName: String? = nil,
+        sessionSpokenName: String? = nil,
+        weeklySpokenName: String? = nil)
     {
         self.id = id
         self.name = name
@@ -119,6 +125,8 @@ public struct DockProviderUsage: Identifiable {
         self.updatedAt = updatedAt
         self.sessionName = sessionName
         self.weeklyName = weeklyName
+        self.sessionSpokenName = sessionSpokenName
+        self.weeklySpokenName = weeklySpokenName
     }
 
     /// Whether the row should look out of date: the last refresh failed, or the figures are older than
@@ -277,7 +285,8 @@ public enum DockUsageFormatting {
                 switch provider.cell(kind, now: now) {
                 case let .measured(window):
                     let value = window.displayPercent(showsUsed: snapshot.showsUsed)
-                    var text = "\(title.lowercased()) \(Int(value.rounded()))% \(suffix)"
+                    let spoken = kind == .session ? provider.sessionSpokenName : provider.weeklySpokenName
+                    var text = "\(spoken ?? title.lowercased()) \(Int(value.rounded()))% \(suffix)"
                     if let resetsAt = window.resetsAt {
                         text += " (\(Self.resetDescription(at: resetsAt, now: now)))"
                     }

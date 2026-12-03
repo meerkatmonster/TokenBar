@@ -2942,6 +2942,8 @@
 "dock_full_screen_subtitle" = "The Dock hides in full-screen Spaces, and so do the panels unless this is on.";
 "dock_section_appearance" = "Appearance";
 "dock_appearance_footer" = "Readable keeps the panels at standard Dock size even when the Dock itself is set smaller.";
+"dock_window_short" = "Short";
+"dock_window_long" = "Long";
 "dock_widget_hidden_no_room" = "Hidden for now — the Dock has no room";
 "dock_widget_higher_priority" = "Higher priority";
 "dock_widget_lower_priority" = "Lower priority";

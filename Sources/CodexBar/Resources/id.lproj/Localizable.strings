@@ -2939,6 +2939,8 @@
 "dock_full_screen_subtitle" = "Dock disembunyikan di Spaces layar penuh, begitu juga panel kecuali opsi ini aktif.";
 "dock_section_appearance" = "Tampilan";
 "dock_appearance_footer" = "“Mudah dibaca” menjaga panel tetap berukuran Dock standar meskipun Dock sendiri diatur lebih kecil.";
+"dock_window_short" = "Pendek";
+"dock_window_long" = "Panjang";
 "dock_widget_hidden_no_room" = "Disembunyikan untuk sementara — Dock tidak punya ruang";
 "dock_widget_higher_priority" = "Prioritas lebih tinggi";
 "dock_widget_lower_priority" = "Prioritas lebih rendah";

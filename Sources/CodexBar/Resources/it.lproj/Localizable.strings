@@ -2941,6 +2941,8 @@
 "dock_full_screen_subtitle" = "Il Dock si nasconde negli spazi a tutto schermo, e così anche i pannelli, a meno che questa opzione sia attiva.";
 "dock_section_appearance" = "Aspetto";
 "dock_appearance_footer" = "«Leggibile» mantiene i pannelli alla dimensione standard del Dock anche quando il Dock stesso è impostato più piccolo.";
+"dock_window_short" = "Breve";
+"dock_window_long" = "Lungo";
 "dock_widget_hidden_no_room" = "Nascosto per ora: il Dock non ha spazio";
 "dock_widget_higher_priority" = "Priorità più alta";
 "dock_widget_lower_priority" = "Priorità più bassa";

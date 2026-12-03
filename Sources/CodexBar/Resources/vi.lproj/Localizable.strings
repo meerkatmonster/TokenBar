@@ -2938,6 +2938,8 @@
 "dock_full_screen_subtitle" = "Dock ẩn trong các Spaces toàn màn hình, và các bảng cũng vậy trừ khi tùy chọn này được bật.";
 "dock_section_appearance" = "Giao diện";
 "dock_appearance_footer" = "“Dễ đọc” giữ các bảng ở kích thước Dock tiêu chuẩn ngay cả khi bản thân Dock được đặt nhỏ hơn.";
+"dock_window_short" = "Ngắn hạn";
+"dock_window_long" = "Dài hạn";
 "dock_widget_hidden_no_room" = "Tạm ẩn — Dock không còn chỗ";
 "dock_widget_higher_priority" = "Ưu tiên cao hơn";
 "dock_widget_lower_priority" = "Ưu tiên thấp hơn";

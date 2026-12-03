@@ -2939,6 +2939,8 @@
 "dock_full_screen_subtitle" = "Dock จะซ่อนใน Spaces แบบเต็มหน้าจอ และแผงก็จะซ่อนด้วยเว้นแต่จะเปิดตัวเลือกนี้";
 "dock_section_appearance" = "ลักษณะที่ปรากฏ";
 "dock_appearance_footer" = "“อ่านง่าย” จะคงแผงไว้ที่ขนาด Dock มาตรฐาน แม้จะตั้งค่า Dock ให้เล็กลง";
+"dock_window_short" = "ระยะสั้น";
+"dock_window_long" = "ระยะยาว";
 "dock_widget_hidden_no_room" = "ซ่อนไว้ชั่วคราว — Dock ไม่มีพื้นที่";
 "dock_widget_higher_priority" = "ความสำคัญสูงขึ้น";
 "dock_widget_lower_priority" = "ความสำคัญต่ำลง";

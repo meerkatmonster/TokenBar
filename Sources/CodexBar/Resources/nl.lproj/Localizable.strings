@@ -2934,6 +2934,8 @@
 "dock_full_screen_subtitle" = "Het Dock verdwijnt in schermvullende Spaces, en de panelen ook, tenzij dit aanstaat.";
 "dock_section_appearance" = "Weergave";
 "dock_appearance_footer" = "‘Leesbaar’ houdt de panelen op de standaardgrootte van het Dock, ook als het Dock zelf kleiner is ingesteld.";
+"dock_window_short" = "Kort";
+"dock_window_long" = "Lang";
 "dock_widget_hidden_no_room" = "Voorlopig verborgen — er is geen ruimte in het Dock";
 "dock_widget_higher_priority" = "Hogere prioriteit";
 "dock_widget_lower_priority" = "Lagere prioriteit";

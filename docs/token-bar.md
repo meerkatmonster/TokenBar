@@ -12,9 +12,10 @@ Token Bar is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keep
 two floating panels beside the macOS Dock:
 
 - **Usage panel** (after the Dock by default): each provider's shorter quota window on the left and its longer
-  one on the right, one row per provider. The halves are titled with the providers' own window names (Session
-  and Weekly for most), or Primary and Secondary when the providers shown name them differently. Clicking it
-  opens CodexBar's own usage menu above the panel. A row dims when its provider's last refresh failed or its
+  one on the right, one row per provider. Each half is titled with the window name most rows share (Session
+  and Weekly for most), or Short and Long when no name has more than half; the tooltip and VoiceOver then name
+  a row's own window ("spend", "balance"). Clicking it opens CodexBar's own usage menu above the panel. A row
+  dims when its provider's last refresh failed or its
   figures are more than ten minutes old; the tooltip and the accessibility value say how old they are
   ("Updated 3 min ago", "Out of date: updated 19 min ago"). A reset time that has already passed shows as
   "reset" rather than a countdown until the next refresh brings new figures.
@@ -40,6 +41,10 @@ two floating panels beside the macOS Dock:
   [verified Ultra accounts](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), which have no
   five-hour limit; Claude's sentence says so. The words are in `DockUsageText.catalog` and every locale's
   `dock_usage_no_*` keys.
+
+  **A week known only per model.** When a provider reports neither of its two windows but does report Claude's
+  model-scoped weekly ones, the most constrained of those is drawn as the week, as upstream's menu bar metric
+  does, and the tooltip names it ("weekly (Fable) 92% left").
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
   volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
   grows, the lowest-ranked widgets hide first.
@@ -75,6 +80,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
+| `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
 | `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
 | `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |

@@ -2941,6 +2941,8 @@
 "dock_full_screen_subtitle" = "يختفي Dock في مساحات ملء الشاشة، وكذلك اللوحات ما لم يكن هذا الخيار مفعّلًا.";
 "dock_section_appearance" = "المظهر";
 "dock_appearance_footer" = "يُبقي خيار «سهل القراءة» اللوحات بحجم Dock القياسي حتى عند ضبط Dock نفسه على حجم أصغر.";
+"dock_window_short" = "قصير";
+"dock_window_long" = "طويل";
 "dock_widget_hidden_no_room" = "مخفية حاليًا — لا توجد مساحة في Dock";
 "dock_widget_higher_priority" = "أولوية أعلى";
 "dock_widget_lower_priority" = "أولوية أدنى";

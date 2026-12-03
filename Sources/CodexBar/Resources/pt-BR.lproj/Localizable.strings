@@ -2937,6 +2937,8 @@
 "dock_full_screen_subtitle" = "O Dock se oculta nos Spaces em tela cheia, e os painéis também, a menos que esta opção esteja ativada.";
 "dock_section_appearance" = "Aparência";
 "dock_appearance_footer" = "“Legível” mantém os painéis no tamanho padrão do Dock mesmo quando o próprio Dock está configurado menor.";
+"dock_window_short" = "Curto";
+"dock_window_long" = "Longo";
 "dock_widget_hidden_no_room" = "Oculto por enquanto — o Dock está sem espaço";
 "dock_widget_higher_priority" = "Prioridade maior";
 "dock_widget_lower_priority" = "Prioridade menor";

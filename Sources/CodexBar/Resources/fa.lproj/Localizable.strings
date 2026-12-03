@@ -2941,6 +2941,8 @@
 "dock_full_screen_subtitle" = "Dock در فضاهای تمام‌صفحه پنهان می‌شود و پانل‌ها هم، مگر اینکه این گزینه روشن باشد.";
 "dock_section_appearance" = "ظاهر";
 "dock_appearance_footer" = "گزینهٔ «خوانا» پانل‌ها را حتی وقتی خود Dock کوچک‌تر تنظیم شده، در اندازهٔ استاندارد Dock نگه می‌دارد.";
+"dock_window_short" = "کوتاه";
+"dock_window_long" = "بلند";
 "dock_widget_hidden_no_room" = "فعلاً پنهان — Dock جا ندارد";
 "dock_widget_higher_priority" = "اولویت بالاتر";
 "dock_widget_lower_priority" = "اولویت پایین‌تر";

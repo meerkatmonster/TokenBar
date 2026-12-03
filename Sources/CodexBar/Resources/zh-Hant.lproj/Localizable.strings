@@ -2915,6 +2915,8 @@
 "dock_full_screen_subtitle" = "Dock 會在全螢幕空間中隱藏，除非開啟此選項，否則面板也會隱藏。";
 "dock_section_appearance" = "外觀";
 "dock_appearance_footer" = "「易讀」會讓面板維持標準 Dock 大小，即使 Dock 本身設得較小。";
+"dock_window_short" = "短期";
+"dock_window_long" = "長期";
 "dock_widget_hidden_no_room" = "暫時隱藏——Dock 沒有空間";
 "dock_widget_higher_priority" = "提高優先順序";
 "dock_widget_lower_priority" = "降低優先順序";

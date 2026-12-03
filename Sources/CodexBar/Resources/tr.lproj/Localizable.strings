@@ -2940,6 +2940,8 @@
 "dock_full_screen_subtitle" = "Dock tam ekran alanlarda gizlenir; bu seçenek açık değilse paneller de gizlenir.";
 "dock_section_appearance" = "Görünüm";
 "dock_appearance_footer" = "“Okunaklı”, Dock daha küçük ayarlanmış olsa bile panelleri standart Dock boyutunda tutar.";
+"dock_window_short" = "Kısa";
+"dock_window_long" = "Uzun";
 "dock_widget_hidden_no_room" = "Şimdilik gizli — Dock’ta yer yok";
 "dock_widget_higher_priority" = "Daha yüksek öncelik";
 "dock_widget_lower_priority" = "Daha düşük öncelik";

@@ -2929,6 +2929,8 @@
 "dock_full_screen_subtitle" = "程序坞在全屏空间中会隐藏，除非打开此选项，否则面板也会隐藏。";
 "dock_section_appearance" = "外观";
 "dock_appearance_footer" = "“易读”会让面板保持标准程序坞大小，即使程序坞本身设得更小。";
+"dock_window_short" = "短期";
+"dock_window_long" = "长期";
 "dock_widget_hidden_no_room" = "暂时隐藏——程序坞没有空间";
 "dock_widget_higher_priority" = "提高优先级";
 "dock_widget_lower_priority" = "降低优先级";

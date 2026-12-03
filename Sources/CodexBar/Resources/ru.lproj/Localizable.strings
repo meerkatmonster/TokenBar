@@ -2938,6 +2938,8 @@
 "dock_full_screen_subtitle" = "В полноэкранных пространствах Dock скрывается, и панели тоже, если этот параметр не включён.";
 "dock_section_appearance" = "Оформление";
 "dock_appearance_footer" = "«Читаемый» сохраняет панели в стандартном размере Dock, даже если сам Dock уменьшен.";
+"dock_window_short" = "Короткий";
+"dock_window_long" = "Длинный";
 "dock_widget_hidden_no_room" = "Пока скрыт — в Dock нет места";
 "dock_widget_higher_priority" = "Выше приоритет";
 "dock_widget_lower_priority" = "Ниже приоритет";

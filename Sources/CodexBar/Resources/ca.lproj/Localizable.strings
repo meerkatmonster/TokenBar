@@ -2939,6 +2939,8 @@
 "dock_full_screen_subtitle" = "El Dock s’amaga als espais a pantalla completa, i els taulers també, tret que això estigui activat.";
 "dock_section_appearance" = "Aparença";
 "dock_appearance_footer" = "«Llegible» manté els taulers a la mida estàndard del Dock fins i tot quan el mateix Dock és més petit.";
+"dock_window_short" = "Curt";
+"dock_window_long" = "Llarg";
 "dock_widget_hidden_no_room" = "Amagat de moment: el Dock no té espai";
 "dock_widget_higher_priority" = "Més prioritat";
 "dock_widget_lower_priority" = "Menys prioritat";

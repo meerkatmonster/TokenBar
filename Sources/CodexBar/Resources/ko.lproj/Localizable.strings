@@ -2905,6 +2905,8 @@
 "dock_full_screen_subtitle" = "전체 화면 Space에서는 Dock이 숨겨지며, 이 옵션을 켜지 않으면 패널도 숨겨집니다.";
 "dock_section_appearance" = "모양";
 "dock_appearance_footer" = "‘읽기 쉽게’는 Dock 자체를 더 작게 설정해도 패널을 표준 Dock 크기로 유지합니다.";
+"dock_window_short" = "단기";
+"dock_window_long" = "장기";
 "dock_widget_hidden_no_room" = "지금은 숨겨짐 — Dock에 공간이 없음";
 "dock_widget_higher_priority" = "우선순위 높이기";
 "dock_widget_lower_priority" = "우선순위 낮추기";

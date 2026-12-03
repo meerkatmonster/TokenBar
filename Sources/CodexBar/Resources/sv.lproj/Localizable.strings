@@ -2936,6 +2936,8 @@
 "dock_full_screen_subtitle" = "Dock döljs i helskärmsskrivbord, och panelerna också om inte det här är på.";
 "dock_section_appearance" = "Utseende";
 "dock_appearance_footer" = "”Läsbar” behåller panelerna i standardstorlek för Dock även när själva Dock är inställd mindre.";
+"dock_window_short" = "Kort";
+"dock_window_long" = "Lång";
 "dock_widget_hidden_no_room" = "Dold just nu – Dock har inget utrymme";
 "dock_widget_higher_priority" = "Högre prioritet";
 "dock_widget_lower_priority" = "Lägre prioritet";

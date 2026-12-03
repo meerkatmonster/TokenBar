@@ -458,8 +458,7 @@ final class TokenBarDockCoordinator {
     }
 
     private func makeUsageSnapshot() -> DockPanelSnapshot {
-        typealias LabeledRow = (usage: DockProviderUsage, primaryLabel: String, secondaryLabel: String)
-        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> LabeledRow? in
+        let rows = self.store.enabledProvidersForDisplay().compactMap { instanceID -> TokenBarUsageRow? in
             // Only first-party providers have window metadata in this panel.
             guard let provider = instanceID.firstPartyProvider else { return nil }
             let snapshot = self.store.menuBarSnapshot(for: instanceID)
@@ -467,37 +466,20 @@ final class TokenBarDockCoordinator {
             let metadata = self.store.metadata(for: provider)
             let labels = snapshot.map { descriptor.presentation.rateWindowLabels(metadata: metadata, snapshot: $0) }
             let color = descriptor.branding.color
-            let primaryLabel = labels?.primary ?? metadata.sessionLabel
-            let secondaryLabel = labels?.secondary ?? metadata.weeklyLabel
-            let usage = DockProviderUsage(
+            return TokenBarUsageRow(
                 id: instanceID.rawValue,
                 name: metadata.displayName,
                 tint: NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1),
                 icon: ProviderBrandIcon.image(for: provider),
-                session: Self.window(from: snapshot?.primary),
-                weekly: Self.window(from: snapshot?.secondary),
+                snapshot: snapshot,
                 isStale: self.store.isStale(provider: provider),
-                updatedAt: snapshot?.updatedAt,
-                sessionName: primaryLabel,
-                weeklyName: secondaryLabel)
-            return (usage, primaryLabel, secondaryLabel)
+                sessionLabel: labels?.primary ?? metadata.sessionLabel,
+                weeklyLabel: labels?.secondary ?? metadata.weeklyLabel)
         }
-        return DockPanelSnapshot(
-            providers: rows.map(\.usage),
+        return TokenBarUsageRow.panelSnapshot(
+            rows,
             showsUsed: self.settings.usageBarsShowUsed,
-            sessionTitle: Self.sharedWindowTitle(rows.map(\.primaryLabel), fallback: "Primary"),
-            weeklyTitle: Self.sharedWindowTitle(rows.map(\.secondaryLabel), fallback: "Secondary"),
             agents: self.agents.summary)
-    }
-
-    private static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
-        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return fallback }
-        return first
-    }
-
-    private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
-        guard let measured = rateWindow?.measured else { return nil }
-        return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
     }
 
     /// Opens CodexBar's full usage menu above the panel, exactly as the menu bar icon would.
@@ -693,5 +675,74 @@ final class TokenBarDockCoordinator {
             self?.statusController?.quit()
         })
         return menu
+    }
+}
+
+/// One provider's figures as the store holds them, and how they become a row of the usage panel. Apart from the
+/// coordinator so the mapping can be tested without a store.
+@MainActor
+struct TokenBarUsageRow {
+    let id: String
+    let name: String
+    let tint: NSColor
+    let icon: NSImage?
+    let snapshot: UsageSnapshot?
+    let isStale: Bool
+    /// The provider's own names for its two windows, such as "Session" or "Balance".
+    let sessionLabel: String
+    let weeklyLabel: String
+
+    /// The whole panel. A half is titled with the window name most rows share, else "Short" or "Long"; a row whose
+    /// window is called something else is named in the hover text.
+    static func panelSnapshot(
+        _ rows: [TokenBarUsageRow],
+        showsUsed: Bool,
+        agents: DockAgentsSummary?) -> DockPanelSnapshot
+    {
+        let sessionTitle = self.sharedWindowTitle(rows.map(\.sessionLabel), fallback: L("dock_window_short"))
+        let weeklyTitle = self.sharedWindowTitle(rows.map(\.weeklyLabel), fallback: L("dock_window_long"))
+        return DockPanelSnapshot(
+            providers: rows.map { $0.usage(sessionTitle: sessionTitle, weeklyTitle: weeklyTitle) },
+            showsUsed: showsUsed,
+            sessionTitle: sessionTitle,
+            weeklyTitle: weeklyTitle,
+            agents: agents)
+    }
+
+    /// The name more than half of the rows use, else `fallback`.
+    static func sharedWindowTitle(_ labels: [String], fallback: String) -> String {
+        let counts = Dictionary(labels.map { ($0, 1) }, uniquingKeysWith: +)
+        return counts.first { $0.value * 2 > labels.count }?.key ?? fallback
+    }
+
+    private func usage(sessionTitle: String, weeklyTitle: String) -> DockProviderUsage {
+        let session = Self.window(from: self.snapshot?.primary)
+        var weekly = Self.window(from: self.snapshot?.secondary)
+        var weeklySpokenName = self.weeklyLabel == weeklyTitle ? nil : self.weeklyLabel.lowercased()
+        // With neither regular window (Claude can leave out its all-models week), the most constrained
+        // model-scoped week stands in, as in upstream's menu bar metric, and the hover text names the model.
+        if session == nil, weekly == nil, let scoped = self.snapshot?.claudeScopedWeeklyWindow {
+            weekly = Self.window(from: scoped.window)
+            let model = AccountMenuLayoutPlanner.shortLabel(forWindowTitle: scoped.title)
+            weeklySpokenName = "\(self.weeklyLabel.lowercased()) (\(model))"
+        }
+        return DockProviderUsage(
+            id: self.id,
+            name: self.name,
+            tint: self.tint,
+            icon: self.icon,
+            session: session,
+            weekly: weekly,
+            isStale: self.isStale,
+            updatedAt: self.snapshot?.updatedAt,
+            sessionName: self.sessionLabel,
+            weeklyName: self.weeklyLabel,
+            sessionSpokenName: self.sessionLabel == sessionTitle ? nil : self.sessionLabel.lowercased(),
+            weeklySpokenName: weeklySpokenName)
+    }
+
+    private static func window(from rateWindow: RateWindow?) -> DockUsageWindow? {
+        guard let measured = rateWindow?.measured else { return nil }
+        return DockUsageWindow(percentLeft: measured.remainingPercent, resetsAt: measured.resetsAt)
     }
 }
