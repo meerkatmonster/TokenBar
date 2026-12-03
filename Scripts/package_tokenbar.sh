@@ -9,12 +9,21 @@
 # Everything happens in a stage under .build; the previous output is replaced only after the
 # staged bundle passes signature, Info.plist, and entitlement checks.
 # It also embeds TokenBarPauseHelper in Contents/Helpers, signed with the same identity: the crash helper that
-# resumes paused Orca agents if Token Bar dies while they are frozen.
+# resumes paused Orca agents if Token Bar dies while they are frozen, and puts Token Bar's own icon
+# (Resources/TokenBar/AppIcon/TokenBar.icns) in place of both of upstream's icons.
+#
+# An identity with a Team ID (Apple Development or Developer ID Application) signs with the Hardened Runtime,
+# a secure timestamp and the entitlements in docs/token-bar.md, nested code first. A teamless identity (the
+# self-signed "Token Bar Dev", or ad-hoc) signs without the Hardened Runtime, as before.
 #
 #   Scripts/package_tokenbar.sh [debug|release]      (default: release)
 #
 # Environment:
 #   TOKENBAR_IDENTITY        exact name or SHA-1 fingerprint (default: "Token Bar Dev"; "-" for ad-hoc)
+#   TOKENBAR_TEAM_ID         the identity's Team ID; read from its certificate when unset, and must agree with it
+#   TOKENBAR_TIMESTAMP       1 (default) requests a secure timestamp (network) when a Team ID signs; 0 skips it
+#   TOKENBAR_NOTARIZE        1 notarizes and staples before publishing; 0 (default). Developer ID only; see below
+#   TOKENBAR_NOTARY_PROFILE  notarytool keychain profile for TOKENBAR_NOTARIZE=1 (from `notarytool store-credentials`)
 #   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar); not under com.steipete,
 #                            and one containing ".debug" gets the debug app group, as AppGroupSupport does
 #   TOKENBAR_GROUP_PREFIX    app-group fallback prefix for teamless signatures (default: TOKENBAR01)
@@ -40,6 +49,11 @@ BUILD="${TOKENBAR_BUILD-1}"
 SKIP_BUILD="${TOKENBAR_SKIP_BUILD:-0}"
 SOURCE_APP="${TOKENBAR_INPUT_APP-$ROOT/CodexBar.app}"
 OUTPUT="$ROOT/Token Bar.app"
+TEAM_ID_OVERRIDE="${TOKENBAR_TEAM_ID-}"
+TIMESTAMP="${TOKENBAR_TIMESTAMP:-1}"
+NOTARIZE="${TOKENBAR_NOTARIZE:-0}"
+NOTARY_PROFILE="${TOKENBAR_NOTARY_PROFILE-}"
+ICON_SOURCE="$ROOT/Resources/TokenBar/AppIcon/TokenBar.icns"
 
 # Every component starts with a letter, as bundle identifiers and defaults domains expect.
 bundle_pattern='^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
@@ -56,6 +70,12 @@ bundle_id_lower=$(printf '%s' "$BUNDLE_ID" | tr '[:upper:]' '[:lower:]')
 [[ "$VERSION" =~ $version_pattern ]] || die "Invalid TOKENBAR_VERSION (expected 1 to 3 dot-separated decimal components)."
 [[ "$BUILD" =~ $version_pattern ]] || die "Invalid TOKENBAR_BUILD (expected 1 to 3 dot-separated decimal components)."
 [[ "$SKIP_BUILD" == 0 || "$SKIP_BUILD" == 1 ]] || die "Invalid TOKENBAR_SKIP_BUILD (expected 0 or 1)."
+[[ -z "$TEAM_ID_OVERRIDE" || "$TEAM_ID_OVERRIDE" =~ $prefix_pattern ]] ||
+  die "Invalid TOKENBAR_TEAM_ID (expected 10 uppercase ASCII letters or digits)."
+[[ "$TIMESTAMP" == 0 || "$TIMESTAMP" == 1 ]] || die "Invalid TOKENBAR_TIMESTAMP (expected 0 or 1)."
+[[ "$NOTARIZE" == 0 || "$NOTARIZE" == 1 ]] || die "Invalid TOKENBAR_NOTARIZE (expected 0 or 1)."
+[[ -f "$ICON_SOURCE" && ! -L "$ICON_SOURCE" ]] ||
+  die "Missing Token Bar's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
 [[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
 if [[ "$SKIP_BUILD" == 1 && $# -eq 1 ]]; then
   printf 'Note: TOKENBAR_SKIP_BUILD=1 reuses the input bundle as built; the %s argument is not used.\n' "$CONF" >&2
@@ -63,11 +83,11 @@ fi
 
 resolve_identity() {
   if [[ "$IDENTITY" == "-" ]]; then
-    printf '%s\n' -
+    printf '%s\t%s\n' - -
     return
   fi
 
-  local identities line fingerprint name annotation selected="" unusable=""
+  local identities line fingerprint name annotation selected="" selected_name="" unusable=""
   local fingerprint_pattern='^[[:xdigit:]]{40}$'
   local identity_pattern='^[[:space:]]*[0-9]+\)[[:space:]]+([[:xdigit:]]{40})[[:space:]]+"([^"]+)"([[:space:]]+\(([^)]*)\))?[[:space:]]*$'
   local requested_hash
@@ -94,13 +114,121 @@ resolve_identity() {
     [[ -z "$selected" || "$selected" == "$fingerprint" ]] ||
       die "Ambiguous code-signing identity '$IDENTITY'; use a SHA-1 fingerprint."
     selected="$fingerprint"
+    selected_name="$name"
   done <<<"$identities"
   [[ -n "$selected" || -z "$unusable" ]] || die "Code-signing identity '$IDENTITY' cannot sign: $unusable."
   [[ -n "$selected" ]] || die "Code-signing identity not found: '$IDENTITY'."
-  printf '%s\n' "$selected"
+  printf '%s\t%s\n' "$selected" "$selected_name"
 }
 
-CODESIGN_ID=$(resolve_identity)
+# The Team ID of an Apple-issued identity is its certificate's subject OU. (The parenthesised ID in an Apple
+# Development name is the person's, not the team's.) Reads only the public certificate: no private-key use,
+# so no Keychain prompt.
+certificate_team() {
+  local name="$1" fingerprint="$2" certificates
+  certificates=$(security find-certificate -a -c "$name" -Z -p) ||
+    die "Unable to read the certificate of the code-signing identity."
+  python3 -c '
+import base64
+import re
+import sys
+
+wanted = sys.argv[1]
+current, lines, collecting, der = None, [], False, None
+for line in sys.stdin.read().splitlines():
+    match = re.match(r"^SHA-1 hash: ([0-9A-Fa-f]{40})$", line.strip())
+    if match:
+        current = match.group(1).upper()
+    elif "-----BEGIN CERTIFICATE-----" in line:
+        collecting, lines = True, []
+    elif "-----END CERTIFICATE-----" in line:
+        collecting = False
+        if current == wanted:
+            der = base64.b64decode("".join(lines))
+            break
+    elif collecting:
+        lines.append(line.strip())
+if der is None:
+    sys.exit("ERROR: The code-signing identity'"'"'s certificate was not found.")
+
+
+def element(data, start):
+    tag, length, offset = data[start], data[start + 1], start + 2
+    if length & 0x80:
+        count = length & 0x7F
+        length, offset = int.from_bytes(data[offset:offset + count], "big"), offset + count
+    return tag, offset, offset + length
+
+
+def children(data, start, end):
+    while start < end:
+        tag, content, stop = element(data, start)
+        yield tag, content, stop
+        start = stop
+
+
+_, cert_start, cert_end = element(der, 0)
+_, tbs_start, tbs_end = next(children(der, cert_start, cert_end))
+fields = [item for item in children(der, tbs_start, tbs_end) if item[0] != 0xA0]
+_, subject_start, subject_end = fields[4]  # serial, signature, issuer, validity, subject
+units = set()
+for _, set_start, set_end in children(der, subject_start, subject_end):
+    for _, pair_start, pair_end in children(der, set_start, set_end):
+        (_, oid_start, oid_end), (_, value_start, value_end) = list(children(der, pair_start, pair_end))[:2]
+        if der[oid_start:oid_end] == bytes([0x55, 0x04, 0x0B]):
+            units.add(der[value_start:value_end].decode("utf-8", "replace"))
+teams = {unit for unit in units if re.fullmatch(r"[A-Z0-9]{10}", unit)}
+if len(teams) > 1:
+    sys.exit("ERROR: The code-signing certificate names more than one Team ID.")
+print(next(iter(teams), ""))
+' "$fingerprint" <<<"$certificates" || die "Unable to read the Team ID from the code-signing certificate."
+}
+
+IFS=$'\t' read -r CODESIGN_ID IDENTITY_NAME <<<"$(resolve_identity)"
+[[ -n "$CODESIGN_ID" ]] || exit 1
+
+# Only Apple's certificate authorities issue identities with a Team ID; a self-signed certificate never has one
+# that codesign would record, whatever its subject says.
+APPLE_ISSUED=0
+case "$IDENTITY_NAME" in
+  "Developer ID Application: "* | "Apple Development: "* | "Apple Distribution: "* | "Mac Developer: "*) APPLE_ISSUED=1 ;;
+esac
+TEAM=""
+if [[ "$APPLE_ISSUED" == 1 ]]; then
+  TEAM=$(certificate_team "$IDENTITY_NAME" "$CODESIGN_ID")
+  [[ -n "$TEAM" || -n "$TEAM_ID_OVERRIDE" ]] ||
+    die "The code-signing certificate names no Team ID; set TOKENBAR_TEAM_ID to the identity's team."
+fi
+if [[ -n "$TEAM_ID_OVERRIDE" ]]; then
+  [[ "$APPLE_ISSUED" == 1 ]] ||
+    die "TOKENBAR_TEAM_ID is $TEAM_ID_OVERRIDE, but the identity has no Team ID (ad-hoc or self-signed)."
+  [[ -z "$TEAM" || "$TEAM" == "$TEAM_ID_OVERRIDE" ]] ||
+    die "TOKENBAR_TEAM_ID is $TEAM_ID_OVERRIDE, but the code-signing certificate's Team ID is $TEAM."
+  TEAM="$TEAM_ID_OVERRIDE"
+fi
+
+DEVELOPER_ID=0
+[[ "$IDENTITY_NAME" != "Developer ID Application: "* ]] || DEVELOPER_ID=1
+LOCAL_NOTE="Note: local build; not for public distribution; Gatekeeper on other Macs will block it until it is signed with Developer ID and notarized."
+if [[ "$NOTARIZE" == 1 ]]; then
+  [[ "$DEVELOPER_ID" == 1 ]] || die "TOKENBAR_NOTARIZE=1 needs a Developer ID Application identity."
+  [[ "$TIMESTAMP" == 1 ]] || die "TOKENBAR_NOTARIZE=1 needs a secure timestamp; leave TOKENBAR_TIMESTAMP at 1."
+  [[ -n "$NOTARY_PROFILE" ]] || die "TOKENBAR_NOTARIZE=1 needs TOKENBAR_NOTARY_PROFILE (a notarytool keychain profile)."
+fi
+if [[ -n "$TEAM" ]]; then
+  if [[ "$TIMESTAMP" == 1 ]]; then
+    printf 'Signing for team %s with the Hardened Runtime and a secure timestamp.\n' "$TEAM"
+  else
+    printf 'Signing for team %s with the Hardened Runtime, without a secure timestamp (TOKENBAR_TIMESTAMP=0).\n' "$TEAM"
+  fi
+else
+  printf 'Signing without a Team ID: no Hardened Runtime.\n'
+fi
+if [[ "$DEVELOPER_ID" == 0 ]]; then
+  printf '%s\n' "$LOCAL_NOTE" >&2
+elif [[ "$NOTARIZE" == 0 ]]; then
+  printf 'Note: Developer ID signature, not notarized; Gatekeeper on other Macs will block it until it is notarized (TOKENBAR_NOTARIZE=1).\n' >&2
+fi
 if [[ "$SKIP_BUILD" != "1" ]]; then
   CODEXBAR_SIGNING=adhoc APP_TEAM_ID="$GROUP_PREFIX" "$ROOT/Scripts/package_app.sh" "$CONF"
 fi
@@ -224,8 +352,15 @@ rm -f "$APP/Contents/embedded.provisionprofile"
 rm -rf "$APP/Contents/Resources/CodexBar_CodexBarWidget.bundle"
 find "$APP/Contents" -name '*Tests.bundle' -prune -exec rm -rf {} +
 
+# Token Bar's own icon replaces upstream's, in both files the app uses.
+for icon in Icon.icns Icon-classic.icns; do
+  rm -f "$APP/Contents/Resources/$icon"
+  cp "$ICON_SOURCE" "$APP/Contents/Resources/$icon"
+  chmod 644 "$APP/Contents/Resources/$icon"
+done
+
 package_plists() {
-  python3 - "$1" "$APP" "$BUNDLE_ID" "$GROUP_PREFIX" "$VERSION" "$BUILD" <<'PY'
+  python3 - "$1" "$APP" "$BUNDLE_ID" "${TEAM:-$GROUP_PREFIX}" "$VERSION" "$BUILD" <<'PY'
 import os
 import plistlib
 import re
@@ -235,7 +370,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-mode, bundle, bundle_id, group_prefix, version, build = sys.argv[1:]
+mode, bundle, bundle_id, team_id, version, build = sys.argv[1:]
 app = Path(bundle).resolve(strict=True)
 info_path = app / "Contents/Info.plist"
 expected = {
@@ -245,9 +380,11 @@ expected = {
     "CFBundleShortVersionString": version,
     "CFBundleVersion": build,
     "NSHumanReadableCopyright": "Token Bar is a fork of CodexBar. © 2026 Peter Steinberger. MIT License.",
-    "CodexBarTeamID": group_prefix,
+    "CodexBarTeamID": team_id,
     "CodexBarDefaultsDomain": bundle_id,
+    "CFBundleIconFile": "Icon",
     "NSCalendarsFullAccessUsageDescription": "Token Bar shows your next calendar event beside the Dock.",
+    "NSAppleEventsUsageDescription": "Token Bar opens your terminal app to run the command you chose.",
     "SUEnableAutomaticChecks": False,
     "SUAutomaticallyUpdate": False,
     "TokenBarFeatures": True,
@@ -370,22 +507,32 @@ PY
 
 package_plists rewrite
 
-# Hardened Runtime stays off for this local package. The self-signed Token Bar Dev
-# certificate has no Team ID, so with `--options runtime` library validation makes dyld
-# refuse the embedded Sparkle framework before main ("mapping process and mapped file
-# (non-platform) have different Team IDs"). Adding com.apple.security.cs.disable-library-validation
-# lets the process start, but the runtime would then also need the calendars
-# (personal-information) and Apple Events entitlements for the calendar widget and
-# Terminal launching, and no isolated check covers that startup path. Enable it with a
-# signing identity that carries a Team ID.
-sign() { codesign --force --timestamp=none --sign "$CODESIGN_ID" "$@"; }
+# How each piece of code is signed. With a Team ID: the Hardened Runtime and, unless TOKENBAR_TIMESTAMP=0, a
+# secure timestamp. Library validation then needs every nested binary signed by the same team, which this
+# script does, so no entitlement turns it off.
+# Without a Team ID the Hardened Runtime stays off: the self-signed Token Bar Dev certificate has no Team ID,
+# and with `--options runtime` library validation makes dyld refuse the embedded Sparkle framework before
+# main ("mapping process and mapped file (non-platform) have different Team IDs").
+# Nothing is ever signed with --deep: each piece is signed on its own, nested code first.
+if [[ -n "$TEAM" ]]; then
+  SIGN_OPTIONS=(--force --options runtime)
+  if [[ "$TIMESTAMP" == 1 ]]; then
+    SIGN_OPTIONS+=(--timestamp)
+  else
+    SIGN_OPTIONS+=(--timestamp=none)
+  fi
+else
+  SIGN_OPTIONS=(--force --timestamp=none)
+fi
+sign() { codesign "${SIGN_OPTIONS[@]}" --sign "$CODESIGN_ID" "$@"; }
 
+# The signature's Team ID, or an empty line for a teamless signature.
 signature_team() {
   local description team
   description=$(codesign -dv "$1" 2>&1) || die "Unable to inspect the signature of $1."
   team=$(sed -n 's/^TeamIdentifier=//p' <<<"$description")
   if [[ "$team" == "not set" ]]; then
-    printf '%s\n' "$GROUP_PREFIX"
+    printf '\n'
   elif [[ "$team" =~ $prefix_pattern ]]; then
     printf '%s\n' "$team"
   else
@@ -393,7 +540,39 @@ signature_team() {
   fi
 }
 
-# Sign from the inside out: Sparkle's nested code, the helpers, then the app itself.
+# Any other Mach-O in Helpers or Frameworks (a future helper or loose library) is signed too, before the
+# code that contains it. A nested bundle other than Sparkle would need its own signing order, so it stops here.
+is_macho_file() {
+  local magic
+  magic=$(od -An -N4 -tx1 "$1" 2>/dev/null | tr -d ' \n')
+  case "$magic" in
+    cffaedfe | feedfacf | cefaedfe | feedface | cafebabe | bebafeca) return 0 ;;
+  esac
+  return 1
+}
+EXTRA_CODE=()
+while IFS= read -r -d '' file; do
+  case "${file#"$APP"/}" in
+    Contents/Helpers/CodexBarCLI | Contents/Helpers/CodexBarClaudeWatchdog | Contents/Helpers/TokenBarPauseHelper) continue ;;
+  esac
+  [[ ! -d "$file" ]] ||
+    die "Unexpected nested bundle ${file#"$APP"/}; package_tokenbar.sh does not know how to sign it."
+  if is_macho_file "$file"; then
+    kind=$(otool -arch all -hv "$file" | awk '$1 ~ /^MH_(MAGIC|CIGAM)/ { print $5; exit }')
+    [[ "$kind" == EXECUTE || "$kind" == DYLIB || "$kind" == BUNDLE ]] ||
+      die "Unexpected Mach-O ${file#"$APP"/} (${kind:-unreadable})."
+    EXTRA_CODE+=("$file")
+  fi
+done < <(find "$APP/Contents/Helpers" "$APP/Contents/Frameworks" \
+  -path "$SPARKLE" -prune -o \
+  \( -type d \( -name '*.framework' -o -name '*.app' -o -name '*.xpc' -o -name '*.appex' \) -print0 -prune \) -o \
+  -type f -print0 | sort -z -r)
+
+# Sign from the inside out: loose nested code, Sparkle's nested code, the helpers, then the app itself.
+for file in ${EXTRA_CODE[@]+"${EXTRA_CODE[@]}"}; do
+  printf 'Signing extra nested code: %s\n' "${file#"$APP"/}"
+  sign "$file"
+done
 while IFS= read -r target; do
   sign "$target"
 done <<<"$SPARKLE_TARGETS"
@@ -402,19 +581,29 @@ for helper in CodexBarCLI CodexBar_CodexBarCore.bundle CodexBarClaudeWatchdog; d
 done
 sign --identifier "$PAUSE_HELPER_ID" "$PAUSE_HELPER_APP"
 
-# AppGroupSupport prefers the signature's team. The CLI is already signed by the
-# chosen identity, so use its team to derive the pending app signature's group.
-TEAM=$(signature_team "$APP/Contents/Helpers/CodexBarCLI")
-GROUP_ID="$TEAM.com.steipete.codexbar"
+# The signed CLI shows the team codesign actually recorded; it must be the one the certificate named.
+SIGNED_TEAM=$(signature_team "$APP/Contents/Helpers/CodexBarCLI")
+[[ "$SIGNED_TEAM" == "$TEAM" ]] ||
+  die "The signature's Team ID (${SIGNED_TEAM:-none}) differs from the identity's (${TEAM:-none})."
+# AppGroupSupport prefers the signature's team, and falls back to CodexBarTeamID for a teamless signature.
+GROUP_ID="${TEAM:-$GROUP_PREFIX}.com.steipete.codexbar"
 if [[ "$BUNDLE_ID" == *".debug"* ]]; then
   GROUP_ID="$GROUP_ID.debug"
 fi
-python3 - "$ENTITLEMENTS" "$GROUP_ID" <<'PY'
+# With the Hardened Runtime, Calendar access (the Calendar widget) and Apple Events (opening a terminal to run
+# a command) each need their entitlement as well as the user's consent. docs/token-bar.md says why nothing
+# else is needed.
+python3 - "$ENTITLEMENTS" "$GROUP_ID" "${TEAM:+hardened}" <<'PY'
 import plistlib
 import sys
 
-with open(sys.argv[1], "wb") as handle:
-    plistlib.dump({"com.apple.security.application-groups": [sys.argv[2]]}, handle)
+path, group, hardened = sys.argv[1:]
+entitlements = {"com.apple.security.application-groups": [group]}
+if hardened:
+    entitlements["com.apple.security.automation.apple-events"] = True
+    entitlements["com.apple.security.personal-information.calendars"] = True
+with open(path, "wb") as handle:
+    plistlib.dump(entitlements, handle)
 PY
 sign --entitlements "$ENTITLEMENTS" "$APP"
 
@@ -434,19 +623,77 @@ package_plists verify
 [[ "$(signature_team "$APP")" == "$TEAM" ]] || die "App signature team differs from the signed helper's team."
 [[ "$(signature_team "$PAUSE_HELPER_APP")" == "$TEAM" ]] ||
   die "Pause helper signature team differs from the app's team."
+
+# Every piece of code carries the Hardened Runtime exactly when a Team ID signed it, and the app a secure
+# timestamp when one was asked for.
+check_runtime() {
+  local description flags
+  description=$(codesign -dv "$1" 2>&1) || die "Unable to inspect the signature of $1."
+  flags=$(sed -n 's/^CodeDirectory .*flags=0x[0-9a-fA-F]*(\([^)]*\)).*/\1/p' <<<"$description")
+  if [[ -n "$TEAM" ]]; then
+    [[ ",$flags," == *",runtime,"* ]] || die "Missing the Hardened Runtime on ${1#"$APP"/}."
+  else
+    [[ ",$flags," != *",runtime,"* ]] || die "Unexpected Hardened Runtime on ${1#"$APP"/}."
+  fi
+}
+RUNTIME_TARGETS=("$APP" "$APP/Contents/Helpers/CodexBarCLI" "$APP/Contents/Helpers/CodexBarClaudeWatchdog"
+  "$PAUSE_HELPER_APP" ${EXTRA_CODE[@]+"${EXTRA_CODE[@]}"})
+while IFS= read -r target; do
+  [[ -d "$target" ]] || RUNTIME_TARGETS+=("$target")
+done <<<"$SPARKLE_TARGETS"
+for target in "${RUNTIME_TARGETS[@]}"; do
+  check_runtime "$target"
+done
+if [[ -n "$TEAM" && "$TIMESTAMP" == 1 ]]; then
+  codesign -dv "$APP" 2>&1 | grep -q '^Timestamp=' || die "The app signature has no secure timestamp."
+  printf 'Verified the Hardened Runtime on %d pieces of code, and the secure timestamp.\n' "${#RUNTIME_TARGETS[@]}"
+elif [[ -n "$TEAM" ]]; then
+  printf 'Verified the Hardened Runtime on %d pieces of code (no timestamp requested).\n' "${#RUNTIME_TARGETS[@]}"
+fi
+
 codesign --display --entitlements - --xml "$APP" > "$STAGE/signed-entitlements.plist" 2>"$STAGE/codesign.err" ||
   die "Unable to read the signed entitlements: $(cat "$STAGE/codesign.err")"
-python3 - "$STAGE/signed-entitlements.plist" "$GROUP_ID" <<'PY'
+python3 - "$STAGE/signed-entitlements.plist" "$ENTITLEMENTS" "$GROUP_ID" <<'PY'
 import plistlib
 import sys
 
-path, group = sys.argv[1:]
+path, requested, group = sys.argv[1:]
 with open(path, "rb") as handle:
     entitlements = plistlib.load(handle)
-if entitlements != {"com.apple.security.application-groups": [group]}:
+with open(requested, "rb") as handle:
+    expected = plistlib.load(handle)
+if entitlements != expected or entitlements.get("com.apple.security.application-groups") != [group]:
     sys.exit(f"ERROR: Signed entitlements disagree with AppGroupSupport (expected {group}).")
 print(f"Verified signed app group: {group}")
+others = sorted(key for key in entitlements if key != "com.apple.security.application-groups")
+if others:
+    print(f"Verified signed entitlements: {', '.join(others)}")
 PY
+
+# Both of upstream's icons (Icon.icns, and Icon-classic.icns, which the app shows before macOS 26) are Token
+# Bar's, as sealed in the signature.
+icon_hash=$(shasum -a 256 < "$ICON_SOURCE" | cut -d' ' -f1)
+for icon in Icon.icns Icon-classic.icns; do
+  [[ -f "$APP/Contents/Resources/$icon" && ! -L "$APP/Contents/Resources/$icon" ]] ||
+    die "Missing Contents/Resources/$icon in the staged app."
+  [[ "$(shasum -a 256 < "$APP/Contents/Resources/$icon" | cut -d' ' -f1)" == "$icon_hash" ]] ||
+    die "Contents/Resources/$icon is not Token Bar's icon."
+done
+printf "Verified Token Bar's icon in Icon.icns and Icon-classic.icns (sha256 %s).\n" "${icon_hash:0:12}"
+
+# Notarization: TOKENBAR_NOTARIZE=1, Developer ID only. Off by default and not yet exercised. The credentials
+# are a notarytool keychain profile the owner creates once:
+#   xcrun notarytool store-credentials <profile> --apple-id <apple-id> --team-id <TEAMID>
+# The ticket is stapled to the staged app before it is published, and Gatekeeper's verdict is checked.
+if [[ "$NOTARIZE" == 1 ]]; then
+  ditto -c -k --keepParent "$APP" "$STAGE/TokenBar-notarize.zip"
+  xcrun notarytool submit "$STAGE/TokenBar-notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait ||
+    die "Notarization failed; read the log with: xcrun notarytool log <submission-id> --keychain-profile <profile>."
+  xcrun stapler staple "$APP" || die "Unable to staple the notarization ticket."
+  xcrun stapler validate "$APP" || die "The stapled ticket does not validate."
+  spctl -a -t exec -vv "$APP" || die "Gatekeeper rejects the notarized app."
+  printf 'Notarized and stapled.\n'
+fi
 
 # macOS can exchange two directories on the same filesystem atomically. On failure
 # the old output stays put. After an exchange the stage cleanup removes the old copy.
@@ -474,3 +721,6 @@ if rename(*paths, RENAME_EXCL) != 0:
         sys.exit(f"ERROR: Cannot replace {output}: {os.strerror(ctypes.get_errno())}")
 PY
 printf 'Created %s\n' "$OUTPUT"
+if [[ "$DEVELOPER_ID" == 0 ]]; then
+  printf '%s\n' "$LOCAL_NOTE" >&2
+fi
