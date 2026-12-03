@@ -121,7 +121,8 @@ struct TemperatureDisplayTests {
         // Seven days, today's two hot rows, and two notes.
         #expect(rows.count == 11)
         #expect(rows.contains("Fanless MacBook Airs slow down when hot."))
-        #expect(rows.last == "Recorded while the temperature widget shows.")
+        #expect(rows.last?.replacingOccurrences(of: "\n", with: " ")
+            == "Recorded only while the temperature widget is on screen.")
     }
 
     @Test

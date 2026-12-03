@@ -50,13 +50,18 @@ public enum SystemStatsMenu {
         }
 
         if let advice {
-            menu.addItem(.sectionHeader(title: "Is This Mac Enough?"))
+            // Sentence case, as Settings → Dock titles the same section.
+            menu.addItem(.sectionHeader(title: self.text("dock_widget_menu_capacity")))
             menu.addItem(self.note(advice.summary))
             // With recording off and nothing to judge from, the summary already says all there is.
             if !advice.hasNoAdviceWhileOff {
                 if advice.memory.verdict != .collecting {
-                    menu.addItem(self.note("Memory: \(advice.memory.headline)", isDetail: true))
-                    menu.addItem(self.note("Disk: \(advice.disk.headline)", isDetail: true))
+                    menu.addItem(self.note(
+                        DockWidgetText.format("dock_widget_menu_capacity_memory", advice.memory.headline),
+                        isDetail: true))
+                    menu.addItem(self.note(
+                        DockWidgetText.format("dock_widget_menu_capacity_disk", advice.disk.headline),
+                        isDetail: true))
                 } else {
                     for line in advice.memory.details {
                         menu.addItem(self.note(line, isDetail: true))
@@ -64,9 +69,10 @@ public enum SystemStatsMenu {
                 }
             }
             if let showCapacityDetails {
-                let title = advice.hasNoAdviceWhileOff
-                    ? "Turn On Recording in Settings…"
-                    : "See the Evidence in Settings…"
+                let title = self.text(
+                    advice.hasNoAdviceWhileOff
+                        ? "dock_widget_menu_turn_on_recording"
+                        : "dock_widget_menu_see_evidence")
                 menu.addItem(DockMenuItem(title: title) {
                     showCapacityDetails()
                 })
@@ -74,7 +80,7 @@ public enum SystemStatsMenu {
             menu.addItem(.separator())
         }
 
-        menu.addItem(.sectionHeader(title: "System"))
+        menu.addItem(.sectionHeader(title: self.text("dock_widget_menu_system")))
         let temperatureContext = temperature.map {
             TemperatureContext(overview: $0, unit: unit, calendar: temperatureCalendar, now: now)
         }
@@ -83,8 +89,8 @@ public enum SystemStatsMenu {
         }
 
         menu.addItem(.separator())
-        menu.addItem(self.sectionSubmenu("Top Processes by CPU", section: .topCPU))
-        menu.addItem(self.sectionSubmenu("Top Processes by Memory", section: .topMemory))
+        menu.addItem(self.sectionSubmenu(self.text("dock_widget_menu_top_cpu"), section: .topCPU))
+        menu.addItem(self.sectionSubmenu(self.text("dock_widget_menu_top_memory"), section: .topMemory))
         if let temperatureContext, temperatureContext.overview.isRecording
             || !temperatureContext.overview.history.days.isEmpty
         {
@@ -92,7 +98,7 @@ public enum SystemStatsMenu {
                 DockTemperatureText.string("dock_temp_history_title"),
                 section: .temperatureHistory))
         }
-        menu.addItem(self.sectionSubmenu("More Readings", section: .moreReadings))
+        menu.addItem(self.sectionSubmenu(self.text("dock_widget_menu_more_readings"), section: .moreReadings))
         self.fillProcessLists(of: menu, with: processes.map(ProcessList.init(processes:)) ?? .loading)
         self.fillMoreReadings(of: menu, snapshot: snapshot, unit: unit)
         if let temperatureContext {
@@ -100,7 +106,7 @@ public enum SystemStatsMenu {
         }
 
         menu.addItem(.separator())
-        menu.addItem(DockMenuItem(title: "Open Activity Monitor") {
+        menu.addItem(DockMenuItem(title: self.text("dock_widget_menu_open_activity_monitor")) {
             let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         })
@@ -131,7 +137,7 @@ public enum SystemStatsMenu {
         let readings = self.readingItems(snapshot: snapshot, unit: unit, temperature: temperatureContext)
         self.replace(.readings, in: menu, with: readings) { menu in
             // Right after the "System" header.
-            (menu.items.firstIndex { $0.isSectionHeader && $0.title == "System" } ?? -1) + 1
+            (menu.items.firstIndex { $0.isSectionHeader && $0.title == self.text("dock_widget_menu_system") } ?? -1) + 1
         }
         self.fillMoreReadings(of: menu, snapshot: snapshot, unit: unit)
         self.layOutReadOnlyItems(in: menu)
@@ -190,7 +196,8 @@ public enum SystemStatsMenu {
         temperature: TemperatureContext?)
         -> [NSMenuItem]
     {
-        let pending = "measuring…"
+        let pending = self.text("dock_widget_menu_measuring")
+        let unavailable = self.text("dock_widget_menu_unavailable")
         func sampled(_ source: SystemStatsSources) -> Bool {
             snapshot.sampledSources.contains(source)
         }
@@ -201,21 +208,26 @@ public enum SystemStatsMenu {
         } else if !sampled(.gpu) {
             items.append(self.row("GPU", pending))
         }
+        let memory = self.text("dock_widget_menu_memory")
         if let used = snapshot.memoryUsedBytes, let usage = snapshot.memoryUsage {
             items.append(self.row(
-                "Memory",
-                "\(SystemStatsFormatting.gigabytes(used)) of "
-                    + "\(SystemStatsFormatting.gigabytes(snapshot.memoryTotalBytes)) (\(Int(usage.rounded()))%)"))
+                memory,
+                DockWidgetText.format(
+                    "dock_widget_menu_amount_of_percent",
+                    SystemStatsFormatting.gigabytes(used),
+                    SystemStatsFormatting.gigabytes(snapshot.memoryTotalBytes),
+                    "\(Int(usage.rounded()))%")))
         } else {
-            items.append(self.row("Memory", sampled(.memory) ? "unavailable" : pending))
+            items.append(self.row(memory, sampled(.memory) ? unavailable : pending))
         }
         items.append(self.row(
-            "Memory pressure",
+            self.text("dock_widget_menu_memory_pressure"),
             sampled(.memory) ? self.pressureText(snapshot.memoryPressure) : pending))
+        let temperatureLabel = self.text("dock_widget_menu_temperature")
         if let hottest = snapshot.temperature {
-            items.append(self.row("Temperature", SystemStatsFormatting.temperature(hottest, unit: unit)))
+            items.append(self.row(temperatureLabel, SystemStatsFormatting.temperature(hottest, unit: unit)))
         } else {
-            items.append(self.row("Temperature", sampled(.temperature) ? "unavailable" : pending))
+            items.append(self.row(temperatureLabel, sampled(.temperature) ? unavailable : pending))
         }
         if let temperature {
             items += self.todayTemperatureRows(temperature)
@@ -226,20 +238,25 @@ public enum SystemStatsMenu {
         let up = SystemStatsFormatting.networkRate(
             snapshot.networkUpRate,
             unavailable: snapshot.isNetworkUpUnavailable) ?? pending
-        items.append(self.row("Network", "↓ \(down)  ↑ \(up)"))
+        items.append(self.row(self.text("dock_widget_menu_network"), "↓ \(down)  ↑ \(up)"))
+        let batteryLabel = self.text("dock_widget_menu_battery")
         if let battery = snapshot.battery {
             items.append(self.row(
-                "Battery",
+                batteryLabel,
                 "\(Int(battery.percent.rounded()))% · \(SystemStatsFormatting.batteryStatus(battery))"))
         } else if !sampled(.battery) {
-            items.append(self.row("Battery", pending))
+            items.append(self.row(batteryLabel, pending))
         }
+        let diskLabel = self.text("dock_widget_menu_disk_free")
         if let total = snapshot.diskTotalBytes, let available = snapshot.diskAvailableBytes {
             items.append(self.row(
-                "Disk free",
-                "\(SystemStatsFormatting.diskSize(available)) of \(SystemStatsFormatting.diskSize(total))"))
+                diskLabel,
+                DockWidgetText.format(
+                    "dock_widget_menu_amount_of",
+                    SystemStatsFormatting.diskSize(available),
+                    SystemStatsFormatting.diskSize(total))))
         } else if !sampled(.disk) {
-            items.append(self.row("Disk free", pending))
+            items.append(self.row(diskLabel, pending))
         }
         return self.tagged(items, .readings)
     }
@@ -247,35 +264,42 @@ public enum SystemStatsMenu {
     private static func fillMoreReadings(of menu: NSMenu, snapshot: SystemStatsSnapshot, unit: SystemTemperatureUnit) {
         self.fill(.moreReadings, of: menu) { submenu in
             if let user = snapshot.cpuUser, let system = snapshot.cpuSystem {
-                submenu.addItem(self.row("CPU user", "\(Int(user.rounded()))%"))
-                submenu.addItem(self.row("CPU system", "\(Int(system.rounded()))%"))
+                submenu.addItem(self.row(self.text("dock_widget_menu_cpu_user"), "\(Int(user.rounded()))%"))
+                submenu.addItem(self.row(self.text("dock_widget_menu_cpu_system"), "\(Int(system.rounded()))%"))
             }
-            if let app = snapshot.memoryAppBytes {
-                submenu.addItem(self.row("Memory: apps", SystemStatsFormatting.gigabytes(app)))
-            }
-            if let wired = snapshot.memoryWiredBytes {
-                submenu.addItem(self.row("Memory: wired", SystemStatsFormatting.gigabytes(wired)))
-            }
-            if let compressed = snapshot.memoryCompressedBytes {
-                submenu.addItem(self.row("Memory: compressed", SystemStatsFormatting.gigabytes(compressed)))
-            }
-            if let swap = snapshot.swapUsedBytes {
-                submenu.addItem(self.row("Swap used", SystemStatsFormatting.gigabytes(swap)))
+            let memory: [(String, UInt64?)] = [
+                ("dock_widget_menu_memory_apps", snapshot.memoryAppBytes),
+                ("dock_widget_menu_memory_wired", snapshot.memoryWiredBytes),
+                ("dock_widget_menu_memory_compressed", snapshot.memoryCompressedBytes),
+                ("dock_widget_menu_swap_used", snapshot.swapUsedBytes),
+            ]
+            for (key, bytes) in memory {
+                if let bytes {
+                    submenu.addItem(self.row(self.text(key), SystemStatsFormatting.gigabytes(bytes)))
+                }
             }
             if let average = snapshot.averageTemperature {
-                submenu.addItem(self.row("Chip average", SystemStatsFormatting.temperature(average, unit: unit)))
+                submenu.addItem(self.row(
+                    self.text("dock_widget_menu_chip_average"),
+                    SystemStatsFormatting.temperature(average, unit: unit)))
             }
             if let battery = snapshot.batteryTemperature {
-                submenu.addItem(self.row("Battery temperature", SystemStatsFormatting.temperature(battery, unit: unit)))
+                submenu.addItem(self.row(
+                    self.text("dock_widget_menu_battery_temperature"),
+                    SystemStatsFormatting.temperature(battery, unit: unit)))
             }
-            submenu.addItem(self.row("Thermal state", self.thermalText(snapshot.thermalState)))
+            submenu.addItem(self.row(
+                self.text("dock_widget_menu_thermal_state"),
+                self.thermalText(snapshot.thermalState)))
             if let volume = snapshot.outputVolume {
                 submenu.addItem(self.row(
-                    "Volume",
-                    snapshot.isOutputMuted ? "Muted" : "\(Int((volume * 100).rounded()))%"))
+                    self.text("dock_widget_menu_volume"),
+                    snapshot.isOutputMuted ? self.text("dock_widget_menu_muted") : "\(Int((volume * 100).rounded()))%"))
             }
             if snapshot.uptime > 0 {
-                submenu.addItem(self.row("Uptime", SystemStatsFormatting.uptime(snapshot.uptime)))
+                submenu.addItem(self.row(
+                    self.text("dock_widget_menu_uptime"),
+                    SystemStatsFormatting.uptime(snapshot.uptime)))
             }
         }
     }
@@ -351,7 +375,8 @@ public enum SystemStatsMenu {
 
     private static func fillProcessLists(of menu: NSMenu, with processes: ProcessList) {
         guard case let .top(cpu, memory) = processes else {
-            let text = processes == .loading ? "Loading…" : "Unavailable"
+            let text = self.text(
+                processes == .loading ? "dock_widget_menu_loading" : "dock_widget_menu_list_unavailable")
             for section in [Section.topCPU, .topMemory] {
                 self.fill(section, of: menu) { $0.addItem(self.row(text, "", isDetail: true)) }
             }
@@ -375,37 +400,45 @@ public enum SystemStatsMenu {
         requestAccess: (@MainActor () -> Void)?)
         -> [NSMenuItem]
     {
-        var items: [NSMenuItem] = [.sectionHeader(title: "Calendar")]
+        var items: [NSMenuItem] = [.sectionHeader(title: self.text("dock_widget_menu_calendar"))]
         switch calendar.access {
         case .granted:
             let upcoming = calendar.events.filter { $0.end > now }
             if upcoming.isEmpty {
-                items.append(self.row("No more events", "through tomorrow"))
+                items.append(self.row(
+                    text("dock_widget_strip_no_events"),
+                    text("dock_widget_strip_today_or_tomorrow")))
             }
             for event in upcoming.prefix(4) {
                 let isToday = Calendar.current.isDate(event.start, inSameDayAs: now) || event.start < now
-                let time = DockCalendarFormatting.timeRange(for: event)
-                items.append(self.row(event.title, isToday ? time : "Tomorrow, \(time)"))
+                // The same words as the widget: "Until 8:00 PM" for one in progress.
+                let time = DockCalendarFormatting.timeRange(for: event, now: now)
+                items.append(self.row(
+                    event.title,
+                    isToday ? time : DockWidgetText.format("dock_widget_menu_tomorrow_time", time)))
             }
             if upcoming.count > 4 {
-                items.append(self.row("\(upcoming.count - 4) more", "", isDetail: true))
+                items.append(self.row(
+                    DockWidgetText.format("dock_widget_menu_more_events", upcoming.count - 4),
+                    "",
+                    isDetail: true))
             }
         case .notDetermined:
-            items.append(DockMenuItem(title: "Allow Calendar Access…") {
+            items.append(DockMenuItem(title: text("dock_widget_menu_allow_calendar")) {
                 requestAccess?()
             })
         case .denied:
-            items.append(self.row("Calendar access is off", ""))
-            items.append(DockMenuItem(title: "Open Privacy Settings…") {
+            items.append(self.row(text("dock_widget_menu_calendar_off"), ""))
+            items.append(DockMenuItem(title: text("dock_widget_menu_open_privacy")) {
                 let settings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
                 if let url = URL(string: settings) {
                     NSWorkspace.shared.open(url)
                 }
             })
         case .unavailable:
-            items.append(self.row("Calendar is unavailable in this build", ""))
+            items.append(self.row(text("dock_widget_menu_calendar_unavailable"), ""))
         }
-        items.append(DockMenuItem(title: "Open Calendar") {
+        items.append(DockMenuItem(title: text("dock_widget_menu_open_calendar")) {
             let url = URL(fileURLWithPath: "/System/Applications/Calendar.app")
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         })
@@ -505,21 +538,27 @@ public enum SystemStatsMenu {
     }
 
     private static func pressureText(_ pressure: SystemMemoryPressure) -> String {
-        switch pressure {
-        case .normal: "Normal"
-        case .warning: "Elevated"
-        case .critical: "Critical"
+        let key = switch pressure {
+        case .normal: "dock_widget_menu_pressure_normal"
+        case .warning: "dock_widget_menu_pressure_elevated"
+        case .critical: "dock_widget_menu_pressure_critical"
         }
+        return self.text(key)
     }
 
     private static func thermalText(_ state: ProcessInfo.ThermalState) -> String {
-        switch state {
-        case .nominal: "Nominal"
-        case .fair: "Fair"
-        case .serious: "Serious"
-        case .critical: "Critical"
-        @unknown default: "Unknown"
+        let key = switch state {
+        case .nominal: "dock_widget_menu_thermal_nominal"
+        case .fair: "dock_widget_menu_thermal_fair"
+        case .serious: "dock_widget_menu_thermal_serious"
+        case .critical: "dock_widget_menu_thermal_critical"
+        @unknown default: "dock_widget_menu_thermal_unknown"
         }
+        return self.text(key)
+    }
+
+    private static func text(_ key: String) -> String {
+        DockWidgetText.string(key)
     }
 }
 

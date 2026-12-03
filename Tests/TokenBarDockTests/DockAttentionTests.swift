@@ -143,6 +143,44 @@ struct DockAttentionTests {
         }
     }
 
+    @Test
+    func `the resting glass keeps white at 4_5 to 1 and secondary text at 3 to 1 over a light wallpaper`() {
+        // The same measured grey as above, under the glass panels' resting shade and no highlight.
+        let glass: CGFloat = 0.58
+        let shade = DockPanelController.glassRestingShade
+        let background = Self.linear(glass * (1 - shade))
+        #expect(background <= 0.15)
+        #expect(1.05 / (background + 0.05) >= 4.5)
+        // Secondary label text on the dark glass: white at about 55%.
+        let secondary = Self.linear(glass * (1 - shade) * 0.45 + 0.55)
+        #expect((secondary + 0.05) / (background + 0.05) >= 3)
+    }
+
+    @Test
+    func `the resting shade is a floor the highlight's deeper shade replaces`() {
+        let overlay = DockAttentionOverlayView(frame: CGRect(x: 0, y: 0, width: 200, height: 60))
+        overlay.restingShade = 0.3
+        #expect(overlay.shade == 0.3)
+        #expect(overlay.layer?.sublayers?.first?.backgroundColor?.alpha == 0.3)
+        let treatment = DockAttentionTreatment.make(level: .needsYou)
+        overlay.apply(treatment, options: DockAttentionDisplayOptions(reduceMotion: true))
+        #expect(overlay.shade == treatment.shade)
+        overlay.apply(.none, options: DockAttentionDisplayOptions(reduceMotion: true))
+        #expect(overlay.shade == 0.3)
+        overlay.restingShade = 0
+        #expect(overlay.layer?.sublayers?.first?.backgroundColor?.alpha == 0)
+    }
+
+    @Test
+    func `only glass panels carry the resting shade`() {
+        let controller = Self.makeController()
+        if #available(macOS 26.0, *) {
+            #expect(controller.attentionOverlayForTesting.restingShade == DockPanelController.glassRestingShade)
+        }
+        controller.configuration.style = .dark
+        #expect(controller.attentionOverlayForTesting.restingShade == 0)
+    }
+
     // MARK: - Accessibility adjustments
 
     @Test

@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import Testing
 @testable import TokenBarDock
@@ -49,6 +49,21 @@ struct DockWidgetLayoutTests {
         let small = DockPanelMetrics(tileSize: 26)
         #expect(DockWidgetLayout.length(of: .cpu, metrics: small) == 23)
         #expect(DockWidgetLayout.length(of: .cpu, metrics: Self.metrics) == 46)
+    }
+
+    @Test
+    func `a side Dock's calendar is only its date block long`() {
+        #expect(DockWidgetLayout.length(of: .calendar, metrics: Self.metrics) == 132)
+        for edge in [DockEdge.left, .right] {
+            #expect(DockWidgetLayout.length(of: .calendar, metrics: Self.metrics, edge: edge) == 64)
+            // Only the calendar changes.
+            #expect(DockWidgetLayout.length(of: .clock, metrics: Self.metrics, edge: edge) == 68)
+            let kinds: [DockWidgetKind] = [.cpu, .calendar]
+            let room = DockWidgetLayout.length(for: kinds, metrics: Self.metrics, edge: edge)
+            #expect(room == CGFloat(46 + 10 + 64 + 24))
+            #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics, edge: edge) == kinds)
+            #expect(DockWidgetLayout.visible(kinds, availableLength: room, metrics: Self.metrics) == [.cpu])
+        }
     }
 
     @Test
@@ -243,16 +258,33 @@ struct SystemStatsSourceTests {
 
     @Test
     func `battery status says what is happening`() {
-        func status(_ percent: Double, charging: Bool, plugged: Bool, minutes: Int? = nil) -> String {
+        func status(_ percent: Double, charging: Bool, plugged: Bool, minutes: Int? = nil,
+                    style: SystemStatsFormatting.DurationStyle = .words) -> String
+        {
             SystemStatsFormatting.batteryStatus(SystemBatteryStatus(
-                percent: percent, isCharging: charging, isPluggedIn: plugged, minutesRemaining: minutes))
+                percent: percent, isCharging: charging, isPluggedIn: plugged, minutesRemaining: minutes), style: style)
         }
-        #expect(status(14, charging: false, plugged: false, minutes: 38) == "0:38 left")
+        #expect(status(14, charging: false, plugged: false, minutes: 38) == "38 min left")
+        #expect(status(14, charging: false, plugged: false, minutes: 312) == "5 hr 12 min left")
+        #expect(status(14, charging: false, plugged: false, minutes: 312, style: .compact) == "5h 12m left")
         #expect(status(14, charging: false, plugged: false) == "On battery")
-        #expect(status(60, charging: true, plugged: true, minutes: 95) == "1:35 to full")
+        #expect(status(60, charging: true, plugged: true, minutes: 95) == "1 hr 35 min to full")
+        #expect(status(60, charging: true, plugged: true, minutes: 95, style: .compact) == "1h 35m to full")
         #expect(status(60, charging: true, plugged: true) == "Charging")
         #expect(status(100, charging: false, plugged: true) == "Charged")
         #expect(status(80, charging: false, plugged: true) == "Plugged in")
+    }
+
+    @Test
+    func `durations are compact on the strip and in words elsewhere, never like a clock`() {
+        let cases: [(Int, String, String)] = [
+            (0, "0m", "0 min"), (52, "52m", "52 min"), (60, "1h", "1 hr"), (134, "2h 14m", "2 hr 14 min"),
+            (3 * 1440 + 240, "3d 4h", "3 days 4 hr"), (1440, "1d", "1 day"),
+        ]
+        for (minutes, compact, words) in cases {
+            #expect(SystemStatsFormatting.duration(minutes: minutes, style: .compact) == compact)
+            #expect(SystemStatsFormatting.duration(minutes: minutes, style: .words) == words)
+        }
     }
 
     @Test
@@ -274,10 +306,10 @@ struct SystemStatsSourceTests {
     }
 
     @Test
-    func `uptime reads compactly`() {
-        #expect(SystemStatsFormatting.uptime(67204) == "18h 40m")
-        #expect(SystemStatsFormatting.uptime(3 * 86400 + 4 * 3600) == "3d 4h")
-        #expect(SystemStatsFormatting.uptime(300) == "5m")
+    func `uptime reads in words`() {
+        #expect(SystemStatsFormatting.uptime(67204) == "18 hr 40 min")
+        #expect(SystemStatsFormatting.uptime(3 * 86400 + 4 * 3600) == "3 days 4 hr")
+        #expect(SystemStatsFormatting.uptime(300) == "5 min")
     }
 
     @Test
@@ -382,6 +414,61 @@ struct DockCalendarTests {
         #expect(DockCalendarFormatting.timeRange(for: holiday, locale: locale, timeZone: zone) == "All day")
     }
 
+    private static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{2009}", with: " ")
+    }
+
+    @Test
+    func `an event in progress says only when it ends`() {
+        let locale = Locale(identifier: "en_US")
+        let zone = Self.calendar.timeZone
+        func range(_ event: DockCalendarEvent) -> String {
+            Self.plain(DockCalendarFormatting.timeRange(for: event, now: Self.now, locale: locale, timeZone: zone))
+        }
+        // Began at 9:50, ends at 10:20 today.
+        #expect(range(Self.event("Standup", startingIn: -10)) == "Until 10:20 AM")
+        // Began yesterday at 6 PM and ends tonight: the start's time without its day read as this evening.
+        #expect(range(Self.event("Offsite", startingIn: -16 * 60, lasting: 26 * 60)) == "Until 8:00 PM")
+        // Ends tomorrow: the day is named.
+        #expect(range(Self.event("Offsite", startingIn: -60, lasting: 26 * 60)) == "Until Sat 11:00 AM")
+    }
+
+    @Test
+    func `a range that spans days names both days when it does not start today`() {
+        let locale = Locale(identifier: "en_US")
+        let zone = Self.calendar.timeZone
+        func range(_ event: DockCalendarEvent) -> String {
+            Self.plain(DockCalendarFormatting.timeRange(for: event, now: Self.now, locale: locale, timeZone: zone))
+        }
+        // Tonight into tomorrow: the start is today, so only the end day is named.
+        #expect(range(Self.event("Launch", startingIn: 13 * 60 + 30, lasting: 120)) == "11:30 PM – Sat 1:30 AM")
+        // Tomorrow night into the day after: both days.
+        #expect(range(Self.event("Launch", startingIn: 37 * 60 + 30, lasting: 120)) == "Sat 11:30 PM – Sun 1:30 AM")
+        // Within tomorrow: the caption says TOMORROW, so the range stays short.
+        #expect(range(Self.event("Planning", startingIn: 24 * 60, lasting: 60)) == "10:00 – 11:00 AM")
+    }
+
+    @MainActor
+    @Test
+    func `the menu's calendar rows use the widget's words`() {
+        let offsite = Self.event("Offsite", startingIn: -16 * 60, lasting: 26 * 60)
+        let menu = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            calendar: DockCalendarSnapshot(access: .granted, events: [offsite]),
+            now: Self.now)
+        #expect(menu.items.contains { Self.plain($0.title).hasPrefix("Offsite\tUntil ") })
+
+        let empty = SystemStatsMenu.make(
+            snapshot: SystemStatsSnapshot(),
+            processes: [],
+            unit: .celsius,
+            calendar: DockCalendarSnapshot(access: .granted),
+            now: Self.now)
+        #expect(empty.items.map(\.title).contains("No events\ttoday or tomorrow"))
+    }
+
     @Test
     func `the remaining count covers timed events still ahead today`() {
         let snapshot = DockCalendarSnapshot(access: .granted, events: [
@@ -422,5 +509,146 @@ struct DockCalendarTests {
     func `a build without a calendar usage description never asks for access`() {
         // The test runner's bundle declares no calendar usage, so asking would get the process killed.
         #expect(DockCalendarMonitor.currentAccess(bundle: .main) == .unavailable)
+    }
+}
+
+@MainActor
+struct DockPanelChromeTests {
+    private static func strip(needsAccessibility: Bool) -> DockWidgetsContentView {
+        let metrics = DockPanelMetrics(tileSize: 52)
+        let kinds: [DockWidgetKind] = [.cpu, .memory]
+        let view = DockWidgetsContentView(frame: CGRect(
+            x: 0, y: 0,
+            width: DockWidgetLayout.length(for: kinds, metrics: metrics),
+            height: metrics.thickness))
+        view.metrics = metrics
+        view.kinds = kinds
+        view.needsAccessibility = needsAccessibility
+        return view
+    }
+
+    @Test
+    func `the accessibility notice sits in the content's top right corner only while it is missing`() throws {
+        #expect(Self.strip(needsAccessibility: false).accessibilityNoticeRect == nil)
+        let view = Self.strip(needsAccessibility: true)
+        let content = try #require(view.contentRect)
+        let notice = try #require(view.accessibilityNoticeRect)
+        #expect(notice.maxX == content.maxX && notice.maxY == content.maxY)
+        #expect(notice.width == DockPanelContentView.accessibilityNoticeSize(scale: view.metrics.scale))
+    }
+
+    @Test
+    func `a click on the notice opens the Accessibility settings and nothing else`() throws {
+        let view = Self.strip(needsAccessibility: true)
+        var allowed = 0
+        var clicked = 0
+        view.onAllowAccessibility = { allowed += 1 }
+        view.onClick = { clicked += 1 }
+        let notice = try #require(view.accessibilityNoticeRect)
+        view.handleClick(at: CGPoint(x: notice.midX, y: notice.midY))
+        #expect(allowed == 1 && clicked == 0)
+        view.handleClick(at: CGPoint(x: view.bounds.minX + 20, y: view.bounds.midY))
+        view.handleClick(at: nil)
+        #expect(allowed == 1 && clicked == 2)
+        #expect(view.accessibilityCustomActions()?.count == 1)
+
+        view.needsAccessibility = false
+        view.handleClick(at: CGPoint(x: notice.midX, y: notice.midY))
+        #expect(allowed == 1 && clicked == 3)
+        #expect(view.accessibilityCustomActions()?.isEmpty ?? true)
+    }
+
+    @Test
+    func `a missing reading is a light, smaller dash that keeps the figure size for sharing`() {
+        let view = Self.strip(needsAccessibility: false)
+        let missing = view.valueText(nil, unit: "%", color: .labelColor, preferredSize: 13.5, fitting: 100)
+        let present = view.valueText("82", unit: "%", color: .labelColor, preferredSize: 13.5, fitting: 100)
+        #expect(missing.text.string == "–")
+        #expect(missing.font.pointSize == present.font.pointSize)
+        let font = missing.text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        #expect(abs((font?.pointSize ?? 0) - 13.5 * 0.7) < 0.01)
+        #expect(font.map { NSFontManager.shared.weight(of: $0) } ?? 99 <= 5)
+        #expect(missing.text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+            == .tertiaryLabelColor)
+    }
+}
+
+@MainActor
+struct DockWidgetStripDrawingTests {
+    private static func strip(_ kinds: [DockWidgetKind], snapshot: SystemStatsSnapshot = SystemStatsSnapshot())
+        -> DockWidgetsContentView
+    {
+        let metrics = DockPanelMetrics(tileSize: 68)
+        let view = DockWidgetsContentView(frame: CGRect(
+            x: 0, y: 0,
+            width: DockWidgetLayout.length(for: kinds, metrics: metrics),
+            height: metrics.thickness))
+        view.metrics = metrics
+        view.kinds = kinds
+        view.snapshot = snapshot
+        return view
+    }
+
+    @Test
+    func `every ring on the strip draws its figure at one size`() throws {
+        let view = Self.strip(
+            [.cpu, .memory],
+            snapshot: SystemStatsSnapshot(cpuUsage: 100, memoryUsedBytes: 72, memoryTotalBytes: 100))
+        let rect = CGRect(x: 0, y: 0, width: 60, height: view.metrics.thickness - 20)
+        let size = view.sharedGaugeFigureSize([(.cpu, rect), (.memory, rect)])
+        let width = view.gaugeMetrics(in: rect).innerWidth
+        let preferred = 13.5 * view.metrics.scale
+        let hundred = view.valueText("100", unit: "%", color: .labelColor, preferredSize: preferred, fitting: width)
+        // "100%" sets the size, and "72%" follows it instead of drawing larger.
+        #expect(size == hundred.font.pointSize)
+        #expect(size < preferred)
+        #expect(view.sharedGaugeFigureSize([(.memory, rect)]) == preferred)
+    }
+
+    @Test
+    func `the main values share one baseline and the captions another`() {
+        let view = Self.strip([.battery, .clock])
+        let rect = CGRect(x: 10, y: 4, width: 80, height: 60)
+        #expect(view.primaryBaseline(in: rect) == rect.midY - 2 * view.metrics.scale)
+        #expect(view.captionBaseline(in: rect) == rect.midY - 14 * view.metrics.scale)
+    }
+
+    @Test
+    func `a muted volume shows the muted symbol and says so`() throws {
+        let muted = Self.strip([.volume], snapshot: SystemStatsSnapshot(outputVolume: 0.6, isOutputMuted: true))
+        let reading = try #require(muted.gaugeReading(.volume))
+        #expect(reading.value == nil && reading.symbol == "speaker.slash.fill" && reading.caption == "MUTED")
+        let playing = Self.strip([.volume], snapshot: SystemStatsSnapshot(outputVolume: 0.6))
+        #expect(playing.gaugeReading(.volume)?.value == "60")
+        #expect(playing.gaugeReading(.volume)?.caption == "VOL")
+    }
+
+    @Test
+    func `memory names pressure when pressure colours its ring`() throws {
+        func reading(_ pressure: SystemMemoryPressure, used: UInt64) throws -> DockWidgetsContentView.GaugeReading {
+            try #require(Self.strip([.memory], snapshot: SystemStatsSnapshot(
+                memoryUsedBytes: used, memoryTotalBytes: 100, memoryPressure: pressure)).gaugeReading(.memory))
+        }
+        #expect(try reading(.normal, used: 50).caption == "MEM")
+        // Red for the share in use: the figure already says why.
+        #expect(try reading(.normal, used: 90).caption == "MEM")
+        for pressure in [SystemMemoryPressure.warning, .critical] {
+            let shown = try reading(pressure, used: 50)
+            #expect(shown.caption == "PRESSURE" && shown.captionShowsLevel)
+        }
+    }
+
+    @Test
+    func `the clock drops its date beside the calendar`() {
+        #expect(Self.strip([.clock]).clockShowsDate)
+        #expect(!Self.strip([.calendar, .clock]).clockShowsDate)
+    }
+
+    @Test
+    func `the upload trend is not a warning colour`() throws {
+        let upload = try #require(DockWidgetsContentView.uploadColor.usingColorSpace(.sRGB))
+        // Violet: blue-dominant, unlike the reserved orange and red.
+        #expect(upload.blueComponent > upload.redComponent && upload.blueComponent > upload.greenComponent)
+        #expect(upload != DockWidgetsContentView.downloadColor)
     }
 }
