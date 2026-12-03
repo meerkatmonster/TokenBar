@@ -17,11 +17,17 @@ extension DockPanelController: TokenBarAgentsPanel {}
 @MainActor
 protocol TokenBarOrcaOpening: AnyObject {
     var isOrcaInstalled: Bool { get }
+    var isOrcaRunning: Bool { get }
     func openAgent(_ agent: OrcaAgent)
     func openOrca()
 }
 
 extension OrcaActions: TokenBarOrcaOpening {
+    var isOrcaRunning: Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleIdentifier)
+            .contains { !$0.isTerminated }
+    }
+
     func openAgent(_ agent: OrcaAgent) {
         self.open(agent)
     }
@@ -647,8 +653,16 @@ final class TokenBarAgentsController {
 
     // MARK: - Context menu
 
+    /// Whether there is anything to check a pause against, by the Agents menu's rule: not while Orca is closed or
+    /// unreadable. Without a reading (the section is off, or the first one is still due), whether Orca is running.
+    private var canCheckPause: Bool {
+        guard let status = self.snapshot?.status else { return self.orca.isOrcaRunning }
+        return status == .ready || status == .unreachable
+    }
+
     /// Items for the panels' right-click menu: the section toggle, Pause or Resume, and Open Orca. Resume stays
-    /// whenever a pause may hold agents, even when Orca is gone or the section is off.
+    /// whenever a pause may hold agents, even when Orca is gone or the section is off. Pause is disabled while Orca
+    /// is not running; the menu must not enable its items automatically.
     ///
     /// `resumeOnly` is the widget strip's menu: nothing while agents run, and otherwise only Resume, so a pause can
     /// be ended from whichever panel is showing.
@@ -665,12 +679,14 @@ final class TokenBarAgentsController {
         switch self.pauseState {
         case .running:
             if installed {
-                items.append(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { [weak self] in
+                let pause = DockMenuItem(title: DockAgentsText.string("dock_agents_menu_pause_all")) { [weak self] in
                     // Opens after the context menu has closed.
                     self?.afterMenusClose { [weak self] in
                         self?.presentPauseMenu()
                     }
-                })
+                }
+                pause.isEnabled = self.canCheckPause
+                items.append(pause)
             }
         case .paused, .pausing, .failed:
             items.append(DockMenuItem(title: DockAgentsText.string("dock_agents_menu_resume_all")) { [weak self] in

@@ -3092,7 +3092,7 @@
 "dock_orca_highlight_title" = "エージェントが対応を求めたらパネルを強調表示";
 "dock_orca_highlight_subtitle" = "エージェントがあなたを待っている間は使用状況パネルが琥珀色に、失敗または停止したエージェントがあるときはローズ色になります。一度だけゆっくり切り替わり、点滅はしません。";
 "dock_orca_not_installed" = "この Mac には Orca がインストールされていません。";
-"dock_orca_agents_footer" = "Token Bar はこの Mac の Orca からエージェントの状態を読み取ります。プロンプトや返信を読むことはなく、どこにも何も送信しません。「すべてのエージェントを一時停止」はエージェントを凍結して CPU をすぐに解放します。メモリは Mac が必要とするときに解放されます。";
+"dock_orca_agents_footer" = "Token Bar はこの Mac の Orca からエージェントの状態を読み取ります。プロンプトや返信を読むことはなく、どこにも何も送信しません。「すべてのエージェントを一時停止」すると、CPU はすぐに、メモリは macOS が必要とするときに解放されます。";
 "dock_agents_quit_title" = "終了する前に Orca エージェントを再開しますか？";
 "dock_agents_quit_message" = "一部の Orca エージェントが一時停止中です。一時停止したままにすると、Token Bar を再び開いて再開するまでそのままになります。";
 "dock_agents_quit_resume" = "再開して終了";

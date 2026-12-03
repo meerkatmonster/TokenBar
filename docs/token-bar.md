@@ -77,7 +77,9 @@ mid-grey (L ≈ 0.29) and white text fell to about 2.7:1. Over a dark wallpaper 
 
 **Right-click menus** hold only what a right-click is for, in the app's language. The usage panel's has Refresh
 Now, Width, Side, the Orca agents items, Dock Settings… and Quit Token Bar. The widget strip's has Widgets, Hide
-Widgets, Dock Settings… and Quit Token Bar, plus Resume All Agents while a pause may hold agents. Size, style,
+Widgets, Dock Settings… and Quit Token Bar, plus Resume All Agents while a pause may hold agents. Pause All
+Agents… is disabled while Orca is not running or cannot be read, as in the Agents menu; Resume All Agents never
+is. Size, style,
 crowding and full-screen behaviour are in **Settings → Dock** only, which is ordered: usage panel, Orca agents,
 widgets, appearance, then the two histories.
 
@@ -523,7 +525,8 @@ delete everything, keeps the whole history and says so.
 
 The `dock_temp_*` strings are in all 23 locales; `DockTemperatureText.catalog` is their English source and
 `TokenBarTemperatureTextTests` keeps the tables equal to it. The non-English values are unreviewed machine
-translations. The rest of the widget menu and the strip's hover text are English in every language.
+translations. The rest of the widget menu and the strip's hover text are translated too, from
+`DockWidgetText.catalog`.
 
 `swift run --disable-sandbox TokenBarDockDemo --temperature-sample` shows a made-up week, and
 `--temperature-tour <folder>` saves screenshots of the strip, the widget menu and the history submenu. The demo never

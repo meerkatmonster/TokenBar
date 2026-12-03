@@ -3060,7 +3060,7 @@
 "dock_orca_highlight_title" = "에이전트가 나를 필요로 할 때 패널 강조";
 "dock_orca_highlight_subtitle" = "에이전트가 응답을 기다리는 동안 사용량 패널이 호박색으로, 실패하거나 중지된 에이전트가 있으면 장밋빛으로 바뀝니다. 한 번만 서서히 바뀌며 깜박이지 않습니다.";
 "dock_orca_not_installed" = "이 Mac에 Orca가 설치되어 있지 않습니다.";
-"dock_orca_agents_footer" = "Token Bar는 이 Mac의 Orca에서 에이전트 상태를 읽습니다. 프롬프트나 응답은 절대 읽지 않으며 어디에도 아무것도 보내지 않습니다. 모든 에이전트 일시 정지는 에이전트를 멈춰 CPU를 즉시 확보하며, 메모리는 Mac이 필요할 때 확보됩니다.";
+"dock_orca_agents_footer" = "Token Bar는 이 Mac의 Orca에서 에이전트 상태를 읽습니다. 프롬프트나 응답은 절대 읽지 않으며 어디에도 아무것도 보내지 않습니다. 모든 에이전트 일시 정지를 하면 CPU는 즉시, 메모리는 macOS가 필요할 때 확보됩니다.";
 "dock_agents_quit_title" = "종료하기 전에 Orca 에이전트를 재개하시겠습니까?";
 "dock_agents_quit_message" = "일부 Orca 에이전트가 일시 정지되어 있습니다. 일시 정지된 상태로 두면 Token Bar를 다시 열어 재개할 때까지 그대로 유지됩니다.";
 "dock_agents_quit_resume" = "재개하고 종료";

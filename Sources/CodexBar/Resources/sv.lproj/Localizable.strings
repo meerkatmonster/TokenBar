@@ -3091,7 +3091,7 @@
 "dock_orca_highlight_title" = "Markera panelen när agenter behöver dig";
 "dock_orca_highlight_subtitle" = "Användningspanelen blir bärnstensfärgad medan en agent väntar på dig, eller rosa när en har misslyckats eller stoppats. Den tonas in en gång och blinkar aldrig.";
 "dock_orca_not_installed" = "Orca är inte installerat på den här Macen.";
-"dock_orca_agents_footer" = "Token Bar läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter fryser agenterna så att CPU frigörs direkt; minne frigörs när Macen behöver det.";
+"dock_orca_agents_footer" = "Token Bar läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter frigör CPU direkt och minne när macOS behöver det.";
 "dock_agents_quit_title" = "Återuppta dina Orca-agenter innan du avslutar?";
 "dock_agents_quit_message" = "Några Orca-agenter är pausade. Om du låter dem vara pausade förblir de så tills du öppnar Token Bar igen och återupptar dem.";
 "dock_agents_quit_resume" = "Återuppta och avsluta";

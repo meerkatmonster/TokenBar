@@ -145,6 +145,13 @@ struct TokenBarDockMenuTests {
     }
 
     @Test
+    func `the Settings agents footer calls pausing what the pause menu calls it`() {
+        let footer = L("dock_orca_agents_footer", language: "en")
+        #expect(footer.contains("Pause All Agents frees CPU now and memory as macOS needs it."))
+        #expect(!footer.contains("freez") && !footer.contains("frozen"))
+    }
+
+    @Test
     func `the Settings words say colored, Standard, and which side of the Dock`() {
         #expect(L("dock_widget_memory_summary", language: "en") == "Memory in use, colored by memory pressure")
         #expect(L("dock_size_readable", language: "en") == "Standard")

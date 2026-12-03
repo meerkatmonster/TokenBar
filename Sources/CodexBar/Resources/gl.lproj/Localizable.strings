@@ -3091,7 +3091,7 @@
 "dock_orca_highlight_title" = "Resaltar o panel cando os axentes te necesiten";
 "dock_orca_highlight_subtitle" = "O panel de uso vólvese ámbar mentres un axente te agarda, ou rosado cando un fallou ou se detivo. Aparece gradualmente unha soa vez e nunca escintila.";
 "dock_orca_not_installed" = "Orca non está instalado neste Mac.";
-"dock_orca_agents_footer" = "Token Bar le o estado dos axentes de Orca neste Mac. Nunca le as peticións nin as respostas e non envía nada a ningures. Pausar todos os axentes conxélaos para liberar a CPU ao instante; a memoria libérase cando o Mac a precisa.";
+"dock_orca_agents_footer" = "Token Bar le o estado dos axentes de Orca neste Mac. Nunca le as peticións nin as respostas e non envía nada a ningures. Pausar todos os axentes libera CPU agora e memoria cando macOS a necesita.";
 "dock_agents_quit_title" = "Queres retomar os axentes de Orca antes de saír?";
 "dock_agents_quit_message" = "Algúns axentes de Orca están en pausa. Se os mantés en pausa, seguirán así ata que volvas abrir Token Bar e os retomes.";
 "dock_agents_quit_resume" = "Retomar e saír";

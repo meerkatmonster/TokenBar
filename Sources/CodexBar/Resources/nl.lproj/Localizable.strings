@@ -3089,7 +3089,7 @@
 "dock_orca_highlight_title" = "Paneel markeren als agents je nodig hebben";
 "dock_orca_highlight_subtitle" = "Het gebruikspaneel wordt amberkleurig zolang een agent op je wacht, of roze als er een is mislukt of gestopt. Het vervaagt één keer in en knippert nooit.";
 "dock_orca_not_installed" = "Orca is niet geïnstalleerd op deze Mac.";
-"dock_orca_agents_footer" = "Token Bar leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren bevriest agents om direct CPU vrij te maken; geheugen komt vrij wanneer de Mac het nodig heeft.";
+"dock_orca_agents_footer" = "Token Bar leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren maakt direct CPU vrij en geheugen zodra macOS het nodig heeft.";
 "dock_agents_quit_title" = "Je Orca-agents hervatten voordat je stopt?";
 "dock_agents_quit_message" = "Sommige Orca-agents zijn gepauzeerd. Als je ze gepauzeerd laat, blijft dat zo totdat je Token Bar opnieuw opent en ze hervat.";
 "dock_agents_quit_resume" = "Hervatten en stoppen";

@@ -3095,7 +3095,7 @@
 "dock_orca_highlight_title" = "Ajanların sana ihtiyacı olduğunda paneli vurgula";
 "dock_orca_highlight_subtitle" = "Bir ajan seni beklerken kullanım paneli kehribar rengine, biri başarısız olduğunda veya durduğunda gül rengine döner. Bir kez yavaşça belirir ve asla yanıp sönmez.";
 "dock_orca_not_installed" = "Orca bu Mac'te yüklü değil.";
-"dock_orca_agents_footer" = "Token Bar ajan durumlarını bu Mac'teki Orca'dan okur. İstemleri veya yanıtları asla okumaz ve hiçbir yere bir şey göndermez. Tüm Ajanları Duraklat, CPU'yu hemen serbest bırakmak için ajanları dondurur; bellek Mac ihtiyaç duydukça serbest bırakılır.";
+"dock_orca_agents_footer" = "Token Bar ajan durumlarını bu Mac'teki Orca'dan okur. İstemleri veya yanıtları asla okumaz ve hiçbir yere bir şey göndermez. Tüm Ajanları Duraklat, CPU'yu hemen, belleği macOS ihtiyaç duydukça boşaltır.";
 "dock_agents_quit_title" = "Çıkmadan önce Orca ajanlarınız sürdürülsün mü?";
 "dock_agents_quit_message" = "Bazı Orca ajanları duraklatıldı. Duraklatılmış bırakırsanız, Token Bar'ı yeniden açıp sürdürene kadar öyle kalırlar.";
 "dock_agents_quit_resume" = "Sürdür ve Çık";

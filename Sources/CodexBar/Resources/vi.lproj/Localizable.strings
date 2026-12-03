@@ -3093,7 +3093,7 @@
 "dock_orca_highlight_title" = "Làm nổi bật bảng khi tác tử cần bạn";
 "dock_orca_highlight_subtitle" = "Bảng sử dụng chuyển sang màu hổ phách khi một tác tử đang chờ bạn, hoặc màu hồng khi một tác tử thất bại hay đã dừng. Màu hiện dần một lần và không bao giờ nhấp nháy.";
 "dock_orca_not_installed" = "Orca chưa được cài đặt trên máy Mac này.";
-"dock_orca_agents_footer" = "Token Bar đọc trạng thái tác tử từ Orca trên máy Mac này. Ứng dụng không bao giờ đọc lời nhắc hay phản hồi và không gửi gì đi đâu cả. Tạm dừng tất cả tác tử sẽ đóng băng tác tử để giải phóng CPU ngay lập tức; bộ nhớ được giải phóng khi máy Mac cần.";
+"dock_orca_agents_footer" = "Token Bar đọc trạng thái tác tử từ Orca trên máy Mac này. Ứng dụng không bao giờ đọc lời nhắc hay phản hồi và không gửi gì đi đâu cả. Tạm dừng tất cả tác tử giải phóng CPU ngay và bộ nhớ khi macOS cần.";
 "dock_agents_quit_title" = "Tiếp tục các tác tử Orca trước khi thoát?";
 "dock_agents_quit_message" = "Một số tác tử Orca đang tạm dừng. Nếu giữ tạm dừng, chúng sẽ giữ nguyên cho đến khi bạn mở lại Token Bar và tiếp tục chúng.";
 "dock_agents_quit_resume" = "Tiếp tục và thoát";

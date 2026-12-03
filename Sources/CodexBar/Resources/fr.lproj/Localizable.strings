@@ -3091,7 +3091,7 @@
 "dock_orca_highlight_title" = "Mettre en évidence le panneau quand des agents ont besoin de vous";
 "dock_orca_highlight_subtitle" = "Le panneau d'utilisation devient ambré quand un agent vous attend, ou rosé quand l'un d'eux a échoué ou s'est arrêté. Il apparaît en fondu une seule fois et ne clignote jamais.";
 "dock_orca_not_installed" = "Orca n’est pas installé sur ce Mac.";
-"dock_orca_agents_footer" = "Token Bar lit l’état des agents dans Orca sur ce Mac. Il ne lit jamais les demandes ni les réponses et n’envoie rien nulle part. « Mettre tous les agents en pause » les gèle pour libérer le processeur immédiatement ; la mémoire est libérée lorsque le Mac en a besoin.";
+"dock_orca_agents_footer" = "Token Bar lit l’état des agents dans Orca sur ce Mac. Il ne lit jamais les demandes ni les réponses et n’envoie rien nulle part. « Mettre tous les agents en pause » libère le processeur tout de suite et la mémoire quand macOS en a besoin.";
 "dock_agents_quit_title" = "Reprendre vos agents Orca avant de quitter ?";
 "dock_agents_quit_message" = "Certains agents Orca sont en pause. Si vous les laissez en pause, ils le restent jusqu’à ce que vous rouvriez Token Bar et les repreniez.";
 "dock_agents_quit_resume" = "Reprendre et quitter";

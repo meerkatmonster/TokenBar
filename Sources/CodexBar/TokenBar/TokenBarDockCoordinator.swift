@@ -670,6 +670,8 @@ enum TokenBarDockContextMenu {
         actions: Actions) -> NSMenu
     {
         let menu = NSMenu()
+        // Each item says for itself whether it can be chosen; automatic enabling would turn Pause back on.
+        menu.autoenablesItems = false
         items.leading.forEach(menu.addItem)
         switch content {
         case .usage:

@@ -159,6 +159,7 @@ struct TokenBarAgentsControllerTests {
     @MainActor
     final class FakeOrca: TokenBarOrcaOpening {
         var isOrcaInstalled = true
+        var isOrcaRunning = true
         var opened: [String] = []
         var orcaOpened = 0
 
@@ -508,6 +509,47 @@ struct TokenBarAgentsControllerTests {
         #expect(harness.controller.contextMenuItems(resumeOnly: true).map(\.title) == ["Resume All Agents"])
         harness.orca.isOrcaInstalled = false
         #expect(harness.controller.contextMenuItems().map(\.title) == ["Resume All Agents"])
+    }
+
+    @Test
+    func `pause is disabled while orca is not running, and resume never is`() async {
+        let harness = Harness()
+        func pauseItem() -> NSMenuItem? {
+            harness.controller.contextMenuItems().first { $0.title == "Pause All Agents…" }
+        }
+        // No reading yet: whether Orca runs decides.
+        harness.orca.isOrcaRunning = false
+        #expect(pauseItem()?.isEnabled == false)
+        harness.orca.isOrcaRunning = true
+        #expect(pauseItem()?.isEnabled == true)
+
+        harness.controller.start()
+        harness.feed.send(Self.snapshot([]))
+        #expect(pauseItem()?.isEnabled == true)
+        harness.feed.send(.unavailable(.notRunning, at: Self.now))
+        #expect(pauseItem()?.isEnabled == false)
+        harness.feed.send(.unavailable(.formatChanged, at: Self.now))
+        #expect(pauseItem()?.isEnabled == false)
+        harness.feed.send(.unavailable(.unreachable, at: Self.now))
+        #expect(pauseItem()?.isEnabled == true)
+
+        // The panel's menu keeps it disabled once it is up to date.
+        harness.feed.send(.unavailable(.notRunning, at: Self.now))
+        let menu = TokenBarDockContextMenu.make(
+            for: .usage,
+            preferences: DockPanelPreferences(),
+            dockEdge: .bottom,
+            items: (leading: [], agents: harness.controller.contextMenuItems()),
+            actions: TokenBarDockContextMenu.Actions(refreshNow: {}, change: { _ in }, openSettings: {}, quit: {}))
+        menu.update()
+        #expect(menu.items.first { $0.title == "Pause All Agents…" }?.isEnabled == false)
+        #expect(menu.items.first { $0.title == "Dock Settings…" }?.isEnabled == true)
+
+        harness.controller.pause(FakeEngine.samplePlan, duration: .untilResumed)
+        await Self.settle { harness.controller.pauseState.isPaused }
+        harness.orca.isOrcaRunning = false
+        let resume = harness.controller.contextMenuItems().first { $0.title == "Resume All Agents" }
+        #expect(resume?.isEnabled == true)
     }
 
     // MARK: - Reminder and deadline

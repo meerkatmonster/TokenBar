@@ -3084,7 +3084,7 @@
 "dock_orca_highlight_title" = "代理需要你时突出显示面板";
 "dock_orca_highlight_subtitle" = "有代理在等你时，用量面板会变成琥珀色；有代理失败或已停止时会变成玫瑰色。颜色只会缓慢淡入一次，绝不闪烁。";
 "dock_orca_not_installed" = "此 Mac 上未安装 Orca。";
-"dock_orca_agents_footer" = "Token Bar 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会冻结代理，立即释放 CPU；内存会在 Mac 需要时释放。";
+"dock_orca_agents_footer" = "Token Bar 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会立即释放 CPU，内存在 macOS 需要时释放。";
 "dock_agents_quit_title" = "退出前恢复 Orca 代理吗？";
 "dock_agents_quit_message" = "部分 Orca 代理已暂停。如果保持暂停，它们会一直如此，直到你再次打开 Token Bar 并恢复它们。";
 "dock_agents_quit_resume" = "恢复并退出";

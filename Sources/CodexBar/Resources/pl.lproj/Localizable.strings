@@ -3095,7 +3095,7 @@
 "dock_orca_highlight_title" = "Wyróżniaj panel, gdy agenci cię potrzebują";
 "dock_orca_highlight_subtitle" = "Panel użycia zmienia kolor na bursztynowy, gdy agent na ciebie czeka, lub na różowy, gdy któryś zakończył się błędem albo zatrzymał. Pojawia się płynnie jeden raz i nigdy nie miga.";
 "dock_orca_not_installed" = "Orca nie jest zainstalowana na tym Macu.";
-"dock_orca_agents_footer" = "Token Bar odczytuje stan agentów z Orca na tym Macu. Nigdy nie czyta poleceń ani odpowiedzi i niczego nigdzie nie wysyła. Wstrzymaj wszystkich agentów zamraża agentów, by od razu zwolnić procesor; pamięć zwalnia się, gdy Mac jej potrzebuje.";
+"dock_orca_agents_footer" = "Token Bar odczytuje stan agentów z Orca na tym Macu. Nigdy nie czyta poleceń ani odpowiedzi i niczego nigdzie nie wysyła. Wstrzymaj wszystkich agentów zwalnia procesor od razu, a pamięć, gdy macOS jej potrzebuje.";
 "dock_agents_quit_title" = "Wznowić agentów Orca przed zakończeniem?";
 "dock_agents_quit_message" = "Niektórzy agenci Orca są wstrzymani. Jeśli ich tak zostawisz, nic się nie zmieni, dopóki nie otworzysz ponownie Token Bar i ich nie wznowisz.";
 "dock_agents_quit_resume" = "Wznów i zakończ";
