@@ -3074,7 +3074,7 @@
 "dock_widget_cpu_summary" = "Uso del procesador en todos los núcleos";
 "dock_widget_memory_summary" = "Memoria en uso, coloreada según la presión de memoria";
 "dock_widget_gpu_summary" = "Uso del procesador gráfico";
-"dock_widget_temperature_summary" = "Sensor del chip más caliente";
+"dock_widget_temperature_summary" = "Sensor más caliente del chip (usa una interfaz de macOS no documentada)";
 "dock_widget_network_summary" = "Velocidad de descarga y subida con la tendencia reciente";
 "dock_widget_battery_summary" = "Carga, estado de carga y tiempo restante";
 "dock_widget_calendar_summary" = "Fecha de hoy y tu próximo evento";
@@ -3294,3 +3294,5 @@
 "tokenbar_claude_install_detail" = "Claude Code no está instalado. Instálalo desde https://code.claude.com/docs/en/overview, ejecuta claude una vez para iniciar sesión y después actualiza.";
 "tokenbar_codex_install_title" = "Instala la CLI de Codex para ver el uso";
 "tokenbar_codex_install_detail" = "La CLI de Codex no está instalada. Instálala desde https://github.com/openai/codex, ejecuta codex una vez para iniciar sesión y después actualiza.";
+"dock_temp_show_title" = "Mostrar la temperatura de la CPU (usa una interfaz de macOS no documentada)";
+"dock_temp_show_subtitle" = "Mientras esté desactivado, no se leen los sensores de temperatura.";

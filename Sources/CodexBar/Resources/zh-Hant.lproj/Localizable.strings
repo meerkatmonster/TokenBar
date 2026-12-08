@@ -3054,7 +3054,7 @@
 "dock_widget_cpu_summary" = "所有核心的處理器使用率";
 "dock_widget_memory_summary" = "已使用的記憶體，依記憶體壓力標示顏色";
 "dock_widget_gpu_summary" = "圖形處理器使用率";
-"dock_widget_temperature_summary" = "最熱的晶片感測器";
+"dock_widget_temperature_summary" = "最熱的晶片感測器（使用未公開的 macOS 介面）";
 "dock_widget_network_summary" = "下載與上傳速度及近期趨勢";
 "dock_widget_battery_summary" = "電量、充電狀態與剩餘時間";
 "dock_widget_calendar_summary" = "今天的日期與你的下一個行程";
@@ -3273,3 +3273,5 @@
 "tokenbar_claude_install_detail" = "尚未安裝 Claude Code。請從 https://code.claude.com/docs/en/overview 安裝，執行一次 claude 登入，然後重新整理。";
 "tokenbar_codex_install_title" = "安裝 Codex CLI 以查看用量";
 "tokenbar_codex_install_detail" = "尚未安裝 Codex CLI。請從 https://github.com/openai/codex 安裝，執行一次 codex 登入，然後重新整理。";
+"dock_temp_show_title" = "顯示 CPU 溫度（使用未公開的 macOS 介面）";
+"dock_temp_show_subtitle" = "關閉時不會讀取溫度感測器。";

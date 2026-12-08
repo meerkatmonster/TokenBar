@@ -71,6 +71,8 @@ final class TokenBarDockSettings {
 
     init(defaults: UserDefaults = .standard, isOrcaInstalled: () -> Bool = { OrcaActions.isInstalled }) {
         self.defaults = defaults
+        // Settles a fresh install's widgets before the panels leave any trace that would make it look older.
+        DockPanelPreferences.recordWidgetChoices(in: defaults)
         self.preferences = DockPanelPreferences.load(from: defaults)
         self.showsOrcaAgents = defaults.object(forKey: Self.showsOrcaAgentsKey) == nil
             ? isOrcaInstalled()

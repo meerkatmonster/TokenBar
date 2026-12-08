@@ -3080,7 +3080,7 @@
 "dock_widget_cpu_summary" = "استخدام المعالج عبر جميع الأنوية";
 "dock_widget_memory_summary" = "الذاكرة المستخدمة، ملوّنة حسب ضغط الذاكرة";
 "dock_widget_gpu_summary" = "استخدام معالج الرسومات";
-"dock_widget_temperature_summary" = "أسخن مستشعر في الشريحة";
+"dock_widget_temperature_summary" = "أسخن حساس في الشريحة (يستخدم واجهة macOS غير موثّقة)";
 "dock_widget_network_summary" = "سرعة التنزيل والرفع مع الاتجاه الأخير";
 "dock_widget_battery_summary" = "الشحن وحالة الشحن والوقت المتبقي";
 "dock_widget_calendar_summary" = "تاريخ اليوم وحدثك التالي";
@@ -3299,3 +3299,5 @@
 "tokenbar_claude_install_detail" = "Claude Code غير مثبّت. ثبّته من https://code.claude.com/docs/en/overview، وشغّل claude مرة واحدة لتسجيل الدخول، ثم حدّث.";
 "tokenbar_codex_install_title" = "ثبّت Codex CLI لعرض الاستخدام";
 "tokenbar_codex_install_detail" = "Codex CLI غير مثبّت. ثبّته من https://github.com/openai/codex، وشغّل codex مرة واحدة لتسجيل الدخول، ثم حدّث.";
+"dock_temp_show_title" = "إظهار حرارة المعالج (يستخدم واجهة macOS غير موثّقة)";
+"dock_temp_show_subtitle" = "عند إيقاف هذا الخيار لا تُقرأ حساسات الحرارة.";

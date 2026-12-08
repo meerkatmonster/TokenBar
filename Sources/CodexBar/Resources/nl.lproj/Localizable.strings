@@ -3073,7 +3073,7 @@
 "dock_widget_cpu_summary" = "Processorgebruik over alle kernen";
 "dock_widget_memory_summary" = "Gebruikt geheugen, gekleurd naar geheugendruk";
 "dock_widget_gpu_summary" = "Gebruik van de grafische processor";
-"dock_widget_temperature_summary" = "Warmste chipsensor";
+"dock_widget_temperature_summary" = "Heetste chipsensor (gebruikt een niet-gedocumenteerde macOS-interface)";
 "dock_widget_network_summary" = "Download- en uploadsnelheid met recente trend";
 "dock_widget_battery_summary" = "Lading, laadstatus en resterende tijd";
 "dock_widget_calendar_summary" = "De datum van vandaag en je volgende activiteit";
@@ -3292,3 +3292,5 @@
 "tokenbar_claude_install_detail" = "Claude Code is niet geïnstalleerd. Installeer het via https://code.claude.com/docs/en/overview, voer claude eenmaal uit om in te loggen en ververs daarna.";
 "tokenbar_codex_install_title" = "Installeer de Codex CLI om het gebruik te zien";
 "tokenbar_codex_install_detail" = "De Codex CLI is niet geïnstalleerd. Installeer die via https://github.com/openai/codex, voer codex eenmaal uit om in te loggen en ververs daarna.";
+"dock_temp_show_title" = "CPU-temperatuur tonen (gebruikt een niet-gedocumenteerde macOS-interface)";
+"dock_temp_show_subtitle" = "Zolang dit uit staat, worden de temperatuursensoren niet gelezen.";

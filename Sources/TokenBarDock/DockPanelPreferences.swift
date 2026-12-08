@@ -35,7 +35,7 @@ public struct DockPanelPreferences: Equatable, Sendable {
         shrinksWhenCrowded: Bool = true,
         matchesDockSize: Bool = false,
         widgetOrder: [DockWidgetKind] = DockWidgetKind.defaultOrder,
-        hiddenWidgets: Set<DockWidgetKind> = DockWidgetKind.hiddenByDefault,
+        hiddenWidgets: Set<DockWidgetKind> = DockWidgetKind.hiddenByDefault.union(DockWidgetKind.offOnFreshInstall),
         worldClockTimeZoneIdentifier: String = DockWorldClock.defaultTimeZoneIdentifier,
         recordsCapacityHistory: Bool = true,
         recordsTemperatureHistory: Bool = true)
@@ -58,6 +58,18 @@ public struct DockPanelPreferences: Equatable, Sendable {
     /// The switched-on widgets in priority order.
     public var enabledWidgets: [DockWidgetKind] {
         self.widgetOrder.filter { !self.hiddenWidgets.contains($0) }
+    }
+
+    /// Whether the CPU temperature is read and shown: the temperature widget's switch.
+    public var showsTemperature: Bool {
+        get { !self.hiddenWidgets.contains(.temperature) }
+        set {
+            if newValue {
+                self.hiddenWidgets.remove(.temperature)
+            } else {
+                self.hiddenWidgets.insert(.temperature)
+            }
+        }
     }
 
     /// Removes duplicates and appends any widget missing from a stored order, so a widget introduced
@@ -119,6 +131,12 @@ public struct DockPanelPreferences: Equatable, Sendable {
         if let stored = defaults.string(forKey: Key.style), let style = DockPanelStyle(rawValue: stored) {
             preferences.style = style
         }
+        // An install that never saved its widget choices has been showing the ones now off for fresh installs.
+        if defaults.object(forKey: Key.widgetOrder) == nil, defaults.object(forKey: Key.hiddenWidgets) == nil,
+           self.ranBefore(defaults)
+        {
+            preferences.hiddenWidgets.subtract(DockWidgetKind.offOnFreshInstall)
+        }
         // Widgets the stored order already knew about. The rest are new since that order was saved.
         var storedKinds = Set<DockWidgetKind>()
         if let stored = defaults.stringArray(forKey: Key.widgetOrder) {
@@ -136,6 +154,20 @@ public struct DockPanelPreferences: Equatable, Sendable {
             preferences.worldClockTimeZoneIdentifier = stored
         }
         return preferences
+    }
+
+    /// Every earlier launch of the panels recorded Accessibility trust.
+    private static func ranBefore(_ defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: DockAccessibilityRecord.hasAskedKey) != nil
+    }
+
+    /// Writes down the widgets this install starts with, once. Call it before the panels first run: after that,
+    /// a fresh install and an older one look alike.
+    public static func recordWidgetChoices(in defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: Key.widgetOrder) == nil else { return }
+        let preferences = self.load(from: defaults)
+        defaults.set(preferences.widgetOrder.map(\.rawValue), forKey: Key.widgetOrder)
+        defaults.set(preferences.hiddenWidgets.map(\.rawValue).sorted(), forKey: Key.hiddenWidgets)
     }
 
     public func save(to defaults: UserDefaults = .standard) {

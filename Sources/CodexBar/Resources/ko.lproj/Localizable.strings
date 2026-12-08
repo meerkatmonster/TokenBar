@@ -3044,7 +3044,7 @@
 "dock_widget_cpu_summary" = "모든 코어의 프로세서 사용률";
 "dock_widget_memory_summary" = "사용 중인 메모리, 메모리 압력에 따라 색상 표시";
 "dock_widget_gpu_summary" = "그래픽 프로세서 사용률";
-"dock_widget_temperature_summary" = "가장 뜨거운 칩 센서";
+"dock_widget_temperature_summary" = "가장 뜨거운 칩 센서(문서화되지 않은 macOS 인터페이스 사용)";
 "dock_widget_network_summary" = "최근 추이와 함께 표시되는 다운로드 및 업로드 속도";
 "dock_widget_battery_summary" = "충전량, 충전 상태 및 남은 시간";
 "dock_widget_calendar_summary" = "오늘 날짜와 다음 일정";
@@ -3263,3 +3263,5 @@
 "tokenbar_claude_install_detail" = "Claude Code가 설치되어 있지 않습니다. https://code.claude.com/docs/en/overview에서 설치하고 claude를 한 번 실행해 로그인한 다음 새로 고치세요.";
 "tokenbar_codex_install_title" = "사용량을 보려면 Codex CLI를 설치하세요";
 "tokenbar_codex_install_detail" = "Codex CLI가 설치되어 있지 않습니다. https://github.com/openai/codex에서 설치하고 codex를 한 번 실행해 로그인한 다음 새로 고치세요.";
+"dock_temp_show_title" = "CPU 온도 표시(문서화되지 않은 macOS 인터페이스 사용)";
+"dock_temp_show_subtitle" = "꺼져 있는 동안에는 온도 센서를 읽지 않습니다.";

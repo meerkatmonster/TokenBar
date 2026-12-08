@@ -3080,7 +3080,7 @@
 "dock_widget_cpu_summary" = "مصرف پردازنده در همهٔ هسته‌ها";
 "dock_widget_memory_summary" = "حافظهٔ در حال استفاده، رنگ‌بندی‌شده بر اساس فشار حافظه";
 "dock_widget_gpu_summary" = "مصرف پردازندهٔ گرافیکی";
-"dock_widget_temperature_summary" = "داغ‌ترین حسگر تراشه";
+"dock_widget_temperature_summary" = "داغ‌ترین حسگر تراشه (از یک رابط مستندنشدهٔ macOS استفاده می‌کند)";
 "dock_widget_network_summary" = "سرعت دانلود و آپلود همراه با روند اخیر";
 "dock_widget_battery_summary" = "شارژ، وضعیت شارژ و زمان باقی‌مانده";
 "dock_widget_calendar_summary" = "تاریخ امروز و رویداد بعدی شما";
@@ -3299,3 +3299,5 @@
 "tokenbar_claude_install_detail" = "Claude Code نصب نشده است. آن را از https://code.claude.com/docs/en/overview نصب کنید، برای ورود claude را یک بار اجرا کنید و سپس تازه‌سازی کنید.";
 "tokenbar_codex_install_title" = "برای دیدن میزان مصرف، Codex CLI را نصب کنید";
 "tokenbar_codex_install_detail" = "Codex CLI نصب نشده است. آن را از https://github.com/openai/codex نصب کنید، برای ورود codex را یک بار اجرا کنید و سپس تازه‌سازی کنید.";
+"dock_temp_show_title" = "نمایش دمای CPU (از یک رابط مستندنشدهٔ macOS استفاده می‌کند)";
+"dock_temp_show_subtitle" = "تا وقتی خاموش است، حسگرهای دما خوانده نمی‌شوند.";

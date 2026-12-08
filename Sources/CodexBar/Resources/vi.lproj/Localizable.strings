@@ -3077,7 +3077,7 @@
 "dock_widget_cpu_summary" = "Mức sử dụng bộ xử lý trên tất cả các lõi";
 "dock_widget_memory_summary" = "Bộ nhớ đang dùng, tô màu theo áp lực bộ nhớ";
 "dock_widget_gpu_summary" = "Mức sử dụng bộ xử lý đồ họa";
-"dock_widget_temperature_summary" = "Cảm biến chip nóng nhất";
+"dock_widget_temperature_summary" = "Cảm biến chip nóng nhất (dùng giao diện macOS không được công bố)";
 "dock_widget_network_summary" = "Tốc độ tải xuống và tải lên kèm xu hướng gần đây";
 "dock_widget_battery_summary" = "Mức pin, trạng thái sạc và thời gian còn lại";
 "dock_widget_calendar_summary" = "Ngày hôm nay và sự kiện tiếp theo của bạn";
@@ -3296,3 +3296,5 @@
 "tokenbar_claude_install_detail" = "Chưa cài Claude Code. Cài từ https://code.claude.com/docs/en/overview, chạy claude một lần để đăng nhập, rồi làm mới.";
 "tokenbar_codex_install_title" = "Cài Codex CLI để xem mức sử dụng";
 "tokenbar_codex_install_detail" = "Chưa cài Codex CLI. Cài từ https://github.com/openai/codex, chạy codex một lần để đăng nhập, rồi làm mới.";
+"dock_temp_show_title" = "Hiện nhiệt độ CPU (dùng giao diện macOS không được công bố)";
+"dock_temp_show_subtitle" = "Khi tắt, các cảm biến nhiệt độ không được đọc.";

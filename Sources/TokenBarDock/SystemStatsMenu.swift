@@ -24,6 +24,8 @@ public enum SystemStatsMenu {
     ///   once `ps` answers.
     /// - Parameter temperature: Recorded temperatures, for today's peak under the temperature reading and the
     ///   history submenu. Nil when nothing records them.
+    /// - Parameter showsTemperature: False while the temperature is switched off: there is no reading to wait for,
+    ///   so its rows are left out. Stored history stays in its submenu.
     public static func make(
         snapshot: SystemStatsSnapshot,
         processes: [SystemProcessUsage]? = nil,
@@ -34,7 +36,8 @@ public enum SystemStatsMenu {
         advice: CapacityAdvice? = nil,
         showCapacityDetails: (@MainActor () -> Void)? = nil,
         temperature: TemperatureOverview? = nil,
-        temperatureCalendar: Calendar = .autoupdatingCurrent)
+        temperatureCalendar: Calendar = .autoupdatingCurrent,
+        showsTemperature: Bool = true)
         -> NSMenu
     {
         let menu = NSMenu()
@@ -84,7 +87,12 @@ public enum SystemStatsMenu {
         let temperatureContext = temperature.map {
             TemperatureContext(overview: $0, unit: unit, calendar: temperatureCalendar, now: now)
         }
-        for item in self.readingItems(snapshot: snapshot, unit: unit, temperature: temperatureContext) {
+        let readings = self.readingItems(
+            snapshot: snapshot,
+            unit: unit,
+            temperature: temperatureContext,
+            showsTemperature: showsTemperature)
+        for item in readings {
             menu.addItem(item)
         }
 
@@ -126,7 +134,8 @@ public enum SystemStatsMenu {
         unit: SystemTemperatureUnit = .current(),
         temperature: TemperatureOverview? = nil,
         temperatureCalendar: Calendar = .autoupdatingCurrent,
-        now: Date = Date())
+        now: Date = Date(),
+        showsTemperature: Bool = true)
     {
         let temperatureContext = temperature.map {
             TemperatureContext(overview: $0, unit: unit, calendar: temperatureCalendar, now: now)
@@ -134,7 +143,11 @@ public enum SystemStatsMenu {
         if let temperatureContext {
             self.fillTemperatureHistory(of: menu, with: temperatureContext)
         }
-        let readings = self.readingItems(snapshot: snapshot, unit: unit, temperature: temperatureContext)
+        let readings = self.readingItems(
+            snapshot: snapshot,
+            unit: unit,
+            temperature: temperatureContext,
+            showsTemperature: showsTemperature)
         self.replace(.readings, in: menu, with: readings) { menu in
             // Right after the "System" header.
             (menu.items.firstIndex { $0.isSectionHeader && $0.title == self.text("dock_widget_menu_system") } ?? -1) + 1
@@ -193,7 +206,8 @@ public enum SystemStatsMenu {
     private static func readingItems(
         snapshot: SystemStatsSnapshot,
         unit: SystemTemperatureUnit,
-        temperature: TemperatureContext?)
+        temperature: TemperatureContext?,
+        showsTemperature: Bool)
         -> [NSMenuItem]
     {
         let pending = self.text("dock_widget_menu_measuring")
@@ -223,14 +237,16 @@ public enum SystemStatsMenu {
         items.append(self.row(
             self.text("dock_widget_menu_memory_pressure"),
             sampled(.memory) ? self.pressureText(snapshot.memoryPressure) : pending))
-        let temperatureLabel = self.text("dock_widget_menu_temperature")
-        if let hottest = snapshot.temperature {
-            items.append(self.row(temperatureLabel, SystemStatsFormatting.temperature(hottest, unit: unit)))
-        } else {
-            items.append(self.row(temperatureLabel, sampled(.temperature) ? unavailable : pending))
-        }
-        if let temperature {
-            items += self.todayTemperatureRows(temperature)
+        if showsTemperature {
+            let temperatureLabel = self.text("dock_widget_menu_temperature")
+            if let hottest = snapshot.temperature {
+                items.append(self.row(temperatureLabel, SystemStatsFormatting.temperature(hottest, unit: unit)))
+            } else {
+                items.append(self.row(temperatureLabel, sampled(.temperature) ? unavailable : pending))
+            }
+            if let temperature {
+                items += self.todayTemperatureRows(temperature)
+            }
         }
         let down = SystemStatsFormatting.networkRate(
             snapshot.networkDownRate,

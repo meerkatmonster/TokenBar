@@ -3076,7 +3076,7 @@
 "dock_widget_cpu_summary" = "全コアのプロセッサ使用率";
 "dock_widget_memory_summary" = "使用中のメモリ（メモリプレッシャーで色分け）";
 "dock_widget_gpu_summary" = "グラフィックプロセッサの使用率";
-"dock_widget_temperature_summary" = "最も高温のチップセンサー";
+"dock_widget_temperature_summary" = "最も高温のチップセンサー（非公開の macOS インターフェイスを使用）";
 "dock_widget_network_summary" = "ダウンロード／アップロード速度と最近の推移";
 "dock_widget_battery_summary" = "充電残量、充電状態、残り時間";
 "dock_widget_calendar_summary" = "今日の日付と次の予定";
@@ -3295,3 +3295,5 @@
 "tokenbar_claude_install_detail" = "Claude Code がインストールされていません。https://code.claude.com/docs/en/overview からインストールし、claude を一度実行してサインインしてから、再読み込みしてください。";
 "tokenbar_codex_install_title" = "使用量を表示するには Codex CLI をインストールしてください";
 "tokenbar_codex_install_detail" = "Codex CLI がインストールされていません。https://github.com/openai/codex からインストールし、codex を一度実行してサインインしてから、再読み込みしてください。";
+"dock_temp_show_title" = "CPU 温度を表示（非公開の macOS インターフェイスを使用）";
+"dock_temp_show_subtitle" = "オフの間は温度センサーを読み取りません。";

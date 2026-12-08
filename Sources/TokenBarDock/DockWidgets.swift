@@ -24,6 +24,10 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
     /// The world clock needs a zone chosen first; nobody should get a UTC clock they did not ask for.
     public static let hiddenByDefault: Set<DockWidgetKind> = [.worldClock]
 
+    /// Widgets a fresh install starts without, while installs from before that keep them. The temperature comes
+    /// from an undocumented macOS interface, so reading it is the user's choice.
+    public static let offOnFreshInstall: Set<DockWidgetKind> = [.temperature]
+
     public var title: String {
         switch self {
         case .cpu: "CPU"
@@ -46,7 +50,7 @@ public enum DockWidgetKind: String, CaseIterable, Codable, Sendable {
         case .cpu: "Processor use across all cores"
         case .memory: "Memory in use, colored by memory pressure"
         case .gpu: "Graphics processor use"
-        case .temperature: "Hottest chip sensor"
+        case .temperature: "Hottest chip sensor (uses an undocumented macOS interface)"
         case .network: "Download and upload speed with a recent trend"
         case .battery: "Charge, charging state, and time remaining"
         case .calendar: "Today's date and your next event"

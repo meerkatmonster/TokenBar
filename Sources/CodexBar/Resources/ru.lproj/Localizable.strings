@@ -3077,7 +3077,7 @@
 "dock_widget_cpu_summary" = "Загрузка процессора по всем ядрам";
 "dock_widget_memory_summary" = "Используемая память, цвет по нагрузке на память";
 "dock_widget_gpu_summary" = "Загрузка графического процессора";
-"dock_widget_temperature_summary" = "Самый горячий датчик чипа";
+"dock_widget_temperature_summary" = "Самый горячий датчик чипа (используется недокументированный интерфейс macOS)";
 "dock_widget_network_summary" = "Скорость загрузки и выгрузки с недавней динамикой";
 "dock_widget_battery_summary" = "Заряд, состояние зарядки и оставшееся время";
 "dock_widget_calendar_summary" = "Сегодняшняя дата и ваше следующее событие";
@@ -3296,3 +3296,5 @@
 "tokenbar_claude_install_detail" = "Claude Code не установлен. Установите его с https://code.claude.com/docs/en/overview, запустите claude один раз для входа, затем обновите.";
 "tokenbar_codex_install_title" = "Установите Codex CLI, чтобы видеть расход";
 "tokenbar_codex_install_detail" = "Codex CLI не установлен. Установите его с https://github.com/openai/codex, запустите codex один раз для входа, затем обновите.";
+"dock_temp_show_title" = "Показывать температуру процессора (используется недокументированный интерфейс macOS)";
+"dock_temp_show_subtitle" = "Пока выключено, датчики температуры не опрашиваются.";

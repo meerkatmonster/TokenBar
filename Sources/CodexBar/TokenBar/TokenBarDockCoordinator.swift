@@ -238,6 +238,7 @@ final class TokenBarDockCoordinator {
         self.usagePanel.configuration = self.preferences.usageConfiguration
         self.usagePanel.highlightsAttention = self.dockSettings.highlightsOrcaAttention
         self.statsPanel.configuration = self.preferences.widgetConfiguration
+        self.statsMonitor.readsTemperature = self.preferences.showsTemperature
 
         if self.preferences.showsUsagePanel {
             self.usagePanel.show()
@@ -379,7 +380,8 @@ final class TokenBarDockCoordinator {
             showCapacityDetails: { [weak self] in
                 self?.openSettings()
             },
-            temperature: self.temperatureRecorder.overview)
+            temperature: self.temperatureRecorder.overview,
+            showsTemperature: self.preferences.showsTemperature)
         self.widgetsMenu = menu
         defer { self.widgetsMenu = nil }
         self.statsMonitor.sampleForMenu { [weak self, weak menu] snapshot in
@@ -389,7 +391,11 @@ final class TokenBarDockCoordinator {
             if self.statsMonitor.sources.contains(.temperature) {
                 self.recordTemperature(snapshot)
             }
-            SystemStatsMenu.update(menu, snapshot: snapshot, temperature: self.temperatureRecorder.overview)
+            SystemStatsMenu.update(
+                menu,
+                snapshot: snapshot,
+                temperature: self.temperatureRecorder.overview,
+                showsTemperature: self.preferences.showsTemperature)
         }
         self.statsPanel.popUp(menu: menu)
     }

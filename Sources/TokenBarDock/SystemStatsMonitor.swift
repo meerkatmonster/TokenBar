@@ -22,6 +22,10 @@ public final class SystemStatsMonitor {
         }
     }
 
+    /// Whether the user has the temperature switched on. While false, nothing touches the sensors, the widget
+    /// menu's full reading included.
+    public var readsTemperature = true
+
     private let reader: SystemStatsReader
     private let queue = DispatchQueue(label: "TokenBarDock.SystemStats", qos: .utility)
     private var timer: DispatchSourceTimer?
@@ -77,12 +81,14 @@ public final class SystemStatsMonitor {
         }
         let reader = self.reader
         let queue = self.queue
+        let all = SystemStatsSources.all
+        let sources = self.readsTemperature ? all : all.subtracting(.temperature)
         queue.async {
-            let first = reader.sample(sources: .all, generation: generation)
+            let first = reader.sample(sources: sources, generation: generation)
             deliver(first)
             guard first.needsSecondReading else { return }
             queue.asyncAfter(deadline: .now() + 1) {
-                deliver(reader.sample(sources: .all, generation: generation))
+                deliver(reader.sample(sources: sources, generation: generation))
             }
         }
     }
