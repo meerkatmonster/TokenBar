@@ -26,6 +26,10 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     icon_source = root / "Resources/TokenBar/AppIcon/TokenBar.icns"
     icon_source.parent.mkdir(parents=True)
     icon_source.write_bytes(b"icns token bar icon")
+    # The generated notices, which upstream's resources copy puts in the bundle.
+    notices_source = root / "Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"
+    notices_source.parent.mkdir(parents=True)
+    notices_source.write_text("Test notices\n")
 
     source = root / "input/CodexBar.app"
     contents = source / "Contents"
@@ -61,6 +65,8 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     pause_helper = root / "input/TokenBarPauseHelper"
     pause_helper.write_text("test Mach-O marker")
     pause_helper.chmod(0o755)
+    (resources / "TokenBar").mkdir()
+    (resources / "TokenBar/THIRD_PARTY_NOTICES.txt").write_text("Test notices\n")
     # Upstream's icons, which packaging must replace.
     (resources / "Icon.icns").write_bytes(b"icns upstream icon")
     (resources / "Icon-classic.icns").write_bytes(b"icns upstream classic icon")
@@ -72,6 +78,11 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
         "SUPublicEDKey": "c2FtcGxlIGtleQ==",
         "SUEnableAutomaticChecks": "yes",
         "SUAutomaticallyUpdate": True,
+        # Upstream's exported pasteboard type: the description is renamed, the identifier is not.
+        "UTExportedTypeDeclarations": [{
+            "UTTypeIdentifier": "com.steipete.codexbar.menu-layout-item",
+            "UTTypeDescription": "CodexBar menu bar layout token",
+        }],
     }
     info_path.write_bytes(plistlib.dumps(original_info))
     # Values the rebrand must rename, beside technical names it must keep.
@@ -217,6 +228,13 @@ elif "--verify" in args:
             sys.exit("mock signature verification failure")
         if failure == "leftover":
             (target / "Contents/Resources/CodexBar_CodexBarTests.bundle").mkdir()
+        if failure == "notices":
+            (target / "Contents/Resources/TokenBar/THIRD_PARTY_NOTICES.txt").write_text("stale")
+        if failure == "type-description":
+            path = target / "Contents/Info.plist"
+            info = plistlib.loads(path.read_bytes())
+            info["UTExportedTypeDeclarations"][0]["UTTypeDescription"] = "CodexBar menu bar layout token"
+            path.write_bytes(plistlib.dumps(info))
         if failure == "icon":
             (target / "Contents/Resources/Icon-classic.icns").write_bytes(b"icns upstream classic icon")
         if failure.startswith("plist:"):
@@ -321,6 +339,7 @@ else:
         "CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "CodexBarDefaultsDomain",
         "NSCalendarsFullAccessUsageDescription", "NSAppleEventsUsageDescription", "CFBundleIconFile",
         "SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUFeedURL", "SUPublicEDKey", "TokenBarFeatures",
+        "NSHumanReadableCopyright",
     ):
         run(key, MOCK_FAILURE=f"plist:{key}")
         verify_previous_output()
@@ -330,6 +349,8 @@ else:
         ("helper-team", "Pause helper signature team differs"),
         ("leftover", "Test or widget resources are still in the staged app"),
         ("icon", "Contents/Resources/Icon-classic.icns is not Token Bar's icon"),
+        ("notices", "THIRD_PARTY_NOTICES.txt is missing or out of date"),
+        ("type-description", "An exported type is still described with upstream's name"),
     ):
         run(expected, MOCK_FAILURE=failure)
         verify_previous_output()
@@ -338,6 +359,9 @@ else:
     icon_source.rename(root / "icon-aside")
     run("Missing Token Bar's icon")
     (root / "icon-aside").rename(icon_source)
+    notices_source.rename(root / "notices-aside")
+    run("Missing the notices")
+    (root / "notices-aside").rename(notices_source)
     # A nested bundle the script cannot order is refused rather than sealed unsigned.
     (contents / "Frameworks/Other.framework").mkdir()
     run("Unexpected nested bundle Contents/Frameworks/Other.framework")
@@ -450,6 +474,14 @@ else:
     assert "SUFeedURL" not in info and "SUPublicEDKey" not in info
     assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
     assert info["TokenBarFeatures"] is True
+    assert info["NSHumanReadableCopyright"] == (
+        "Token Bar changes © 2026 the Token Bar contributors. Based on CodexBar © 2026 Peter Steinberger. "
+        "MIT License.")
+    assert info["UTExportedTypeDeclarations"] == [{
+        "UTTypeIdentifier": "com.steipete.codexbar.menu-layout-item",
+        "UTTypeDescription": "Token Bar menu bar layout token",
+    }]
+    assert (output / "Contents/Resources/TokenBar/THIRD_PARTY_NOTICES.txt").read_text() == "Test notices\n"
     new_resources = output / "Contents/Resources"
     new_locale = new_resources / "en.lproj"
     assert plistlib.loads((new_locale / strings.name).read_bytes()) == {
