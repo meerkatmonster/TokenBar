@@ -146,8 +146,7 @@ struct CodexBarApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button(L("CodexBar Help")) {
-                    guard let url = URL(string: "https://github.com/steipete/CodexBar/blob/main/README.md")
-                    else { return }
+                    guard let url = URL(string: ProjectLinks.documentation("README.md")) else { return }
                     NSWorkspace.shared.open(url)
                 }
             }
@@ -369,7 +368,8 @@ private func makeUpdaterController() -> UpdaterProviding {
         return DisabledUpdaterController(unavailableReason: "Updates unavailable in this build.")
     }
 
-    if InstallOrigin.isHomebrewCask(appBundleURL: bundleURL) {
+    // Token Bar never follows CodexBar's cask: it would offer to replace this app with CodexBar.
+    if TokenBarUpstreamPointers.usesHomebrewUpdater(appBundleURL: bundleURL) {
         return HomebrewUpdaterController(
             savedAutoCheck: (UserDefaults.standard.object(forKey: "autoUpdateEnabled") as? Bool) ?? true,
             notifier: HomebrewUpdateNotifier(dependencies: .live))

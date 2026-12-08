@@ -3288,3 +3288,9 @@
 "dock_usage_outdated" = "Устарело: обновлено %@.";
 "dock_usage_refresh_failed" = "Не удалось обновить. Показаны данные: %@.";
 "dock_usage_refresh_failed_unknown" = "Не удалось обновить. Данные могли устареть.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Сообщить о проблеме";
+"tokenbar_about_based_on" = "Основано на %1$@, автор %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Изменения %1$@ © 2026 участники проекта %1$@";
+"tokenbar_about_not_affiliated" = "Не связано с %@, Anthropic, OpenAI, Stably AI и ни с одним из показанных провайдеров. Названия и логотипы продуктов принадлежат их владельцам и обозначают сервисы, использование которых показано.";

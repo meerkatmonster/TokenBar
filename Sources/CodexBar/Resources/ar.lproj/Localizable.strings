@@ -3291,3 +3291,9 @@
 "dock_usage_outdated" = "قديم: آخر تحديث %@.";
 "dock_usage_refresh_failed" = "تعذّر التحديث. تُعرض أرقام %@.";
 "dock_usage_refresh_failed_unknown" = "تعذّر التحديث. قد تكون الأرقام قديمة.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "الإبلاغ عن مشكلة";
+"tokenbar_about_based_on" = "مبني على %1$@ من تطوير %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "تغييرات %1$@ © 2026 المساهمون في %1$@";
+"tokenbar_about_not_affiliated" = "لا يتبع %@ ولا Anthropic ولا OpenAI ولا Stably AI ولا أي مزوّد معروض. أسماء المنتجات وشعاراتها ملك لأصحابها، وتُستخدم للدلالة على الخدمات التي يُعرض استخدامها.";

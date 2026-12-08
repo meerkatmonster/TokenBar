@@ -60,6 +60,7 @@ DIST="$ROOT/dist"
 SKIP_BUILD="${TOKENBAR_SKIP_BUILD:-0}"
 SOURCE_APP="${TOKENBAR_INPUT_APP-$ROOT/CodexBar.app}"
 OUTPUT="$ROOT/$APP_NAME.app"
+NOTICES_SOURCE="$ROOT/Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"
 TEAM_ID_OVERRIDE="${TOKENBAR_TEAM_ID-}"
 TIMESTAMP="${TOKENBAR_TIMESTAMP:-1}"
 NOTARIZE="${TOKENBAR_NOTARIZE:-0}"
@@ -103,6 +104,8 @@ fi
 [[ "$DMG" == 0 || "$NOTARIZE" == 1 ]] || die "TOKENBAR_DMG=1 needs TOKENBAR_NOTARIZE=1."
 [[ -f "$ICON_SOURCE" && ! -L "$ICON_SOURCE" ]] ||
   die "Missing Token Bar's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
+[[ -f "$NOTICES_SOURCE" && ! -L "$NOTICES_SOURCE" ]] ||
+  die "Missing the notices at $NOTICES_SOURCE (regenerate them with Scripts/tokenbar_notices.py)."
 [[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
 if [[ "$SKIP_BUILD" == 1 && $# -eq 1 ]]; then
   printf 'Note: TOKENBAR_SKIP_BUILD=1 reuses the input bundle as built; the %s argument is not used.\n' "$CONF" >&2
@@ -409,7 +412,8 @@ expected = {
     "CFBundleDisplayName": app_name,
     "CFBundleShortVersionString": version,
     "CFBundleVersion": build,
-    "NSHumanReadableCopyright": f"{app_name} is a fork of CodexBar. © 2026 Peter Steinberger. MIT License.",
+    "NSHumanReadableCopyright": f"{app_name} changes © 2026 the {app_name} contributors. "
+    "Based on CodexBar © 2026 Peter Steinberger. MIT License.",
     "CodexBarTeamID": team_id,
     "CodexBarDefaultsDomain": bundle_id,
     "CFBundleIconFile": "Icon",
@@ -457,6 +461,12 @@ def rename(value):
     return {key: rename(item) for key, item in value.items()}
 
 
+# What macOS calls the app's own pasteboard types. Their identifiers stay: they are never shown, and the code
+# declares them.
+def type_declarations(info):
+    return [item for item in info.get("UTExportedTypeDeclarations", []) if "UTTypeDescription" in item]
+
+
 def validate_table(table, path):
     error = f"ERROR: Invalid localization table at {path}"
     if not isinstance(table, dict):
@@ -482,6 +492,8 @@ if mode == "rewrite":
     info.update(expected)
     for key in absent:
         info.pop(key, None)
+    for item in type_declarations(info):
+        item["UTTypeDescription"] = rename(item["UTTypeDescription"])
     replace_plist(info_path, info, plistlib.FMT_XML)
 
     changed = 0
@@ -523,6 +535,8 @@ for key, value in expected.items():
 for key in absent:
     if key in info:
         sys.exit(f"ERROR: {key} is present in staged Info.plist")
+if any(name.search(item["UTTypeDescription"]) for item in type_declarations(info)):
+    sys.exit("ERROR: An exported type is still described with upstream's name in staged Info.plist")
 leftovers = sorted(
     str(path.relative_to(app)) for path in (app / "Contents").rglob("*.bundle")
     if path.name.endswith("Tests.bundle") or path.name == "CodexBar_CodexBarWidget.bundle")
@@ -713,6 +727,12 @@ for icon in Icon.icns Icon-classic.icns; do
     die "Contents/Resources/$icon is not Token Bar's icon."
 done
 printf "Verified Token Bar's icon in Icon.icns and Icon-classic.icns (sha256 %s).\n" "${icon_hash:0:12}"
+
+# The licence notices a shared build must carry, as sealed in the signature. Upstream's resources copy puts them
+# there; an input bundle built before they last changed has to be rebuilt.
+cmp -s "$NOTICES_SOURCE" "$APP/Contents/Resources/TokenBar/THIRD_PARTY_NOTICES.txt" ||
+  die "Contents/Resources/TokenBar/THIRD_PARTY_NOTICES.txt is missing or out of date; rebuild the input app."
+printf 'Verified the licence and third-party notices in Contents/Resources/TokenBar.\n'
 
 # Notarization: TOKENBAR_NOTARIZE=1, Developer ID only. The credentials are a notarytool keychain profile the owner
 # creates once:

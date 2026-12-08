@@ -37,8 +37,11 @@ struct Acknowledgement: Equatable, Identifiable {
         return formatter.string(from: shown) ?? shown.joined(separator: ", ")
     }
 
-    static func load(bundle: Bundle? = CodexBarCoreResources.bundle) -> [Acknowledgement] {
-        guard let url = bundle?.url(forResource: "Acknowledgements", withExtension: "json"),
+    static func load(
+        bundle: Bundle? = CodexBarCoreResources.bundle,
+        resource: String = "Acknowledgements") -> [Acknowledgement]
+    {
+        guard let url = bundle?.url(forResource: resource, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let entries = try? JSONDecoder().decode([Entry].self, from: data)
         else { return [] }
@@ -56,9 +59,17 @@ struct Acknowledgement: Equatable, Identifiable {
 @MainActor
 struct AcknowledgementsView: View {
     let acknowledgements: [Acknowledgement]
+    /// A line above the list, such as Token Bar's copyright line for its own changes.
+    var notice: String?
 
     var body: some View {
         Form {
+            if let notice {
+                Section {
+                    Text(notice)
+                        .textSelection(.enabled)
+                }
+            }
             Section {
                 ForEach(self.acknowledgements) { acknowledgement in
                     AcknowledgementRow(acknowledgement: acknowledgement)

@@ -1,3 +1,4 @@
+import CodexBarCore
 import Foundation
 
 /// The name the running app goes by. A rebranded bundle (Token Bar) reports its own name; anything
@@ -28,19 +29,12 @@ enum AppBrand {
 /// `package_app.sh`, `compile_and_run.sh`, a bare `swift run`) behaves like CodexBar. Developers can opt a
 /// build in or out for one launch with `TOKENBAR_FEATURES=1` or `0` in the environment.
 enum TokenBarFeatures {
-    static let infoKey = "TokenBarFeatures"
-    static let environmentKey = "TOKENBAR_FEATURES"
-
-    static let isEnabled: Bool = resolve(
-        infoDictionary: Bundle.main.infoDictionary,
-        environment: ProcessInfo.processInfo.environment)
+    static let infoKey = TokenBarBuild.infoKey
+    static let environmentKey = TokenBarBuild.environmentKey
+    static let isEnabled: Bool = TokenBarBuild.isTokenBar
 
     static func resolve(infoDictionary: [String: Any]?, environment: [String: String]) -> Bool {
-        switch environment[self.environmentKey] {
-        case "1": return true
-        case "0": return false
-        default: return (infoDictionary?[self.infoKey] as? Bool) == true
-        }
+        TokenBarBuild.resolve(infoDictionary: infoDictionary, environment: environment)
     }
 }
 

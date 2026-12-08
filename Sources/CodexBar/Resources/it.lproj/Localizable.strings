@@ -3291,3 +3291,9 @@
 "dock_usage_outdated" = "Dati vecchi: aggiornati %@.";
 "dock_usage_refresh_failed" = "Aggiornamento non riuscito. Cifre di %@.";
 "dock_usage_refresh_failed_unknown" = "Aggiornamento non riuscito. Le cifre potrebbero essere vecchie.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Segnala un problema";
+"tokenbar_about_based_on" = "Basato su %1$@ di %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Modifiche di %1$@ © 2026 i collaboratori di %1$@";
+"tokenbar_about_not_affiliated" = "Nessuna affiliazione con %@, Anthropic, OpenAI, Stably AI o i provider mostrati. I nomi e i loghi dei prodotti appartengono ai rispettivi proprietari e identificano i servizi di cui è mostrato l’utilizzo.";

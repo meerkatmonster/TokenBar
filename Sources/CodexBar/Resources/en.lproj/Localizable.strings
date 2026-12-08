@@ -3292,3 +3292,9 @@
 "dock_usage_outdated" = "Out of date: updated %@.";
 "dock_usage_refresh_failed" = "Couldn't refresh. Showing figures from %@.";
 "dock_usage_refresh_failed_unknown" = "Couldn't refresh. Figures may be out of date.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Report an issue";
+"tokenbar_about_based_on" = "Based on %1$@ by %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "%1$@ changes © 2026 the %1$@ contributors";
+"tokenbar_about_not_affiliated" = "Not affiliated with %@, Anthropic, OpenAI, Stably AI or any provider shown. Product names and logos belong to their owners and identify the services whose usage is shown.";

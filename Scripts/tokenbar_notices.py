@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Generate Token Bar's notices from the actual licence files.
+
+Writes two resources under Sources/CodexBar/Resources/TokenBar, which packaging copies with the other app resources:
+
+  TokenBarAcknowledgements.json  CodexBar's own licence (from LICENSE), shown first in Settings -> About ->
+                                 Acknowledgements ahead of upstream's list of dependencies
+  THIRD_PARTY_NOTICES.txt        every notice as plain text: Token Bar's copyright line, CodexBar's licence, and
+                                 each third-party component's licence and NOTICE files
+
+Third-party texts come from upstream's Acknowledgements.json, which Scripts/acknowledgements.py generates from the
+licence files at the revisions Package.resolved pins and from the vendored sources. Where SwiftPM's checkouts are
+present, each of those texts is also compared with the file on disk. No network access.
+
+    Scripts/tokenbar_notices.py            write both files
+    Scripts/tokenbar_notices.py --check    fail if either is out of date
+"""
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = Path('Sources/CodexBar/Resources/TokenBar')
+UPSTREAM_NAME = 'CodexBar'
+UPSTREAM_AUTHOR = 'Peter Steinberger'
+UPSTREAM_URL = 'https://github.com/steipete/CodexBar'
+FORK_URL = 'https://github.com/meerkatmonster/TokenBar'
+YEAR = 2026
+
+spec = importlib.util.spec_from_file_location('acknowledgements', Path(__file__).with_name('acknowledgements.py'))
+upstream = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(upstream)
+
+
+def app_name(root):
+    """The packaging script's APP_NAME, so a rename happens in one place."""
+    match = re.search(r'^APP_NAME="([^"$`\\]+)"$', (root / 'Scripts/package_tokenbar.sh').read_text(), flags=re.M)
+    if not match:
+        raise ValueError('Scripts/package_tokenbar.sh declares no APP_NAME')
+    return match[1]
+
+
+def upstream_entry(root):
+    data = (root / 'LICENSE').read_bytes()
+    if f'Copyright (c) {YEAR} {UPSTREAM_AUTHOR}'.encode() not in data:
+        raise ValueError(f"LICENSE no longer carries {UPSTREAM_AUTHOR}'s copyright line")
+    return upstream.entry(UPSTREAM_NAME, [UPSTREAM_AUTHOR], UPSTREAM_URL, 'MIT', [upstream.source('LICENSE', data)])
+
+
+def verify_checkouts(entries, checkouts):
+    """Compare the notices of SwiftPM packages with the licence files in their checkouts; returns the count."""
+    verified = 0
+    for item in entries:
+        if 'identity' not in item:
+            continue
+        directory = checkouts / item['url'].rstrip('/').split('/')[-1]
+        if not directory.is_dir():
+            continue
+        for notice in item['sources']:
+            if (directory / notice['path']).read_bytes() != notice['text'].encode('utf-8'):
+                raise ValueError(f'{item["name"]}: {notice["path"]} differs from the checkout; '
+                                 'run Scripts/acknowledgements.py --write')
+        verified += 1
+    return verified
+
+
+def render(name, entries):
+    header = (f'{name} — licences and notices\n\n'
+              f'{name} changes © {YEAR} the {name} contributors\n{FORK_URL}\n\n'
+              f'{name} is based on {UPSTREAM_NAME} by {UPSTREAM_AUTHOR} (MIT). It is not affiliated with '
+              f'{UPSTREAM_NAME}.\n')
+    rule = '\n' + '=' * 78 + '\n'
+    sections = [
+        f'{item["name"]} ({item["license"]})\n{item["url"]}\n\n' + '\n\n'.join(
+            f'--- {notice["path"]} ---\n{notice["text"]}' for notice in item['sources'])
+        for item in entries]
+    return header + rule + rule.join(sections).rstrip('\n') + '\n'
+
+
+def generate(root):
+    third_party = json.loads((root / upstream.RESOURCE).read_text())
+    upstream.check(root, third_party)
+    own = upstream_entry(root)
+    return {
+        'TokenBarAcknowledgements.json': json.dumps([own], ensure_ascii=False, indent=2) + '\n',
+        'THIRD_PARTY_NOTICES.txt': render(app_name(root), [own, *third_party]),
+    }, third_party
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--check', action='store_true', help='Fail if the generated files are out of date')
+    parser.add_argument('--checkouts', type=Path, default=ROOT / '.build/checkouts', help='SwiftPM checkouts to compare')
+    args = parser.parse_args()
+    files, third_party = generate(ROOT)
+    verified = verify_checkouts(third_party, args.checkouts)
+    for filename, text in files.items():
+        path = ROOT / OUTPUT / filename
+        if args.check:
+            if not path.is_file() or path.read_text() != text:
+                sys.exit(f'{path.relative_to(ROOT)} is out of date; run Scripts/tokenbar_notices.py')
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+    print(f'Token Bar notices OK: {UPSTREAM_NAME} and {len(third_party)} third-party components; '
+          f'{verified} SwiftPM packages compared with their checkouts')
+
+
+if __name__ == '__main__':
+    main()

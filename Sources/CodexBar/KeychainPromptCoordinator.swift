@@ -65,8 +65,7 @@ private final class KeychainPromptLearnMoreTarget: NSObject {
 enum KeychainPromptCoordinator {
     private static let promptLock = NSLock()
     private static let log = CodexBarLog.logger(LogCategories.keychainPrompt)
-    private static let documentationURL =
-        "https://github.com/steipete/CodexBar/blob/main/docs/keychain-prompts.md"
+    private static let documentationURL = ProjectLinks.documentation("docs/keychain-prompts.md")
 
     static func install() {
         KeychainPromptHandler.handler = { context in

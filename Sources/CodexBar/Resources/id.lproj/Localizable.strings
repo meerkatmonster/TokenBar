@@ -3289,3 +3289,9 @@
 "dock_usage_outdated" = "Usang: diperbarui %@.";
 "dock_usage_refresh_failed" = "Tidak bisa menyegarkan. Menampilkan angka dari %@.";
 "dock_usage_refresh_failed_unknown" = "Tidak bisa menyegarkan. Angka mungkin sudah usang.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Laporkan masalah";
+"tokenbar_about_based_on" = "Berbasis %1$@ karya %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Perubahan %1$@ © 2026 para kontributor %1$@";
+"tokenbar_about_not_affiliated" = "Tidak berafiliasi dengan %@, Anthropic, OpenAI, Stably AI, atau penyedia mana pun yang ditampilkan. Nama dan logo produk adalah milik pemiliknya masing-masing dan menandai layanan yang penggunaannya ditampilkan.";

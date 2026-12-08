@@ -3265,3 +3265,9 @@
 "dock_usage_outdated" = "資料過時：%@更新。";
 "dock_usage_refresh_failed" = "無法重新整理。顯示的是%@的資料。";
 "dock_usage_refresh_failed_unknown" = "無法重新整理。資料可能已過時。";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "回報問題";
+"tokenbar_about_based_on" = "以 %2$@ 的 %1$@ 為基礎（MIT）";
+"tokenbar_about_changes_copyright" = "%1$@ 的修改部分 © 2026 %1$@ 貢獻者";
+"tokenbar_about_not_affiliated" = "與 %@、Anthropic、OpenAI、Stably AI 及所顯示的任何供應商均無關聯。產品名稱與標誌屬於各自的擁有者，僅用於識別顯示用量的服務。";

@@ -3284,3 +3284,9 @@
 "dock_usage_outdated" = "Verouderd: bijgewerkt %@.";
 "dock_usage_refresh_failed" = "Vernieuwen mislukt. Cijfers van %@.";
 "dock_usage_refresh_failed_unknown" = "Vernieuwen mislukt. De cijfers zijn mogelijk verouderd.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Probleem melden";
+"tokenbar_about_based_on" = "Gebaseerd op %1$@ van %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Wijzigingen in %1$@ © 2026 de bijdragers aan %1$@";
+"tokenbar_about_not_affiliated" = "Niet verbonden aan %@, Anthropic, OpenAI, Stably AI of een van de getoonde aanbieders. Productnamen en logo’s zijn eigendom van hun eigenaren en duiden de diensten aan waarvan het gebruik wordt getoond.";

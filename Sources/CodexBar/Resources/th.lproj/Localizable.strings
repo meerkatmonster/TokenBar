@@ -3289,3 +3289,9 @@
 "dock_usage_outdated" = "ล้าสมัย: อัปเดต %@";
 "dock_usage_refresh_failed" = "รีเฟรชไม่ได้ กำลังแสดงตัวเลขจาก %@";
 "dock_usage_refresh_failed_unknown" = "รีเฟรชไม่ได้ ตัวเลขอาจล้าสมัย";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "รายงานปัญหา";
+"tokenbar_about_based_on" = "พัฒนาต่อจาก %1$@ โดย %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "ส่วนที่แก้ไขใน %1$@ © 2026 ผู้ร่วมพัฒนา %1$@";
+"tokenbar_about_not_affiliated" = "ไม่มีความเกี่ยวข้องกับ %@, Anthropic, OpenAI, Stably AI หรือผู้ให้บริการรายใดที่แสดง ชื่อและโลโก้ผลิตภัณฑ์เป็นของเจ้าของแต่ละราย และใช้เพื่อระบุบริการที่แสดงการใช้งาน";

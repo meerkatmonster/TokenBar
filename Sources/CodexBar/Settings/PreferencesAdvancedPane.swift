@@ -12,30 +12,33 @@ struct AdvancedPane: View {
         Form {
             HTTPServerSection(controller: self.settings.httpServer)
 
-            Section {
-                LabeledContent {
-                    Button {
-                        Task { await self.installCLI() }
-                    } label: {
-                        if self.isInstallingCLI {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Text(L("install_cli"))
+            // Token Bar: the link would be named `codexbar` and take the place of CodexBar's own CLI.
+            if TokenBarUpstreamPointers.offersCLIInstall() {
+                Section {
+                    LabeledContent {
+                        Button {
+                            Task { await self.installCLI() }
+                        } label: {
+                            if self.isInstallingCLI {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Text(L("install_cli"))
+                            }
                         }
+                        .disabled(self.isInstallingCLI)
+                    } label: {
+                        SettingsRowLabel(L("install_cli"), subtitle: L("install_cli_subtitle"))
                     }
-                    .disabled(self.isInstallingCLI)
-                } label: {
-                    SettingsRowLabel(L("install_cli"), subtitle: L("install_cli_subtitle"))
-                }
-            } header: {
-                Text(L("section_command_line"))
-            } footer: {
-                if let status = self.cliStatus {
-                    SettingsSectionFooter {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(status)
-                            Link(L("CodexBar Help"), destination: URL(
-                                string: "https://github.com/steipete/CodexBar/blob/main/docs/cli.md#install")!)
+                } header: {
+                    Text(L("section_command_line"))
+                } footer: {
+                    if let status = self.cliStatus {
+                        SettingsSectionFooter {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(status)
+                                Link(L("CodexBar Help"), destination: URL(
+                                    string: ProjectLinks.documentation("docs/cli.md#install"))!)
+                            }
                         }
                     }
                 }
