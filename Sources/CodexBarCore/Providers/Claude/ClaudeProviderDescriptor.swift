@@ -430,6 +430,11 @@ public enum ClaudeProviderDescriptor {
     }
 
     fileprivate static func webEnrichmentAccess(context: ProviderFetchContext) -> WebEnrichmentAccess {
+        // Token Bar: the CLI source never uses a browser session it imported.
+        guard TokenBarCredentialPolicy.allowsClaudeWebDetails(
+            sourceMode: context.sourceMode,
+            cookieSource: context.settings?.claude?.cookieSource)
+        else { return WebEnrichmentAccess(isAvailable: false, manualCookieHeader: nil) }
         switch context.settings?.claude?.cookieSource {
         case .off?:
             return WebEnrichmentAccess(isAvailable: false, manualCookieHeader: nil)

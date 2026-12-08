@@ -3287,3 +3287,11 @@
 "dock_usage_outdated" = "古い情報：%@に更新。";
 "dock_usage_refresh_failed" = "更新できませんでした。%@の数値を表示しています。";
 "dock_usage_refresh_failed_unknown" = "更新できませんでした。数値が古い可能性があります。";
+"tokenbar_claude_sign_in_warning" = "このソースは Claude のサインイン情報を直接読み取ることがあり、Anthropic の規約で制限されています。CLI は代わりにご自身の claude コマンドを実行します。";
+"tokenbar_codex_sign_in_warning" = "このソースは保存された Codex のサインイン情報を再利用して ChatGPT に直接問い合わせます。OpenAI の規約で制限される場合があります。CLI は代わりにご自身の codex コマンドを実行します。";
+"tokenbar_openai_cookie_warning" = "ブラウザの Cookie から ChatGPT のサインイン情報を読み取ります。OpenAI の規約で制限される場合があります。";
+"tokenbar_claude_sign_in_expired" = "Claude のサインインの有効期限が切れました。claude を一度実行して更新してから、再読み込みしてください。";
+"tokenbar_claude_install_title" = "使用量を表示するには Claude Code をインストールしてください";
+"tokenbar_claude_install_detail" = "Claude Code がインストールされていません。https://code.claude.com/docs/en/overview からインストールし、claude を一度実行してサインインしてから、再読み込みしてください。";
+"tokenbar_codex_install_title" = "使用量を表示するには Codex CLI をインストールしてください";
+"tokenbar_codex_install_detail" = "Codex CLI がインストールされていません。https://github.com/openai/codex からインストールし、codex を一度実行してサインインしてから、再読み込みしてください。";

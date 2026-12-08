@@ -3289,3 +3289,11 @@
 "dock_usage_outdated" = "Usang: diperbarui %@.";
 "dock_usage_refresh_failed" = "Tidak bisa menyegarkan. Menampilkan angka dari %@.";
 "dock_usage_refresh_failed_unknown" = "Tidak bisa menyegarkan. Angka mungkin sudah usang.";
+"tokenbar_claude_sign_in_warning" = "Sumber ini dapat membaca info masuk Claude secara langsung, yang dibatasi oleh ketentuan Anthropic. CLI menjalankan perintah claude milik Anda sendiri.";
+"tokenbar_codex_sign_in_warning" = "Sumber ini memakai ulang info masuk Codex yang tersimpan untuk bertanya langsung ke ChatGPT, yang mungkin dibatasi oleh ketentuan OpenAI. CLI menjalankan perintah codex milik Anda sendiri.";
+"tokenbar_openai_cookie_warning" = "Ini membaca info masuk ChatGPT Anda dari cookie peramban, yang mungkin dibatasi oleh ketentuan OpenAI.";
+"tokenbar_claude_sign_in_expired" = "Info masuk Claude telah kedaluwarsa. Jalankan claude sekali untuk memperbaruinya, lalu segarkan.";
+"tokenbar_claude_install_title" = "Pasang Claude Code untuk melihat pemakaian";
+"tokenbar_claude_install_detail" = "Claude Code belum terpasang. Pasang dari https://code.claude.com/docs/en/overview, jalankan claude sekali untuk masuk, lalu segarkan.";
+"tokenbar_codex_install_title" = "Pasang Codex CLI untuk melihat pemakaian";
+"tokenbar_codex_install_detail" = "Codex CLI belum terpasang. Pasang dari https://github.com/openai/codex, jalankan codex sekali untuk masuk, lalu segarkan.";

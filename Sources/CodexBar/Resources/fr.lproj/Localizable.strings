@@ -3287,3 +3287,11 @@
 "dock_usage_outdated" = "Obsolète : mis à jour %@.";
 "dock_usage_refresh_failed" = "Actualisation impossible. Chiffres affichés : %@.";
 "dock_usage_refresh_failed_unknown" = "Actualisation impossible. Les chiffres sont peut-être obsolètes.";
+"tokenbar_claude_sign_in_warning" = "Cette source peut lire directement la connexion Claude, ce que les conditions d'Anthropic restreignent. La CLI exécute à la place votre propre commande claude.";
+"tokenbar_codex_sign_in_warning" = "Cette source réutilise la connexion enregistrée de Codex pour interroger ChatGPT directement, ce que les conditions d'OpenAI peuvent restreindre. La CLI exécute à la place votre propre commande codex.";
+"tokenbar_openai_cookie_warning" = "Ceci lit votre connexion ChatGPT dans les cookies du navigateur, ce que les conditions d'OpenAI peuvent restreindre.";
+"tokenbar_claude_sign_in_expired" = "La connexion Claude a expiré. Exécutez claude une fois pour la renouveler, puis actualisez.";
+"tokenbar_claude_install_title" = "Installez Claude Code pour voir l'utilisation";
+"tokenbar_claude_install_detail" = "Claude Code n'est pas installé. Installez-le depuis https://code.claude.com/docs/en/overview, exécutez claude une fois pour vous connecter, puis actualisez.";
+"tokenbar_codex_install_title" = "Installez la CLI Codex pour voir l'utilisation";
+"tokenbar_codex_install_detail" = "La CLI Codex n'est pas installée. Installez-la depuis https://github.com/openai/codex, exécutez codex une fois pour vous connecter, puis actualisez.";

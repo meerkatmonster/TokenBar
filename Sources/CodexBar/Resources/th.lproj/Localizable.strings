@@ -3289,3 +3289,11 @@
 "dock_usage_outdated" = "ล้าสมัย: อัปเดต %@";
 "dock_usage_refresh_failed" = "รีเฟรชไม่ได้ กำลังแสดงตัวเลขจาก %@";
 "dock_usage_refresh_failed_unknown" = "รีเฟรชไม่ได้ ตัวเลขอาจล้าสมัย";
+"tokenbar_claude_sign_in_warning" = "แหล่งข้อมูลนี้อาจอ่านข้อมูลลงชื่อเข้าใช้ Claude โดยตรง ซึ่งข้อกำหนดของ Anthropic จำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง claude ของคุณเองแทน";
+"tokenbar_codex_sign_in_warning" = "แหล่งข้อมูลนี้นำข้อมูลลงชื่อเข้าใช้ Codex ที่บันทึกไว้มาใช้ซ้ำเพื่อสอบถาม ChatGPT โดยตรง ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง codex ของคุณเองแทน";
+"tokenbar_openai_cookie_warning" = "การทำเช่นนี้จะอ่านข้อมูลลงชื่อเข้าใช้ ChatGPT จากคุกกี้ของเบราว์เซอร์ ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้";
+"tokenbar_claude_sign_in_expired" = "การลงชื่อเข้าใช้ Claude หมดอายุแล้ว เรียกใช้ claude หนึ่งครั้งเพื่อต่ออายุ แล้วรีเฟรช";
+"tokenbar_claude_install_title" = "ติดตั้ง Claude Code เพื่อดูการใช้งาน";
+"tokenbar_claude_install_detail" = "ยังไม่ได้ติดตั้ง Claude Code ติดตั้งจาก https://code.claude.com/docs/en/overview เรียกใช้ claude หนึ่งครั้งเพื่อลงชื่อเข้าใช้ แล้วรีเฟรช";
+"tokenbar_codex_install_title" = "ติดตั้ง Codex CLI เพื่อดูการใช้งาน";
+"tokenbar_codex_install_detail" = "ยังไม่ได้ติดตั้ง Codex CLI ติดตั้งจาก https://github.com/openai/codex เรียกใช้ codex หนึ่งครั้งเพื่อลงชื่อเข้าใช้ แล้วรีเฟรช";

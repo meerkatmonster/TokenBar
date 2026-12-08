@@ -3288,3 +3288,11 @@
 "dock_usage_outdated" = "Застаріло: оновлено %@.";
 "dock_usage_refresh_failed" = "Не вдалося оновити. Показано дані: %@.";
 "dock_usage_refresh_failed_unknown" = "Не вдалося оновити. Дані можуть бути застарілими.";
+"tokenbar_claude_sign_in_warning" = "Це джерело може напряму читати дані входу Claude, що обмежено умовами Anthropic. Натомість CLI запускає вашу власну команду claude.";
+"tokenbar_codex_sign_in_warning" = "Це джерело повторно використовує збережений вхід Codex для прямих запитів до ChatGPT, що можуть обмежувати умови OpenAI. Натомість CLI запускає вашу власну команду codex.";
+"tokenbar_openai_cookie_warning" = "Це читає ваші дані входу в ChatGPT із файлів cookie браузера, що можуть обмежувати умови OpenAI.";
+"tokenbar_claude_sign_in_expired" = "Термін дії входу Claude минув. Запустіть claude один раз, щоб поновити його, а потім оновіть.";
+"tokenbar_claude_install_title" = "Установіть Claude Code, щоб бачити використання";
+"tokenbar_claude_install_detail" = "Claude Code не встановлено. Установіть його з https://code.claude.com/docs/en/overview, запустіть claude один раз для входу, а потім оновіть.";
+"tokenbar_codex_install_title" = "Установіть Codex CLI, щоб бачити використання";
+"tokenbar_codex_install_detail" = "Codex CLI не встановлено. Установіть його з https://github.com/openai/codex, запустіть codex один раз для входу, а потім оновіть.";

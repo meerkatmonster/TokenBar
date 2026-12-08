@@ -3291,3 +3291,11 @@
 "dock_usage_outdated" = "قديم: آخر تحديث %@.";
 "dock_usage_refresh_failed" = "تعذّر التحديث. تُعرض أرقام %@.";
 "dock_usage_refresh_failed_unknown" = "تعذّر التحديث. قد تكون الأرقام قديمة.";
+"tokenbar_claude_sign_in_warning" = "يمكن لهذا المصدر قراءة تسجيل دخول Claude مباشرةً، وهو ما تقيّده شروط Anthropic. أما CLI فيشغّل أمر claude الخاص بك بدلاً من ذلك.";
+"tokenbar_codex_sign_in_warning" = "يعيد هذا المصدر استخدام تسجيل دخول Codex المحفوظ لسؤال ChatGPT مباشرةً، وقد تقيّد شروط OpenAI ذلك. أما CLI فيشغّل أمر codex الخاص بك بدلاً من ذلك.";
+"tokenbar_openai_cookie_warning" = "يقرأ هذا تسجيل دخولك إلى ChatGPT من ملفات تعريف الارتباط في المتصفح، وقد تقيّد شروط OpenAI ذلك.";
+"tokenbar_claude_sign_in_expired" = "انتهت صلاحية تسجيل دخول Claude. شغّل claude مرة واحدة لتجديده، ثم حدّث.";
+"tokenbar_claude_install_title" = "ثبّت Claude Code لعرض الاستخدام";
+"tokenbar_claude_install_detail" = "Claude Code غير مثبّت. ثبّته من https://code.claude.com/docs/en/overview، وشغّل claude مرة واحدة لتسجيل الدخول، ثم حدّث.";
+"tokenbar_codex_install_title" = "ثبّت Codex CLI لعرض الاستخدام";
+"tokenbar_codex_install_detail" = "Codex CLI غير مثبّت. ثبّته من https://github.com/openai/codex، وشغّل codex مرة واحدة لتسجيل الدخول، ثم حدّث.";

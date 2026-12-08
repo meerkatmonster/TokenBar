@@ -9,6 +9,10 @@ extension UsageStore {
         if let override = self._test_codexResetCreditsFetcherOverride {
             return override
         }
+        // Token Bar: the CLI source does not also reuse Codex's saved sign-in for reset credits.
+        if TokenBarCredentialPolicy.isActive, self.settings.codexUsageDataSource == .cli {
+            return { _ in nil }
+        }
         return { env in
             try await Self.fetchCodexResetCredits(
                 env: env,

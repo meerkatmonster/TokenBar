@@ -3288,3 +3288,11 @@
 "dock_usage_outdated" = "Đã cũ: cập nhật %@.";
 "dock_usage_refresh_failed" = "Không làm mới được. Đang hiển thị số liệu từ %@.";
 "dock_usage_refresh_failed_unknown" = "Không làm mới được. Số liệu có thể đã cũ.";
+"tokenbar_claude_sign_in_warning" = "Nguồn này có thể đọc trực tiếp thông tin đăng nhập Claude, điều mà điều khoản của Anthropic hạn chế. CLI thì chạy lệnh claude của chính bạn.";
+"tokenbar_codex_sign_in_warning" = "Nguồn này dùng lại thông tin đăng nhập Codex đã lưu để hỏi thẳng ChatGPT, điều mà điều khoản của OpenAI có thể hạn chế. CLI thì chạy lệnh codex của chính bạn.";
+"tokenbar_openai_cookie_warning" = "Tính năng này đọc thông tin đăng nhập ChatGPT của bạn từ cookie trình duyệt, điều mà điều khoản của OpenAI có thể hạn chế.";
+"tokenbar_claude_sign_in_expired" = "Đăng nhập Claude đã hết hạn. Chạy claude một lần để gia hạn, rồi làm mới.";
+"tokenbar_claude_install_title" = "Cài Claude Code để xem mức sử dụng";
+"tokenbar_claude_install_detail" = "Chưa cài Claude Code. Cài từ https://code.claude.com/docs/en/overview, chạy claude một lần để đăng nhập, rồi làm mới.";
+"tokenbar_codex_install_title" = "Cài Codex CLI để xem mức sử dụng";
+"tokenbar_codex_install_detail" = "Chưa cài Codex CLI. Cài từ https://github.com/openai/codex, chạy codex một lần để đăng nhập, rồi làm mới.";

@@ -373,6 +373,8 @@ struct ProvidersPane: View {
     }
 
     func providerErrorDisplay(_ provider: UsageProvider) -> ProviderErrorDisplay? {
+        // Token Bar: the usage source row says what to install instead.
+        if self.store.tokenBarMissingCLINotice(for: provider) != nil { return nil }
         guard let full = self.store.error(for: provider) ?? self.store.diagnostic(for: provider),
               !full.isEmpty
         else { return nil }

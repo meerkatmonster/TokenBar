@@ -3265,3 +3265,11 @@
 "dock_usage_outdated" = "資料過時：%@更新。";
 "dock_usage_refresh_failed" = "無法重新整理。顯示的是%@的資料。";
 "dock_usage_refresh_failed_unknown" = "無法重新整理。資料可能已過時。";
+"tokenbar_claude_sign_in_warning" = "此來源可能直接讀取 Claude 的登入資訊，Anthropic 的條款對此有所限制。CLI 則執行你自己的 claude 指令。";
+"tokenbar_codex_sign_in_warning" = "此來源會重複使用已儲存的 Codex 登入資訊直接向 ChatGPT 查詢，OpenAI 的條款可能對此有所限制。CLI 則執行你自己的 codex 指令。";
+"tokenbar_openai_cookie_warning" = "這會從瀏覽器 Cookie 讀取你的 ChatGPT 登入資訊，OpenAI 的條款可能對此有所限制。";
+"tokenbar_claude_sign_in_expired" = "Claude 登入已過期。請執行一次 claude 以續期，然後重新整理。";
+"tokenbar_claude_install_title" = "安裝 Claude Code 以查看用量";
+"tokenbar_claude_install_detail" = "尚未安裝 Claude Code。請從 https://code.claude.com/docs/en/overview 安裝，執行一次 claude 登入，然後重新整理。";
+"tokenbar_codex_install_title" = "安裝 Codex CLI 以查看用量";
+"tokenbar_codex_install_detail" = "尚未安裝 Codex CLI。請從 https://github.com/openai/codex 安裝，執行一次 codex 登入，然後重新整理。";

@@ -328,6 +328,11 @@ public struct ClaudeUsageFetcher: ClaudeUsageFetching, Sendable {
                         + "Run `claude login`, then retry.")
             }
 
+            // Token Bar: never start `claude` to renew a token. The typed error keeps the CLI usage fallback.
+            guard TokenBarCredentialPolicy.allowsClaudeTokenRenewal else {
+                throw ClaudeOAuthCredentialsError.refreshDelegatedToClaudeCLI
+            }
+
             try Task.checkCancellation()
 
             let delegatedPromptPolicy = ClaudeUsageFetcher.currentClaudeOAuthDelegatedRefreshPolicy()

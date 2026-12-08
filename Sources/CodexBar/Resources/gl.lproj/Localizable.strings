@@ -3286,3 +3286,11 @@
 "dock_usage_outdated" = "Desactualizado: actualizado %@.";
 "dock_usage_refresh_failed" = "Non se puido actualizar. Móstranse as cifras de %@.";
 "dock_usage_refresh_failed_unknown" = "Non se puido actualizar. As cifras poden estar desactualizadas.";
+"tokenbar_claude_sign_in_warning" = "Esta fonte pode ler directamente o inicio de sesión de Claude, algo que as condicións de Anthropic restrinxen. A CLI executa no seu lugar a túa propia orde claude.";
+"tokenbar_codex_sign_in_warning" = "Esta fonte reutiliza o inicio de sesión gardado de Codex para consultar ChatGPT directamente, algo que as condicións de OpenAI poden restrinxir. A CLI executa no seu lugar a túa propia orde codex.";
+"tokenbar_openai_cookie_warning" = "Isto le o teu inicio de sesión de ChatGPT das cookies do navegador, algo que as condicións de OpenAI poden restrinxir.";
+"tokenbar_claude_sign_in_expired" = "O inicio de sesión de Claude caducou. Executa claude unha vez para renovalo e despois actualiza.";
+"tokenbar_claude_install_title" = "Instala Claude Code para ver o uso";
+"tokenbar_claude_install_detail" = "Claude Code non está instalado. Instálao desde https://code.claude.com/docs/en/overview, executa claude unha vez para iniciar sesión e despois actualiza.";
+"tokenbar_codex_install_title" = "Instala a CLI de Codex para ver o uso";
+"tokenbar_codex_install_detail" = "A CLI de Codex non está instalada. Instálaa desde https://github.com/openai/codex, executa codex unha vez para iniciar sesión e despois actualiza.";
