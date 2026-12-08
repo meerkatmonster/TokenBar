@@ -228,7 +228,8 @@ Scripts/package_tokenbar.sh release
 The argument is `debug` or `release` (the default); anything else is refused before any work starts.
 
 This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Token Bar.app` in the repository
-root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0, its own app-group prefix, the `TokenBarFeatures`
+root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0.0 (see "Version and build number" below), its own
+app-group prefix, the `TokenBarFeatures`
 marker, no widget extension, no test or widget resource bundles, no update feed or update key, and user-facing
 "CodexBar" text renamed in every language. The rename also catches the name right next to Chinese, Japanese or
 Korean text, in hyphenated compounds ("CodexBar-owned") and in the Swedish genitive ("CodexBars"). Technical
@@ -261,7 +262,8 @@ ad-hoc signing.
 
 ### Signing on your own Mac
 
-Token Bar has no prebuilt download, so each Mac that builds it signs it with its own identity:
+Token Bar has no public download (to hand a build to someone else, see "Share a build"), so each Mac that builds it
+signs it with its own identity:
 
 - **An Apple Development identity**, if you are in the Apple Developer Program: Xcode creates one
   ("Apple Development: <name> (<ID>)") under Settings → Accounts. It has a Team ID, so the package gets the Hardened
@@ -335,12 +337,9 @@ Not needed:
   own entitlements when upstream's packaging re-signs them; they never run, because Token Bar has no update feed.
 
 **The two identity kinds.** `Developer ID Application` is the release identity: with it, and only with it,
-`TOKENBAR_NOTARIZE=1` submits the staged app with `xcrun notarytool submit --keychain-profile
-"$TOKENBAR_NOTARY_PROFILE" --wait`, staples the ticket, validates it and asks Gatekeeper (`spctl`) before
-publishing. It needs the secure timestamp and a notarytool keychain profile, created once with
-`xcrun notarytool store-credentials <profile> --apple-id <apple-id> --team-id <TEAMID>`. This path is off by
-default and has not been run yet; a Developer ID build without it prints that it is not notarized.
-`Apple Development` is for local builds: hardened and team-signed, but not for distribution.
+`TOKENBAR_NOTARIZE=1` notarizes and staples the build (see "Share a build"). It is off by default; a Developer ID
+build without it prints that it is not notarized. `Apple Development` is for local builds: hardened and
+team-signed, but not for distribution.
 
 **Changing identity changes the app's signature.** macOS keys the Accessibility, Calendars and Automation grants
 (and Keychain item access) to the designated requirement, which names the certificate, so after the first build
@@ -370,7 +369,8 @@ starting with a letter. Identifiers under `com.steipete` (any case) are refused:
 share its preferences and LaunchServices identity, and the runtime ignores `CodexBarDefaultsDomain` there. An
 identifier that contains `.debug` anywhere (`dev.tokenbar.debugger` included) gets the debug app group, because
 that is how `AppGroupSupport` recognises debug builds. `TOKENBAR_VERSION` and
-`TOKENBAR_BUILD` accept one to three dot-separated decimal components. `TOKENBAR_GROUP_PREFIX` accepts ten
+`TOKENBAR_BUILD` accept one to three dot-separated decimal components (defaults below). `TOKENBAR_GROUP_PREFIX`
+accepts ten
 uppercase ASCII letters or digits. The script signs exactly the app group the runtime (`AppGroupSupport`) derives
 for the packaged bundle: the signature's Team ID, or `TOKENBAR_GROUP_PREFIX` for a teamless signature, then
 `.com.steipete.codexbar`, plus `.debug` when the bundle identifier contains `.debug`; `CodexBarTeamID` in
@@ -380,8 +380,9 @@ verified.
 `Scripts/test_package_tokenbar.sh` exercises the checks against a synthetic bundle with stubbed `codesign`,
 `security`, and `otool`, so it needs no certificate and makes no Keychain access. Its certificates are generated
 with `openssl`. It covers the Team ID path (runtime and timestamp flags, entitlements, signing order,
-`TOKENBAR_TIMESTAMP=0`, disagreeing Team IDs), the teamless path, the identity-kind notes, the notarization
-guards (not notarization itself) and the icon.
+`TOKENBAR_TIMESTAMP=0`, disagreeing Team IDs), the teamless path, the identity-kind notes, the icon, the version
+defaults, and notarization with stubbed `xcrun`, `spctl` and `hdiutil` (accepted, rejected with its log, stapling,
+Gatekeeper's verdict, and the zip and disk image). It sends nothing to Apple.
 
 ### Install
 
@@ -405,14 +406,14 @@ the bundle path, so keep it in `/Applications`.
 
 ### First launch
 
-A fresh install asks for two things as soon as it starts, before you click anything:
+A fresh install asks for one thing as soon as it starts, before you click anything, and offers a second:
 
 - **Accessibility**, once, so the panels can follow the Dock's ends as it grows and shrinks. Without it the
   panels park in the screen corners and say why. Token Bar does not ask again if you decline (unless a later build
   is signed differently); allow it later from a panel's right-click menu or Settings → Dock. See "Accessibility
   and re-signing" below.
-- **Calendars** (full access), because the Calendar widget is on by default. Declining leaves the widget showing
-  "Allow access"; switching the widget off in Settings → Dock stops the request.
+- **Calendars** (full access) is not asked for at launch, although the Calendar widget is on by default. The widget
+  shows "Allow access"; choose **Allow Calendar Access…** in its menu.
 
 A Keychain prompt for Claude Code's credentials appears only on a manual refresh (see below), and macOS asks for
 Screen Recording or Accessibility for your terminal only when you use the verification tool.
@@ -435,6 +436,60 @@ installed either: `~/.config/codexbar/` (provider config), `~/Library/Applicatio
 `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
 `com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
 `dev.tokenbar.TokenBar` above.
+
+## Share a build
+
+One command makes a Developer ID–signed, notarized and stapled app and the download to send someone:
+
+```bash
+ARCHES="arm64 x86_64" \
+TOKENBAR_IDENTITY="Developer ID Application: <name> (<TEAMID>)" \
+TOKENBAR_NOTARIZE=1 TOKENBAR_NOTARY_PROFILE=tokenbar-notary \
+TOKENBAR_DMG=1 \
+Scripts/package_tokenbar.sh release
+```
+
+It writes `dist/TokenBar-<version>.zip` (the stapled app) and, with `TOKENBAR_DMG=1`, `dist/TokenBar-<version>.dmg`
+(the app beside an Applications link), and prints each file's SHA-256. `ARCHES` makes a universal app, for Intel and
+Apple-silicon Macs; without it the app runs only on the kind of Mac that built it.
+
+**Set up once:**
+
+- A **Developer ID Application** identity, with its private key, in the login keychain
+  (`security find-identity -v -p codesigning` lists it; its SHA-1 fingerprint also works as `TOKENBAR_IDENTITY`).
+- A **notarytool keychain profile**: `xcrun notarytool store-credentials tokenbar-notary --apple-id <apple-id>
+  --team-id <TEAMID>`, which asks for an app-specific password.
+- What any package needs (see "Package and install"), a network connection, and a full (not shallow) git clone.
+
+**What it does:** after the usual signing and checks, it zips the app with `ditto`, submits it with `xcrun notarytool
+submit --wait`, staples and validates the ticket, and requires `spctl -a -t exec -vv` to answer "accepted" with
+source "Notarized Developer ID". The disk image is then made with `hdiutil` from the stapled app, signed with the
+same identity, notarized, stapled and assessed too. If Apple rejects a submission, the script prints
+`notarytool log` for it and stops. Any failure leaves the previous `Token Bar.app` and `dist/` as they were; add
+`TOKENBAR_SKIP_BUILD=1` to try again without rebuilding.
+
+### Version and build number
+
+`TOKENBAR_VERSION` is the version people see (default `1.0.0`, set by `DEFAULT_VERSION` in the script).
+`TOKENBAR_BUILD` defaults to the number of commits at `HEAD`, so a later release from `main` has a higher number
+without anyone counting; set it yourself if there is no full git history. Release from `main`: another branch can
+have more commits than a later `main` build. Settings → About shows both, as "Version 1.0.0 (<build>)".
+
+### What a friend does
+
+Token Bar needs macOS 14 or later.
+
+1. Download it, then drag **Token Bar** to **Applications** (unzip the zip first, or open the disk image).
+2. Open it from Applications and confirm macOS's "downloaded from the Internet" question. It lives in the menu bar,
+   with its panels beside the Dock, and has no Dock icon.
+3. Allow **Accessibility** when asked (System Settings → Privacy & Security → Accessibility), so the panels can
+   follow the Dock.
+4. Allow **Calendar** access, for the Calendar widget: its menu has **Allow Calendar Access…**.
+5. For Claude usage, have **Claude Code** installed and signed in on that Mac. Other providers need their own
+   sign-in, as in CodexBar.
+
+It does not update itself: send a new build, and they quit Token Bar and replace the app in Applications. Before
+sending a build, it is worth downloading it in a browser on another Mac or a virtual machine and opening it once.
 
 ## Accessibility and re-signing
 
