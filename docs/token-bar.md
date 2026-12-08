@@ -118,10 +118,11 @@ job without either.
 | Codex quota source | **CLI**: asks your `codex` | OAuth API and Auto, with a warning; PAT |
 | OpenAI web extras (ChatGPT cookies) | Off | The switch in Settings → Providers → Codex; its cookie row then carries a warning |
 
-- **Who gets the new source.** Only someone who never chose one: `~/.config/codexbar/config.json` has no `source`
-  for the provider. It is decided each time the setting is read and nothing is written, because CodexBar reads the
-  same file. A stored choice, Auto included, keeps working as before. So an install that predates this and never
-  touched Codex's source now uses the CLI for it.
+- **Who gets the new source.** Only a provider nobody has configured: `~/.config/codexbar/config.json` has no entry
+  for it (a fresh install has no file at all), and no old `claudeUsageDataSource` or `codexUsageDataSource` is saved
+  in Token Bar's defaults. Its new entry is written with `"source": "cli"`. An entry that already exists is left as it
+  is, with or without a source, so an earlier install keeps Auto. CodexBar reads the same file: if it was run first,
+  Token Bar finds its entries and keeps Auto; if it is installed after Token Bar, it starts with CLI too.
 - **Cookies.** Upstream turns OpenAI web extras on when it finds an existing config without a choice. Token Bar does
   not take that as consent, and leaves such a config unwritten. A saved preference is kept.
 - **The Claude CLI source reads no cookie it imported.** Upstream adds prepaid-balance and web details to CLI results
@@ -145,9 +146,10 @@ set up by hand. The hidden Debug pane's Claude probe also behaves as upstream.
 **CPU temperature.** The reading comes from private IOKit sensor calls (see "Things that will surprise you"). A
 fresh install starts with it off; **Settings → Dock → Temperature → Show CPU temperature (uses an undocumented
 macOS interface)** turns it on (the temperature widget's checkbox is the same switch). While it is off nothing loads
-or calls the sensor interface, the widget menu's full reading included. An install from before this keeps it on if it
-had it on: Token Bar writes down the widgets an install starts with at its first launch, and counts an install that
-has already recorded Accessibility trust as older.
+or calls the sensor interface, the widget menu's full reading included. The same rule as for the sources applies: off
+only for an install that never chose, that is, no saved widget lists and no sign of an earlier launch. An install from
+before this keeps it on if it had it on. Token Bar writes down the widgets an install starts with at its first launch,
+and counts one that has already recorded asking for Accessibility as older.
 
 ## Where the code lives
 
@@ -228,8 +230,8 @@ Hooks in upstream files, to re-check after every upstream merge:
   upstream's version. Its CHANGELOG entry was left out.
 - Credential defaults, each marked `// Token Bar` and inert unless `TokenBarCredentialPolicy.isActive` (see
   "Credential and sensor defaults"):
-  - `ClaudeSettingsStore.swift` and `CodexSettingsStore.swift`: the source for a user who never chose is CLI.
-  - `Sources/CodexBarCLI/TokenAccountCLI.swift`, `preferredSourceMode`: the same default for the bundled helper.
+  - `Sources/CodexBarCore/Config/CodexBarConfig.swift`, `defaultProviderConfig`: a new entry for Claude or Codex has
+    the CLI source (the app and the bundled helper both build their entries there).
   - `ClaudeProviderDescriptor.swift`, `webEnrichmentAccess`: no imported cookie with the CLI source.
   - `ClaudeUsageFetcher.swift`, `loadAfterDelegatedRefresh`: no `claude` started to renew a token.
   - `ClaudeOAuthCredentials.swift`: no token-endpoint call, at the expired `.codexbar` credential and again in

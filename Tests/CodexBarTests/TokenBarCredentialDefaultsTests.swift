@@ -45,14 +45,65 @@ struct TokenBarCredentialDefaultsTests {
     // MARK: - Usage sources
 
     @Test
-    func `a user who never chose gets each provider's own command, and nothing is written`() {
-        TokenBarBuild.withOverrideForTesting(true) {
-            let settings = Self.settings()
+    func `a fresh install gets each provider's own command, and keeps it after a relaunch`() throws {
+        try TokenBarBuild.withOverrideForTesting(true) {
+            let suiteName = "TokenBarCredentialDefaultsTests-fresh-\(UUID().uuidString)"
+            let settings = testSettingsStore(suiteName: suiteName)
             #expect(settings.claudeUsageDataSource == .cli)
             #expect(settings.codexUsageDataSource == .cli)
             #expect(settings.claudeSettingsSnapshot(tokenOverride: nil).usageDataSource == .cli)
+
+            // The next launch finds entries for every provider, so the choice has to be in them.
+            let store = testConfigStore(suiteName: "\(suiteName)-saved")
+            try store.save(settings.configSnapshot)
+            let reloaded = try #require(try store.load())
+            #expect(reloaded.providerConfig(for: .claude)?.source == .cli)
+            #expect(reloaded.providerConfig(for: .codex)?.source == .cli)
+        }
+    }
+
+    @Test
+    func `an existing entry without a source keeps Auto`() {
+        TokenBarBuild.withOverrideForTesting(true) {
+            let settings = Self.settings(config: CodexBarConfig(providers: [
+                ProviderConfig(id: .claude),
+                ProviderConfig(id: .codex, cookieSource: .off),
+            ]))
+            #expect(settings.claudeUsageDataSource == .auto)
+            #expect(settings.codexUsageDataSource == .auto)
             #expect(settings.configSnapshot.providerConfig(for: .claude)?.source == nil)
             #expect(settings.configSnapshot.providerConfig(for: .codex)?.source == nil)
+        }
+    }
+
+    @Test
+    func `only a provider the config does not have yet gets the command`() throws {
+        try TokenBarBuild.withOverrideForTesting(true) {
+            let store = testConfigStore(suiteName: "TokenBarCredentialDefaultsTests-partial-\(UUID().uuidString)")
+            try store.save(CodexBarConfig(providers: [ProviderConfig(id: .codex)]))
+            // As an older file would be: Codex configured, Claude never.
+            let written = try #require(try JSONSerialization.jsonObject(
+                with: Data(contentsOf: store.fileURL)) as? [String: Any])
+            let providers = try #require(written["providers"] as? [[String: Any]])
+            var trimmed = written
+            trimmed["providers"] = providers.filter { $0["id"] as? String == "codex" }
+            try JSONSerialization.data(withJSONObject: trimmed).write(to: store.fileURL)
+
+            let loaded = try #require(try store.load())
+            #expect(loaded.providerConfig(for: .codex)?.source == nil)
+            #expect(loaded.providerConfig(for: .claude)?.source == .cli)
+            #expect(loaded.providerConfig(for: .gemini)?.source == nil)
+        }
+    }
+
+    @Test
+    func `a source saved in defaults by an old version counts as configured`() {
+        let defaults = InMemoryUserDefaults(values: ["codexUsageDataSource": "oauth"])
+        TokenBarBuild.withOverrideForTesting(true) {
+            ClaudeOAuthKeychainPromptPreference.withApplicationUserDefaultsOverrideForTesting(defaults) {
+                #expect(TokenBarCredentialPolicy.sourceForNewEntry(.codex) == nil)
+                #expect(TokenBarCredentialPolicy.sourceForNewEntry(.claude) == .cli)
+            }
         }
     }
 
@@ -62,7 +113,8 @@ struct TokenBarCredentialDefaultsTests {
             let settings = Self.settings()
             #expect(settings.claudeUsageDataSource == .auto)
             #expect(settings.codexUsageDataSource == .auto)
-            #expect(TokenBarCredentialPolicy.defaultSourceMode(for: .claude) == nil)
+            #expect(settings.configSnapshot.providerConfig(for: .claude)?.source == nil)
+            #expect(TokenBarCredentialPolicy.sourceForNewEntry(.claude) == nil)
             #expect(TokenBarCredentialPolicy.allowsClaudeTokenRenewal)
         }
     }
@@ -91,18 +143,17 @@ struct TokenBarCredentialDefaultsTests {
     }
 
     @Test
-    func `the bundled command line tool uses the same default`() throws {
+    func `the bundled command line tool follows the same rule`() throws {
         let selection = TokenAccountCLISelection(label: nil, index: nil, allAccounts: false)
-        let context = try TokenAccountCLIContext(
-            selection: selection,
-            config: CodexBarConfig(providers: [ProviderConfig(id: .codex, source: .oauth)]),
-            verbose: false)
-        TokenBarBuild.withOverrideForTesting(true) {
-            #expect(context.preferredSourceMode(for: .claude) == .cli)
-            #expect(context.preferredSourceMode(for: .codex) == .oauth)
-        }
-        TokenBarBuild.withOverrideForTesting(false) {
-            #expect(context.preferredSourceMode(for: .claude) == .auto)
+        try TokenBarBuild.withOverrideForTesting(true) {
+            // With no config file the tool builds a default one, as the app does.
+            let fresh = try TokenAccountCLIContext(selection: selection, config: .makeDefault(), verbose: false)
+            #expect(fresh.preferredSourceMode(for: .claude) == .cli)
+            let configured = try TokenAccountCLIContext(
+                selection: selection,
+                config: CodexBarConfig(providers: [ProviderConfig(id: .codex)]),
+                verbose: false)
+            #expect(configured.preferredSourceMode(for: .codex) == .auto)
         }
     }
 

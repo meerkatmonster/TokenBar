@@ -282,6 +282,8 @@ public struct CodexBarConfig: Codable, Sendable {
         ProviderConfig(
             id: provider.instanceID,
             enabled: metadata[provider]?.defaultEnabled,
+            // Token Bar: a provider with no entry yet starts on its own command. Nil everywhere else.
+            source: TokenBarCredentialPolicy.sourceForNewEntry(provider),
             region: provider == .alibabatokenplan ? alibabaTokenPlanRegion.rawValue : nil)
     }
 }

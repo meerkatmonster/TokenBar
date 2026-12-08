@@ -156,7 +156,8 @@ public struct DockPanelPreferences: Equatable, Sendable {
         return preferences
     }
 
-    /// Every earlier launch of the panels recorded Accessibility trust.
+    /// Every earlier launch of the panels recorded Accessibility trust; the first builds, only when they asked for
+    /// it, which a first launch did.
     private static func ranBefore(_ defaults: UserDefaults) -> Bool {
         defaults.object(forKey: DockAccessibilityRecord.hasAskedKey) != nil
     }

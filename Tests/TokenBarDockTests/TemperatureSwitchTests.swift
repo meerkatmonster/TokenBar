@@ -39,6 +39,18 @@ struct TemperatureSwitchTests {
         #expect(loaded.hiddenWidgets == [.worldClock])
     }
 
+    @Test
+    func `an install from before the Accessibility record keeps the temperature too`() throws {
+        let (defaults, suiteName) = try Self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        // The first builds saved only this, when they asked for Accessibility at their first launch.
+        defaults.set(true, forKey: DockAccessibilityRecord.hasAskedKey)
+
+        DockPanelPreferences.recordWidgetChoices(in: defaults)
+
+        #expect(DockPanelPreferences.load(from: defaults).showsTemperature)
+    }
+
     @Test(arguments: [true, false])
     func `saved widget choices are left as they are`(showsTemperature: Bool) throws {
         let (defaults, suiteName) = try Self.makeDefaults()

@@ -10,15 +10,31 @@ public enum TokenBarCredentialPolicy {
         TokenBarBuild.isCurrentProcess
     }
 
-    /// The usage source for a provider whose user never chose one: the provider's own command. Nil keeps
-    /// upstream's Auto. A stored choice, Auto included, is never replaced, and nothing is written to the config.
-    public static func defaultSourceMode(for provider: UsageProvider) -> ProviderSourceMode? {
+    /// The usage source written into a new config entry: the provider's own command, for a provider nobody has
+    /// configured. `CodexBarConfig` asks only when it has no entry for the provider, so an existing entry, with or
+    /// without a source, is never touched. A source an old version saved in defaults also counts as configured.
+    /// Nil keeps upstream's Auto.
+    public static func sourceForNewEntry(_ provider: UsageProvider) -> ProviderSourceMode? {
         guard self.isActive else { return nil }
         // Provider-specific by design: only these two read another app's sign-in under upstream's Auto.
+        let legacySourceKey: String
         switch provider {
-        case .claude, .codex: return .cli
+        case .claude: legacySourceKey = "claudeUsageDataSource"
+        case .codex: legacySourceKey = "codexUsageDataSource"
         default: return nil
         }
+        return self.appDefaults?.object(forKey: legacySourceKey) == nil ? .cli : nil
+    }
+
+    /// The app's own defaults domain, also from its bundled helper.
+    private static var appDefaults: UserDefaults? {
+        #if DEBUG
+        // Tests must not read the developer's saved settings; those that need one provide it.
+        if KeychainTestSafety.shouldIsolateUserStateUnderTests() {
+            return ClaudeOAuthKeychainPromptPreference.applicationUserDefaultsOverrideForTesting
+        }
+        #endif
+        return ClaudeOAuthKeychainPromptPreference.applicationUserDefaults
     }
 
     /// Whether the app may renew a Claude OAuth token, itself with Claude Code's client ID or by starting `claude`

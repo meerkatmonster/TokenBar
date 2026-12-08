@@ -292,8 +292,7 @@ struct TokenAccountCLIContext {
 
     func preferredSourceMode(for provider: UsageProvider) -> ProviderSourceMode {
         let config = self.providerConfig(for: provider)
-        // Token Bar: its bundled helper uses the same default source as the app.
-        return config?.source ?? TokenBarCredentialPolicy.defaultSourceMode(for: provider) ?? .auto
+        return config?.source ?? .auto
     }
 
     private func providerConfig(for provider: UsageProvider) -> ProviderConfig? {

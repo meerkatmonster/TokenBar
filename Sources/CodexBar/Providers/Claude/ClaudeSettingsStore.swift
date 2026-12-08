@@ -118,8 +118,7 @@ extension SettingsStore {
     }
 
     private static func claudeUsageDataSource(from source: ProviderSourceMode?) -> ClaudeUsageDataSource {
-        // Token Bar: a user who never chose gets the CLI source.
-        guard let source = source ?? TokenBarCredentialPolicy.defaultSourceMode(for: .claude) else { return .auto }
+        guard let source else { return .auto }
         switch source {
         case .auto, .api:
             return source == .api ? .api : .auto

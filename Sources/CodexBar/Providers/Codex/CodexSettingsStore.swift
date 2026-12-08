@@ -712,8 +712,7 @@ extension SettingsStore {
     }
 
     private static func codexUsageDataSource(from source: ProviderSourceMode?) -> CodexUsageDataSource {
-        // Token Bar: a user who never chose gets the CLI source.
-        guard let source = source ?? TokenBarCredentialPolicy.defaultSourceMode(for: .codex) else { return .auto }
+        guard let source else { return .auto }
         switch source {
         case .auto, .web:
             return .auto
