@@ -1,14 +1,21 @@
 > <img src="docs/token-bar-icon.png" alt="Token Bar's icon: a smiling gold coin on a red bar stool" width="72" height="72" align="right" />
 >
 > **This repository is Token Bar, a fork of [CodexBar](https://github.com/steipete/CodexBar).**
-> It keeps everything CodexBar does and adds two floating panels beside the macOS Dock: a large session and weekly
-> usage panel, and an optional strip of system widgets (CPU, memory, temperature, calendar and more).
-> Start with [docs/token-bar.md](docs/token-bar.md) for what the fork adds and how to build it. There are no
-> prebuilt downloads: build it from source on your own Mac. Everything below this note is CodexBar's own README,
-> and its install links point to upstream CodexBar, not to this fork. Only `Scripts/package_tokenbar.sh` builds
-> Token Bar; upstream's build scripts in this repository produce a plain CodexBar. Token Bar is not affiliated with
-> or supported by the CodexBar project; please report Token Bar problems in
-> [this repository's issues](https://github.com/meerkatmonster/TokenBar/issues), not upstream.
+> **Based on CodexBar by Peter Steinberger (MIT).** It keeps what CodexBar does and adds two floating panels beside
+> the macOS Dock: a large session and weekly usage panel, and an optional strip of system widgets (CPU, memory,
+> temperature, calendar and more).
+> Start with [docs/token-bar.md](docs/token-bar.md) for what the fork adds and how to build it. There is no public
+> download: build it from source on your own Mac. Everything below this note is CodexBar's own README, and its
+> install links point to upstream CodexBar, not to this fork. Only `Scripts/package_tokenbar.sh` builds Token Bar;
+> upstream's build scripts in this repository produce a plain CodexBar.
+>
+> Token Bar is not affiliated with or supported by CodexBar, Anthropic, OpenAI, Stably AI or any provider it shows.
+> Product names and logos belong to their owners and identify the services whose usage is shown. Please report
+> Token Bar problems in [this repository's issues](https://github.com/meerkatmonster/TokenBar/issues), not upstream.
+>
+> Token Bar changes © 2026 the Token Bar contributors. CodexBar is © 2026 Peter Steinberger, under the
+> [MIT License](LICENSE). Its licence and every third-party notice are in
+> [THIRD_PARTY_NOTICES.txt](Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt), which the app also carries.
 
 # CodexBar 🎚️ — May your tokens never run out.
 

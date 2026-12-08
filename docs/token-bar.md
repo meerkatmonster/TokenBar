@@ -105,7 +105,9 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
-| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. |
+| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. `ProjectLinks.swift`: the `TokenBarFeatures` gate and the web addresses the app shows. |
+| `Sources/CodexBar/TokenBar/TokenBarAbout.swift` | Settings → About's links and footer, the notices it lists, and what a Token Bar build does where upstream points at CodexBar. See "About, notices and upstream pointers". |
+| `Sources/CodexBar/Resources/TokenBar`, `Scripts/tokenbar_notices.py` | CodexBar's licence for Acknowledgements and the plain-text notices, and the script that writes both. |
 | `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Token Bar (see "Things that will surprise you"). |
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
@@ -116,6 +118,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarDock/DockAgentsText.swift` | Every word the Orca agents UI shows or speaks, with its catalog key; the app installs a lookup into its string tables at launch. |
 | `Tests/TokenBarDockTests` | Swift Testing suites for the module. |
 | `Tests/CodexBarTests/TokenBarAppGlueTests.swift` | The feature gate, the update-feed check, the usage-menu choice and the app name. |
+| `Tests/CodexBarTests/TokenBarAboutTests.swift` | About's links and strings, the notices, documentation links, and the Homebrew and CLI gates. |
 | `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
 | `Tests/CodexBarTests/TokenBarDockMenuTests.swift` | The right-click menus and the words they share with Settings. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
@@ -137,7 +140,14 @@ Hooks in upstream files, to re-check after every upstream merge:
   one line at the top of `applicationShouldTerminate` that asks `tokenBarDockCoordinator?.terminationReply()` first,
   so a deliberate quit while Orca agents are paused can ask to resume them (nil, the default, lets upstream's quit
   path run unchanged); and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
-  (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater).
+  (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater). It asks
+  `TokenBarUpstreamPointers.usesHomebrewUpdater` before choosing the Homebrew updater, and the Help menu's address
+  comes from `ProjectLinks`.
+- `PreferencesAboutPane.swift`: Token Bar's link rows, footer and notices in place of upstream's, and the icon's
+  address. `PreferencesAcknowledgements.swift`: an optional line above the list, and a resource name for `load`.
+- `PreferencesAdvancedPane.swift` (the CLI section is left out, and its help address), `KeychainPromptCoordinator.swift`
+  and `DevinUsageSnapshot.swift` (documentation addresses), and `UsageStore+Accessors.swift` (one call that renames
+  "update CodexBar" in provider errors).
 - `Sources/CodexBar/Settings/PreferencesView.swift`, `PreferencesSidebar.swift`, `PreferencesSelection.swift`: the
   `.dock` settings pane; the sidebar lists it only when `TokenBarFeatures.isEnabled`.
 - `Sources/CodexBar/StatusItem/StatusItemMenu.swift`: `onCancelTracking`, so a usage menu the Dock panel opened can
@@ -170,6 +180,8 @@ Hooks in upstream files, to re-check after every upstream merge:
   partial redraw can no longer drop the all-models week; identity prefers `/status`. After upstream merges it, take
   upstream's version. Its CHANGELOG entry was left out.
 - `AGENTS.md`: the Token Bar fork section.
+- `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also hold the `tokenbar_about_*` keys. Their values must
+  never contain "CodexBar": the packaging would rename it, so the sentences take the upstream name as an argument.
 - `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
   upstream's README, unchanged.
 - `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
@@ -198,6 +210,43 @@ beside a Codex session with 21% remaining.
 
 `swiftformat` and `swiftlint` are not installed on the original development Mac, so `make check` has not been run
 against the fork's code.
+
+## About, notices and upstream pointers
+
+**Settings → About** in a Token Bar build links to [the repository](https://github.com/meerkatmonster/TokenBar) and
+[its issues](https://github.com/meerkatmonster/TokenBar/issues), says "Based on CodexBar by Peter Steinberger (MIT)"
+with a link to upstream, and ends with the two copyright lines and a not-affiliated statement. Upstream's website,
+Twitter and email links are not shown. The icon opens the repository. Other builds keep upstream's About pane.
+
+**Acknowledgements** (from About) shows "Token Bar changes © 2026 the Token Bar contributors", then CodexBar's whole
+MIT licence, then upstream's list of third-party components (`Sources/CodexBarCore/Resources/Acknowledgements.json`).
+The same texts are one plain file, `Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt`, which upstream's
+resources copy puts in `Contents/Resources/TokenBar/`; packaging refuses a bundle without the current one. When you
+send someone the app, put a copy of that file next to it in the zip or disk image.
+
+After an upstream merge that changes `Package.resolved`, `LICENSE` or vendored code:
+
+```bash
+python3 Scripts/acknowledgements.py --write      # upstream's generator, from the pinned sources (network)
+Scripts/tokenbar_notices.py                      # Token Bar's two files, from LICENSE and the above (offline)
+```
+
+`tokenbar_notices.py` also compares each SwiftPM package's notices with its licence files in `.build/checkouts`,
+when they are there; `--check` fails if either file is out of date.
+
+**Where upstream points at CodexBar**, a Token Bar build does this instead:
+
+| Upstream | Token Bar |
+| --- | --- |
+| Homebrew updater for CodexBar's cask (`brew upgrade --cask codexbar`) | Never used, wherever the app is installed |
+| Settings → Advanced → Install CLI (links `codexbar` into `/usr/local/bin`) | Not shown. A link made earlier is left as it is; the CLI is `Contents/Helpers/CodexBarCLI` |
+| Help menu, Keychain prompt, CLI and Devin documentation links | The fork's copies of the same files on its `main` |
+| "Update CodexBar or report this" in some provider errors | Names Token Bar. Report problems in the fork's issues |
+| The exported pasteboard type described as "CodexBar menu bar layout token" | Description renamed by the packaging |
+
+Technical names that people do not see are unchanged: the `CodexBar` executable and helpers, `com.steipete.*`
+identifiers, shared config folders and the HTTP `User-Agent`. The addresses and the build gate are in
+`Sources/CodexBarCore/TokenBar/ProjectLinks.swift`.
 
 ## The icon
 
@@ -248,7 +297,9 @@ identifier and certificate fingerprint), the Info.plist postconditions (bundle i
 `CodexBarDefaultsDomain`, `CodexBarTeamID`, the icon file, the Calendar and Apple Events usage descriptions,
 `TokenBarFeatures`, no `SUFeedURL` or `SUPublicEDKey`, automatic update checks and updates off), no `*Tests.bundle`
 or widget resource bundle left in the app, the signed entitlements, the Hardened Runtime and timestamp when a Team
-ID signs, and both icon files. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
+ID signs, both icon files, and the licence notices. `NSHumanReadableCopyright` names the Token Bar contributors and
+Peter Steinberger, and the exported type's description is renamed. The app's name is `APP_NAME` in the script, which
+the notices script reads too. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
 own resource bundles are renamed; symlinks and paths that resolve elsewhere are skipped, each table is validated
 after parsing, and each file is replaced atomically.
 
