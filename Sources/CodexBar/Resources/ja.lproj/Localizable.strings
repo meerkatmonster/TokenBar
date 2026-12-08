@@ -3287,3 +3287,9 @@
 "dock_usage_outdated" = "古い情報：%@に更新。";
 "dock_usage_refresh_failed" = "更新できませんでした。%@の数値を表示しています。";
 "dock_usage_refresh_failed_unknown" = "更新できませんでした。数値が古い可能性があります。";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "問題を報告";
+"tokenbar_about_based_on" = "%2$@ 氏の %1$@ がベースです（MIT）";
+"tokenbar_about_changes_copyright" = "%1$@ の変更部分 © 2026 %1$@ コントリビューター";
+"tokenbar_about_not_affiliated" = "%@、Anthropic、OpenAI、Stably AI、および表示されているどのプロバイダとも提携関係はありません。製品名とロゴは各所有者に帰属し、使用状況を表示するサービスを示すために使われています。";

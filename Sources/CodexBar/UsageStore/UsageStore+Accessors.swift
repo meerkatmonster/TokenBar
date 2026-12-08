@@ -169,7 +169,7 @@ extension UsageStore {
             case .ollama:
                 return OllamaUIErrorMapper.userFacingMessage(raw).map { ($0, nil) }
             default:
-                return (L(raw), nil)
+                return (TokenBarUpstreamPointers.errorMessage(L(raw)), nil)
             }
         }
         if let diagnostic = self.diagnostics[provider.instanceID] {

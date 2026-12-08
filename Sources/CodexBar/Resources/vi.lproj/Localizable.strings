@@ -3288,3 +3288,9 @@
 "dock_usage_outdated" = "Đã cũ: cập nhật %@.";
 "dock_usage_refresh_failed" = "Không làm mới được. Đang hiển thị số liệu từ %@.";
 "dock_usage_refresh_failed_unknown" = "Không làm mới được. Số liệu có thể đã cũ.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Báo cáo sự cố";
+"tokenbar_about_based_on" = "Dựa trên %1$@ của %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Các thay đổi của %1$@ © 2026 những người đóng góp cho %1$@";
+"tokenbar_about_not_affiliated" = "Không liên kết với %@, Anthropic, OpenAI, Stably AI hay bất kỳ nhà cung cấp nào được hiển thị. Tên và logo sản phẩm thuộc về chủ sở hữu và dùng để nhận biết các dịch vụ có mức sử dụng được hiển thị.";

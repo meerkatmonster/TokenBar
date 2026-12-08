@@ -3287,3 +3287,9 @@
 "dock_usage_outdated" = "Desatualizado: atualizado %@.";
 "dock_usage_refresh_failed" = "Não foi possível atualizar. Mostrando os números de %@.";
 "dock_usage_refresh_failed_unknown" = "Não foi possível atualizar. Os números podem estar desatualizados.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Relatar um problema";
+"tokenbar_about_based_on" = "Baseado no %1$@, de %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Alterações do %1$@ © 2026 os colaboradores do %1$@";
+"tokenbar_about_not_affiliated" = "Sem afiliação com %@, Anthropic, OpenAI, Stably AI ou qualquer provedor exibido. Os nomes e logotipos dos produtos pertencem aos seus proprietários e identificam os serviços cujo uso é exibido.";

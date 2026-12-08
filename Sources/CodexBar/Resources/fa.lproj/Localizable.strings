@@ -3291,3 +3291,9 @@
 "dock_usage_outdated" = "قدیمی: به‌روزشده %@.";
 "dock_usage_refresh_failed" = "به‌روزرسانی نشد. اعداد مربوط به %@ نمایش داده می‌شود.";
 "dock_usage_refresh_failed_unknown" = "به‌روزرسانی نشد. ممکن است اعداد قدیمی باشند.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "گزارش مشکل";
+"tokenbar_about_based_on" = "بر پایهٔ %1$@ اثر %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "تغییرات %1$@ © 2026 مشارکت‌کنندگان %1$@";
+"tokenbar_about_not_affiliated" = "هیچ وابستگی‌ای به %@، Anthropic، OpenAI، Stably AI یا هیچ‌یک از ارائه‌دهندگان نمایش‌داده‌شده ندارد. نام‌ها و نشان‌های محصولات متعلق به مالکان آن‌هاست و برای شناسایی سرویس‌هایی است که مصرفشان نمایش داده می‌شود.";

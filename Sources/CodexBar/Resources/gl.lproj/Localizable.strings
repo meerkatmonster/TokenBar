@@ -3286,3 +3286,9 @@
 "dock_usage_outdated" = "Desactualizado: actualizado %@.";
 "dock_usage_refresh_failed" = "Non se puido actualizar. Móstranse as cifras de %@.";
 "dock_usage_refresh_failed_unknown" = "Non se puido actualizar. As cifras poden estar desactualizadas.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Informar dun problema";
+"tokenbar_about_based_on" = "Baseado en %1$@ de %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Cambios de %1$@ © 2026 os colaboradores de %1$@";
+"tokenbar_about_not_affiliated" = "Sen afiliación con %@, Anthropic, OpenAI, Stably AI nin ningún provedor amosado. Os nomes e logotipos dos produtos pertencen aos seus propietarios e identifican os servizos cuxo uso se amosa.";

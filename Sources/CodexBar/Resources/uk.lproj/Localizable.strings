@@ -3288,3 +3288,9 @@
 "dock_usage_outdated" = "Застаріло: оновлено %@.";
 "dock_usage_refresh_failed" = "Не вдалося оновити. Показано дані: %@.";
 "dock_usage_refresh_failed_unknown" = "Не вдалося оновити. Дані можуть бути застарілими.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Повідомити про проблему";
+"tokenbar_about_based_on" = "Створено на основі %1$@, автор %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Зміни %1$@ © 2026 учасники проєкту %1$@";
+"tokenbar_about_not_affiliated" = "Не пов’язано з %@, Anthropic, OpenAI, Stably AI та жодним із показаних постачальників. Назви та логотипи продуктів належать їхнім власникам і позначають сервіси, використання яких показано.";

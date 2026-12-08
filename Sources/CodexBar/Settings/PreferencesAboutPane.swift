@@ -1,4 +1,5 @@
 import AppKit
+import CodexBarCore
 import SwiftUI
 
 @MainActor
@@ -27,7 +28,13 @@ struct AboutPane: View {
 
     var body: some View {
         if self.selection.destination.aboutRoute == .acknowledgements {
-            AcknowledgementsView(acknowledgements: Acknowledgement.load())
+            if TokenBarFeatures.isEnabled {
+                AcknowledgementsView(
+                    acknowledgements: TokenBarNotices.acknowledgements(),
+                    notice: TokenBarAbout.changesCopyright())
+            } else {
+                AcknowledgementsView(acknowledgements: Acknowledgement.load())
+            }
         } else {
             self.form
         }
@@ -44,13 +51,17 @@ struct AboutPane: View {
             self.updatesSection
 
             Section {
-                AboutLinkRow(
-                    icon: "chevron.left.slash.chevron.right",
-                    title: L("link_github"),
-                    url: "https://github.com/steipete/CodexBar")
-                AboutLinkRow(icon: "globe", title: L("link_website"), url: "https://codexbar.app")
-                AboutLinkRow(icon: "bird", title: L("link_twitter"), url: "https://twitter.com/steipete")
-                AboutLinkRow(icon: "envelope", title: L("link_email"), url: "mailto:peter@steipete.me")
+                if TokenBarFeatures.isEnabled {
+                    TokenBarAboutLinkRows()
+                } else {
+                    AboutLinkRow(
+                        icon: "chevron.left.slash.chevron.right",
+                        title: L("link_github"),
+                        url: "https://github.com/steipete/CodexBar")
+                    AboutLinkRow(icon: "globe", title: L("link_website"), url: "https://codexbar.app")
+                    AboutLinkRow(icon: "bird", title: L("link_twitter"), url: "https://twitter.com/steipete")
+                    AboutLinkRow(icon: "envelope", title: L("link_email"), url: "mailto:peter@steipete.me")
+                }
                 Button {
                     self.selection.showAcknowledgements()
                 } label: {
@@ -71,7 +82,7 @@ struct AboutPane: View {
             } header: {
                 Text(L("section_links"))
             } footer: {
-                Text(L("copyright"))
+                Text(TokenBarFeatures.isEnabled ? TokenBarAbout.footer() : L("copyright"))
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
             }
@@ -190,7 +201,7 @@ struct AboutPane: View {
     }
 
     private func openProjectHome() {
-        guard let url = URL(string: "https://github.com/steipete/CodexBar") else { return }
+        guard let url = URL(string: ProjectLinks.repository()) else { return }
         NSWorkspace.shared.open(url)
     }
 }

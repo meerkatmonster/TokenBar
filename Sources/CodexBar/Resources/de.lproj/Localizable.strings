@@ -3285,3 +3285,9 @@
 "dock_usage_outdated" = "Veraltet: aktualisiert %@.";
 "dock_usage_refresh_failed" = "Aktualisieren fehlgeschlagen. Zahlen von %@.";
 "dock_usage_refresh_failed_unknown" = "Aktualisieren fehlgeschlagen. Die Zahlen sind eventuell veraltet.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Problem melden";
+"tokenbar_about_based_on" = "Basiert auf %1$@ von %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Änderungen in %1$@ © 2026 die %1$@-Mitwirkenden";
+"tokenbar_about_not_affiliated" = "Keine Verbindung zu %@, Anthropic, OpenAI, Stably AI oder einem der angezeigten Anbieter. Produktnamen und Logos gehören ihren Inhabern und kennzeichnen die Dienste, deren Nutzung angezeigt wird.";

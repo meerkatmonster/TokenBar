@@ -3286,3 +3286,9 @@
 "dock_usage_outdated" = "Inaktuell: uppdaterad %@.";
 "dock_usage_refresh_failed" = "Kunde inte uppdatera. Visar siffror från %@.";
 "dock_usage_refresh_failed_unknown" = "Kunde inte uppdatera. Siffrorna kan vara inaktuella.";
+
+/* Token Bar: About */
+"tokenbar_about_issues" = "Rapportera ett problem";
+"tokenbar_about_based_on" = "Baserat på %1$@ av %2$@ (MIT)";
+"tokenbar_about_changes_copyright" = "Ändringar i %1$@ © 2026 bidragsgivarna till %1$@";
+"tokenbar_about_not_affiliated" = "Inte knutet till %@, Anthropic, OpenAI, Stably AI eller någon leverantör som visas. Produktnamn och logotyper tillhör sina ägare och anger de tjänster vars användning visas.";
