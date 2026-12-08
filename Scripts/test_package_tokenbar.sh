@@ -5,6 +5,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$ROOT/.build"
 
 python3 - "$ROOT" <<'PY'
+import hashlib
 import json
 import os
 import plistlib
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 repo = Path(sys.argv[1])
@@ -155,6 +157,7 @@ import json
 import os
 import plistlib
 import sys
+import zipfile
 from pathlib import Path
 
 tool = Path(sys.argv[0]).name
@@ -190,6 +193,56 @@ if tool == "security":
                 print("SHA-256 hash: " + "0" * 64)
                 print(f"SHA-1 hash: {hash}")
                 print(pem, end="")
+elif tool == "xcrun" and args[:2] == ["notarytool", "submit"]:
+    archive = Path(args[2])
+    assert args[3:] == ["--keychain-profile", "test-profile", "--wait", "--output-format", "json"], args
+    if archive.suffix == ".zip":
+        assert "Token Bar.app/Contents/Info.plist" in zipfile.ZipFile(archive).namelist()
+    else:
+        assert archive.suffix == ".dmg" and archive.is_file(), args
+    kind = archive.suffix[1:]
+    if failure == "notary-error":
+        sys.exit("Error: HTTP status code: 401. Unable to authenticate.")
+    # Like the real tool, a rejected submission still exits 0.
+    rejected = failure in (f"invalid-{kind}", f"invalid-{kind}-no-log")
+    print(json.dumps({"id": f"0000-{kind}", "status": "Invalid" if rejected else "Accepted",
+                      "message": "Processing complete"}))
+    if failure == "notary-exit":
+        sys.exit(1)
+elif tool == "xcrun" and args[:2] == ["notarytool", "log"]:
+    assert args[2].startswith("0000-") and args[3:] == ["--keychain-profile", "test-profile"], args
+    if failure.endswith("-no-log"):
+        sys.exit("mock log not ready")
+    print('{"issues": [{"message": "The signature does not include a secure timestamp."}]}')
+elif tool == "xcrun" and args[:2] in (["stapler", "staple"], ["stapler", "validate"]):
+    kind = "dmg" if target.suffix == ".dmg" else "app"
+    if failure == f"{args[1]}-{kind}":
+        sys.exit(f"mock stapler {args[1]} failure")
+    if args[1] == "validate":
+        assert b"ticket" in (target if kind == "dmg" else target / "Contents/CodeResources").read_bytes()
+    elif kind == "dmg":
+        target.write_bytes(target.read_bytes() + b"\nticket")
+    else:
+        (target / "Contents/CodeResources").write_text("ticket")
+elif tool == "spctl":
+    kind = "dmg" if target.suffix == ".dmg" else "app"
+    options = ["-t", "open", "--context", "context:primary-signature"] if kind == "dmg" else ["-t", "exec"]
+    assert args == ["-a", *options, "-vv", str(target)], args
+    if failure == f"rejected-{kind}":
+        print(f"{target}: rejected\nsource=Unnotarized Developer ID", file=sys.stderr)
+        sys.exit(3)
+    source = "Developer ID" if failure == f"source-{kind}" else "Notarized Developer ID"
+    print(f"{target}: accepted\nsource={source}", file=sys.stderr)
+elif tool == "hdiutil":
+    folder = Path(args[4])
+    assert args[:-1] == ["create", "-volname", "Token Bar", "-srcfolder", str(folder),
+                         "-fs", "HFS+", "-format", "UDZO"], args
+    if failure == "hdiutil":
+        sys.exit("mock hdiutil failure")
+    target.write_text(json.dumps({
+        "entries": {entry.name: os.readlink(entry) if entry.is_symlink() else "bundle" for entry in folder.iterdir()},
+        "stapled": (folder / "Token Bar.app/Contents/CodeResources").is_file(),
+    }))
 elif tool == "otool":
     content = target.read_bytes()
     if content == b"test Mach-O marker" or content.startswith(bytes.fromhex("cffaedfe")):
@@ -249,15 +302,27 @@ else:
     sys.exit(f"Unexpected {tool} invocation: {args}")
 """)
     mock.chmod(0o755)
-    for name in ("codesign", "security", "otool"):
+    for name in ("codesign", "security", "otool", "xcrun", "spctl", "hdiutil"):
         (mock_bin / name).symlink_to(mock.name)
 
-    environment = {key: value for key, value in os.environ.items() if not key.startswith(("TOKENBAR_", "MOCK_"))}
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith(("TOKENBAR_", "MOCK_", "GIT_"))}
+    # The fixture is its own checkout, for the default build number; the user's git settings stay out of it.
+    environment.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     environment.update(PATH=f"{mock_bin}{os.pathsep}{os.environ['PATH']}", TOKENBAR_SKIP_BUILD="1",
                        TOKENBAR_INPUT_APP=str(source), TOKENBAR_PAUSE_HELPER=str(pause_helper),
                        MOCK_EXPECTED_ID="A" * 40, MOCK_STATE=str(root / "mock-state.json"),
                        MOCK_CERTIFICATES=str(root / "certificates.json"))
     output = root / "Token Bar.app"
+    dist = root / "dist"
+
+    def git(*arguments):
+        return subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                               *arguments], env=environment, check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "--quiet")
+    for number in range(3):
+        git("commit", "--quiet", "--allow-empty", "-m", f"commit {number}")
 
     def run(expected, *arguments, **overrides):
         result = subprocess.run([str(scripts / "package_tokenbar.sh"), *arguments],
@@ -288,7 +353,8 @@ else:
         ("TOKENBAR_BUNDLE_ID", "com.steipete"), ("TOKENBAR_SKIP_BUILD", "yes"), ("TOKENBAR_SKIP_BUILD", "true"),
         ("TOKENBAR_GROUP_PREFIX", "short"),
         ("TOKENBAR_GROUP_PREFIX", "TOKENBAR<1"), ("TOKENBAR_VERSION", "1.2-beta"),
-        ("TOKENBAR_VERSION", "1.2.3.4"), ("TOKENBAR_BUILD", "1\n2"),
+        ("TOKENBAR_VERSION", "1.2.3.4"), ("TOKENBAR_BUILD", "1\n2"), ("TOKENBAR_BUILD", ""),
+        ("TOKENBAR_DMG", "yes"),
     ):
         run(f"Invalid {key}", **{key: invalid})
         verify_previous_output()
@@ -370,7 +436,58 @@ else:
     developer = dict(TOKENBAR_IDENTITY=developer_id, MOCK_EXPECTED_ID="D" * 40, MOCK_TEAM="TEAMABCDE1")
     run("TOKENBAR_NOTARIZE=1 needs a secure timestamp", TOKENBAR_NOTARIZE="1", TOKENBAR_TIMESTAMP="0", **developer)
     run("TOKENBAR_NOTARIZE=1 needs TOKENBAR_NOTARY_PROFILE", TOKENBAR_NOTARIZE="1", **developer)
+    run("TOKENBAR_DMG=1 needs TOKENBAR_NOTARIZE=1", TOKENBAR_DMG="1", **developer)
     verify_previous_output()
+
+    notarized = dict(developer, TOKENBAR_NOTARIZE="1", TOKENBAR_NOTARY_PROFILE="test-profile")
+    tool_log = root / "tools.log"
+
+    def notary_calls():
+        calls = tool_log.read_text().splitlines()
+        tool_log.unlink()
+        return [line for line in calls if line.split()[0] in ("xcrun", "spctl", "hdiutil")
+                or line.startswith("codesign") and line.endswith(".dmg")]
+
+    dist.write_text("not a directory")
+    run("Expected a real directory for the downloads", **notarized)
+    dist.unlink()
+    dist.mkdir()
+    earlier_download = dist / "TokenBar-1.0.0.zip"
+    earlier_download.write_text("earlier download")
+
+    def verify_previous_downloads():
+        assert [path.name for path in dist.iterdir()] == [earlier_download.name]
+        assert earlier_download.read_text() == "earlier download"
+
+    # A rejected submission fetches and prints Apple's log, and nothing is stapled or published.
+    log = run("Notarization of TokenBar-1.0.0-upload.zip failed (status: Invalid)",
+              MOCK_FAILURE="invalid-zip", MOCK_LOG=str(tool_log), **notarized)
+    assert "Notarization log for submission 0000-zip:" in log
+    assert "The signature does not include a secure timestamp." in log
+    calls = notary_calls()
+    assert [line.split()[1:3] for line in calls] == [["notarytool", "submit"], ["notarytool", "log"]], calls
+    assert calls[1] == "xcrun notarytool log 0000-zip --keychain-profile test-profile"
+    log = run("failed (status: Invalid)", MOCK_FAILURE="invalid-zip-no-log", **notarized)
+    assert "Unable to fetch the log; try: xcrun notarytool log 0000-zip --keychain-profile test-profile" in log
+    # No submission to ask about: the tool's own error is what there is to show.
+    log = run("failed (status: unknown)", MOCK_FAILURE="notary-error", MOCK_LOG=str(tool_log), **notarized)
+    assert "Unable to authenticate" in log and len(notary_calls()) == 1
+    for failure, expected in (
+        ("notary-exit", "failed (status: Accepted)"),
+        ("staple-app", "Unable to staple the notarization ticket to Token Bar.app"),
+        ("validate-app", "The stapled ticket on Token Bar.app does not validate"),
+        ("rejected-app", "Gatekeeper rejects Token Bar.app"),
+        ("source-app", "does not report Token Bar.app as accepted, source=Notarized Developer ID"),
+        ("hdiutil", "Unable to create the disk image"),
+        ("invalid-dmg", "Notarization of TokenBar-1.0.0.dmg failed (status: Invalid)"),
+        ("staple-dmg", "Unable to staple the notarization ticket to TokenBar-1.0.0.dmg"),
+        ("validate-dmg", "The stapled ticket on TokenBar-1.0.0.dmg does not validate"),
+        ("rejected-dmg", "Gatekeeper rejects TokenBar-1.0.0.dmg"),
+        ("source-dmg", "does not report TokenBar-1.0.0.dmg as accepted"),
+    ):
+        run(expected, MOCK_FAILURE=failure, TOKENBAR_DMG="1", **notarized)
+        verify_previous_output()
+        verify_previous_downloads()
 
     # Loose nested code a future build might add, signed before what contains it.
     extras = [contents / "Helpers/extra-tool", contents / "Frameworks/libextra.dylib"]
@@ -384,22 +501,21 @@ else:
         "Versions/B/Sparkle", "Versions/B", "Sparkle.framework",
     ]
     helper_order = ["Contents/Helpers/CodexBarCLI", "Contents/Helpers/CodexBar_CodexBarCore.bundle",
-                    "Contents/Helpers/CodexBarClaudeWatchdog", "Contents/Helpers/TokenBarPauseHelper", "CodexBar.app"]
+                    "Contents/Helpers/CodexBarClaudeWatchdog", "Contents/Helpers/TokenBarPauseHelper", "Token Bar.app"]
     local_note = ("Note: local build; not for public distribution; Gatekeeper on other Macs will block it until it is "
                   "signed with Developer ID and notarized.")
-    tool_log = root / "tools.log"
 
     def signing_calls():
         calls = tool_log.read_text().splitlines()
         tool_log.unlink()
         return calls, [line for line in calls if line.startswith("codesign --force")]
 
+    # Paths contain spaces, so each line is matched by its end rather than split into arguments.
     def assert_signing_order(signs):
-        targets = [line.rsplit(" ", 1)[1] for line in signs]
-        assert sorted(Path(target).name for target in targets[:2]) == ["extra-tool", "libextra.dylib"], targets
-        assert len(targets) == 2 + len(sparkle_order) + len(helper_order), targets
-        for target, suffix in zip(targets[2:], sparkle_order + helper_order):
-            assert target.endswith("/" + suffix), (target, suffix)
+        assert sorted(Path(line).name for line in signs[:2]) == ["extra-tool", "libextra.dylib"], signs
+        assert len(signs) == 2 + len(sparkle_order) + len(helper_order), signs
+        for line, suffix in zip(signs[2:], sparkle_order + helper_order):
+            assert line.endswith("/" + suffix), (line, suffix)
 
     def assert_icons():
         for icon in ("Icon.icns", "Icon-classic.icns"):
@@ -426,7 +542,7 @@ else:
     assert_signing_order(signs)
     for line in signs:
         assert " --force --options runtime --timestamp --sign " + "C" * 40 + " " in " " + line, line
-        assert "--deep" not in line and ("--entitlements" in line) == line.endswith("/CodexBar.app"), line
+        assert "--deep" not in line and ("--entitlements" in line) == line.endswith("/Token Bar.app"), line
     # Only the public certificate is read: no private-key validity check, no other Keychain call.
     keychain = [line for line in calls if line.startswith("security ")]
     assert keychain == ["security find-identity -p codesigning",
@@ -511,6 +627,86 @@ else:
     assert "SUFeedURL" not in info
     assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
     assert_icons()
+
+    # Version defaults: 1.0.0, numbered by the commits at HEAD, so a later commit gives a higher build.
+    def version_of(**overrides):
+        log = run(None, **overrides)
+        info = plistlib.loads((output / "Contents/Info.plist").read_bytes())
+        shown = info["CFBundleShortVersionString"], info["CFBundleVersion"]
+        assert "Packaging Token Bar %s (build %s)." % shown in log, log
+        return shown
+
+    assert version_of() == ("1.0.0", "3")
+    git("commit", "--quiet", "--allow-empty", "-m", "commit 3")
+    assert version_of() == ("1.0.0", "4")
+    assert version_of(TOKENBAR_VERSION="1.2.0") == ("1.2.0", "4")
+    assert version_of(TOKENBAR_BUILD="900") == ("1.0.0", "900")
+    # A shallow clone, or a folder that is not its own checkout (this one sits inside the repository's .build),
+    # would count the wrong history.
+    shallow = root / ".git/shallow"
+    shallow.write_text(git("rev-parse", "HEAD") + "\n")
+    run("Cannot number the build from a shallow clone")
+    assert version_of(TOKENBAR_BUILD="7") == ("1.0.0", "7")
+    shallow.unlink()
+    (root / ".git").rename(root / "git-aside")
+    run("is not a git checkout; set TOKENBAR_BUILD")
+    assert version_of(TOKENBAR_BUILD="8") == ("1.0.0", "8")
+    (root / "git-aside").rename(root / ".git")
+
+    # Without notarization nothing is written to dist/ and no notary, Gatekeeper or disk image tool runs.
+    verify_previous_downloads()
+    run(None, MOCK_LOG=str(tool_log), **developer)
+    assert notary_calls() == []
+    verify_previous_downloads()
+
+    def assert_download(log, name):
+        digest = hashlib.sha256((dist / name).read_bytes()).hexdigest()
+        assert f"Created {dist.resolve() / name}\nSHA-256 {digest}  {name}\n" in log, log
+
+    def assert_zip(name):
+        with zipfile.ZipFile(dist / name) as archive:
+            names = archive.namelist()
+            assert all(entry.startswith(("Token Bar.app/", "__MACOSX/")) for entry in names), names
+            # The zip is made after stapling, so the app in it carries its ticket.
+            assert archive.read("Token Bar.app/Contents/CodeResources") == b"ticket"
+            info = plistlib.loads(archive.read("Token Bar.app/Contents/Info.plist"))
+            assert info["CFBundleIdentifier"] == "dev.tokenbar.TokenBar"
+
+    def steps(calls):
+        return [" ".join(line.split()[:3]) if line.startswith("xcrun") else line.split()[0] for line in calls]
+
+    app_steps = ["xcrun notarytool submit", "xcrun stapler staple", "xcrun stapler validate", "spctl"]
+
+    # Notarized: submit, staple, validate, assess, then the zip.
+    log = run(None, MOCK_LOG=str(tool_log), **notarized)
+    assert steps(notary_calls()) == app_steps
+    assert "Notarization accepted TokenBar-1.0.0-upload.zip (submission 0000-zip)." in log
+    assert "source=Notarized Developer ID" in log and "Notarized and stapled." in log
+    assert "not notarized" not in log and "earlier run" not in log
+    assert sorted(path.name for path in dist.iterdir()) == ["TokenBar-1.0.0.zip"]
+    assert_download(log, "TokenBar-1.0.0.zip")
+    assert_zip("TokenBar-1.0.0.zip")
+    assert (output / "Contents/CodeResources").read_text() == "ticket"
+
+    # With the disk image: the app first, then the image is made, signed, notarized, stapled and assessed.
+    log = run(None, TOKENBAR_DMG="1", TOKENBAR_VERSION="1.1.0", MOCK_LOG=str(tool_log), **notarized)
+    calls = notary_calls()
+    assert steps(calls) == app_steps + ["hdiutil", "codesign", "codesign"] + app_steps, calls
+    image_signing = calls[len(app_steps) + 1]
+    assert image_signing.startswith("codesign --force --timestamp --sign " + "D" * 40 + " "), image_signing
+    assert calls[len(app_steps) + 2].startswith("codesign --verify --strict "), calls
+    assert sorted(path.name for path in dist.iterdir()) == [
+        "TokenBar-1.0.0.zip", "TokenBar-1.1.0.dmg", "TokenBar-1.1.0.zip"]
+    for name in ("TokenBar-1.1.0.zip", "TokenBar-1.1.0.dmg"):
+        assert_download(log, name)
+    assert_zip("TokenBar-1.1.0.zip")
+    image, ticket = (dist / "TokenBar-1.1.0.dmg").read_text().split("\n")
+    assert json.loads(image) == {
+        "entries": {"Token Bar.app": "bundle", "Applications": "/Applications"}, "stapled": True}
+    assert ticket == "ticket"
+    # A rebuild without the image says the one already there is old.
+    log = run(None, TOKENBAR_VERSION="1.1.0", **notarized)
+    assert "TokenBar-1.1.0.dmg is from an earlier run" in log
 
 print("Token Bar packaging tests passed.")
 PY

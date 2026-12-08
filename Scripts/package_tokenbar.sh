@@ -8,6 +8,8 @@
 # is what turns the Dock panels on: other builds of this source behave like CodexBar.
 # Everything happens in a stage under .build; the previous output is replaced only after the
 # staged bundle passes signature, Info.plist, and entitlement checks.
+# With TOKENBAR_NOTARIZE=1 it also notarizes and staples, and writes the download to share to dist/ (see "Share a
+# build" in docs/token-bar.md).
 # It also embeds TokenBarPauseHelper in Contents/Helpers, signed with the same identity: the crash helper that
 # resumes paused Orca agents if Token Bar dies while they are frozen, and puts Token Bar's own icon
 # (Resources/TokenBar/AppIcon/TokenBar.icns) in place of both of upstream's icons.
@@ -22,13 +24,16 @@
 #   TOKENBAR_IDENTITY        exact name or SHA-1 fingerprint (default: "Token Bar Dev"; "-" for ad-hoc)
 #   TOKENBAR_TEAM_ID         the identity's Team ID; read from its certificate when unset, and must agree with it
 #   TOKENBAR_TIMESTAMP       1 (default) requests a secure timestamp (network) when a Team ID signs; 0 skips it
-#   TOKENBAR_NOTARIZE        1 notarizes and staples before publishing; 0 (default). Developer ID only; see below
+#   TOKENBAR_NOTARIZE        1 notarizes and staples before publishing, and writes dist/TokenBar-<version>.zip;
+#                            0 (default). Developer ID only; see below
 #   TOKENBAR_NOTARY_PROFILE  notarytool keychain profile for TOKENBAR_NOTARIZE=1 (from `notarytool store-credentials`)
+#   TOKENBAR_DMG             1 also writes dist/TokenBar-<version>.dmg, signed, notarized and stapled; 0 (default).
+#                            Needs TOKENBAR_NOTARIZE=1
 #   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar); not under com.steipete,
 #                            and one containing ".debug" gets the debug app group, as AppGroupSupport does
 #   TOKENBAR_GROUP_PREFIX    app-group fallback prefix for teamless signatures (default: TOKENBAR01)
-#   TOKENBAR_VERSION         marketing version shown in the app (default: 1.0)
-#   TOKENBAR_BUILD           build number (default: 1)
+#   TOKENBAR_VERSION         marketing version shown in the app (default: DEFAULT_VERSION below)
+#   TOKENBAR_BUILD           build number (default: the number of commits at HEAD, so it grows with every release)
 #   TOKENBAR_SKIP_BUILD      1 reuses an existing CodexBar.app; 0 (default) builds one
 #   TOKENBAR_INPUT_APP       path to the existing bundle when skipping the build
 #   TOKENBAR_PAUSE_HELPER    path to a built TokenBarPauseHelper to embed (default: build it with SwiftPM)
@@ -40,15 +45,21 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 (( $# <= 1 )) || die "Expected at most one argument: debug or release."
 CONF="${1:-release}"
+# The app's name and the marketing version are set here and nowhere else in this script.
+APP_NAME="Token Bar"
+DEFAULT_VERSION="1.0.0"
+FILE_NAME="${APP_NAME// /}"
 [[ "$CONF" == debug || "$CONF" == release ]] || die "Invalid configuration '$CONF' (expected debug or release)."
 IDENTITY="${TOKENBAR_IDENTITY-Token Bar Dev}"
 BUNDLE_ID="${TOKENBAR_BUNDLE_ID-dev.tokenbar.TokenBar}"
 GROUP_PREFIX="${TOKENBAR_GROUP_PREFIX-TOKENBAR01}"
-VERSION="${TOKENBAR_VERSION-1.0}"
-BUILD="${TOKENBAR_BUILD-1}"
+VERSION="${TOKENBAR_VERSION-$DEFAULT_VERSION}"
+BUILD="${TOKENBAR_BUILD-}"
+DMG="${TOKENBAR_DMG:-0}"
+DIST="$ROOT/dist"
 SKIP_BUILD="${TOKENBAR_SKIP_BUILD:-0}"
 SOURCE_APP="${TOKENBAR_INPUT_APP-$ROOT/CodexBar.app}"
-OUTPUT="$ROOT/Token Bar.app"
+OUTPUT="$ROOT/$APP_NAME.app"
 TEAM_ID_OVERRIDE="${TOKENBAR_TEAM_ID-}"
 TIMESTAMP="${TOKENBAR_TIMESTAMP:-1}"
 NOTARIZE="${TOKENBAR_NOTARIZE:-0}"
@@ -68,12 +79,28 @@ bundle_id_lower=$(printf '%s' "$BUNDLE_ID" | tr '[:upper:]' '[:lower:]')
   die "Invalid TOKENBAR_BUNDLE_ID: com.steipete identifiers belong to CodexBar; choose your own namespace."
 [[ "$GROUP_PREFIX" =~ $prefix_pattern ]] || die "Invalid TOKENBAR_GROUP_PREFIX (expected 10 uppercase ASCII letters or digits)."
 [[ "$VERSION" =~ $version_pattern ]] || die "Invalid TOKENBAR_VERSION (expected 1 to 3 dot-separated decimal components)."
+# The build number must never go backwards (an updater compares it), so it defaults to the commit count. A
+# shallow clone, or a source folder that is not its own checkout, would count the wrong history.
+commit_count() {
+  local top shallow
+  top=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) && [[ "$top" -ef "$ROOT" ]] ||
+    die "Cannot number the build: $ROOT is not a git checkout; set TOKENBAR_BUILD."
+  shallow=$(git -C "$ROOT" rev-parse --is-shallow-repository) || die "Cannot read the git checkout; set TOKENBAR_BUILD."
+  [[ "$shallow" == false ]] ||
+    die "Cannot number the build from a shallow clone; run 'git fetch --unshallow' or set TOKENBAR_BUILD."
+  git -C "$ROOT" rev-list --count HEAD || die "Cannot count the commits; set TOKENBAR_BUILD."
+}
+if [[ -z "${TOKENBAR_BUILD+x}" ]]; then
+  BUILD=$(commit_count)
+fi
 [[ "$BUILD" =~ $version_pattern ]] || die "Invalid TOKENBAR_BUILD (expected 1 to 3 dot-separated decimal components)."
 [[ "$SKIP_BUILD" == 0 || "$SKIP_BUILD" == 1 ]] || die "Invalid TOKENBAR_SKIP_BUILD (expected 0 or 1)."
 [[ -z "$TEAM_ID_OVERRIDE" || "$TEAM_ID_OVERRIDE" =~ $prefix_pattern ]] ||
   die "Invalid TOKENBAR_TEAM_ID (expected 10 uppercase ASCII letters or digits)."
 [[ "$TIMESTAMP" == 0 || "$TIMESTAMP" == 1 ]] || die "Invalid TOKENBAR_TIMESTAMP (expected 0 or 1)."
 [[ "$NOTARIZE" == 0 || "$NOTARIZE" == 1 ]] || die "Invalid TOKENBAR_NOTARIZE (expected 0 or 1)."
+[[ "$DMG" == 0 || "$DMG" == 1 ]] || die "Invalid TOKENBAR_DMG (expected 0 or 1)."
+[[ "$DMG" == 0 || "$NOTARIZE" == 1 ]] || die "TOKENBAR_DMG=1 needs TOKENBAR_NOTARIZE=1."
 [[ -f "$ICON_SOURCE" && ! -L "$ICON_SOURCE" ]] ||
   die "Missing Token Bar's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
 [[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
@@ -214,7 +241,9 @@ if [[ "$NOTARIZE" == 1 ]]; then
   [[ "$DEVELOPER_ID" == 1 ]] || die "TOKENBAR_NOTARIZE=1 needs a Developer ID Application identity."
   [[ "$TIMESTAMP" == 1 ]] || die "TOKENBAR_NOTARIZE=1 needs a secure timestamp; leave TOKENBAR_TIMESTAMP at 1."
   [[ -n "$NOTARY_PROFILE" ]] || die "TOKENBAR_NOTARIZE=1 needs TOKENBAR_NOTARY_PROFILE (a notarytool keychain profile)."
+  [[ ! -L "$DIST" && ( ! -e "$DIST" || -d "$DIST" ) ]] || die "Expected a real directory for the downloads at $DIST."
 fi
+printf 'Packaging %s %s (build %s).\n' "$APP_NAME" "$VERSION" "$BUILD"
 if [[ -n "$TEAM" ]]; then
   if [[ "$TIMESTAMP" == 1 ]]; then
     printf 'Signing for team %s with the Hardened Runtime and a secure timestamp.\n' "$TEAM"
@@ -270,7 +299,8 @@ STAGE=$(mktemp -d "$ROOT/.build/tokenbar-package.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-APP="$STAGE/CodexBar.app"
+# Named as it will be installed: the download's archive carries this folder name.
+APP="$STAGE/$APP_NAME.app"
 ENTITLEMENTS="$STAGE/TokenBar.entitlements"
 ditto "$SOURCE_APP" "$APP"
 
@@ -360,7 +390,7 @@ for icon in Icon.icns Icon-classic.icns; do
 done
 
 package_plists() {
-  python3 - "$1" "$APP" "$BUNDLE_ID" "${TEAM:-$GROUP_PREFIX}" "$VERSION" "$BUILD" <<'PY'
+  python3 - "$1" "$APP" "$BUNDLE_ID" "${TEAM:-$GROUP_PREFIX}" "$VERSION" "$BUILD" "$APP_NAME" <<'PY'
 import os
 import plistlib
 import re
@@ -370,21 +400,21 @@ import sys
 import tempfile
 from pathlib import Path
 
-mode, bundle, bundle_id, team_id, version, build = sys.argv[1:]
+mode, bundle, bundle_id, team_id, version, build, app_name = sys.argv[1:]
 app = Path(bundle).resolve(strict=True)
 info_path = app / "Contents/Info.plist"
 expected = {
     "CFBundleIdentifier": bundle_id,
-    "CFBundleName": "Token Bar",
-    "CFBundleDisplayName": "Token Bar",
+    "CFBundleName": app_name,
+    "CFBundleDisplayName": app_name,
     "CFBundleShortVersionString": version,
     "CFBundleVersion": build,
-    "NSHumanReadableCopyright": "Token Bar is a fork of CodexBar. © 2026 Peter Steinberger. MIT License.",
+    "NSHumanReadableCopyright": f"{app_name} is a fork of CodexBar. © 2026 Peter Steinberger. MIT License.",
     "CodexBarTeamID": team_id,
     "CodexBarDefaultsDomain": bundle_id,
     "CFBundleIconFile": "Icon",
-    "NSCalendarsFullAccessUsageDescription": "Token Bar shows your next calendar event beside the Dock.",
-    "NSAppleEventsUsageDescription": "Token Bar opens your terminal app to run the command you chose.",
+    "NSCalendarsFullAccessUsageDescription": f"{app_name} shows your next calendar event beside the Dock.",
+    "NSAppleEventsUsageDescription": f"{app_name} opens your terminal app to run the command you chose.",
     "SUEnableAutomaticChecks": False,
     "SUAutomaticallyUpdate": False,
     "TokenBarFeatures": True,
@@ -423,7 +453,7 @@ name = re.compile(r"(?<![A-Za-z0-9_/.\\-])CodexBar(?=s(?![A-Za-z0-9_])|(?![A-Za-
 
 def rename(value):
     if isinstance(value, str):
-        return name.sub("Token Bar", value)
+        return name.sub(app_name, value)
     return {key: rename(item) for key, item in value.items()}
 
 
@@ -684,17 +714,93 @@ for icon in Icon.icns Icon-classic.icns; do
 done
 printf "Verified Token Bar's icon in Icon.icns and Icon-classic.icns (sha256 %s).\n" "${icon_hash:0:12}"
 
-# Notarization: TOKENBAR_NOTARIZE=1, Developer ID only. Off by default and not yet exercised. The credentials
-# are a notarytool keychain profile the owner creates once:
+# Notarization: TOKENBAR_NOTARIZE=1, Developer ID only. The credentials are a notarytool keychain profile the owner
+# creates once:
 #   xcrun notarytool store-credentials <profile> --apple-id <apple-id> --team-id <TEAMID>
-# The ticket is stapled to the staged app before it is published, and Gatekeeper's verdict is checked.
+
+# Submits one archive and waits. notarytool can exit 0 for a rejected submission, so the verdict is read from its
+# JSON output, and anything but "Accepted" prints Apple's log for the submission.
+notarize() {
+  local archive="$1" result="$STAGE/notary-result.json" code=0 fields status id
+  printf 'Submitting %s for notarization; this usually takes a few minutes.\n' "${archive##*/}"
+  xcrun notarytool submit "$archive" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json \
+    >"$result" || code=$?
+  fields=$(python3 - "$result" <<'PY'
+import json
+import re
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        reply = json.load(handle)
+except (OSError, ValueError):
+    reply = {}
+reply = reply if isinstance(reply, dict) else {}
+status = re.sub(r"[^A-Za-z ]", "", str(reply.get("status", "")))
+submission = re.sub(r"[^A-Za-z0-9-]", "", str(reply.get("id", "")))
+print(status or "unknown")
+print(submission)
+PY
+  ) || die "Unable to read notarytool's reply."
+  status="${fields%%$'\n'*}"
+  id=""
+  [[ "$fields" != *$'\n'* ]] || id="${fields#*$'\n'}"
+  if [[ "$code" != 0 || "$status" != Accepted ]]; then
+    cat "$result" >&2
+    if [[ -n "$id" ]]; then
+      printf '\nNotarization log for submission %s:\n' "$id" >&2
+      xcrun notarytool log "$id" --keychain-profile "$NOTARY_PROFILE" >&2 ||
+        printf 'Unable to fetch the log; try: xcrun notarytool log %s --keychain-profile %s\n' \
+          "$id" "$NOTARY_PROFILE" >&2
+    fi
+    die "Notarization of ${archive##*/} failed (status: $status)."
+  fi
+  printf 'Notarization accepted %s (submission %s).\n' "${archive##*/}" "$id"
+}
+
+staple() {
+  xcrun stapler staple "$1" || die "Unable to staple the notarization ticket to ${1##*/}."
+  xcrun stapler validate "$1" || die "The stapled ticket on ${1##*/} does not validate."
+}
+
+# Gatekeeper must accept it, and as notarized: "accepted" from another source would not pass on a friend's Mac.
+assess() {
+  local target="$1" verdict
+  shift
+  verdict=$(spctl -a "$@" -vv "$target" 2>&1) || die "Gatekeeper rejects ${target##*/}: $verdict"
+  printf '%s\n' "$verdict"
+  grep -q ': accepted$' <<<"$verdict" && grep -qx 'source=Notarized Developer ID' <<<"$verdict" ||
+    die "Gatekeeper does not report ${target##*/} as accepted, source=Notarized Developer ID."
+}
+
+# The app is notarized and stapled first, so that the copies in the downloads carry its ticket.
+DOWNLOADS=()
 if [[ "$NOTARIZE" == 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$STAGE/TokenBar-notarize.zip"
-  xcrun notarytool submit "$STAGE/TokenBar-notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait ||
-    die "Notarization failed; read the log with: xcrun notarytool log <submission-id> --keychain-profile <profile>."
-  xcrun stapler staple "$APP" || die "Unable to staple the notarization ticket."
-  xcrun stapler validate "$APP" || die "The stapled ticket does not validate."
-  spctl -a -t exec -vv "$APP" || die "Gatekeeper rejects the notarized app."
+  UPLOAD="$STAGE/$FILE_NAME-$VERSION-upload.zip"
+  ditto -c -k --keepParent "$APP" "$UPLOAD"
+  notarize "$UPLOAD"
+  staple "$APP"
+  assess "$APP" -t exec
+
+  mkdir "$STAGE/downloads"
+  ditto -c -k --sequesterRsrc --keepParent "$APP" "$STAGE/downloads/$FILE_NAME-$VERSION.zip"
+  DOWNLOADS+=("$FILE_NAME-$VERSION.zip")
+
+  if [[ "$DMG" == 1 ]]; then
+    # The app beside an Applications link, to drag one onto the other.
+    mkdir "$STAGE/dmg"
+    ditto "$APP" "$STAGE/dmg/$APP_NAME.app"
+    ln -s /Applications "$STAGE/dmg/Applications"
+    IMAGE="$STAGE/downloads/$FILE_NAME-$VERSION.dmg"
+    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE/dmg" -fs HFS+ -format UDZO "$IMAGE" ||
+      die "Unable to create the disk image."
+    codesign --force --timestamp --sign "$CODESIGN_ID" "$IMAGE" || die "Unable to sign the disk image."
+    codesign --verify --strict "$IMAGE" || die "The disk image's signature does not verify."
+    notarize "$IMAGE"
+    staple "$IMAGE"
+    assess "$IMAGE" -t open --context context:primary-signature
+    DOWNLOADS+=("$FILE_NAME-$VERSION.dmg")
+  fi
   printf 'Notarized and stapled.\n'
 fi
 
@@ -724,6 +830,17 @@ if rename(*paths, RENAME_EXCL) != 0:
         sys.exit(f"ERROR: Cannot replace {output}: {os.strerror(ctypes.get_errno())}")
 PY
 printf 'Created %s\n' "$OUTPUT"
+if [[ "$NOTARIZE" == 1 ]]; then
+  mkdir -p "$DIST"
+  for download in "${DOWNLOADS[@]}"; do
+    mv -f "$STAGE/downloads/$download" "$DIST/$download"
+    checksum=$(shasum -a 256 < "$DIST/$download" | cut -d' ' -f1)
+    printf 'Created %s\nSHA-256 %s  %s\n' "$DIST/$download" "$checksum" "$download"
+  done
+  if [[ "$DMG" == 0 && -e "$DIST/$FILE_NAME-$VERSION.dmg" ]]; then
+    printf 'Note: %s is from an earlier run; do not share it as this build.\n' "$DIST/$FILE_NAME-$VERSION.dmg" >&2
+  fi
+fi
 if [[ "$DEVELOPER_ID" == 0 ]]; then
   printf '%s\n' "$LOCAL_NOTE" >&2
 fi
