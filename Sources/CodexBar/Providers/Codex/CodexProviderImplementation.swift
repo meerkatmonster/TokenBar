@@ -167,6 +167,11 @@ struct CodexProviderImplementation: ProviderImplementation {
                     "Controls live session and weekly quota fetching only.",
                     "Local session cost estimates work independently.",
                 ].joined(separator: " "),
+                // Token Bar: warn about sources that reuse Codex's sign-in, and say when `codex` is missing.
+                dynamicSubtitle: {
+                    context.store.tokenBarMissingCLINotice(for: .codex)?.detail
+                        ?? TokenBarCredentialNotices.codexSourceWarning(context.settings.codexUsageDataSource)
+                },
                 binding: usageBinding,
                 options: usageOptions,
                 isVisible: nil,
@@ -182,9 +187,12 @@ struct CodexProviderImplementation: ProviderImplementation {
                 source: \.codexCookieSource,
                 allowsOff: true,
                 subtitles: {
+                    // Token Bar: say what turning cookies on reads.
                     .init(
-                        auto: L("Automatic imports browser cookies for dashboard extras."),
-                        manual: L("Paste a Cookie header from %@.", "a chatgpt.com request"),
+                        auto: TokenBarCredentialNotices.addingOpenAICookieWarning(
+                            to: L("Automatic imports browser cookies for dashboard extras.")),
+                        manual: TokenBarCredentialNotices.addingOpenAICookieWarning(
+                            to: L("Paste a Cookie header from %@.", "a chatgpt.com request")),
                         off: L("Disable %@ dashboard cookie usage.", "OpenAI"))
                 },
                 title: "OpenAI cookies",

@@ -3068,7 +3068,7 @@
 "dock_widget_cpu_summary" = "所有核心的处理器使用率";
 "dock_widget_memory_summary" = "已用内存，按内存压力着色";
 "dock_widget_gpu_summary" = "图形处理器使用率";
-"dock_widget_temperature_summary" = "最热的芯片传感器";
+"dock_widget_temperature_summary" = "最热的芯片传感器（使用未公开的 macOS 接口）";
 "dock_widget_network_summary" = "下载和上传速度及近期趋势";
 "dock_widget_battery_summary" = "电量、充电状态和剩余时间";
 "dock_widget_calendar_summary" = "今天的日期和你的下一个日程";
@@ -3285,3 +3285,13 @@
 "tokenbar_about_based_on" = "基于 %2$@ 的 %1$@（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ 的改动部分 © 2026 %1$@ 贡献者";
 "tokenbar_about_not_affiliated" = "与 %@、Anthropic、OpenAI、Stably AI 及所显示的任何提供商均无关联。产品名称和徽标归各自所有者所有，仅用于标识显示用量的服务。";
+"tokenbar_claude_sign_in_warning" = "此来源可能直接读取 Claude 的登录信息，Anthropic 的条款对此有限制。CLI 则运行你自己的 claude 命令。";
+"tokenbar_codex_sign_in_warning" = "此来源会复用已保存的 Codex 登录信息直接向 ChatGPT 查询，OpenAI 的条款可能对此有限制。CLI 则运行你自己的 codex 命令。";
+"tokenbar_openai_cookie_warning" = "这会从浏览器 Cookie 读取你的 ChatGPT 登录信息，OpenAI 的条款可能对此有限制。";
+"tokenbar_claude_sign_in_expired" = "Claude 登录已过期。请运行一次 claude 进行续期，然后刷新。";
+"tokenbar_claude_install_title" = "安装 Claude Code 以查看用量";
+"tokenbar_claude_install_detail" = "未安装 Claude Code。请从 https://code.claude.com/docs/en/overview 安装，运行一次 claude 登录，然后刷新。";
+"tokenbar_codex_install_title" = "安装 Codex CLI 以查看用量";
+"tokenbar_codex_install_detail" = "未安装 Codex CLI。请从 https://github.com/openai/codex 安装，运行一次 codex 登录，然后刷新。";
+"dock_temp_show_title" = "显示 CPU 温度（使用未公开的 macOS 接口）";
+"dock_temp_show_subtitle" = "关闭时不会读取温度传感器。";

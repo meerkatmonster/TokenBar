@@ -3078,7 +3078,7 @@
 "dock_widget_cpu_summary" = "การใช้โปรเซสเซอร์รวมทุกคอร์";
 "dock_widget_memory_summary" = "หน่วยความจำที่ใช้อยู่ แสดงสีตามแรงกดดันหน่วยความจำ";
 "dock_widget_gpu_summary" = "การใช้โปรเซสเซอร์กราฟิก";
-"dock_widget_temperature_summary" = "เซ็นเซอร์ชิปที่ร้อนที่สุด";
+"dock_widget_temperature_summary" = "เซ็นเซอร์ชิปที่ร้อนที่สุด (ใช้อินเทอร์เฟซของ macOS ที่ไม่มีเอกสารเผยแพร่)";
 "dock_widget_network_summary" = "ความเร็วดาวน์โหลดและอัปโหลดพร้อมแนวโน้มล่าสุด";
 "dock_widget_battery_summary" = "ระดับแบตเตอรี่ สถานะการชาร์จ และเวลาที่เหลือ";
 "dock_widget_calendar_summary" = "วันที่วันนี้และกิจกรรมถัดไปของคุณ";
@@ -3295,3 +3295,13 @@
 "tokenbar_about_based_on" = "พัฒนาต่อจาก %1$@ โดย %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "ส่วนที่แก้ไขใน %1$@ © 2026 ผู้ร่วมพัฒนา %1$@";
 "tokenbar_about_not_affiliated" = "ไม่มีความเกี่ยวข้องกับ %@, Anthropic, OpenAI, Stably AI หรือผู้ให้บริการรายใดที่แสดง ชื่อและโลโก้ผลิตภัณฑ์เป็นของเจ้าของแต่ละราย และใช้เพื่อระบุบริการที่แสดงการใช้งาน";
+"tokenbar_claude_sign_in_warning" = "แหล่งข้อมูลนี้อาจอ่านข้อมูลลงชื่อเข้าใช้ Claude โดยตรง ซึ่งข้อกำหนดของ Anthropic จำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง claude ของคุณเองแทน";
+"tokenbar_codex_sign_in_warning" = "แหล่งข้อมูลนี้นำข้อมูลลงชื่อเข้าใช้ Codex ที่บันทึกไว้มาใช้ซ้ำเพื่อสอบถาม ChatGPT โดยตรง ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง codex ของคุณเองแทน";
+"tokenbar_openai_cookie_warning" = "การทำเช่นนี้จะอ่านข้อมูลลงชื่อเข้าใช้ ChatGPT จากคุกกี้ของเบราว์เซอร์ ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้";
+"tokenbar_claude_sign_in_expired" = "การลงชื่อเข้าใช้ Claude หมดอายุแล้ว เรียกใช้ claude หนึ่งครั้งเพื่อต่ออายุ แล้วรีเฟรช";
+"tokenbar_claude_install_title" = "ติดตั้ง Claude Code เพื่อดูการใช้งาน";
+"tokenbar_claude_install_detail" = "ยังไม่ได้ติดตั้ง Claude Code ติดตั้งจาก https://code.claude.com/docs/en/overview เรียกใช้ claude หนึ่งครั้งเพื่อลงชื่อเข้าใช้ แล้วรีเฟรช";
+"tokenbar_codex_install_title" = "ติดตั้ง Codex CLI เพื่อดูการใช้งาน";
+"tokenbar_codex_install_detail" = "ยังไม่ได้ติดตั้ง Codex CLI ติดตั้งจาก https://github.com/openai/codex เรียกใช้ codex หนึ่งครั้งเพื่อลงชื่อเข้าใช้ แล้วรีเฟรช";
+"dock_temp_show_title" = "แสดงอุณหภูมิ CPU (ใช้อินเทอร์เฟซของ macOS ที่ไม่มีเอกสารเผยแพร่)";
+"dock_temp_show_subtitle" = "เมื่อปิดอยู่ จะไม่มีการอ่านเซ็นเซอร์อุณหภูมิ";

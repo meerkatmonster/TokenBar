@@ -31,10 +31,10 @@ enum AppBrand {
 enum TokenBarFeatures {
     static let infoKey = TokenBarBuild.infoKey
     static let environmentKey = TokenBarBuild.environmentKey
-    static let isEnabled: Bool = TokenBarBuild.isTokenBar
+    static let isEnabled: Bool = TokenBarBuild.isCurrentProcess
 
     static func resolve(infoDictionary: [String: Any]?, environment: [String: String]) -> Bool {
-        TokenBarBuild.resolve(infoDictionary: infoDictionary, environment: environment)
+        TokenBarBuild.resolve(infoDictionary: infoDictionary, executableURL: nil, environment: environment)
     }
 }
 

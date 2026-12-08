@@ -246,6 +246,11 @@ struct ClaudeProviderImplementation: ProviderImplementation {
                 id: "claude-usage-source",
                 title: "Usage source",
                 subtitle: "Auto falls back to the next source if the preferred one fails.",
+                // Token Bar: warn about sources that read Claude's sign-in, and say when `claude` is missing.
+                dynamicSubtitle: {
+                    context.store.tokenBarMissingCLINotice(for: .claude)?.detail
+                        ?? TokenBarCredentialNotices.claudeSourceWarning(context.settings.claudeUsageDataSource)
+                },
                 binding: usageBinding,
                 options: usageOptions,
                 isVisible: nil,

@@ -447,7 +447,10 @@ final class SettingsStore {
             }
         }
         // Provider-specific by design: the legacy OpenAI web denial also governs Codex's CLI cookie source.
-        if !self.openAIWebAccessEnabled, self.providerConfig(for: .codex)?.cookieSource == nil {
+        // Token Bar leaves an existing config as it is: CodexBar reads the same file, and the getter is off anyway.
+        if !self.openAIWebAccessEnabled, self.providerConfig(for: .codex)?.cookieSource == nil,
+           !(TokenBarCredentialPolicy.isActive && hadExistingConfig)
+        {
             self.codexCookieSource = .off
         }
         self.keychainAccessPolicy.setDisabled(self.debugDisableKeychainAccess)
@@ -526,7 +529,8 @@ extension SettingsStore {
         if codex.sanitizedCookieHeader != nil {
             return true
         }
-        return hadExistingConfig
+        // Token Bar: cookie import is an explicit opt-in, so a config with no choice is not consent.
+        return hadExistingConfig && !TokenBarCredentialPolicy.isActive
     }
 
     // swiftlint:disable:next function_body_length

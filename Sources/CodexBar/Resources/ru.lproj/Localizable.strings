@@ -3077,7 +3077,7 @@
 "dock_widget_cpu_summary" = "Загрузка процессора по всем ядрам";
 "dock_widget_memory_summary" = "Используемая память, цвет по нагрузке на память";
 "dock_widget_gpu_summary" = "Загрузка графического процессора";
-"dock_widget_temperature_summary" = "Самый горячий датчик чипа";
+"dock_widget_temperature_summary" = "Самый горячий датчик чипа (используется недокументированный интерфейс macOS)";
 "dock_widget_network_summary" = "Скорость загрузки и выгрузки с недавней динамикой";
 "dock_widget_battery_summary" = "Заряд, состояние зарядки и оставшееся время";
 "dock_widget_calendar_summary" = "Сегодняшняя дата и ваше следующее событие";
@@ -3294,3 +3294,13 @@
 "tokenbar_about_based_on" = "Основано на %1$@, автор %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Изменения %1$@ © 2026 участники проекта %1$@";
 "tokenbar_about_not_affiliated" = "Не связано с %@, Anthropic, OpenAI, Stably AI и ни с одним из показанных провайдеров. Названия и логотипы продуктов принадлежат их владельцам и обозначают сервисы, использование которых показано.";
+"tokenbar_claude_sign_in_warning" = "Этот источник может напрямую читать данные входа Claude, что ограничено условиями Anthropic. CLI вместо этого запускает вашу собственную команду claude.";
+"tokenbar_codex_sign_in_warning" = "Этот источник повторно использует сохранённый вход Codex для прямых запросов к ChatGPT, что может ограничиваться условиями OpenAI. CLI вместо этого запускает вашу собственную команду codex.";
+"tokenbar_openai_cookie_warning" = "При этом ваши данные входа в ChatGPT читаются из файлов cookie браузера, что может ограничиваться условиями OpenAI.";
+"tokenbar_claude_sign_in_expired" = "Срок действия входа Claude истёк. Запустите claude один раз, чтобы продлить его, затем обновите.";
+"tokenbar_claude_install_title" = "Установите Claude Code, чтобы видеть расход";
+"tokenbar_claude_install_detail" = "Claude Code не установлен. Установите его с https://code.claude.com/docs/en/overview, запустите claude один раз для входа, затем обновите.";
+"tokenbar_codex_install_title" = "Установите Codex CLI, чтобы видеть расход";
+"tokenbar_codex_install_detail" = "Codex CLI не установлен. Установите его с https://github.com/openai/codex, запустите codex один раз для входа, затем обновите.";
+"dock_temp_show_title" = "Показывать температуру процессора (используется недокументированный интерфейс macOS)";
+"dock_temp_show_subtitle" = "Пока выключено, датчики температуры не опрашиваются.";

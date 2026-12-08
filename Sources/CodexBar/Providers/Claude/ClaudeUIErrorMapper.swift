@@ -18,7 +18,10 @@ enum ClaudeUIErrorMapper {
             .missingOAuth,
             .notFound,
         ].contains { $0.localizedDescription == trimmed }
-        let message = if keychainAccessDisabled, missingCredentials {
+        // Token Bar: it leaves token renewal to Claude Code, so say how to renew.
+        let message = if let expired = TokenBarCredentialNotices.claudeExpiredSignIn(error: trimmed) {
+            expired
+        } else if keychainAccessDisabled, missingCredentials {
             localize("claude_oauth_keychain_access_disabled")
         } else if trimmed == ClaudeOAuthCredentialsError.keychainAccessRevoked.localizedDescription {
             localize("claude_oauth_keychain_access_revoked")

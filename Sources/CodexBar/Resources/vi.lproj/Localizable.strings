@@ -3077,7 +3077,7 @@
 "dock_widget_cpu_summary" = "Mức sử dụng bộ xử lý trên tất cả các lõi";
 "dock_widget_memory_summary" = "Bộ nhớ đang dùng, tô màu theo áp lực bộ nhớ";
 "dock_widget_gpu_summary" = "Mức sử dụng bộ xử lý đồ họa";
-"dock_widget_temperature_summary" = "Cảm biến chip nóng nhất";
+"dock_widget_temperature_summary" = "Cảm biến chip nóng nhất (dùng giao diện macOS không được công bố)";
 "dock_widget_network_summary" = "Tốc độ tải xuống và tải lên kèm xu hướng gần đây";
 "dock_widget_battery_summary" = "Mức pin, trạng thái sạc và thời gian còn lại";
 "dock_widget_calendar_summary" = "Ngày hôm nay và sự kiện tiếp theo của bạn";
@@ -3294,3 +3294,13 @@
 "tokenbar_about_based_on" = "Dựa trên %1$@ của %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Các thay đổi của %1$@ © 2026 những người đóng góp cho %1$@";
 "tokenbar_about_not_affiliated" = "Không liên kết với %@, Anthropic, OpenAI, Stably AI hay bất kỳ nhà cung cấp nào được hiển thị. Tên và logo sản phẩm thuộc về chủ sở hữu và dùng để nhận biết các dịch vụ có mức sử dụng được hiển thị.";
+"tokenbar_claude_sign_in_warning" = "Nguồn này có thể đọc trực tiếp thông tin đăng nhập Claude, điều mà điều khoản của Anthropic hạn chế. CLI thì chạy lệnh claude của chính bạn.";
+"tokenbar_codex_sign_in_warning" = "Nguồn này dùng lại thông tin đăng nhập Codex đã lưu để hỏi thẳng ChatGPT, điều mà điều khoản của OpenAI có thể hạn chế. CLI thì chạy lệnh codex của chính bạn.";
+"tokenbar_openai_cookie_warning" = "Tính năng này đọc thông tin đăng nhập ChatGPT của bạn từ cookie trình duyệt, điều mà điều khoản của OpenAI có thể hạn chế.";
+"tokenbar_claude_sign_in_expired" = "Đăng nhập Claude đã hết hạn. Chạy claude một lần để gia hạn, rồi làm mới.";
+"tokenbar_claude_install_title" = "Cài Claude Code để xem mức sử dụng";
+"tokenbar_claude_install_detail" = "Chưa cài Claude Code. Cài từ https://code.claude.com/docs/en/overview, chạy claude một lần để đăng nhập, rồi làm mới.";
+"tokenbar_codex_install_title" = "Cài Codex CLI để xem mức sử dụng";
+"tokenbar_codex_install_detail" = "Chưa cài Codex CLI. Cài từ https://github.com/openai/codex, chạy codex một lần để đăng nhập, rồi làm mới.";
+"dock_temp_show_title" = "Hiện nhiệt độ CPU (dùng giao diện macOS không được công bố)";
+"dock_temp_show_subtitle" = "Khi tắt, các cảm biến nhiệt độ không được đọc.";

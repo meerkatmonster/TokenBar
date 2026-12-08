@@ -3076,7 +3076,7 @@
 "dock_widget_cpu_summary" = "全コアのプロセッサ使用率";
 "dock_widget_memory_summary" = "使用中のメモリ（メモリプレッシャーで色分け）";
 "dock_widget_gpu_summary" = "グラフィックプロセッサの使用率";
-"dock_widget_temperature_summary" = "最も高温のチップセンサー";
+"dock_widget_temperature_summary" = "最も高温のチップセンサー（非公開の macOS インターフェイスを使用）";
 "dock_widget_network_summary" = "ダウンロード／アップロード速度と最近の推移";
 "dock_widget_battery_summary" = "充電残量、充電状態、残り時間";
 "dock_widget_calendar_summary" = "今日の日付と次の予定";
@@ -3293,3 +3293,13 @@
 "tokenbar_about_based_on" = "%2$@ 氏の %1$@ がベースです（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ の変更部分 © 2026 %1$@ コントリビューター";
 "tokenbar_about_not_affiliated" = "%@、Anthropic、OpenAI、Stably AI、および表示されているどのプロバイダとも提携関係はありません。製品名とロゴは各所有者に帰属し、使用状況を表示するサービスを示すために使われています。";
+"tokenbar_claude_sign_in_warning" = "このソースは Claude のサインイン情報を直接読み取ることがあり、Anthropic の規約で制限されています。CLI は代わりにご自身の claude コマンドを実行します。";
+"tokenbar_codex_sign_in_warning" = "このソースは保存された Codex のサインイン情報を再利用して ChatGPT に直接問い合わせます。OpenAI の規約で制限される場合があります。CLI は代わりにご自身の codex コマンドを実行します。";
+"tokenbar_openai_cookie_warning" = "ブラウザの Cookie から ChatGPT のサインイン情報を読み取ります。OpenAI の規約で制限される場合があります。";
+"tokenbar_claude_sign_in_expired" = "Claude のサインインの有効期限が切れました。claude を一度実行して更新してから、再読み込みしてください。";
+"tokenbar_claude_install_title" = "使用量を表示するには Claude Code をインストールしてください";
+"tokenbar_claude_install_detail" = "Claude Code がインストールされていません。https://code.claude.com/docs/en/overview からインストールし、claude を一度実行してサインインしてから、再読み込みしてください。";
+"tokenbar_codex_install_title" = "使用量を表示するには Codex CLI をインストールしてください";
+"tokenbar_codex_install_detail" = "Codex CLI がインストールされていません。https://github.com/openai/codex からインストールし、codex を一度実行してサインインしてから、再読み込みしてください。";
+"dock_temp_show_title" = "CPU 温度を表示（非公開の macOS インターフェイスを使用）";
+"dock_temp_show_subtitle" = "オフの間は温度センサーを読み取りません。";

@@ -3081,7 +3081,7 @@
 "dock_widget_cpu_summary" = "Processor use across all cores";
 "dock_widget_memory_summary" = "Memory in use, colored by memory pressure";
 "dock_widget_gpu_summary" = "Graphics processor use";
-"dock_widget_temperature_summary" = "Hottest chip sensor";
+"dock_widget_temperature_summary" = "Hottest chip sensor (uses an undocumented macOS interface)";
 "dock_widget_network_summary" = "Download and upload speed with a recent trend";
 "dock_widget_battery_summary" = "Charge, charging state, and time remaining";
 "dock_widget_calendar_summary" = "Today's date and your next event";
@@ -3298,3 +3298,13 @@
 "tokenbar_about_based_on" = "Based on %1$@ by %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ changes © 2026 the %1$@ contributors";
 "tokenbar_about_not_affiliated" = "Not affiliated with %@, Anthropic, OpenAI, Stably AI or any provider shown. Product names and logos belong to their owners and identify the services whose usage is shown.";
+"tokenbar_claude_sign_in_warning" = "This source can read Claude's sign-in directly, which Anthropic's terms restrict. CLI runs your own claude command instead.";
+"tokenbar_codex_sign_in_warning" = "This source reuses Codex's saved sign-in to ask ChatGPT directly, which OpenAI's terms may restrict. CLI runs your own codex command instead.";
+"tokenbar_openai_cookie_warning" = "This reads your ChatGPT sign-in from browser cookies, which OpenAI's terms may restrict.";
+"tokenbar_claude_sign_in_expired" = "Claude's sign-in has expired. Run claude once to renew it, then refresh.";
+"tokenbar_claude_install_title" = "Install Claude Code to see usage";
+"tokenbar_claude_install_detail" = "Claude Code is not installed. Install it from https://code.claude.com/docs/en/overview, run claude once to sign in, then refresh.";
+"tokenbar_codex_install_title" = "Install the Codex CLI to see usage";
+"tokenbar_codex_install_detail" = "The Codex CLI is not installed. Install it from https://github.com/openai/codex, run codex once to sign in, then refresh.";
+"dock_temp_show_title" = "Show CPU temperature (uses an undocumented macOS interface)";
+"dock_temp_show_subtitle" = "While this is off, the temperature sensors are not read.";

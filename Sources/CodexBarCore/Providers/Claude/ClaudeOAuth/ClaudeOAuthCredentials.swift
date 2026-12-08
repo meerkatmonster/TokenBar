@@ -1370,6 +1370,11 @@ public enum ClaudeOAuthCredentialsStore {
             existingRateLimitTier: String?,
             existingSubscriptionType: String?) async throws -> ClaudeOAuthCredentials
         {
+            // Token Bar: never call the token endpoint with Claude Code's client ID.
+            guard TokenBarCredentialPolicy.allowsClaudeTokenRenewal else {
+                throw ClaudeOAuthCredentialsError.refreshDelegatedToClaudeCLI
+            }
+
             let refreshTokenHash = ClaudeOAuthCredentialsStore.sha256Hex(Data(refreshToken.utf8))
             guard ClaudeOAuthRefreshFailureGate.shouldAttempt(
                 environment: self.environment,
@@ -1629,7 +1634,10 @@ public enum ClaudeOAuthCredentialsStore {
             self.log.warning("Environment OAuth token expired and cannot be auto-refreshed")
             throw ClaudeOAuthCredentialsError.noRefreshToken
         case .codexbar:
-            break
+            // Token Bar: leave renewal to Claude Code, as for its own credentials.
+            guard TokenBarCredentialPolicy.allowsClaudeTokenRenewal else {
+                throw ClaudeOAuthCredentialsError.refreshDelegatedToClaudeCLI
+            }
         }
 
         // Try to refresh if we have a refresh token.

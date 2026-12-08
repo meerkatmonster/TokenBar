@@ -102,7 +102,9 @@ extension UsageStore {
             account: account,
             now: now)
         let presentation = isLive ? self.userFacingErrorPresentation(for: provider) : nil
-        let lastError = account?.error ?? codexProjection?.userFacingErrors.usage
+        // Token Bar: a missing `claude` or `codex` is something to install, shown as information, not an error.
+        let installNotice = isLive ? self.tokenBarMissingCLINotice(for: provider) : nil
+        let lastError = installNotice != nil ? nil : account?.error ?? codexProjection?.userFacingErrors.usage
             ?? (isLive && isSettings ? self.userFacingError(for: provider) : presentation?.message)
         // Settings keeps its error preview intact; menu cards have a dedicated secondary stale-usage line.
         let lastKnownUsageCapturedAt = isSettings ? nil : presentation?.lastKnownUsageCapturedAt
@@ -161,7 +163,7 @@ extension UsageStore {
             copilotBudgetExtrasEnabled: self.settings.copilotBudgetExtrasEnabled,
             showsAllUsageLanes: isSettings,
             sourceLabel: account?.sourceLabel ?? (!isSettings && isLive ? self.sourceLabel(for: provider) : nil),
-            subtitleOverride: account?.subtitle,
+            subtitleOverride: account?.subtitle ?? installNotice?.title,
             // Provider-specific by design: Kilo's menu explains its automatic source fallback.
             kiloAutoMode: !isSettings && provider == .kilo && self.settings.kiloUsageDataSource == .auto,
             hidePersonalInfo: self.settings.hidePersonalInfo,

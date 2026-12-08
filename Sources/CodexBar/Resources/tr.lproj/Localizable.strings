@@ -3079,7 +3079,7 @@
 "dock_widget_cpu_summary" = "Tüm çekirdeklerde işlemci kullanımı";
 "dock_widget_memory_summary" = "Kullanılan bellek, bellek baskısına göre renklendirilir";
 "dock_widget_gpu_summary" = "Grafik işlemci kullanımı";
-"dock_widget_temperature_summary" = "En sıcak çip sensörü";
+"dock_widget_temperature_summary" = "En sıcak çip sensörü (belgelenmemiş bir macOS arayüzü kullanır)";
 "dock_widget_network_summary" = "Son eğilimle birlikte indirme ve yükleme hızı";
 "dock_widget_battery_summary" = "Şarj düzeyi, şarj durumu ve kalan süre";
 "dock_widget_calendar_summary" = "Bugünün tarihi ve sonraki etkinliğiniz";
@@ -3296,3 +3296,13 @@
 "tokenbar_about_based_on" = "%2$@ tarafından geliştirilen %1$@ tabanlıdır (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ değişiklikleri © 2026 %1$@ katkıda bulunanları";
 "tokenbar_about_not_affiliated" = "%@, Anthropic, OpenAI, Stably AI veya gösterilen herhangi bir sağlayıcıyla bağlantısı yoktur. Ürün adları ve logoları sahiplerine aittir ve kullanımı gösterilen hizmetleri belirtir.";
+"tokenbar_claude_sign_in_warning" = "Bu kaynak Claude oturum bilgisini doğrudan okuyabilir; Anthropic'in koşulları bunu kısıtlar. CLI ise kendi claude komutunuzu çalıştırır.";
+"tokenbar_codex_sign_in_warning" = "Bu kaynak ChatGPT'ye doğrudan sorgu göndermek için kayıtlı Codex oturumunu yeniden kullanır; OpenAI'ın koşulları bunu kısıtlayabilir. CLI ise kendi codex komutunuzu çalıştırır.";
+"tokenbar_openai_cookie_warning" = "Bu işlem ChatGPT oturum bilginizi tarayıcı çerezlerinden okur; OpenAI'ın koşulları bunu kısıtlayabilir.";
+"tokenbar_claude_sign_in_expired" = "Claude oturumunun süresi doldu. Yenilemek için claude komutunu bir kez çalıştırın, sonra yenileyin.";
+"tokenbar_claude_install_title" = "Kullanımı görmek için Claude Code'u yükleyin";
+"tokenbar_claude_install_detail" = "Claude Code yüklü değil. https://code.claude.com/docs/en/overview adresinden yükleyin, oturum açmak için claude komutunu bir kez çalıştırın, sonra yenileyin.";
+"tokenbar_codex_install_title" = "Kullanımı görmek için Codex CLI'yi yükleyin";
+"tokenbar_codex_install_detail" = "Codex CLI yüklü değil. https://github.com/openai/codex adresinden yükleyin, oturum açmak için codex komutunu bir kez çalıştırın, sonra yenileyin.";
+"dock_temp_show_title" = "CPU sıcaklığını göster (belgelenmemiş bir macOS arayüzü kullanır)";
+"dock_temp_show_subtitle" = "Bu kapalıyken sıcaklık sensörleri okunmaz.";

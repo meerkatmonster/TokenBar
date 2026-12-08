@@ -55,8 +55,8 @@ two floating panels beside the macOS Dock:
   model-scoped weekly ones, the most constrained of those is drawn as the week, as upstream's menu bar metric
   does, and the tooltip names it ("weekly (Fable) 92% left").
 - **Widget strip** (the Dock's other end): CPU, memory, GPU, temperature, network, battery, calendar, clock, disk,
-  volume and a world clock (off by default). Each is optional and ranked in **Settings → Dock**; when the Dock
-  grows, the lowest-ranked widgets hide first.
+  volume and a world clock (the temperature and the world clock are off by default). Each is optional and ranked in
+  **Settings → Dock**; when the Dock grows, the lowest-ranked widgets hide first.
   **Strip layout.** Every ring's figure takes one shared size (the largest at which all fit), and the main values
   (ring figures, battery, the calendar's day and event title, both clocks) sit on one baseline, `midY − 2 × scale`,
   with the text widgets' caption lines on another, `midY − 14 × scale`. Beside the calendar, the clock drops its
@@ -85,6 +85,9 @@ widgets, appearance, then the two histories.
 
 It records each day's peak chip temperature while the temperature widget shows (see "Temperature history" below).
 
+By default it gets Claude and Codex usage by running your own `claude` and `codex` commands, not by reading their
+saved sign-ins (see "Credential and sensor defaults" below).
+
 It also records memory and disk history and, once it holds at least seven days and 24 hours of readings, says
 whether more memory or storage would help ("Is this Mac enough?").
 
@@ -93,6 +96,60 @@ These features run only in a bundle `Scripts/package_tokenbar.sh` produced: it m
 `compile_and_run.sh` or a bare `swift run CodexBar`, behaves like CodexBar: no panels, no Settings → Dock, no
 capacity recording, and no Calendar or Accessibility requests. For one launch of a development build, set
 `TOKENBAR_FEATURES=1` in its environment (or `0` to switch them off in a packaged Token Bar).
+
+## Credential and sensor defaults
+
+Token Bar is meant to be safe to give to other people, so out of the box it does not read another app's sign-in or
+use an undocumented macOS interface. Everything upstream CodexBar can do is still there as a choice. These rules
+apply to Token Bar builds only (`TokenBarCredentialPolicy`, which asks `TokenBarBuild`: the `TokenBarFeatures`
+marker or `TOKENBAR_FEATURES`, for the app and for the `CodexBarCLI` helper inside it).
+
+**Why Claude.** Anthropic's [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance) says
+developers "may not collect, store, or intermediate Claude.ai credentials or session tokens", while a user signing
+in to the unmodified Claude Code binary is fine. Running that binary is the route that keeps Token Bar out of the
+credential. **Why OpenAI.** OpenAI's terms restrict automated extraction in less specific words, which may cover
+reusing Codex's saved sign-in or ChatGPT cookies against its web endpoints, and the local `codex` command does the
+job without either.
+
+| | Token Bar's default | Still available |
+| --- | --- | --- |
+| Claude usage source | **CLI**: runs your `claude` and reads `/usage` | OAuth API, Web API (cookies) and Auto, picked in Settings → Providers → Claude, with a warning; an Admin API key |
+| Claude token renewal | Never, with any source | Not available: run `claude` once, which renews its own token |
+| Codex quota source | **CLI**: asks your `codex` | OAuth API and Auto, with a warning; PAT |
+| OpenAI web extras (ChatGPT cookies) | Off | The switch in Settings → Providers → Codex; its cookie row then carries a warning |
+
+- **Who gets the new source.** Only a provider nobody has configured: `~/.config/codexbar/config.json` has no entry
+  for it (a fresh install has no file at all), and no old `claudeUsageDataSource` or `codexUsageDataSource` is saved
+  in Token Bar's defaults. Its new entry is written with `"source": "cli"`. An entry that already exists is left as it
+  is, with or without a source, so an earlier install keeps Auto. CodexBar reads the same file: if it was run first,
+  Token Bar finds its entries and keeps Auto; if it is installed after Token Bar, it starts with CLI too.
+- **Cookies.** Upstream turns OpenAI web extras on when it finds an existing config without a choice. Token Bar does
+  not take that as consent, and leaves such a config unwritten. A saved preference is kept.
+- **The Claude CLI source reads no cookie it imported.** Upstream adds prepaid-balance and web details to CLI results
+  from a browser session cached earlier (a cache CodexBar shares). Token Bar does that only with a cookie header you
+  pasted yourself.
+- **The Codex CLI source reads no token for extras.** Upstream fetches reset credits with Codex's saved token after
+  any source; Token Bar skips that with the CLI source, so Limit Reset Credits can be missing until you pick OAuth
+  API or Auto. With an added account that spans several workspaces, the CLI shows the workspace its sign-in selected.
+- **No token renewal.** With OAuth or Auto, an expired token is neither renewed at Anthropic's token endpoint with
+  Claude Code's client ID nor by starting `claude` just to renew it. A manual refresh falls back to `claude`'s own
+  `/usage`, Auto moves to its next source, and otherwise Token Bar says "Run claude once to renew it".
+- **A missing command is not an error.** With the CLI source and no `claude` (or `codex`) installed, the menu says
+  "Install Claude Code to see usage" and Settings says where to get it.
+
+What this does not change: with the CLI source Token Bar still reads local, non-secret facts (the account ID in
+Claude's config file, the modification time of its credentials file, Codex's account email and plan from
+`~/.codex/auth.json`) and local session logs for cost estimates. Adding a Codex account in Token Bar still asks
+ChatGPT for that account's workspaces. Token accounts, claude-swap and other providers behave as upstream; they are
+set up by hand. The hidden Debug pane's Claude probe also behaves as upstream.
+
+**CPU temperature.** The reading comes from private IOKit sensor calls (see "Things that will surprise you"). A
+fresh install starts with it off; **Settings → Dock → Temperature → Show CPU temperature (uses an undocumented
+macOS interface)** turns it on (the temperature widget's checkbox is the same switch). While it is off nothing loads
+or calls the sensor interface, the widget menu's full reading included. The same rule as for the sources applies: off
+only for an install that never chose, that is, no saved widget lists and no sign of an earlier launch. An install from
+before this keeps it on if it had it on. Token Bar writes down the widgets an install starts with at its first launch,
+and counts one that has already recorded asking for Accessibility as older.
 
 ## Where the code lives
 
@@ -105,9 +162,10 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
-| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. `ProjectLinks.swift`: the `TokenBarFeatures` gate and the web addresses the app shows. |
+| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. `TokenBarBuild` and `TokenBarCredentialPolicy`: whether this is a Token Bar build (the `TokenBarFeatures` gate, including bundled helpers), and its credential defaults. `ProjectLinks.swift`: the web addresses the app shows. |
 | `Sources/CodexBar/TokenBar/TokenBarAbout.swift` | Settings → About's links and footer, the notices it lists, and what a Token Bar build does where upstream points at CodexBar. See "About, notices and upstream pointers". |
 | `Sources/CodexBar/Resources/TokenBar`, `Scripts/tokenbar_notices.py` | CodexBar's licence for Acknowledgements and the plain-text notices, and the script that writes both. |
+| `Sources/CodexBar/TokenBar/TokenBarCredentialNotices.swift` | The warnings beside sources that read a sign-in, and the "install Claude Code" notice. |
 | `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Token Bar (see "Things that will surprise you"). |
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
 | `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
@@ -121,6 +179,7 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Tests/CodexBarTests/TokenBarAboutTests.swift` | About's links and strings, the notices, documentation links, and the Homebrew and CLI gates. |
 | `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
 | `Tests/CodexBarTests/TokenBarDockMenuTests.swift` | The right-click menus and the words they share with Settings. |
+| `Tests/CodexBarTests/TokenBarCredentialDefaultsTests.swift` | The credential defaults, in Token Bar and upstream builds. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
 | `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
 | `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |
@@ -179,6 +238,21 @@ Hooks in upstream files, to re-check after every upstream merge:
   it is with its tests: `/usage` runs in a fresh Claude process and everything printed since launch is parsed, so a
   partial redraw can no longer drop the all-models week; identity prefers `/status`. After upstream merges it, take
   upstream's version. Its CHANGELOG entry was left out.
+- Credential defaults, each marked `// Token Bar` and inert unless `TokenBarCredentialPolicy.isActive` (see
+  "Credential and sensor defaults"):
+  - `Sources/CodexBarCore/Config/CodexBarConfig.swift`, `defaultProviderConfig`: a new entry for Claude or Codex has
+    the CLI source (the app and the bundled helper both build their entries there).
+  - `ClaudeProviderDescriptor.swift`, `webEnrichmentAccess`: no imported cookie with the CLI source.
+  - `ClaudeUsageFetcher.swift`, `loadAfterDelegatedRefresh`: no `claude` started to renew a token.
+  - `ClaudeOAuthCredentials.swift`: no token-endpoint call, at the expired `.codexbar` credential and again in
+    `refreshAccessTokenCore`.
+  - `UsageStore+CodexResetCredits.swift`: no saved-token fetch of reset credits with the CLI source.
+  - `SettingsStore.swift`: an existing config is not consent for OpenAI cookies, and is not rewritten.
+  - `ClaudeProviderImplementation.swift` and `CodexProviderImplementation.swift`: the warnings on the source and
+    cookie rows.
+  - `UsageStore+MenuCardModel.swift`, `PreferencesProvidersPane.swift` and `ClaudeUIErrorMapper.swift`: the install
+    notice and the expired sign-in message.
+- `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also holds the `tokenbar_*` keys for those.
 - `AGENTS.md`: the Token Bar fork section.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also hold the `tokenbar_about_*` keys. Their values must
   never contain "CodexBar": the packaging would rename it, so the sentences take the upstream name as an argument.
@@ -466,8 +540,9 @@ A fresh install asks for one thing as soon as it starts, before you click anythi
 - **Calendars** (full access) is not asked for at launch, although the Calendar widget is on by default. The widget
   shows "Allow access"; choose **Allow Calendar Access…** in its menu.
 
-A Keychain prompt for Claude Code's credentials appears only on a manual refresh (see below), and macOS asks for
-Screen Recording or Accessibility for your terminal only when you use the verification tool.
+A Keychain prompt for Claude Code's credentials appears only if you choose a source that reads them, and then only on
+a manual refresh (see below). macOS asks for Screen Recording or Accessibility for your terminal only when you use
+the verification tool.
 
 ### Uninstall and where Token Bar keeps data
 
@@ -596,6 +671,9 @@ The temperature widget shows the hottest chip sensor now. Token Bar also keeps, 
 reading and when it was first taken, and the time spent at 90°C or hotter and at 95°C or hotter (95°C is where the
 gauge turns red). Fanless MacBook Airs slow down to protect themselves when hot.
 
+**The switch.** The temperature is off on a fresh install; **Settings → Dock → Temperature → Show CPU temperature
+(uses an undocumented macOS interface)** turns it on (see "Credential and sensor defaults").
+
 **Where it shows.** All figures follow the system's °C or °F setting.
 
 - A short tick on the temperature gauge's ring marks today's peak. It takes the text colour, not red: a past peak
@@ -625,12 +703,12 @@ turned back) is shown without its time.
 days, temperatures and times only. Changes are written at most once a minute while readings arrive, when they pause,
 on quit and on SIGTERM; a crash can lose the last minute. Failures are logged by the `token-bar-temperature` logger.
 
-**Settings → Dock → Temperature History** has **Record temperature history** (on by default; turning it off keeps
+**Settings → Dock → Temperature** has **Record temperature history** (on by default; turning it off keeps
 what is stored and removes the tick and today's rows) and **Clear History…**, which asks first and, if it cannot
 delete everything, keeps the whole history and says so.
 
-The `dock_temp_*` strings are in all 23 locales; `DockTemperatureText.catalog` is their English source and
-`TokenBarTemperatureTextTests` keeps the tables equal to it. The non-English values are unreviewed machine
+The `dock_temp_*` strings are in all 23 locales; `DockTemperatureText.catalog` is their English source (except
+the Settings pane's `dock_temp_show_*`) and `TokenBarTemperatureTextTests` keeps the tables equal to it. The non-English values are unreviewed machine
 translations. The rest of the widget menu and the strip's hover text are translated too, from
 `DockWidgetText.catalog`.
 
@@ -922,8 +1000,8 @@ lives in the app's own defaults domain, so a build with another bundle identifie
 
 - **Shared state with CodexBar.** Token Bar reads the same provider config (`~/.config/codexbar/config.json`) and
   history folder. Running both apps doubles the polling.
-- **Claude sign-in.** The OAuth source reads Claude Code's Keychain item. macOS asks the user to approve that
-  read, and only a manual refresh (right-click a panel → Refresh Now) raises the prompt.
+- **Claude sign-in.** The OAuth source, off unless you choose it, reads Claude Code's Keychain item. macOS asks the
+  user to approve that read, and only a manual refresh (right-click a panel → Refresh Now) raises the prompt.
 - **Temperature** comes from private IOKit sensor calls, looked up at runtime. If a future macOS removes them,
   only that reading disappears.
 - **Network download** can read low: on some Macs the Wi-Fi interface reports no received bytes, so the widget

@@ -402,12 +402,21 @@ private struct TokenBarTemperatureSection: View {
 
     var body: some View {
         Section {
+            // The same switch as the temperature widget's checkbox above, with what turning it on means.
+            Toggle(isOn: self.$model.preferences.showsTemperature) {
+                SettingsRowLabel(
+                    L("dock_temp_show_title"),
+                    subtitle: L("dock_temp_show_subtitle"))
+            }
+            .tokenBarAccessibilityName(L("dock_temp_show_title"), help: L("dock_temp_show_subtitle"))
+
             Toggle(isOn: self.$model.preferences.recordsTemperatureHistory) {
                 SettingsRowLabel(
                     L("dock_temp_record_title"),
                     subtitle: L("dock_temp_record_subtitle"))
             }
             .tokenBarAccessibilityName(L("dock_temp_record_title"), help: L("dock_temp_record_subtitle"))
+            .disabled(!self.model.preferences.showsTemperature)
 
             HStack {
                 if let days = self.model.temperatureDaysStored {
@@ -428,7 +437,7 @@ private struct TokenBarTemperatureSection: View {
                     .foregroundStyle(.red)
             }
         } header: {
-            TokenBarSectionHeader(L("dock_temp_history_title"))
+            TokenBarSectionHeader(L("dock_widget_temperature_title"))
         } footer: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L("dock_temp_throttle_note"))
