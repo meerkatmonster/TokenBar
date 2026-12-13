@@ -2981,6 +2981,7 @@
 "dock_widget_menu_memory_pressure" = "Tekanan memori";
 "dock_widget_menu_temperature" = "Suhu";
 "dock_widget_menu_network" = "Jaringan";
+"dock_widget_menu_network_peak" = "Puncak (60 dtk terakhir)";
 "dock_widget_menu_battery" = "Baterai";
 "dock_widget_menu_disk_free" = "Disk kosong";
 "dock_widget_menu_amount_of" = "%1$@ dari %2$@";

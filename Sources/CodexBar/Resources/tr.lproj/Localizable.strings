@@ -2982,6 +2982,7 @@
 "dock_widget_menu_memory_pressure" = "Bellek baskısı";
 "dock_widget_menu_temperature" = "Sıcaklık";
 "dock_widget_menu_network" = "Ağ";
+"dock_widget_menu_network_peak" = "Zirve (son 60 sn)";
 "dock_widget_menu_battery" = "Pil";
 "dock_widget_menu_disk_free" = "Boş disk";
 "dock_widget_menu_amount_of" = "%1$@ / %2$@";

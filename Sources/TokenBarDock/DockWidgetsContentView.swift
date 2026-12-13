@@ -84,30 +84,59 @@ final class DockWidgetsContentView: DockPanelContentView {
     /// One hue for every gauge; orange and red are reserved for readings that need attention.
     private static let gaugeColor = downloadColor
 
+    typealias GaugeFigure = (text: NSAttributedString, font: NSFont)
+
+    struct WidgetLayout {
+        let kind: DockWidgetKind
+        let rect: CGRect
+        let reading: GaugeReading?
+        var figure: GaugeFigure?
+    }
+
     override func drawContent(in content: CGRect) {
+        for widget in self.layoutWidgets(in: content) {
+            if let reading = widget.reading, let figure = widget.figure {
+                self.drawGauge(reading, number: figure, in: widget.rect)
+            } else {
+                self.drawTextWidget(widget.kind, in: widget.rect)
+            }
+        }
+    }
+
+    /// Keep fitted figures only for this draw. A later ring can shrink the shared size, in which case
+    /// only earlier, larger figures need fitting again. Missing readings never constrain the size.
+    func layoutWidgets(in content: CGRect) -> [WidgetLayout] {
         let spacing = DockWidgetLayout.spacing(metrics: self.metrics)
-        var rects: [(DockWidgetKind, CGRect)] = []
+        var widgets: [WidgetLayout] = []
+        widgets.reserveCapacity(self.kinds.count)
         var offset: CGFloat = 0
+        var size = 13.5 * self.metrics.scale
         for kind in self.kinds {
             let length = DockWidgetLayout.length(of: kind, metrics: self.metrics, edge: self.edge)
             let rect = self.edge.isHorizontal
                 ? CGRect(x: content.minX + offset, y: content.minY, width: length, height: content.height)
                 // Side Docks stack the widgets from the top.
                 : CGRect(x: content.minX, y: content.maxY - offset - length, width: content.width, height: length)
-            rects.append((kind, rect))
+            let reading = self.gaugeReading(kind)
+            var widget = WidgetLayout(kind: kind, rect: rect, reading: reading)
+            if let reading, reading.value != nil {
+                let figure = self.gaugeFigure(reading, size: size, in: rect)
+                widget.figure = figure
+                size = min(size, figure.font.pointSize)
+            }
+            widgets.append(widget)
             offset += length + spacing
         }
-        let figureSize = self.sharedGaugeFigureSize(rects)
-        for (kind, rect) in rects {
-            self.draw(kind, in: rect, gaugeFigureSize: figureSize)
+        for index in widgets.indices {
+            let widget = widgets[index]
+            if let reading = widget.reading, widget.figure?.font.pointSize != size {
+                widgets[index].figure = self.gaugeFigure(reading, size: size, in: widget.rect)
+            }
         }
+        return widgets
     }
 
-    private func draw(_ kind: DockWidgetKind, in rect: CGRect, gaugeFigureSize: CGFloat) {
-        if let reading = self.gaugeReading(kind) {
-            self.drawGauge(reading, figureSize: gaugeFigureSize, in: rect)
-            return
-        }
+    private func drawTextWidget(_ kind: DockWidgetKind, in rect: CGRect) {
         switch kind {
         case .network:
             self.drawNetwork(in: rect)
@@ -226,24 +255,17 @@ final class DockWidgetsContentView: DockPanelContentView {
         return (lineWidth, diameter, diameter - lineWidth - 5 * scale)
     }
 
-    /// One figure size for every ring on the strip, the largest at which all of them fit, so "100%" never draws
-    /// smaller than the "72%" beside it.
-    func sharedGaugeFigureSize(_ rects: [(DockWidgetKind, CGRect)]) -> CGFloat {
-        let preferred = 13.5 * self.metrics.scale
-        return rects.reduce(preferred) { size, entry in
-            guard let reading = self.gaugeReading(entry.0), reading.value != nil else { return size }
-            let fit = self.valueText(
-                reading.value,
-                unit: reading.unit,
-                color: .labelColor,
-                preferredSize: size,
-                fitting: self.gaugeMetrics(in: entry.1).innerWidth)
-            return min(size, fit.font.pointSize)
-        }
+    private func gaugeFigure(_ reading: GaugeReading, size: CGFloat, in rect: CGRect) -> GaugeFigure {
+        self.valueText(
+            reading.value,
+            unit: reading.unit,
+            color: Self.statusColor(for: reading.level, normal: .labelColor),
+            preferredSize: size,
+            fitting: self.gaugeMetrics(in: rect).innerWidth)
     }
 
     /// A ring that fills clockwise from the top, with the reading and its caption inside.
-    private func drawGauge(_ reading: GaugeReading, figureSize: CGFloat, in rect: CGRect) {
+    private func drawGauge(_ reading: GaugeReading, number: GaugeFigure, in rect: CGRect) {
         let scale = self.metrics.scale
         let (lineWidth, diameter, innerWidth) = self.gaugeMetrics(in: rect)
         let center = CGPoint(x: rect.midX, y: rect.midY)
@@ -269,12 +291,6 @@ final class DockWidgetsContentView: DockPanelContentView {
             self.drawMarker(at: marker, center: center, radius: radius, lineWidth: lineWidth)
         }
 
-        let number = self.valueText(
-            reading.value,
-            unit: reading.unit,
-            color: Self.statusColor(for: reading.level, normal: .labelColor),
-            preferredSize: figureSize,
-            fitting: innerWidth)
         let caption = self.gaugeCaption(
             reading.caption,
             color: reading.captionShowsLevel

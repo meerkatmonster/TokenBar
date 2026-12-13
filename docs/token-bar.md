@@ -64,6 +64,10 @@ two floating panels beside the macOS Dock:
   pressure (not the share in use) is what colours it. The network trend is blue down and violet up; orange and red
   mean a reading needs attention. On a side Dock the calendar shows only its date block and, under it, today's next
   start time ("Until 8:00 PM" for an event in progress); the title is in the hover text.
+  **Network peaks.** Click the widget strip to see **Peak (last 60 s)** below Network. The down and up arrows
+  show the highest sampled rates in each direction, which may have occurred at different times. Keep Network
+  visible for continuous sampling. Only existing readings count, so a hidden widget can leave gaps. Peaks stay
+  in memory and reset when sampling restarts or the counter baseline is lost.
   **Calendar times.** An event in progress reads "Until 8:00 PM", or "Until Fri 8:00 PM" when it ends on a later
   day. A range that crosses midnight names its end day, and its start day too when that is not today
   ("Wed 11:30 PM – Thu 1:30 AM"). The widget menu uses the same words.

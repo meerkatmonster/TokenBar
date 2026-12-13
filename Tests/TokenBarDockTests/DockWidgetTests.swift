@@ -595,14 +595,43 @@ struct DockWidgetStripDrawingTests {
             [.cpu, .memory],
             snapshot: SystemStatsSnapshot(cpuUsage: 100, memoryUsedBytes: 72, memoryTotalBytes: 100))
         let rect = CGRect(x: 0, y: 0, width: 60, height: view.metrics.thickness - 20)
-        let size = view.sharedGaugeFigureSize([(.cpu, rect), (.memory, rect)])
         let width = view.gaugeMetrics(in: rect).innerWidth
         let preferred = 13.5 * view.metrics.scale
         let hundred = view.valueText("100", unit: "%", color: .labelColor, preferredSize: preferred, fitting: width)
         // "100%" sets the size, and "72%" follows it instead of drawing larger.
-        #expect(size == hundred.font.pointSize)
-        #expect(size < preferred)
-        #expect(view.sharedGaugeFigureSize([(.memory, rect)]) == preferred)
+        #expect(hundred.font.pointSize < preferred)
+        for kinds: [DockWidgetKind] in [[.cpu, .memory], [.memory, .cpu]] {
+            view.kinds = kinds
+            let widgets = view.layoutWidgets(in: rect)
+            #expect(widgets.map(\.kind) == kinds)
+            for widget in widgets {
+                let figure = try #require(widget.figure)
+                #expect(figure.font.pointSize == hundred.font.pointSize)
+                #expect(figure.text.string == (widget.kind == .cpu ? "100%" : "72%"))
+            }
+        }
+        view.kinds = [.memory]
+        #expect(view.layoutWidgets(in: rect).first?.figure?.font.pointSize == preferred)
+    }
+
+    @Test
+    func `layout reads temperature once per draw and preserves missing and non-gauge widgets`() throws {
+        let view = Self.strip([.temperature, .clock, .gpu, .cpu], snapshot: SystemStatsSnapshot(cpuUsage: 100))
+        var reads = 0
+        view.now = {
+            reads += 1
+            return Date(timeIntervalSince1970: 0)
+        }
+        let widgets = view.layoutWidgets(in: view.bounds)
+        #expect(reads == 1)
+        #expect(widgets[0].figure?.text.string == "–")
+        #expect(widgets[1].figure == nil)
+        #expect(widgets[2].figure?.text.string == "–")
+        let cpu = try #require(widgets[3].figure)
+        #expect(widgets[2].figure?.font.pointSize == cpu.font.pointSize)
+        #expect(cpu.text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .systemRed)
+        _ = view.layoutWidgets(in: view.bounds)
+        #expect(reads == 2)
     }
 
     @Test

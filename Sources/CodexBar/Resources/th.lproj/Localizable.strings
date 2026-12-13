@@ -2981,6 +2981,7 @@
 "dock_widget_menu_memory_pressure" = "ความกดดันหน่วยความจำ";
 "dock_widget_menu_temperature" = "อุณหภูมิ";
 "dock_widget_menu_network" = "เครือข่าย";
+"dock_widget_menu_network_peak" = "สูงสุด (60 วินาทีล่าสุด)";
 "dock_widget_menu_battery" = "แบตเตอรี่";
 "dock_widget_menu_disk_free" = "ดิสก์ว่าง";
 "dock_widget_menu_amount_of" = "%1$@ จาก %2$@";

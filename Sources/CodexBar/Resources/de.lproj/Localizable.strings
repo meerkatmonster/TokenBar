@@ -2977,6 +2977,7 @@
 "dock_widget_menu_memory_pressure" = "Speicherdruck";
 "dock_widget_menu_temperature" = "Temperatur";
 "dock_widget_menu_network" = "Netzwerk";
+"dock_widget_menu_network_peak" = "Spitze (letzte 60 s)";
 "dock_widget_menu_battery" = "Batterie";
 "dock_widget_menu_disk_free" = "Festplatte frei";
 "dock_widget_menu_amount_of" = "%1$@ von %2$@";

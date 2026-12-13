@@ -2983,6 +2983,7 @@
 "dock_widget_menu_memory_pressure" = "ضغط الذاكرة";
 "dock_widget_menu_temperature" = "الحرارة";
 "dock_widget_menu_network" = "الشبكة";
+"dock_widget_menu_network_peak" = "الذروة (آخر ٦٠ ثانية)";
 "dock_widget_menu_battery" = "البطارية";
 "dock_widget_menu_disk_free" = "المساحة المتاحة";
 "dock_widget_menu_amount_of" = "%1$@ من %2$@";

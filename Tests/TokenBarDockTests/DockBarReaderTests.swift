@@ -3,6 +3,17 @@ import Foundation
 import Testing
 @testable import TokenBarDock
 
+struct DockGeometryLogTests {
+    @Test
+    func `logging rejected frames safely handles values outside integer range`() {
+        #expect(DockGeometryLog.describe(nil) == "none")
+        #expect(DockGeometryLog.describe(CGRect(x: -4.8, y: 2, width: 80, height: 40)) == "(-5, 2, 80×40)")
+        for width in [CGFloat.greatestFiniteMagnitude, .infinity, .nan] {
+            #expect(DockGeometryLog.describe(CGRect(x: 0, y: 0, width: width, height: 40)) == "invalid frame")
+        }
+    }
+}
+
 /// The Dock refusing this process (its one trust check failed at login) and the helper that reads it
 /// instead. `#expect` cannot wrap a mutating call, so each `record…` result lands in `moved` first.
 struct DockReadEscalationTests {
@@ -347,6 +358,33 @@ struct DockBarReaderTests {
         #expect(reader.read().read == DockReadEscalationTests.frame)
         #expect(fake.helpersStarted == 1)
         #expect(fake.inProcessReads == 1)
+    }
+
+    @Test
+    func `a slow helper timeout does not consume the replacement wait`() {
+        let fake = FakeSystem()
+        var system = fake.system
+        let start = system.startHelper
+        system.startHelper = {
+            guard var helper = start() else { return nil }
+            helper.read = { _ in
+                fake.with { $0.now += DockBarHelperProcess.firstAnswerTimeout }
+                return nil
+            }
+            return helper
+        }
+        let reader = DockBarReader(system: system)
+        for (attempt, delay) in [2.0, 4.0].enumerated() {
+            #expect(reader.read().read == .failed(.refused))
+            #expect(fake.helpersStopped == attempt + 1)
+            let retry = fake.now + delay
+            // A pending refresh can run immediately after the slow read finishes.
+            _ = reader.read()
+            fake.advance(to: retry - 0.1)
+            _ = reader.read()
+            #expect(fake.helpersStarted == attempt + 1)
+            fake.advance(to: retry)
+        }
     }
 
     @Test

@@ -2983,6 +2983,7 @@
 "dock_widget_menu_memory_pressure" = "فشار حافظه";
 "dock_widget_menu_temperature" = "دما";
 "dock_widget_menu_network" = "شبکه";
+"dock_widget_menu_network_peak" = "اوج (۶۰ ثانیهٔ اخیر)";
 "dock_widget_menu_battery" = "باتری";
 "dock_widget_menu_disk_free" = "فضای آزاد دیسک";
 "dock_widget_menu_amount_of" = "%1$@ از %2$@";

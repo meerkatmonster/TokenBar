@@ -2976,6 +2976,7 @@
 "dock_widget_menu_memory_pressure" = "Geheugendruk";
 "dock_widget_menu_temperature" = "Temperatuur";
 "dock_widget_menu_network" = "Netwerk";
+"dock_widget_menu_network_peak" = "Piek (laatste 60 s)";
 "dock_widget_menu_battery" = "Batterij";
 "dock_widget_menu_disk_free" = "Vrije schijfruimte";
 "dock_widget_menu_amount_of" = "%1$@ van %2$@";

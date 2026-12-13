@@ -2979,6 +2979,7 @@
 "dock_widget_menu_memory_pressure" = "メモリプレッシャー";
 "dock_widget_menu_temperature" = "温度";
 "dock_widget_menu_network" = "ネットワーク";
+"dock_widget_menu_network_peak" = "ピーク（直近60秒）";
 "dock_widget_menu_battery" = "バッテリー";
 "dock_widget_menu_disk_free" = "ディスクの空き";
 "dock_widget_menu_amount_of" = "%2$@中%1$@";

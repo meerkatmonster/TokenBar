@@ -2980,6 +2980,7 @@
 "dock_widget_menu_memory_pressure" = "Тиск пам’яті";
 "dock_widget_menu_temperature" = "Температура";
 "dock_widget_menu_network" = "Мережа";
+"dock_widget_menu_network_peak" = "Пік (за 60 с)";
 "dock_widget_menu_battery" = "Батарея";
 "dock_widget_menu_disk_free" = "Вільно на диску";
 "dock_widget_menu_amount_of" = "%1$@ з %2$@";

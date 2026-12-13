@@ -248,13 +248,23 @@ public enum SystemStatsMenu {
                 items += self.todayTemperatureRows(temperature)
             }
         }
-        let down = SystemStatsFormatting.networkRate(
-            snapshot.networkDownRate,
-            unavailable: snapshot.isNetworkDownUnavailable) ?? pending
-        let up = SystemStatsFormatting.networkRate(
-            snapshot.networkUpRate,
-            unavailable: snapshot.isNetworkUpUnavailable) ?? pending
-        items.append(self.row(self.text("dock_widget_menu_network"), "↓ \(down)  ↑ \(up)"))
+        func rates(_ down: Double?, _ up: Double?) -> String {
+            let download = SystemStatsFormatting.networkRate(
+                down,
+                unavailable: snapshot.isNetworkDownUnavailable) ?? pending
+            let upload = SystemStatsFormatting.networkRate(
+                up,
+                unavailable: snapshot.isNetworkUpUnavailable) ?? pending
+            return "↓ \(download)  ↑ \(upload)"
+        }
+        items.append(self.row(
+            self.text("dock_widget_menu_network"),
+            rates(snapshot.networkDownRate, snapshot.networkUpRate)))
+        items.append(self.row(
+            self.text("dock_widget_menu_network_peak"),
+            rates(
+                snapshot.networkDownPeak ?? snapshot.networkDownRate,
+                snapshot.networkUpPeak ?? snapshot.networkUpRate)))
         let batteryLabel = self.text("dock_widget_menu_battery")
         if let battery = snapshot.battery {
             items.append(self.row(
