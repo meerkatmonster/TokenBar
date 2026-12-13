@@ -108,6 +108,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     /// Network throughput in bytes per second. Nil until two samples exist to compare.
     public var networkDownRate: Double?
     public var networkUpRate: Double?
+    /// Highest sampled rates over the last 60 seconds of this uninterrupted run, in bytes per second.
+    public var networkDownPeak: Double?
+    public var networkUpPeak: Double?
     /// The interface counters for this direction stopped counting while traffic moved the other way, so the
     /// rate is unknown rather than zero. Some Wi-Fi drivers never count received bytes.
     public var isNetworkDownUnavailable: Bool

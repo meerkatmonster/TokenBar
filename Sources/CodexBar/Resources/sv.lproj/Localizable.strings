@@ -2978,6 +2978,7 @@
 "dock_widget_menu_memory_pressure" = "Minnestryck";
 "dock_widget_menu_temperature" = "Temperatur";
 "dock_widget_menu_network" = "Nätverk";
+"dock_widget_menu_network_peak" = "Topp (senaste 60 s)";
 "dock_widget_menu_battery" = "Batteri";
 "dock_widget_menu_disk_free" = "Ledigt på disken";
 "dock_widget_menu_amount_of" = "%1$@ av %2$@";

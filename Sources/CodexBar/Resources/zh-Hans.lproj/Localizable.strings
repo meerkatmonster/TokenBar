@@ -2971,6 +2971,7 @@
 "dock_widget_menu_memory_pressure" = "内存压力";
 "dock_widget_menu_temperature" = "温度";
 "dock_widget_menu_network" = "网络";
+"dock_widget_menu_network_peak" = "峰值（最近 60 秒）";
 "dock_widget_menu_battery" = "电池";
 "dock_widget_menu_disk_free" = "磁盘可用空间";
 "dock_widget_menu_amount_of" = "%1$@ / %2$@";

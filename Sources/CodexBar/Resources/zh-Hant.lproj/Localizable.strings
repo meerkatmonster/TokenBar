@@ -2957,6 +2957,7 @@
 "dock_widget_menu_memory_pressure" = "記憶體壓力";
 "dock_widget_menu_temperature" = "溫度";
 "dock_widget_menu_network" = "網路";
+"dock_widget_menu_network_peak" = "峰值（最近 60 秒）";
 "dock_widget_menu_battery" = "電池";
 "dock_widget_menu_disk_free" = "磁碟可用空間";
 "dock_widget_menu_amount_of" = "%1$@ / %2$@";

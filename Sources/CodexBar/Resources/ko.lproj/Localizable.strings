@@ -2947,6 +2947,7 @@
 "dock_widget_menu_memory_pressure" = "메모리 압력";
 "dock_widget_menu_temperature" = "온도";
 "dock_widget_menu_network" = "네트워크";
+"dock_widget_menu_network_peak" = "최고 속도(최근 60초)";
 "dock_widget_menu_battery" = "배터리";
 "dock_widget_menu_disk_free" = "디스크 여유 공간";
 "dock_widget_menu_amount_of" = "%2$@ 중 %1$@";

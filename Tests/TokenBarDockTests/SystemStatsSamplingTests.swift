@@ -65,6 +65,70 @@ struct SystemStatsSourcesTests {
     }
 }
 
+struct NetworkRatePeakTests {
+    @Test(arguments: [nil, -1, Double.infinity, Double.nan] as [Double?])
+    func `unknown or invalid readings clear a peak without inventing a zero`(rate: Double?) {
+        var peak = NetworkRatePeak()
+        #expect(peak.record(500, at: 1) == 500)
+        #expect(peak.record(rate, at: 2) == nil)
+        #expect(peak.record(0, at: 3) == 0)
+    }
+
+    @Test
+    func `independent peaks expire at sixty seconds even with irregular sampling`() {
+        let fake = FakeSensors()
+        let reader = SystemStatsReader(sensors: fake.sensors)
+        func sample(after seconds: TimeInterval, received: UInt64, sent: UInt64) -> SystemStatsSnapshot {
+            fake.advance(by: seconds)
+            fake.network[0].received += received
+            fake.network[0].sent += sent
+            return reader.sample(sources: [.network])
+        }
+        #expect(reader.sample(sources: [.network]).networkDownPeak == nil)
+        _ = sample(after: 2, received: 800, sent: 100)
+        _ = sample(after: 3, received: 120, sent: 900)
+        for _ in 0..<5 {
+            _ = sample(after: 10, received: 10, sent: 10)
+        }
+        let before = sample(after: 6, received: 6, sent: 6)
+        #expect(before.networkDownPeak == 400)
+        #expect(before.networkUpPeak == 300)
+        let boundary = sample(after: 1, received: 0, sent: 0)
+        #expect(boundary.networkDownPeak == 40)
+        #expect(boundary.networkUpPeak == 300)
+        let later = sample(after: 3, received: 0, sent: 0)
+        #expect(later.networkDownPeak == 1)
+        #expect(later.networkUpPeak == 1)
+        #expect(fake.reads == ["network": 11])
+    }
+
+    @Test
+    func `a gap, restart or failed counter read discards peaks and starts a fresh baseline`() {
+        let fake = FakeSensors()
+        var sensors = fake.sensors
+        sensors.network = { fake.network.isEmpty ? nil : fake.network }
+        let reader = SystemStatsReader(sensors: sensors)
+        func sample(_ seconds: TimeInterval = 2, generation: Int = 0) -> SystemStatsSnapshot {
+            fake.advance(by: seconds)
+            return reader.sample(sources: [.network], generation: generation)
+        }
+        _ = sample()
+        fake.network[0].received = 400
+        #expect(sample().networkDownPeak == 200)
+        #expect(sample(11).networkDownPeak == nil)
+        #expect(sample().networkDownPeak == 0)
+        let interfaces = fake.network
+        fake.network = []
+        #expect(sample().networkDownPeak == nil)
+        fake.network = interfaces
+        #expect(sample().networkDownPeak == nil)
+        fake.network[0].sent = 200
+        #expect(sample().networkUpPeak == 100)
+        #expect(sample(generation: 1).networkUpPeak == nil)
+        #expect(sample(generation: 1).networkUpPeak == 0)
+    }
+}
+
 struct SystemStatsReaderTests {
     @Test
     func `a sample reads only the sources asked for`() {
@@ -148,6 +212,8 @@ struct SystemStatsReaderTests {
         #expect(stalled?.networkDownRate == nil)
         #expect(stalled?.isNetworkDownUnavailable == true)
         #expect(stalled?.networkUpRate == 10000)
+        #expect(stalled?.networkDownPeak == nil)
+        #expect(stalled?.networkUpPeak == 10000)
         let description = SystemStatsFormatting.networkDescription(stalled ?? SystemStatsSnapshot())
         #expect(description == "unavailable down, 10 KB/s up")
 
@@ -158,6 +224,7 @@ struct SystemStatsReaderTests {
         let moving = reader.sample(sources: [.network])
         #expect(moving.networkDownRate == 2048)
         #expect(!moving.isNetworkDownUnavailable)
+        #expect(moving.networkDownPeak == 2048)
     }
 
     @Test
@@ -299,6 +366,23 @@ struct SystemStatsMenuRefreshTests {
 
     private static func submenu(_ menu: NSMenu, _ title: String) -> [String] {
         menu.items.first { $0.title == title }?.submenu?.items.map(\.title) ?? []
+    }
+
+    @Test
+    func `network peaks follow the current rates and refresh independently`() {
+        let menu = SystemStatsMenu.make(snapshot: SystemStatsSnapshot(), processes: [])
+        #expect(Self.titles(menu).contains("Peak (last 60 s)\t↓ measuring…  ↑ measuring…"))
+        var snapshot = SystemStatsSnapshot(networkDownRate: 0, networkUpRate: 1024)
+        snapshot.networkDownPeak = 4096
+        snapshot.networkUpPeak = 2048
+        SystemStatsMenu.update(menu, snapshot: snapshot)
+        #expect(Self.titles(menu).contains("Network\t↓ 0 KB/s  ↑ 1 KB/s"))
+        #expect(Self.titles(menu).contains("Peak (last 60 s)\t↓ 4 KB/s  ↑ 2 KB/s"))
+        snapshot.networkDownRate = nil
+        snapshot.networkDownPeak = nil
+        snapshot.isNetworkDownUnavailable = true
+        SystemStatsMenu.update(menu, snapshot: snapshot)
+        #expect(Self.titles(menu).contains("Peak (last 60 s)\t↓ unavailable  ↑ 2 KB/s"))
     }
 
     @Test

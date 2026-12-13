@@ -87,6 +87,7 @@ public enum DockWidgetText {
         "dock_widget_menu_memory_pressure": "Memory pressure",
         "dock_widget_menu_temperature": "Temperature",
         "dock_widget_menu_network": "Network",
+        "dock_widget_menu_network_peak": "Peak (last 60 s)",
         "dock_widget_menu_battery": "Battery",
         "dock_widget_menu_disk_free": "Disk free",
         "dock_widget_menu_amount_of": "%1$@ of %2$@",

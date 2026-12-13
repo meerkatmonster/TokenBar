@@ -273,6 +273,8 @@ final class SystemStatsReader: @unchecked Sendable {
     private var previousTicks: (ticks: CPUTicks, time: TimeInterval)?
     private var previousNetwork: (interfaces: [NetworkCounterSource.InterfaceCounters], time: TimeInterval)?
     private var networkStall = NetworkStallDetector()
+    private var downPeak = NetworkRatePeak()
+    private var upPeak = NetworkRatePeak()
     private var disk: (reading: (total: UInt64, available: UInt64)?, time: TimeInterval)?
 
     /// Free disk space moves slowly and is the costliest reading, so it is refreshed less often.
@@ -296,8 +298,7 @@ final class SystemStatsReader: @unchecked Sendable {
         if generation != self.generation {
             self.generation = generation
             self.previousTicks = nil
-            self.previousNetwork = nil
-            self.networkStall = NetworkStallDetector()
+            self.resetNetwork()
             self.disk = nil
         }
         let now = self.sensors.uptime()
@@ -338,23 +339,8 @@ final class SystemStatsReader: @unchecked Sendable {
         if sources.contains(.gpu) {
             snapshot.gpuUsage = self.sensors.gpu()
         }
-        if sources.contains(.network), let interfaces = self.sensors.network() {
-            if let previous = self.previousNetwork, self.isRateInterval(now - previous.time) {
-                let interval = now - previous.time
-                let moved = NetworkCounterSource.transferred(from: previous.interfaces, to: interfaces)
-                let stalled = self.networkStall.record(moved)
-                if stalled.received {
-                    snapshot.isNetworkDownUnavailable = true
-                } else {
-                    snapshot.networkDownRate = NetworkCounterSource.rate(bytes: moved.received, interval: interval)
-                }
-                if stalled.sent {
-                    snapshot.isNetworkUpUnavailable = true
-                } else {
-                    snapshot.networkUpRate = NetworkCounterSource.rate(bytes: moved.sent, interval: interval)
-                }
-            }
-            self.previousNetwork = (interfaces, now)
+        if sources.contains(.network) {
+            self.sampleNetwork(into: &snapshot, at: now)
         }
         if sources.contains(.battery) {
             snapshot.battery = self.sensors.battery()
@@ -375,6 +361,40 @@ final class SystemStatsReader: @unchecked Sendable {
             snapshot.isOutputMuted = output.isMuted
         }
         return snapshot
+    }
+
+    private func resetNetwork() {
+        self.previousNetwork = nil
+        self.networkStall = NetworkStallDetector()
+        self.downPeak = NetworkRatePeak()
+        self.upPeak = NetworkRatePeak()
+    }
+
+    private func sampleNetwork(into snapshot: inout SystemStatsSnapshot, at now: TimeInterval) {
+        guard let interfaces = self.sensors.network() else {
+            self.resetNetwork()
+            return
+        }
+        defer { self.previousNetwork = (interfaces, now) }
+        guard let previous = self.previousNetwork, self.isRateInterval(now - previous.time) else {
+            self.resetNetwork()
+            return
+        }
+        let interval = now - previous.time
+        let moved = NetworkCounterSource.transferred(from: previous.interfaces, to: interfaces)
+        let stalled = self.networkStall.record(moved)
+        if stalled.received {
+            snapshot.isNetworkDownUnavailable = true
+        } else {
+            snapshot.networkDownRate = NetworkCounterSource.rate(bytes: moved.received, interval: interval)
+        }
+        if stalled.sent {
+            snapshot.isNetworkUpUnavailable = true
+        } else {
+            snapshot.networkUpRate = NetworkCounterSource.rate(bytes: moved.sent, interval: interval)
+        }
+        snapshot.networkDownPeak = self.downPeak.record(snapshot.networkDownRate, at: now)
+        snapshot.networkUpPeak = self.upPeak.record(snapshot.networkUpRate, at: now)
     }
 
     private func isRateInterval(_ interval: TimeInterval) -> Bool {

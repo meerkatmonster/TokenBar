@@ -11,8 +11,12 @@ enum DockGeometryLog {
 
     static func describe(_ frame: CGRect?) -> String {
         guard let frame else { return "none" }
-        return "(\(Int(frame.minX.rounded())), \(Int(frame.minY.rounded())), "
-            + "\(Int(frame.width.rounded()))×\(Int(frame.height.rounded())))"
+        // Rejected frames also reach this log and may exceed the integer range.
+        guard let x = Int(exactly: frame.minX.rounded()),
+              let y = Int(exactly: frame.minY.rounded()),
+              let width = Int(exactly: frame.width.rounded()),
+              let height = Int(exactly: frame.height.rounded()) else { return "invalid frame" }
+        return "(\(x), \(y), \(width)×\(height))"
     }
 }
 
@@ -490,13 +494,15 @@ final class DockBarReader: @unchecked Sendable {
             }
         }
         let read = self.helper?.read(pid)
-        switch self.escalation.recordHelper(read, now: now) {
+        // Startup and the first answer can take longer than the backoff. Start the wait at failure.
+        let completedAt = self.system.now()
+        switch self.escalation.recordHelper(read, now: completedAt) {
         case .replace:
             let why = read?.failure?.description ?? (self.helper == nil ? "could not start" : "no answer")
             if why != self.lastHelperFailure {
                 DockGeometryLog.logger.error("""
                 Dock reader helper failed (\(why, privacy: .public)); trying new ones after a doubling wait, \
-                first \(Int(self.escalation.helperNotBefore - now), privacy: .public) s
+                first \(Int(self.escalation.helperNotBefore - completedAt), privacy: .public) s
                 """)
             }
             self.lastHelperFailure = why
