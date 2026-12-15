@@ -698,7 +698,9 @@ else:
     def assert_zip(name):
         with zipfile.ZipFile(dist / name) as archive:
             names = archive.namelist()
-            assert all(entry.startswith(("Token Bar.app/", "__MACOSX/")) for entry in names), names
+            assert all(entry == "THIRD_PARTY_NOTICES.txt" or
+                       entry.startswith(("Token Bar.app/", "__MACOSX/")) for entry in names), names
+            assert archive.read("THIRD_PARTY_NOTICES.txt") == notices_source.read_bytes()
             # The zip is made after stapling, so the app in it carries its ticket.
             assert archive.read("Token Bar.app/Contents/CodeResources") == b"ticket"
             info = plistlib.loads(archive.read("Token Bar.app/Contents/Info.plist"))
@@ -734,7 +736,8 @@ else:
     assert_zip("TokenBar-1.1.0.zip")
     image, ticket = (dist / "TokenBar-1.1.0.dmg").read_text().split("\n")
     assert json.loads(image) == {
-        "entries": {"Token Bar.app": "bundle", "Applications": "/Applications"}, "stapled": True}
+        "entries": {"Token Bar.app": "bundle", "Applications": "/Applications",
+                    "THIRD_PARTY_NOTICES.txt": "bundle"}, "stapled": True}
     assert ticket == "ticket"
     # A rebuild without the image says the one already there is old.
     log = run(None, TOKENBAR_VERSION="1.1.0", **notarized)

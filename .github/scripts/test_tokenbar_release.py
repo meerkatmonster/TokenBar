@@ -1,0 +1,187 @@
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location("tokenbar_release", Path(__file__).with_name("tokenbar-release.py"))
+release = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(release)
+
+
+class TokenBarReleaseTests(unittest.TestCase):
+    def test_version_and_independent_asset_names(self):
+        self.assertEqual(release.version("1.0.0"), "1.0.0")
+        for invalid in ("v1.0.0", "1", "01.0.0", "1.0.0-beta.1", "1.0.0\n", "1.0.0;id", "../1.0.0"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                release.version(invalid)
+        self.assertIn("TokenBar-1.0.0.dmg", release.assets("1.0.0"))
+        self.assertFalse(any("CodexBar" in name for name in release.assets("1.0.0")))
+
+    def test_missing_credentials_reports_names_not_values(self):
+        with self.assertRaises(ValueError) as failure:
+            release.credentials({"TOKENBAR_SIGNING_P12": "SECRET"})
+        self.assertNotIn("SECRET", str(failure.exception))
+        self.assertIn("TOKENBAR_ASC_KEY_ID", str(failure.exception))
+        env = dict.fromkeys(release.CREDENTIALS, "value")
+        with self.assertRaises(ValueError):
+            release.credentials(env)
+        env["TOKENBAR_SIGNING_IDENTITY"] = "Developer ID Application: Test (TESTTEAM01)"
+        release.credentials(env)
+
+    def test_metadata_rejects_upstream_and_unconfigured_gate(self):
+        valid = {"CFBundleIdentifier": "dev.tokenbar.TokenBar", "CFBundleShortVersionString": "1.0.0",
+                 "CFBundleVersion": "123", "TokenBarFeatures": True, "LSMinimumSystemVersion": "14.0"}
+        release.check_metadata(valid, "1.0.0", "123")
+        for key, value in (("CFBundleIdentifier", "com.steipete.codexbar"), ("TokenBarFeatures", False),
+                           ("CFBundleVersion", "122"), ("SUFeedURL", "https://example.invalid/appcast.xml"),
+                           ("SUPublicEDKey", "upstream"), ("SUEnableAutomaticChecks", True)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                release.check_metadata(dict(valid, **{key: value}), "1.0.0", "123")
+
+    def make_inventory(self, root):
+        for name in release.assets("1.0.0")[:-1]:
+            (root / name).write_text(name)
+        (root / "SOURCE.json").write_text(json.dumps({"version": "1.0.0", "sha": "a" * 40}))
+        (root / "SHA256SUMS").write_text("".join(
+            f"{hashlib.sha256((root / name).read_bytes()).hexdigest()}  {name}\n"
+            for name in release.assets("1.0.0")[:-1]))
+
+    def test_inventory_rejects_tampering_and_extras(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_inventory(root)
+            release.verify_inventory(root, "1.0.0", "a" * 40)
+            with self.assertRaises(ValueError):
+                release.verify_inventory(root, "1.0.0", "b" * 40)
+            (root / "signing.p12").write_text("must not upload")
+            with self.assertRaises(ValueError):
+                release.verify_inventory(root, "1.0.0", "a" * 40)
+            (root / "signing.p12").unlink()
+            (root / "TokenBar-1.0.0.zip").write_text("tampered")
+            with self.assertRaises(ValueError):
+                release.verify_inventory(root, "1.0.0", "a" * 40)
+            self.make_inventory(root)
+            (root / "THIRD_PARTY_NOTICES.txt").unlink()
+            (root / "THIRD_PARTY_NOTICES.txt").symlink_to(root / "SOURCE.json")
+            with self.assertRaises(ValueError):
+                release.verify_inventory(root, "1.0.0", "a" * 40)
+
+    def test_source_is_pinned_to_dispatched_main_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            env = {"TOKENBAR_VERSION": "1.0.0", "GITHUB_REF": "refs/heads/main",
+                   "GITHUB_SHA": "a" * 40, "GITHUB_OUTPUT": str(output)}
+            with patch.dict(os.environ, env), patch.object(release, "run", return_value="a" * 40):
+                release.source()
+                self.assertIn("sha=" + "a" * 40, output.read_text())
+                with patch.dict(os.environ, {"GITHUB_REF": "refs/heads/untrusted"}), self.assertRaises(ValueError):
+                    release.source()
+                with patch.dict(os.environ, {"GITHUB_SHA": "b" * 40}), self.assertRaises(ValueError):
+                    release.source()
+
+    def test_publication_uses_draft_verified_bytes_and_distinct_tag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_inventory(root)
+            calls = []
+
+            def fake_run(*args):
+                calls.append(args)
+                if args[:2] == ("gh", "api"):
+                    return "[]"
+                if args[:3] == ("gh", "release", "download"):
+                    destination = Path(args[args.index("--dir") + 1])
+                    for name in release.assets("1.0.0"):
+                        (destination / name).write_bytes((root / name).read_bytes())
+                return "https://example.invalid/release"
+
+            env = {"TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
+                   "GITHUB_REPOSITORY": "example/TokenBar"}
+            with patch.dict(os.environ, env), patch.object(release, "DIST", root), \
+                    patch.object(release, "run", side_effect=fake_run):
+                release.publish()
+            commands = [args[2] for args in calls if args[:2] == ("gh", "release")]
+            self.assertEqual(commands, ["create", "upload", "download", "edit", "view"])
+            create = next(args for args in calls if args[:3] == ("gh", "release", "create"))
+            self.assertEqual(create[3], "tokenbar-v1.0.0")
+            self.assertIn("--draft", create)
+            self.assertEqual(create[create.index("--target") + 1], "a" * 40)
+
+    def test_publication_refuses_existing_release_or_tag(self):
+        for api_result in ('[[{"tag_name":"tokenbar-v1.0.0"}]]', '[]'):
+            with self.subTest(result=api_result), patch.dict(os.environ, {
+                "TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
+                "GITHUB_REPOSITORY": "example/TokenBar",
+            }), patch.object(release, "verify_inventory"), patch.object(release, "run", side_effect=[
+                api_result, '[{"ref":"refs/tags/tokenbar-v1.0.0"}]',
+            ]) as mocked, self.assertRaises(ValueError):
+                release.publish()
+            self.assertTrue(all(call.args[:2] == ("gh", "api") for call in mocked.call_args_list))
+
+    def test_bundle_manifest_includes_resources_helpers_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / "main").write_text("same executable")
+            (app / "resource").write_text("original")
+            (app / "link").symlink_to("resource")
+            original = release.bundle_manifest(app)
+            (app / "resource").write_text("changed")
+            self.assertNotEqual(original, release.bundle_manifest(app))
+            (app / "resource").write_text("original")
+            self.assertEqual(original, release.bundle_manifest(app))
+            (app / "link").unlink()
+            (app / "link").symlink_to("main")
+            self.assertNotEqual(original, release.bundle_manifest(app))
+
+    def test_ci_requires_successful_latest_exact_main_push(self):
+        good = {"id": 1, "head_sha": "a" * 40, "event": "push", "head_branch": "main",
+                "head_repository": {"full_name": "example/TokenBar"},
+                "status": "completed", "conclusion": "success"}
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": "example/TokenBar", "GITHUB_SHA": "a" * 40}):
+            with patch.object(release, "run", return_value=json.dumps({"workflow_runs": [good]})):
+                release.require_ci()
+            for invalid in ([], [dict(good, event="pull_request")], [dict(good, head_sha="b" * 40)],
+                            [dict(good, head_branch="feature")],
+                            [good, dict(good, id=2, conclusion="failure")],
+                            [good, dict(good, id=2, status="in_progress", conclusion=None)]):
+                with self.subTest(runs=invalid), patch.object(release, "run", return_value=json.dumps({
+                    "workflow_runs": invalid,
+                })), self.assertRaises(ValueError):
+                    release.require_ci()
+
+    def test_publication_failure_never_promotes_draft(self):
+        for failure in ("upload", "download", "tamper", "api"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                self.make_inventory(root)
+                calls = []
+
+                def fake_run(*args):
+                    calls.append(args)
+                    if args[:2] == ("gh", "api"):
+                        if failure == "api":
+                            raise release.subprocess.CalledProcessError(1, args)
+                        return "[]"
+                    if args[:3] == ("gh", "release", failure):
+                        raise release.subprocess.CalledProcessError(1, args)
+                    if args[:3] == ("gh", "release", "download"):
+                        destination = Path(args[args.index("--dir") + 1])
+                        for name in release.assets("1.0.0"):
+                            (destination / name).write_bytes((root / name).read_bytes())
+                        (destination / "TokenBar-1.0.0.zip").write_text("tampered")
+                    return ""
+
+                with patch.dict(os.environ, {"TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
+                                             "GITHUB_REPOSITORY": "example/TokenBar"}), \
+                        patch.object(release, "DIST", root), patch.object(release, "run", side_effect=fake_run), \
+                        self.assertRaises((ValueError, release.subprocess.CalledProcessError)):
+                    release.publish()
+                self.assertFalse(any(args[:3] == ("gh", "release", "edit") for args in calls))
+
+
+if __name__ == "__main__":
+    unittest.main()

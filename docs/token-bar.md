@@ -598,6 +598,49 @@ same identity, notarized, stapled and assessed too. If Apple rejects a submissio
 `notarytool log` for it and stops. Any failure leaves the previous `Token Bar.app` and `dist/` as they were; add
 `TOKENBAR_SKIP_BUILD=1` to try again without rebuilding.
 
+### GitHub Releases (Token Bar only)
+
+`.github/workflows/tokenbar-release.yml` is the fork's independent, manually dispatched release workflow. It builds
+from the dispatched `main` commit, runs the offline packaging and Dock tests, makes universal signed/notarized ZIP
+and DMG downloads, and verifies their extracted app metadata, signatures, tickets, architectures and notices. It
+retains the checksummed payload for 14 days. A publish run creates a draft, downloads and compares every uploaded
+asset, then publishes it. Failed drafts and existing version tags are never overwritten: inspect and recover them
+before starting another release. It does not change CodexBar's Sparkle feed, public key, version files or Homebrew tap.
+Token Bar still has no automatic updater.
+
+**Configure once in this repository's Settings → Secrets and variables → Actions:**
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `TOKENBAR_SIGNING_P12` | Base64-encoded export of your Developer ID Application certificate **and private key**, protected with an export password |
+| Secret | `TOKENBAR_SIGNING_P12_PASSWORD` | The P12 export password |
+| Secret | `TOKENBAR_ASC_KEY_ID` | App Store Connect team API key ID, authorized for notarization |
+| Secret | `TOKENBAR_ASC_ISSUER_ID` | The key's issuer UUID |
+| Secret | `TOKENBAR_ASC_PRIVATE_KEY_P8` | The complete private-key PEM text, including BEGIN/END lines |
+| Variable | `TOKENBAR_SIGNING_IDENTITY` | Exact certificate name, for example `Developer ID Application: Your Name (TEAMID)` |
+| Variable | `TOKENBAR_RELEASE_RUNNER` | A verified ephemeral macOS runner label with full Xcode 27 and Rosetta installed |
+
+The runner variable is required: the standard `macos-26` image is not assumed to include Xcode 27. The selected
+runner must actually contain Xcode 27 and support Intel execution; the workflow stops with a clear error otherwise. Do not use a
+persistent runner shared with untrusted jobs. Signing uses a temporary keychain and notary profile; cleanup restores
+both the original keychain search list and default keychain, then deletes temporary credentials even on failure.
+Never commit a P12, `.p8`, password or token, paste one into an issue/chat, or export someone else's signing identity.
+Use GitHub's secure secret fields. No upstream Sparkle key or Homebrew token is needed.
+
+Enable GitHub Actions for the fork if it is disabled, then open **Actions → Token Bar Release → Run workflow**:
+
+1. Select **main**, enter the version (initially `1.0.0`), and leave **Publish** unchecked for a signed/notarized dry run.
+2. Inspect the successful run's `tokenbar-<commit>` artifact. Test its download on another Mac or a clean VM.
+3. Wait for ordinary **CI** to pass for a **push** of that exact `main` commit (the publish workflow checks it).
+   Dispatch again with **Publish** checked to build, verify and publish that version. The published release records
+   the exact source SHA and build number in `SOURCE.json` and the release notes. If `main` changed since rehearsal,
+   rehearse the new commit first.
+
+The workflow creates `tokenbar-v<version>` tags, **not `v*` tags**: the latter trigger upstream's unrelated release
+pipeline. Share <https://github.com/meerkatmonster/TokenBar/releases/latest> only after the publish job succeeds.
+The release contains the DMG, ZIP, notices, install/release notes, source metadata and `SHA256SUMS`. Verify the
+published assets before calling a release complete. There is no appcast or Homebrew handoff for Token Bar.
+
 ### Version and build number
 
 `TOKENBAR_VERSION` is the version people see (default `1.0.0`, set by `DEFAULT_VERSION` in the script).

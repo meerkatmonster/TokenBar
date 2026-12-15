@@ -802,17 +802,17 @@ if [[ "$NOTARIZE" == 1 ]]; then
   staple "$APP"
   assess "$APP" -t exec
 
-  mkdir "$STAGE/downloads"
-  ditto -c -k --sequesterRsrc --keepParent "$APP" "$STAGE/downloads/$FILE_NAME-$VERSION.zip"
+  mkdir "$STAGE/downloads" "$STAGE/share"
+  ditto "$APP" "$STAGE/share/$APP_NAME.app"
+  cp "$NOTICES_SOURCE" "$STAGE/share/THIRD_PARTY_NOTICES.txt"
+  ditto -c -k --sequesterRsrc "$STAGE/share" "$STAGE/downloads/$FILE_NAME-$VERSION.zip"
   DOWNLOADS+=("$FILE_NAME-$VERSION.zip")
 
   if [[ "$DMG" == 1 ]]; then
-    # The app beside an Applications link, to drag one onto the other.
-    mkdir "$STAGE/dmg"
-    ditto "$APP" "$STAGE/dmg/$APP_NAME.app"
-    ln -s /Applications "$STAGE/dmg/Applications"
+    # The app beside its notices and an Applications link, to drag one onto the other.
+    ln -s /Applications "$STAGE/share/Applications"
     IMAGE="$STAGE/downloads/$FILE_NAME-$VERSION.dmg"
-    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE/dmg" -fs HFS+ -format UDZO "$IMAGE" ||
+    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE/share" -fs HFS+ -format UDZO "$IMAGE" ||
       die "Unable to create the disk image."
     codesign --force --timestamp --sign "$CODESIGN_ID" "$IMAGE" || die "Unable to sign the disk image."
     codesign --verify --strict "$IMAGE" || die "The disk image's signature does not verify."
