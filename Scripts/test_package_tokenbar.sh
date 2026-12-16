@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
         "acc": ("CodexBar'ı aç. CodexBar’ı kapat.", "Best Dock Energy'yi aç. Best Dock Energy’yi kapat."),
         "gen": ("CodexBar'ın ayarları, CodexBar’ın simgesi", "Best Dock Energy'nin ayarları, Best Dock Energy’nin simgesi"),
         "cases": ("CodexBar'a, CodexBar'da, CodexBar'dan, CodexBar'de, CodexBar's",
-                  "Best Dock Energy'ya, Best Dock Energy'de, Best Dock Energy'den, Best Dock Energy'de, Best Dock Energy's"),
+                  "Best Dock Energy'ye, Best Dock Energy'de, Best Dock Energy'den, Best Dock Energy'de, Best Dock Energy's"),
     }
     (resources / "tr.lproj").mkdir()
     (resources / "tr.lproj/Localizable.strings").write_text(

@@ -483,7 +483,7 @@ name = re.compile(r"(?<![A-Za-z0-9_/.\\-])CodexBar(?=s(?![A-Za-z0-9_])|(?![A-Za-
 # Turkish case suffixes follow the name's last sound. CodexBar's ("…bar") take back vowels; "Best Dock Energy"
 # ends in a front vowel ("enerji"), so its suffixes take front vowels and, after a vowel, a buffer consonant.
 turkish_suffix = re.compile(r"(?<=Best Dock Energy)(['’])(ın|ı|a|da|dan)(?![a-zçğıöşü])")
-turkish_forms = {"ın": "nin", "ı": "yi", "a": "ya", "da": "de", "dan": "den"}
+turkish_forms = {"ın": "nin", "ı": "yi", "a": "ye", "da": "de", "dan": "den"}
 
 
 def rename(value, turkish=False):
