@@ -7,7 +7,7 @@ import Testing
 @testable import CodexBarCLI
 
 struct TokenBarProviderIconTests {
-    private static let officialProviders: Set<UsageProvider> = [.codex, .openai]
+    private static let officialProviders: Set<UsageProvider> = [.codex, .openai, .claude, .claudeplatform]
 
     @Test
     func `initials use whole characters and ignore punctuation`() {
@@ -19,11 +19,12 @@ struct TokenBarProviderIconTests {
     }
 
     @Test
-    func `only OpenAI's own services are allowlisted for official artwork`() {
+    func `only OpenAI's services and the Claude family are allowlisted for official artwork`() {
         let allowed = Set(UsageProvider.allCases.filter { TokenBarOfficialLogo.logo(for: $0) != nil })
         #expect(allowed == Self.officialProviders)
-        #expect(TokenBarOfficialLogo.logo(for: .claude) == nil)
-        #expect(TokenBarOfficialLogo.logo(for: .claudeplatform) == nil)
+        #expect(TokenBarOfficialLogo.logo(for: .claude) == .claudeSpark)
+        #expect(TokenBarOfficialLogo.logo(for: .claudeplatform) == .claudeSpark)
+        #expect(TokenBarOfficialLogo.logo(for: .codex) == .openAIBlossom)
         #expect(TokenBarOfficialLogo.logo(for: .azureopenai) == nil)
     }
 
@@ -32,7 +33,7 @@ struct TokenBarProviderIconTests {
         let resources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/CodexBar/Resources/TokenBar")
-        #expect(TokenBarOfficialLogo.allFiles.count == 2)
+        #expect(TokenBarOfficialLogo.allFiles.count == 3)
         #expect(Set(TokenBarOfficialLogoData.base64ByFileName.keys) == Set(TokenBarOfficialLogo.allFiles.map(\.name)))
         for file in TokenBarOfficialLogo.allFiles {
             let data = try Data(contentsOf: resources.appendingPathComponent("\(file.name).\(file.fileExtension)"))
@@ -101,6 +102,21 @@ struct TokenBarProviderIconTests {
 
     @Test
     @MainActor
+    func `the Claude symbol is the kit's single Clay file on light and dark`() throws {
+        TokenBarProviderIcon.resetCacheForTesting()
+        let image = try #require(TokenBarProviderIcon.official(.claudeSpark, bundle: ProviderBrandIcon.resourceBundle))
+        #expect(!image.isTemplate)
+        #expect(TokenBarOfficialLogo.claudeSpark.onLight == TokenBarOfficialLogo.claudeSpark.onDark)
+        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+            let clay = try #require(Self.opaqueColour(image, appearance: appearance))
+            // #D97757 as published, never tinted.
+            #expect(abs(clay.red - 0xD9 / 255) < 0.03 && abs(clay.green - 0x77 / 255) < 0.03, "\(appearance)")
+            #expect(abs(clay.blue - 0x57 / 255) < 0.03, "\(appearance)")
+        }
+    }
+
+    @Test
+    @MainActor
     func `a missing or altered file falls back to the monogram`() throws {
         TokenBarProviderIcon.resetCacheForTesting()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -113,13 +129,43 @@ struct TokenBarProviderIconTests {
             try recoloured.write(to: folder.appendingPathComponent("\(file.name).\(file.fileExtension)"))
         }
         #expect(TokenBarProviderIcon.official(.openAIBlossom, bundle: bundle) == nil)
+        #expect(TokenBarProviderIcon.official(.claudeSpark, bundle: bundle) == nil)
         #expect(TokenBarProviderIcon.image(for: .codex, bundle: bundle) === TokenBarProviderIcon.monogram(for: .codex))
+        #expect(TokenBarProviderIcon.image(for: .claude, bundle: bundle) === TokenBarProviderIcon.monogram(for: .claude))
         TokenBarProviderIcon.resetCacheForTesting()
     }
     #endif
 
     private static func sha256(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The colour of a fully opaque pixel drawn under an appearance, in sRGB.
+    @MainActor
+    private static func opaqueColour(
+        _ image: NSImage,
+        appearance: NSAppearance.Name) -> (red: CGFloat, green: CGFloat, blue: CGFloat)?
+    {
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 72, pixelsHigh: 72, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+            let context = NSGraphicsContext(bitmapImageRep: bitmap),
+            let named = NSAppearance(named: appearance)
+        else { return nil }
+        named.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            image.draw(in: NSRect(x: 0, y: 0, width: 72, height: 72))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        for x in 0..<72 {
+            for y in 0..<72 {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      color.alphaComponent > 0.99 else { continue }
+                return (color.redComponent, color.greenComponent, color.blueComponent)
+            }
+        }
+        return nil
     }
 
     /// Luminance of the darkest and lightest opaque pixels drawn under an appearance.

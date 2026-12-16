@@ -3295,7 +3295,7 @@
 "tokenbar_about_issues" = "Laporkan masalah";
 "tokenbar_about_based_on" = "Berbasis %1$@ karya %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Perubahan %1$@ © 2026 para kontributor %1$@";
-"tokenbar_about_not_affiliated" = "Tidak berafiliasi dengan %@, Anthropic, OpenAI, Stably AI, atau penyedia mana pun yang ditampilkan. Nama produk adalah milik pemiliknya masing-masing dan menandai layanan yang penggunaannya ditampilkan. Codex dan OpenAI API ditampilkan dengan logo OpenAI, penyedia lain dengan inisial. Logo OpenAI adalah milik OpenAI; OpenAI dan Codex adalah merek dagang OpenAI. Claude adalah merek dagang Anthropic, PBC.";
+"tokenbar_about_not_affiliated" = "Tidak berafiliasi dengan %@, Anthropic, OpenAI, Stably AI, atau penyedia mana pun yang ditampilkan. Nama produk adalah milik pemiliknya masing-masing dan menandai layanan yang penggunaannya ditampilkan. Claude dan Claude Platform ditampilkan dengan logo Claude milik Anthropic, Codex dan OpenAI API dengan logo OpenAI, penyedia lain dengan inisial. Claude adalah merek dagang Anthropic, PBC. Logo OpenAI adalah milik OpenAI; OpenAI dan Codex adalah merek dagang OpenAI.";
 "tokenbar_about_license" = "Lisensi";
 "tokenbar_about_privacy" = "Pernyataan privasi";
 "tokenbar_claude_sign_in_warning" = "Sumber ini dapat membaca info masuk Claude secara langsung, yang dibatasi oleh ketentuan Anthropic. CLI menjalankan perintah claude milik Anda sendiri.";

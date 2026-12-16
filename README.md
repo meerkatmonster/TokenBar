@@ -11,10 +11,11 @@
 > upstream's build scripts in this repository produce a plain CodexBar.
 >
 > Best Dock Energy is not affiliated with or supported by CodexBar, Anthropic, OpenAI, Stably AI or any provider it shows.
-> Product names belong to their owners and identify the services whose usage is shown. Codex and the OpenAI API are
-> shown with OpenAI's logo, unmodified from [OpenAI's brand guidelines](https://openai.com/brand/); the OpenAI logo
-> belongs to OpenAI, and OpenAI and Codex are trademarks of OpenAI. Claude is a trademark of Anthropic, PBC. Every
-> other provider is shown with initials in place of a logo. Please report Best Dock Energy problems in [this repository's issues](https://github.com/meerkatmonster/best-dock-energy/issues), not upstream.
+> Product names belong to their owners and identify the services whose usage is shown. Claude and Claude Platform
+> are shown with Anthropic's Claude logo, unmodified from Anthropic's press kit, and Codex and the OpenAI API with
+> OpenAI's logo, unmodified from [OpenAI's brand guidelines](https://openai.com/brand/); every other provider is shown
+> with initials in place of a logo. Claude is a trademark of Anthropic, PBC. The OpenAI logo belongs to OpenAI, and
+> OpenAI and Codex are trademarks of OpenAI. Provider logos are used only to identify each provider's usage. Best Dock Energy is not affiliated with or endorsed by these companies, and any logo will be removed promptly on request. Please report Best Dock Energy problems in [this repository's issues](https://github.com/meerkatmonster/best-dock-energy/issues), not upstream.
 >
 > Best Dock Energy changes © 2026 the Best Dock Energy contributors. CodexBar is © 2026 Peter Steinberger, under the
 > [MIT License](LICENSE). Its licence and every third-party notice are in

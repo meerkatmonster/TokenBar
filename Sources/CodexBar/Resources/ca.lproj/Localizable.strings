@@ -3295,7 +3295,7 @@
 "tokenbar_about_issues" = "Informa d’un problema";
 "tokenbar_about_based_on" = "Basat en %1$@ de %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Canvis de %1$@ © 2026 els col·laboradors de %1$@";
-"tokenbar_about_not_affiliated" = "Sense cap afiliació amb %@, Anthropic, OpenAI, Stably AI ni cap proveïdor que es mostri. Els noms dels productes pertanyen als seus propietaris i identifiquen els serveis dels quals es mostra l’ús. Codex i l’API d’OpenAI es mostren amb el logotip d’OpenAI; la resta de proveïdors, amb inicials. El logotip d’OpenAI pertany a OpenAI; OpenAI i Codex són marques comercials d’OpenAI. Claude és una marca comercial d’Anthropic, PBC.";
+"tokenbar_about_not_affiliated" = "Sense cap afiliació amb %@, Anthropic, OpenAI, Stably AI ni cap proveïdor que es mostri. Els noms dels productes pertanyen als seus propietaris i identifiquen els serveis dels quals es mostra l’ús. Claude i Claude Platform es mostren amb el logotip de Claude d’Anthropic; Codex i l’API d’OpenAI, amb el logotip d’OpenAI; la resta de proveïdors, amb inicials. Claude és una marca comercial d’Anthropic, PBC. El logotip d’OpenAI pertany a OpenAI; OpenAI i Codex són marques comercials d’OpenAI.";
 "tokenbar_about_license" = "Llicència";
 "tokenbar_about_privacy" = "Declaració de privadesa";
 "tokenbar_claude_sign_in_warning" = "Aquesta font pot llegir directament l'inici de sessió de Claude, cosa que les condicions d'Anthropic restringeixen. La CLI executa en canvi la vostra ordre claude.";

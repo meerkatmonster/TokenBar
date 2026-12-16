@@ -409,8 +409,8 @@ from pathlib import Path
 contents, sources, icon, allowlist_source = map(Path, sys.argv[1:])
 allowed = {f"{name}.{extension}": digest for name, extension, digest in re.findall(
     r'name: "([^"]+)",\s*fileExtension: "([^"]+)",\s*sha256: "([0-9a-f]{64})"', allowlist_source.read_text())}
-if len(allowed) != 2:
-    sys.exit(f"ERROR: Expected two official logo files in {allowlist_source}, found {len(allowed)}")
+if not allowed:
+    sys.exit(f"ERROR: No official logo files listed in {allowlist_source}")
 # Anything that looks like a mark: every SVG, and images or documents named after a logo or provider.
 looks_like_logo = re.compile(r"(?i)(logo|blossom|providericon|anthropic|claude|openai|codex|^oai_)")
 artwork = {".png", ".pdf", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".heic", ".icns"}

@@ -446,15 +446,18 @@ identifiers, shared config folders and the HTTP `User-Agent`. The addresses and 
 
 ## Provider icons
 
-A Best Dock Energy build shows a provider's official logo only where that company's published rules allow a third
-party to use it, and only the unmodified file from the company's own kit. Every other provider gets rounded
-initials (`TokenBarMonogram`). Upstream CodexBar builds keep upstream's artwork, unchanged. This is compliance
-engineering, not legal advice; see the open questions at the end.
+A Best Dock Energy build shows two companies' official logos, each the unmodified file from the company's own kit,
+only to identify that company's providers. Every other provider gets rounded initials (`TokenBarMonogram`).
+Upstream CodexBar builds keep upstream's artwork, unchanged. This is compliance engineering, not legal advice; see
+the open questions at the end.
+
+Provider logos are used only to identify each provider's usage. Best Dock Energy is not affiliated with or endorsed
+by these companies, and any logo will be removed promptly on request.
 
 | Provider | Shown with | Why |
 | --- | --- | --- |
 | Codex, OpenAI API | OpenAI's Blossom, black on light, white on dark | Allowed by OpenAI's brand guidelines, below |
-| Claude, Claude Platform | Initials | Anthropic's trademark guidelines require Anthropic's prior approval |
+| Claude, Claude Platform | Anthropic's Claude symbol (the Spark), its single Clay colour on light and dark | The owner's decision, without Anthropic's prior approval; see "Anthropic" below |
 | Azure OpenAI | Initials | Microsoft's service, not OpenAI's; the Blossom would misidentify it |
 | Every other provider | Initials | Not reviewed; the earlier audit found no clear grant |
 
@@ -465,6 +468,7 @@ engineering, not legal advice; see the open questions at the end.
 | --- | --- |
 | `OAI_OpenAI-Blossom_Black.svg` | `75c1e9fffa5e8c437bec1d67197a73992bca45d166c6ff23215185dea8fae92a` |
 | `OAI_OpenAI-Blossom_White.svg` | `01d158767c4eec0e47bd617e67759c33da0accd1438be1a8d29dfdb99ce87285` |
+| `Claude_Spark_Clay.svg` | `6d53db4be375e899c937c26cf16684a80d6e869b1928d72b37748bef2560e219` |
 
 Source: the "OpenAI logos" download on [openai.com/brand](https://openai.com/brand/),
 `https://assets.ctfassets.net/kftzwdyauwt9/1HZOG40P2AQ264b9J2jklX/c16adce3ceff2f2c98669a1c5e100dd9/OpenAI-logos.zip`
@@ -488,27 +492,41 @@ including … changing the proportion, color or shape."
   template, so no view can tint it; it draws the kit's black file in a light appearance and the white file in a
   dark one. The menu switcher leaves it untinted, the Dock panel does not fade it with an out-of-date row, and
   Usage & Spend does not zoom it.
-- The menu bar item, which stands in for the app itself, always shows initials: the Blossom there would be more
-  prominent than Best Dock Energy's own identity.
+- The menu bar item, which stands in for the app itself, always shows initials: a provider's logo there would be
+  more prominent than Best Dock Energy's own identity. No provider logo appears in the app icon, the README, the
+  social banner or any marketing image.
 - The web dashboard (`codexbar serve`) shows the black or white file as a plain image, not the tinted mask other
   providers use.
-- Notices, the README and Settings → About say the OpenAI logo belongs to OpenAI and that OpenAI and Codex are
-  trademarks of OpenAI, with the existing non-affiliation statement.
+- Notices, the README and Settings → About say "Claude is a trademark of Anthropic, PBC.", that the OpenAI logo
+  belongs to OpenAI and that OpenAI and Codex are trademarks of OpenAI, with the existing non-affiliation statement.
 
 **Anthropic.** [Anthropic's trademark guidelines](https://www.anthropic.com/legal/trademark-guidelines) (effective
 1 August 2024, read 16 December 2026) say: "You may only use our trademarks as specifically permitted by us and only
 in materials we approve beforehand." They also forbid alterations "(changes to color, font, proportion, or
 otherwise)", ask for "a reasonable space" around the mark, and say "Do not use a trademark symbol with the
-trademarks." The [press kit](https://www.anthropic.com/press-kit) zip has official Claude artwork but no licence
-for third-party apps. The brand-guidelines file in `github.com/anthropics/skills` is Anthropic's internal style
-guide, not a licence. Without Anthropic's approval Claude keeps its initials; the guidelines name
-marketing@anthropic.com for businesses with an existing relationship.
+trademarks." The brand-guidelines file in `github.com/anthropics/skills` is Anthropic's internal style guide, not a
+licence. The guidelines therefore require Anthropic's prior approval for this use, and none has been obtained. On
+16 December 2026 the owner, told this, chose to ship the Claude logo without it.
+
+The file: the plain Claude symbol from the [press kit](https://www.anthropic.com/press-kit), which redirects to
+`https://assets.claude.com/ae59ca4ca194dac9c9dc3bc78c5829468cb0e8af.zip` (SHA-256
+`c68ac92df86c825f95177e24016fcc9a8863a3fd4ca344fe6f0700b2c1e07151`), at
+`Anthropic media resources/Anthropic logos/Claude logos/3 Claude Spark/SVG/Claude Spark - Clay.svg`, retrieved
+16 December 2026 and saved as `Claude_Spark_Clay.svg` (only the name changes: spaces do not suit resource names or
+dashboard URLs). The kit has the symbol in Clay (`#D97757`) only, so the same file is drawn on light and dark
+backgrounds; the wordmark logos and the app-icon tiles in the kit are not used. It is drawn whole, untinted, with
+the same handling as the OpenAI logo above, and no trademark symbol is added.
+
+**Removing a logo.** Delete its files from `TokenBarOfficialLogo.allFiles` (and its case from `logo(for:)`), the
+resources and `TokenBarOfficialLogoData.swift`: SHA-checked loading then finds nothing and the provider's monogram
+takes over automatically, and packaging rejects the file if it is left in the app. Do this promptly when a company
+asks.
 
 **Open questions for the owner or counsel:** whether OpenAI's general guidelines count as the express
 authorisation its usage terms require ("solely for the purposes expressly authorized by OpenAI"), or whether
 partnercomms@openai.com should confirm; whether the disabled-card dimming in the web dashboard and the system's
-dimming of disabled menu items count as an "effect"; and whether nominative use could cover the Claude logo
-without Anthropic's approval (not relied on here).
+dimming of disabled menu items count as an "effect"; and the exposure from using the Claude logo without the
+approval Anthropic's guidelines require (whether nominative use covers it is a question for counsel).
 
 ## The icon
 
@@ -679,7 +697,7 @@ origin, so use a build you made. Use an input built by `package_tokenbar.sh` or 
 A normal upstream CLI embeds logos and will fail packaging. The script removes all loose and nested provider
 artwork and replaces the nested classic app icon in the staged copy. Upstream resource files stay in the tree.
 The only logos it keeps are the official files listed in `TokenBarOfficialLogo.swift` (see "Provider icons"): each
-must match its SHA-256, both must be in `CodexBar_CodexBar.bundle`, and any other SVG, or any image or PDF named
+must match its SHA-256, every one must be in `CodexBar_CodexBar.bundle`, and any other SVG, or any image or PDF named
 like a logo or provider, fails the package.
 
 `TOKENBAR_BUNDLE_ID` accepts two or more dot-separated components of ASCII letters, digits, and hyphens, each

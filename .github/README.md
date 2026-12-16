@@ -154,7 +154,7 @@ app (Settings → About → Acknowledgements) and next to it in every download.
 Best Dock Energy is an independent, unofficial project. It is **not affiliated with, endorsed by or sponsored by** any of
 the companies or people below.
 
-- Claude and Claude Code are trademarks of Anthropic, PBC.
+- Claude and Claude Code are trademarks of Anthropic, PBC. The Claude logo belongs to Anthropic.
 - OpenAI, ChatGPT and Codex are trademarks of OpenAI. The OpenAI logo belongs to OpenAI.
 - Google, Gemini, Antigravity and Vertex AI are trademarks of Google LLC.
 - GitHub and GitHub Copilot are trademarks of GitHub, Inc.; Azure is a trademark of Microsoft Corporation.
@@ -163,10 +163,11 @@ the companies or people below.
 - CodexBar is Peter Steinberger's project.
 - Every other product name shown in the app belongs to its owner.
 
-Product names appear in the app only to identify the service whose usage you are looking at. Codex and the OpenAI
-API are shown with OpenAI's logo, used unmodified as [OpenAI's brand guidelines](https://openai.com/brand/) allow;
-every other provider, Claude included, is shown with initials in place of a logo. If you own one of these marks and
-want it shown differently, please open an issue.
+Product names appear in the app only to identify the service whose usage you are looking at. Claude and Claude
+Platform are shown with Anthropic's Claude logo, unmodified from Anthropic's press kit; Codex and the OpenAI API with
+OpenAI's logo, unmodified from [OpenAI's brand guidelines](https://openai.com/brand/); every other provider with
+initials in place of a logo. Provider logos are used only to identify each provider's usage. Best Dock Energy is not affiliated with or endorsed by these companies, and any logo will be removed promptly on request. If you own one of these marks and want it shown differently, please
+open an issue.
 
 ## No warranty
 

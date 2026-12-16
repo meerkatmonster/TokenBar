@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     (root / allowlist).parent.mkdir(parents=True)
     shutil.copyfile(repo / allowlist, root / allowlist)
     official = {}
-    for name in ("OAI_OpenAI-Blossom_Black.svg", "OAI_OpenAI-Blossom_White.svg"):
+    for name in ("OAI_OpenAI-Blossom_Black.svg", "OAI_OpenAI-Blossom_White.svg", "Claude_Spark_Clay.svg"):
         official[name] = (repo / "Sources/CodexBar/Resources/TokenBar" / name).read_bytes()
         assert hashlib.sha256(official[name]).hexdigest() in (repo / allowlist).read_text(), name
         for folder in (resources / "TokenBar", nested):
@@ -448,7 +448,12 @@ else:
     # The loose copy upstream's resources copy leaves is not the one the app reads.
     run("Official logo missing from CodexBar_CodexBar.bundle: OAI_OpenAI-Blossom_Black.svg")
     black.write_bytes(official[black.name])
+    clay = nested / "Claude_Spark_Clay.svg"
+    clay.write_bytes(official[clay.name].replace(b"#D97757", b"#000000"))
+    run("Altered official logo")
+    clay.write_bytes(official[clay.name])
     for stray, data in (("Claude-spark.svg", b"<svg/>"), ("renamed.svg", b"<svg/>"),
+                        ("Claude Spark - Clay.svg", official[clay.name]), ("Claude_Spark_Clay.png", b"png"),
                         ("OAI_OpenAI-Blossom_Black.png", b"png"), ("anthropic-logo.pdf", b"pdf")):
         (nested / stray).write_bytes(data)
         assert stray in run("Logo not on the allowlist"), stray

@@ -3294,7 +3294,7 @@
 "tokenbar_about_issues" = "Повідомити про проблему";
 "tokenbar_about_based_on" = "Створено на основі %1$@, автор %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Зміни %1$@ © 2026 учасники проєкту %1$@";
-"tokenbar_about_not_affiliated" = "Не пов’язано з %@, Anthropic, OpenAI, Stably AI та жодним із показаних постачальників. Назви продуктів належать їхнім власникам і позначають сервіси, використання яких показано. Codex і OpenAI API показано з логотипом OpenAI, інших постачальників — ініціалами. Логотип OpenAI належить OpenAI; OpenAI і Codex — торговельні марки OpenAI. Claude — торговельна марка Anthropic, PBC.";
+"tokenbar_about_not_affiliated" = "Не пов’язано з %@, Anthropic, OpenAI, Stably AI та жодним із показаних постачальників. Назви продуктів належать їхнім власникам і позначають сервіси, використання яких показано. Claude і Claude Platform показано з логотипом Claude від Anthropic, Codex і OpenAI API — з логотипом OpenAI, інших постачальників — ініціалами. Claude — торговельна марка Anthropic, PBC. Логотип OpenAI належить OpenAI; OpenAI і Codex — торговельні марки OpenAI.";
 "tokenbar_about_license" = "Ліцензія";
 "tokenbar_about_privacy" = "Заява про конфіденційність";
 "tokenbar_claude_sign_in_warning" = "Це джерело може напряму читати дані входу Claude, що обмежено умовами Anthropic. Натомість CLI запускає вашу власну команду claude.";

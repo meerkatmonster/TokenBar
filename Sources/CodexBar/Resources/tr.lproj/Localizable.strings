@@ -3296,7 +3296,7 @@
 "tokenbar_about_issues" = "Sorun bildir";
 "tokenbar_about_based_on" = "%2$@ tarafından geliştirilen %1$@ tabanlıdır (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ değişiklikleri © 2026 %1$@ katkıda bulunanları";
-"tokenbar_about_not_affiliated" = "%@, Anthropic, OpenAI, Stably AI veya gösterilen herhangi bir sağlayıcıyla bağlantısı yoktur. Ürün adları sahiplerine aittir ve kullanımı gösterilen hizmetleri belirtir. Codex ve OpenAI API, OpenAI logosuyla; diğer sağlayıcılar baş harfleriyle gösterilir. OpenAI logosu OpenAI’a aittir; OpenAI ve Codex, OpenAI’ın ticari markalarıdır. Claude, Anthropic, PBC’nin ticari markasıdır.";
+"tokenbar_about_not_affiliated" = "%@, Anthropic, OpenAI, Stably AI veya gösterilen herhangi bir sağlayıcıyla bağlantısı yoktur. Ürün adları sahiplerine aittir ve kullanımı gösterilen hizmetleri belirtir. Claude ve Claude Platform, Anthropic’in Claude logosuyla; Codex ve OpenAI API, OpenAI logosuyla; diğer sağlayıcılar baş harfleriyle gösterilir. Claude, Anthropic, PBC’nin ticari markasıdır. OpenAI logosu OpenAI’a aittir; OpenAI ve Codex, OpenAI’ın ticari markalarıdır.";
 "tokenbar_about_license" = "Lisans";
 "tokenbar_about_privacy" = "Gizlilik bildirimi";
 "tokenbar_claude_sign_in_warning" = "Bu kaynak Claude oturum bilgisini doğrudan okuyabilir; Anthropic'in koşulları bunu kısıtlar. CLI ise kendi claude komutunuzu çalıştırır.";
