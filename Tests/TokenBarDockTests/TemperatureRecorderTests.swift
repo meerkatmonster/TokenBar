@@ -438,6 +438,6 @@ struct TemperatureRecorderTests {
     func `the default file sits in Token Bar's support folder`() {
         let url = TemperatureRecorder.defaultFileURL()
         #expect(url?.lastPathComponent == "temperature-history.json")
-        #expect(url?.deletingLastPathComponent().lastPathComponent == "Token Bar")
+        #expect(url?.deletingLastPathComponent().lastPathComponent == "Best Dock Energy")
     }
 }

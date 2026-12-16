@@ -1,4 +1,5 @@
 import Foundation
+import TokenBarPauseKit
 
 /// Samples memory and disk use in the background and keeps the history on disk, so advice can draw on
 /// weeks of behaviour rather than the current moment.
@@ -315,7 +316,7 @@ public final class CapacityRecorder {
 
     public nonisolated static func defaultFileURL(fileManager: FileManager = .default) -> URL? {
         fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("Token Bar", isDirectory: true)
+            .appendingPathComponent(TokenBarProduct.folderName, isDirectory: true)
             .appendingPathComponent("capacity-history.json")
     }
 

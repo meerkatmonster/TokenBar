@@ -1,13 +1,14 @@
 import ApplicationServices
 import Foundation
 import os
+import TokenBarPauseKit
 
 /// The log for Dock geometry decisions. Every message marks a transition (a read starting or
 /// stopping to work, a helper starting, a frame rejected), never a routine read.
 ///
-/// `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`
+/// `log show --last 1d --predicate 'subsystem == "io.github.meerkatmonster.BestDockEnergy" AND category == "dock-geometry"'`
 enum DockGeometryLog {
-    static let logger = Logger(subsystem: "dev.tokenbar.TokenBar", category: "dock-geometry")
+    static let logger = Logger(subsystem: TokenBarProduct.logSubsystem, category: "dock-geometry")
 
     static func describe(_ frame: CGRect?) -> String {
         guard let frame else { return "none" }
@@ -457,7 +458,8 @@ final class DockBarReader: @unchecked Sendable {
         // Untrusted, nothing touches the Dock, and no helper runs: it would be no more trusted than this app.
         guard self.system.isTrusted() else {
             if self.escalation.recordInProcess(.failed(.notTrusted), now: now) {
-                DockGeometryLog.logger.notice("Token Bar is no longer trusted for Accessibility; the helper stops")
+                DockGeometryLog.logger.notice(
+                    "Best Dock Energy is no longer trusted for Accessibility; the helper stops")
                 self.stopHelper(reason: "not trusted")
             }
             return self.finish(.failed(.notTrusted), source: .inProcess)
@@ -470,8 +472,8 @@ final class DockBarReader: @unchecked Sendable {
             if self.escalation.recordInProcess(read, now: now) {
                 if self.escalation.mode == .helper {
                     DockGeometryLog.logger.error("""
-                    The Dock refuses Accessibility requests from Token Bar although it is trusted (its check of \
-                    Token Bar failed); reading the Dock through a helper process from now on
+                    The Dock refuses Accessibility requests from Best Dock Energy although it is trusted (its check of \
+                    Best Dock Energy failed); reading the Dock through a helper process from now on
                     """)
                 } else {
                     DockGeometryLog.logger.notice("The Dock answers this process again; the helper stops")
@@ -510,14 +512,14 @@ final class DockBarReader: @unchecked Sendable {
             if self.escalation.needsRelaunch, !self.relaunchAdviceLogged {
                 self.relaunchAdviceLogged = true
                 DockGeometryLog.logger.error("""
-                Token Bar cannot read the Dock: the Dock refused Token Bar and \
-                \(self.escalation.replacedHelpers, privacy: .public) helpers in a row. Quit and reopen Token Bar \
-                to put the panels back beside the Dock.
+                Best Dock Energy cannot read the Dock: the Dock refused Best Dock Energy and \
+                \(self.escalation.replacedHelpers, privacy: .public) helpers in a row. Quit and reopen \
+                Best Dock Energy to put the panels back beside the Dock.
                 """)
             }
             if self.escalation.mode == .gaveUp {
                 DockGeometryLog.logger.error("""
-                No more Dock reader helpers until the Dock restarts or the panels are shown again; Token Bar \
+                No more Dock reader helpers until the Dock restarts or the panels are shown again; Best Dock Energy \
                 still tries reading the Dock itself every minute
                 """)
             }

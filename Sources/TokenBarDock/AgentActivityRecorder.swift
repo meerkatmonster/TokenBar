@@ -1,4 +1,5 @@
 import Foundation
+import TokenBarPauseKit
 
 // MARK: - Daily peak of concurrently active agents
 
@@ -14,7 +15,7 @@ import Foundation
 /// - **Clock changes.** A reading never dates a peak before the previous reading or before its own day began, and a
 ///   clock turned back simply starts a fresh run of readings, so no peak is dated in the future or in the wrong day.
 ///
-/// Stored in `~/Library/Application Support/Token Bar/agent-activity.json` (folder 0700, file 0600) with the same
+/// Stored in `~/Library/Application Support/Best Dock Energy/agent-activity.json` (folder 0700, file 0600) with the same
 /// hardened read and atomic write as the capacity history. It is written when the peak changes, on `stop()`, and on
 /// SIGTERM once ``saveOnTerminationSignal()`` (or `CapacityRecorder.saveOnTerminationSignal()`) has been called.
 /// It holds counts and times only.
@@ -210,7 +211,7 @@ public final class AgentActivityRecorder {
 
     public nonisolated static func defaultFileURL(fileManager: FileManager = .default) -> URL? {
         fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("Token Bar", isDirectory: true)
+            .appendingPathComponent(TokenBarProduct.folderName, isDirectory: true)
             .appendingPathComponent("agent-activity.json")
     }
 

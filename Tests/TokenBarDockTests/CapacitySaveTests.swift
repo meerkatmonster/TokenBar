@@ -290,7 +290,7 @@ struct CapacitySaveTests {
         history.record(Self.sample)
 
         // A file where the folder should be.
-        let blocker = root.appendingPathComponent("Token Bar")
+        let blocker = root.appendingPathComponent("Best Dock Energy")
         try Data().write(to: blocker)
         let createFolder = CapacityRecorder.persist(history, to: blocker.appendingPathComponent("history.json"))
         #expect(createFolder?.step == .createFolder)

@@ -80,7 +80,7 @@ struct DockAccessibilityPromptTests {
             old: "team AAAA…, leaf aaaaaaaa…",
             new: "team BBBB…, leaf bbbbbbbb…",
             wasTrusted: true))
-        #expect(event.description == "Token Bar lost its Accessibility trust after a signature change "
+        #expect(event.description == "Best Dock Energy lost its Accessibility trust after a signature change "
             + "(team AAAA…, leaf aaaaaaaa… -> team BBBB…, leaf bbbbbbbb…)")
         #expect(!event.description.contains("AAAA111111"))
 

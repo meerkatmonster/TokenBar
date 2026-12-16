@@ -44,7 +44,7 @@ final class TokenBarDockCoordinator {
     private var isStarted = false
     /// Whether Token Bar may use Accessibility to follow the Dock, and when to ask for it.
     private let accessibility: DockAccessibilityMonitor
-    /// Off unless set: records each step of a panel click to `~/Library/Logs/Token Bar/dock-click-trace.log`.
+    /// Off unless set: records each step of a panel click to `~/Library/Logs/Best Dock Energy/dock-click-trace.log`.
     private static let clickTracingKey = "tokenBarDockClickTracing"
     private lazy var clickTraceLog = DockTraceLog()
 

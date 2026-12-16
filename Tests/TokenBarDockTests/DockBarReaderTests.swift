@@ -226,7 +226,8 @@ struct DockBarHelperProtocolTests {
 
     @Test
     func `an executable started without the helper argument carries on`() {
-        #expect(!DockBarHelper.runIfRequested(arguments: ["/Applications/Token Bar.app/Contents/MacOS/CodexBar"]))
+        #expect(!DockBarHelper.runIfRequested(
+            arguments: ["/Applications/Best Dock Energy.app/Contents/MacOS/CodexBar"]))
     }
 }
 

@@ -94,12 +94,12 @@ struct TokenBarAppGlueTests {
 
     @Test
     func `a packaged bundle reports its own name and anything else stays CodexBar`() {
-        let app = URL(fileURLWithPath: "/Applications/Token Bar.app")
-        #expect(AppBrand.resolveName(bundleURL: app, infoDictionary: ["CFBundleDisplayName": "Token Bar"]) ==
-            "Token Bar")
+        let app = URL(fileURLWithPath: "/Applications/Best Dock Energy.app")
+        #expect(AppBrand.resolveName(bundleURL: app, infoDictionary: ["CFBundleDisplayName": "Best Dock Energy"]) ==
+            "Best Dock Energy")
         #expect(AppBrand.resolveName(bundleURL: app, infoDictionary: ["CFBundleDisplayName": " "]) == "CodexBar")
         #expect(AppBrand.resolveName(
             bundleURL: URL(fileURLWithPath: "/tmp/.build/debug"),
-            infoDictionary: ["CFBundleDisplayName": "Token Bar"]) == "CodexBar")
+            infoDictionary: ["CFBundleDisplayName": "Best Dock Energy"]) == "CodexBar")
     }
 }

@@ -50,7 +50,7 @@ public enum DockWidgetText {
         "dock_widget_strip_time_left": "%@ left",
         "dock_widget_strip_time_to_full": "%@ to full",
         // The strip's hover text and VoiceOver
-        "dock_widget_strip_name": "Token Bar widgets",
+        "dock_widget_strip_name": "Best Dock Energy widgets",
         "dock_widget_strip_measuring": "measuring",
         "dock_widget_strip_unavailable": "unavailable",
         "dock_widget_strip_cpu_line": "CPU: %@",

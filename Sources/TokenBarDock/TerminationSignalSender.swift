@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import os
+import TokenBarPauseKit
 
 // MARK: - Who sent SIGTERM
 
@@ -20,7 +21,7 @@ enum TerminationSignalSender {
         return slot
     }()
 
-    private static let logger = Logger(subsystem: "dev.tokenbar.TokenBar", category: "termination")
+    private static let logger = Logger(subsystem: TokenBarProduct.logSubsystem, category: "termination")
 
     /// Installs the recording handler for `signalNumber`: SIGTERM in the app, another signal in tests. Like the
     /// do-nothing handler it replaces, it keeps the default action from ending the process, and a caught signal is

@@ -1,4 +1,5 @@
 import Foundation
+import TokenBarPauseKit
 
 /// Optional, timestamped trace of a panel click: mouse down and up, the click callback, the host's
 /// menu lookup, and the pop-up. It exists to diagnose a first click that opens no menu.
@@ -50,16 +51,15 @@ public enum DockClickTrace {
 public final class DockTraceLog: @unchecked Sendable {
     public static let defaultMaximumLines = 300
 
-    /// `~/Library/Logs/Token Bar/dock-click-trace.log`.
+    /// `~/Library/Logs/Best Dock Energy/dock-click-trace.log`.
     public static var defaultURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/Token Bar", isDirectory: true)
+        TokenBarProduct.logsDirectory()
             .appendingPathComponent("dock-click-trace.log")
     }
 
     public let url: URL
     private let maximumLines: Int
-    private let queue = DispatchQueue(label: "dev.tokenbar.dock-click-trace", qos: .utility)
+    private let queue = DispatchQueue(label: TokenBarProduct.queueLabel("dock-click-trace"), qos: .utility)
     // Touched only on `queue`.
     private var lines: [String]?
     private var lastUptime: TimeInterval?

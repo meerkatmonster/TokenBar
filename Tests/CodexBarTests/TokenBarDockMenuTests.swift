@@ -56,10 +56,13 @@ struct TokenBarDockMenuTests {
         let menu = Self.menu(.usage, recorder: recorder, agents: agents)
 
         #expect(Self.titles(menu)
-            == ["Refresh Now", "Width", "Side", "—", "Show Orca Agents", "—", "Dock Settings…", "Quit Token Bar"])
+            == [
+                "Refresh Now", "Width", "Side", "—", "Show Orca Agents", "—", "Dock Settings…",
+                "Quit Best Dock Energy",
+            ])
         // Without agents items there is one separator, not two.
         #expect(Self.titles(Self.menu(.usage, recorder: recorder))
-            == ["Refresh Now", "Width", "Side", "—", "Dock Settings…", "Quit Token Bar"])
+            == ["Refresh Now", "Width", "Side", "—", "Dock Settings…", "Quit Best Dock Energy"])
         Self.choose(menu.items.first)
         Self.choose(menu.items.first { $0.title == "Dock Settings…" })
         Self.choose(menu.items.last)
@@ -101,7 +104,7 @@ struct TokenBarDockMenuTests {
         recorder.preferences.hiddenWidgets = [.worldClock]
         let menu = Self.menu(.widgets, recorder: recorder)
 
-        #expect(Self.titles(menu) == ["Widgets", "Hide Widgets", "—", "Dock Settings…", "Quit Token Bar"])
+        #expect(Self.titles(menu) == ["Widgets", "Hide Widgets", "—", "Dock Settings…", "Quit Best Dock Energy"])
         let widgets = Self.submenu(menu, "Widgets")
         #expect(Self.titles(widgets).suffix(2) == ["—", "Reorder in Settings…"])
         #expect(widgets?.items.count == recorder.preferences.widgetOrder.count + 2)

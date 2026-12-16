@@ -49,10 +49,13 @@ public enum AgentPauseError: Error, Equatable, LocalizedError {
         switch self {
         case .alreadyPaused: "Agents are already paused. Resume them first."
         case .nothingToPause: "No running agents were found to pause."
-        case .journalUnavailable: "Token Bar could not save its record of paused agents, so nothing was paused."
+        case .journalUnavailable:
+            "Best Dock Energy could not save its record of paused agents, so nothing was paused."
         case .recoveryUnavailable:
-            "Token Bar could not start its safety helper, so nothing was paused. Reinstalling Token Bar may fix this."
-        case .busy: "Token Bar is still finishing a previous pause or resume. Try again in a moment."
+            "Best Dock Energy could not start its safety helper, so nothing was paused. "
+                + "Reinstalling Best Dock Energy may fix this."
+        case .busy:
+            "Best Dock Energy is still finishing a previous pause or resume. Try again in a moment."
         }
     }
 }
@@ -102,7 +105,7 @@ public actor AgentPauseEngine: AgentPausing {
     private let measureInterval: TimeInterval
     private let ownIdentity: ProcessIdentity?
     private let selfPID: Int32
-    private let logger = Logger(subsystem: "dev.tokenbar.TokenBar", category: "agent-pause")
+    private let logger = Logger(subsystem: TokenBarProduct.logSubsystem, category: "agent-pause")
 
     /// The most stop-and-re-enumerate rounds before giving up on a tree that keeps forking.
     static let maximumRounds = 12
@@ -111,8 +114,8 @@ public actor AgentPauseEngine: AgentPausing {
     /// How long a stopped process may take to show as stopped before the pause reports incomplete coverage.
     static let stopAcknowledgementTimeout: TimeInterval = 0.3
 
-    static let unreadableMessage = "Token Bar cannot read its record of paused agents, so it cannot tell which to "
-        + "resume. Restarting the Mac resumes them."
+    static let unreadableMessage = "Best Dock Energy cannot read its record of paused agents, so it cannot tell "
+        + "which to resume. Restarting the Mac resumes them."
 
     // MARK: State
 
@@ -126,7 +129,7 @@ public actor AgentPauseEngine: AgentPausing {
 
     /// The production engine.
     /// - Parameters:
-    ///   - journalDirectory: where `paused.json` lives (`~/Library/Application Support/Token Bar`).
+    ///   - journalDirectory: where `paused.json` lives (`~/Library/Application Support/Best Dock Energy`).
     ///   - helperURL: the bundled crash helper. Without one, pausing is refused (`recoveryUnavailable`).
     ///   - workspaceName: maps an agent's working directory to its Orca workspace name, for the pause menu.
     public init(
@@ -337,11 +340,13 @@ public actor AgentPauseEngine: AgentPausing {
                 self.setFailed("Some agents could not be resumed. Choose Resume to try again.", journal: true)
             }
         case .busy:
-            self.setFailed("Token Bar is still finishing a pause. Choose Resume again in a moment.", journal: true)
+            self.setFailed(
+                "Best Dock Energy is still finishing a pause. Choose Resume again in a moment.",
+                journal: true)
         case .unreadable:
             self.setFailed(Self.unreadableMessage, journal: true)
         case .superseded, .unavailable:
-            self.setFailed("Token Bar cannot use its record of paused agents safely.", journal: true)
+            self.setFailed("Best Dock Energy cannot use its record of paused agents safely.", journal: true)
         }
         return self.state
     }
@@ -889,7 +894,7 @@ struct BundledPauseHelperLauncher: AgentPauseHelperLaunching {
         var pid: pid_t = 0
         let result = posix_spawn(&pid, self.executable.path, &actions, &attributes, &argv, &envp)
         guard result == 0 else {
-            Logger(subsystem: "dev.tokenbar.TokenBar", category: "agent-pause")
+            Logger(subsystem: TokenBarProduct.logSubsystem, category: "agent-pause")
                 .error("Could not start the pause helper (error \(result))")
             return false
         }

@@ -137,7 +137,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: Self.forkIdentifier)
 
@@ -150,7 +150,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: Self.forkIdentifier)
 
@@ -167,7 +167,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: nil)
         let release = ClaudeOAuthKeychainPromptPreference.releaseApplicationDefaultsDomain
@@ -182,7 +182,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: "dev.example.PermissiveSuite")
         let release = ClaudeOAuthKeychainPromptPreference.releaseApplicationDefaultsDomain
@@ -201,7 +201,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         for identifier in ["COM.STEIPETE.CODEXBAR.DEBUG", "Com.Steipete.CodexBar", "com.steipete.CodexBar.fork"] {
             let app = try self.makeApp(
                 in: directory.appendingPathComponent(UUID().uuidString, isDirectory: true),
-                name: "Token Bar",
+                name: "Best Dock Energy",
                 bundleIdentifier: identifier,
                 declaredDomain: identifier)
 
@@ -239,7 +239,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let fork = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: Self.forkIdentifier)
         // The link sits inside another declaring app; only the link's target may count.
@@ -261,7 +261,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: Self.forkIdentifier)
 
@@ -319,7 +319,7 @@ struct ClaudeOAuthDefaultsDomainResolutionTests {
         }
         let fork = try self.makeApp(
             in: directory,
-            name: "Token Bar",
+            name: "Best Dock Energy",
             bundleIdentifier: Self.forkIdentifier,
             declaredDomain: Self.forkIdentifier)
         let release = ClaudeOAuthKeychainPromptPreference.releaseApplicationDefaultsDomain

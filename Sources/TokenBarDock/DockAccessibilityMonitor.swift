@@ -1,5 +1,6 @@
 import AppKit
 import os
+import TokenBarPauseKit
 
 // MARK: - What is remembered
 
@@ -80,7 +81,7 @@ struct DockAccessibilityRecord: Equatable, Sendable {
 
 /// A change in whether this app may use Accessibility. Each is logged once.
 ///
-/// `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "accessibility"'`
+/// `log show --last 1d --predicate 'subsystem == "io.github.meerkatmonster.BestDockEnergy" AND category == "accessibility"'`
 enum DockAccessibilityEvent: Equatable, Sendable, CustomStringConvertible {
     case notGranted
     case lost
@@ -92,15 +93,15 @@ enum DockAccessibilityEvent: Equatable, Sendable, CustomStringConvertible {
     var description: String {
         switch self {
         case .notGranted:
-            "Token Bar is not trusted for Accessibility"
+            "Best Dock Energy is not trusted for Accessibility"
         case .lost:
-            "Token Bar lost its Accessibility trust"
+            "Best Dock Energy lost its Accessibility trust"
         case .granted:
-            "Token Bar is now trusted for Accessibility"
+            "Best Dock Energy is now trusted for Accessibility"
         case let .untrustedAfterSignatureChange(old, new, wasTrusted):
             (wasTrusted
-                ? "Token Bar lost its Accessibility trust after a signature change"
-                : "Token Bar is not trusted for Accessibility, and its signature changed")
+                ? "Best Dock Energy lost its Accessibility trust after a signature change"
+                : "Best Dock Energy is not trusted for Accessibility, and its signature changed")
                 + " (\(old) -> \(new))"
         }
     }
@@ -130,7 +131,7 @@ public final class DockAccessibilityMonitor {
         var log: @MainActor (DockAccessibilityEvent) -> Void
 
         static var live: System {
-            let logger = Logger(subsystem: "dev.tokenbar.TokenBar", category: "accessibility")
+            let logger = Logger(subsystem: TokenBarProduct.logSubsystem, category: "accessibility")
             return System(
                 isTrusted: { DockAccessibility.isTrusted },
                 signature: { DockSignatureFingerprint.current() },

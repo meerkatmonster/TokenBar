@@ -2875,13 +2875,13 @@
 "MiMo request failed. Try refreshing later." = "Permintaan MiMo gagal. Coba segarkan lagi nanti.";
 "Skip cost refresh" = "Lewati pembaruan biaya";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Tampilkan widget di samping Dock";
 "dock_show_widgets_subtitle" = "Strip pembacaan sistem di ujung Dock yang berseberangan dengan panel penggunaan.";
 "dock_section_widgets" = "Widget";
 "dock_widgets_footer" = "Widget muncul dalam urutan ini. Saat lebih banyak app terbuka dan Dock penuh, widget di bagian bawah daftar disembunyikan lebih dulu dan kembali saat ada ruang. Seret baris, atau gunakan panah, untuk mengubah prioritasnya.";
 "dock_section_capacity" = "Apakah Mac ini cukup?";
-"dock_capacity_footer" = "Token Bar mencatat penggunaan memori, tekanan memori, swap, dan ruang disk selama berjalan, lalu menilai 30 hari terakhir. Token Bar hanya menyarankan memori tambahan jika Mac terus-menerus kekurangan memori, bukan setelah satu hari yang berat.";
+"dock_capacity_footer" = "Best Dock Energy mencatat penggunaan memori, tekanan memori, swap, dan ruang disk selama berjalan, lalu menilai 30 hari terakhir. Best Dock Energy hanya menyarankan memori tambahan jika Mac terus-menerus kekurangan memori, bukan setelah satu hari yang berat.";
 "dock_capacity_memory" = "Memori";
 "dock_capacity_disk" = "Disk";
 "dock_capacity_verdict_learning" = "Mempelajari";
@@ -2898,13 +2898,13 @@
 "dock_capacity_clear_button" = "Hapus Riwayat…";
 "dock_capacity_clear_confirm_title" = "Hapus riwayat memori dan disk?";
 "dock_capacity_clear_confirm_button" = "Hapus Riwayat";
-"dock_capacity_clear_confirm_message" = "Ini menghapus semua pembacaan memori dan disk yang disimpan Token Bar di Mac ini, dan saran dimulai dari awal. Tindakan ini tidak dapat diurungkan.";
-"dock_capacity_clear_failed" = "Sebagian riwayat tidak dapat dihapus, jadi semuanya disimpan. Periksa izin folder Token Bar lalu coba lagi.";
+"dock_capacity_clear_confirm_message" = "Ini menghapus semua pembacaan memori dan disk yang disimpan Best Dock Energy di Mac ini, dan saran dimulai dari awal. Tindakan ini tidak dapat diurungkan.";
+"dock_capacity_clear_failed" = "Sebagian riwayat tidak dapat dihapus, jadi semuanya disimpan. Periksa izin folder Best Dock Energy lalu coba lagi.";
 "dock_temp_history_title" = "Riwayat Suhu";
 "dock_temp_record_title" = "Rekam riwayat suhu";
 "dock_temp_record_subtitle" = "Menyimpan suhu puncak chip tiap hari dan lamanya panas di Mac ini hingga 90 hari. Mematikannya tetap mempertahankan data tersimpan.";
 "dock_temp_clear_confirm_title" = "Hapus riwayat suhu?";
-"dock_temp_clear_confirm_message" = "Semua catatan suhu harian yang disimpan Token Bar di Mac ini akan dihapus. Tindakan ini tidak dapat dibatalkan.";
+"dock_temp_clear_confirm_message" = "Semua catatan suhu harian yang disimpan Best Dock Energy di Mac ini akan dihapus. Tindakan ini tidak dapat dibatalkan.";
 "dock_temp_throttle_note" = "MacBook Air tanpa kipas melambat saat panas.";
 "dock_temp_visible_note" = "Hanya direkam saat widget suhu ada di layar.";
 "dock_temp_off_note" = "Riwayat suhu nonaktif.";
@@ -2945,7 +2945,7 @@
 "dock_widget_strip_on_battery" = "Dengan baterai";
 "dock_widget_strip_time_left" = "Sisa %@";
 "dock_widget_strip_time_to_full" = "%@ hingga penuh";
-"dock_widget_strip_name" = "Widget Token Bar";
+"dock_widget_strip_name" = "Widget Best Dock Energy";
 "dock_widget_strip_measuring" = "sedang mengukur";
 "dock_widget_strip_unavailable" = "tidak tersedia";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3050,7 +3050,7 @@
 "dock_menu_reorder_widgets" = "Urutkan ulang di Pengaturan…";
 "dock_menu_hide_widgets" = "Sembunyikan widget";
 "dock_menu_settings" = "Pengaturan Dock…";
-"dock_menu_quit" = "Keluar dari Token Bar";
+"dock_menu_quit" = "Keluar dari Best Dock Energy";
 "dock_widget_hidden_no_room" = "Disembunyikan untuk sementara — Dock tidak punya ruang";
 "dock_widget_higher_priority" = "Prioritas lebih tinggi";
 "dock_widget_lower_priority" = "Prioritas lebih rendah";
@@ -3095,9 +3095,9 @@
 "dock_orca_highlight_title" = "Sorot panel saat agen membutuhkan Anda";
 "dock_orca_highlight_subtitle" = "Panel penggunaan berubah menjadi kuning amber saat agen menunggu Anda, atau merah muda saat agen gagal atau berhenti. Perubahan muncul perlahan sekali dan tidak pernah berkedip.";
 "dock_orca_not_installed" = "Orca tidak terpasang di Mac ini.";
-"dock_orca_agents_footer" = "Token Bar membaca status agen dari Orca di Mac ini. Token Bar tidak pernah membaca prompt atau balasan dan tidak mengirim apa pun ke mana pun. Jeda Semua Agen membebaskan CPU sekarang dan memori saat macOS membutuhkannya.";
+"dock_orca_agents_footer" = "Best Dock Energy membaca status agen dari Orca di Mac ini. Best Dock Energy tidak pernah membaca prompt atau balasan dan tidak mengirim apa pun ke mana pun. Jeda Semua Agen membebaskan CPU sekarang dan memori saat macOS membutuhkannya.";
 "dock_agents_quit_title" = "Lanjutkan agen Orca sebelum keluar?";
-"dock_agents_quit_message" = "Beberapa agen Orca sedang dijeda. Jika tetap dijeda, agen akan tetap begitu hingga Anda membuka Token Bar lagi dan melanjutkannya.";
+"dock_agents_quit_message" = "Beberapa agen Orca sedang dijeda. Jika tetap dijeda, agen akan tetap begitu hingga Anda membuka Best Dock Energy lagi dan melanjutkannya.";
 "dock_agents_quit_resume" = "Lanjutkan dan Keluar";
 "dock_agents_quit_keep" = "Tetap Dijeda dan Keluar";
 "dock_agents_quit_cancel" = "Batal";
@@ -3120,7 +3120,7 @@
 "dock_agents_state_working" = "sedang bekerja";
 "dock_agents_state_monitoring" = "memantau tugas";
 "dock_agents_state_finished" = "selesai";
-"dock_agents_state_unknown" = "dalam status yang tidak dikenal Token Bar";
+"dock_agents_state_unknown" = "dalam status yang tidak dikenal Best Dock Energy";
 "dock_agents_menu_state_working" = "bekerja";
 "dock_agents_menu_state_monitoring" = "menunggu tugas";
 "dock_agents_menu_state_unknown" = "dalam status tidak dikenal";
@@ -3162,8 +3162,8 @@
 "dock_agents_row_need_attention" = "butuh perhatian";
 "dock_agents_row_orca_closed" = "Orca ditutup";
 "dock_agents_resume_button" = "Lanjutkan";
-"dock_agents_label_usage" = "Penggunaan Token Bar";
-"dock_agents_label_usage_and_agents" = "Penggunaan Token Bar dan agen Orca";
+"dock_agents_label_usage" = "Penggunaan Best Dock Energy";
+"dock_agents_label_usage_and_agents" = "Penggunaan Best Dock Energy dan agen Orca";
 "dock_agents_opens_workspace_in_orca" = "Membuka ruang kerjanya di Orca";
 "dock_agents_attention_in" = "%1$@ di %2$@";
 "dock_agents_and_more" = "dan %d lagi";
@@ -3193,7 +3193,7 @@
 "dock_agents_action_pause" = "Jeda agen…";
 "dock_agents_action_pause_options" = "Opsi jeda";
 "dock_agents_menu_title" = "Agen Orca";
-"dock_agents_menu_footer" = "Puncak hanya dihitung selama Token Bar berjalan.";
+"dock_agents_menu_footer" = "Puncak hanya dihitung selama Best Dock Energy berjalan.";
 "dock_agents_menu_opens_workspace" = "Membuka ruang kerja";
 "dock_agents_menu_needs_you" = "Butuh kamu (%d)";
 "dock_agents_menu_ended" = "Gagal atau dihentikan (%d)";
@@ -3208,7 +3208,7 @@
 "dock_agents_menu_last_reading" = "Pembacaan terakhir %1$@: %2$d aktif · %3$@";
 "dock_agents_menu_not_running" = "Orca tidak berjalan";
 "dock_agents_menu_format_changed" = "Orca mengubah cara melaporkan agen";
-"dock_agents_menu_format_changed_detail" = "Token Bar tidak dapat membacanya sampai diperbarui";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy tidak dapat membacanya sampai diperbarui";
 "dock_agents_menu_not_installed" = "Orca tidak terinstal";
 "dock_agents_menu_peak" = "puncak hari ini %d";
 "dock_agents_menu_peak_at" = "puncak hari ini %1$d pukul %2$@";
@@ -3244,25 +3244,25 @@
 "dock_agents_engine_none_paused" = "Tidak ada agen yang dapat dijeda.";
 "dock_agents_engine_partial_pause" = "Beberapa agen tidak dapat dijeda. Lanjutkan memulai lagi agen yang dijeda.";
 "dock_agents_engine_partial_resume" = "Beberapa agen tidak dapat dilanjutkan. Pilih Lanjutkan untuk mencoba lagi.";
-"dock_agents_engine_busy_resume" = "Token Bar masih menyelesaikan jeda. Pilih Lanjutkan lagi sebentar lagi.";
-"dock_agents_engine_unreadable" = "Token Bar tidak dapat membaca catatan agen yang dijeda, jadi tidak tahu mana yang harus dilanjutkan. Memulai ulang Mac akan melanjutkannya.";
-"dock_agents_engine_unsafe" = "Token Bar tidak dapat menggunakan catatan agen yang dijeda dengan aman.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy masih menyelesaikan jeda. Pilih Lanjutkan lagi sebentar lagi.";
+"dock_agents_engine_unreadable" = "Best Dock Energy tidak dapat membaca catatan agen yang dijeda, jadi tidak tahu mana yang harus dilanjutkan. Memulai ulang Mac akan melanjutkannya.";
+"dock_agents_engine_unsafe" = "Best Dock Energy tidak dapat menggunakan catatan agen yang dijeda dengan aman.";
 "dock_agents_error_already_paused" = "Agen sudah dijeda. Lanjutkan dulu.";
 "dock_agents_error_nothing" = "Tidak ada agen berjalan yang dapat dijeda.";
-"dock_agents_error_journal" = "Token Bar tidak dapat menyimpan catatan agen yang dijeda, jadi tidak ada yang dijeda.";
-"dock_agents_error_recovery" = "Token Bar tidak dapat memulai pembantu keamanannya, jadi tidak ada yang dijeda. Menginstal ulang Token Bar mungkin membantu.";
-"dock_agents_error_busy" = "Token Bar masih menyelesaikan jeda atau lanjutan sebelumnya. Coba lagi sebentar lagi.";
+"dock_agents_error_journal" = "Best Dock Energy tidak dapat menyimpan catatan agen yang dijeda, jadi tidak ada yang dijeda.";
+"dock_agents_error_recovery" = "Best Dock Energy tidak dapat memulai pembantu keamanannya, jadi tidak ada yang dijeda. Menginstal ulang Best Dock Energy mungkin membantu.";
+"dock_agents_error_busy" = "Best Dock Energy masih menyelesaikan jeda atau lanjutan sebelumnya. Coba lagi sebentar lagi.";
 "dock_agents_pause_error_title" = "Agen tidak dijeda";
-"dock_agents_pause_no_helper" = "Build ini tidak memiliki pembantu keamanan, jadi tidak dapat menjeda agen. Kemas Token Bar untuk memakai Jeda semua agen.";
+"dock_agents_pause_no_helper" = "Build ini tidak memiliki pembantu keamanan, jadi tidak dapat menjeda agen. Kemas Best Dock Energy untuk memakai Jeda semua agen.";
 "dock_agents_quit_resume_failed_title" = "Beberapa agen tidak berlanjut";
-"dock_agents_quit_resume_failed_message" = "Untuk sementara mereka tetap dijeda. Jika kamu keluar, pembantu Token Bar akan melanjutkannya dalam sekitar satu menit.";
-"dock_agents_quit_keep_failed_title" = "Token Bar tidak dapat menjaga agen tetap dijeda";
-"dock_agents_quit_keep_failed_message" = "Pilihan itu tidak dapat disimpan. Jika kamu keluar, pembantu Token Bar akan melanjutkan agen dalam sekitar satu menit.";
+"dock_agents_quit_resume_failed_message" = "Untuk sementara mereka tetap dijeda. Jika kamu keluar, pembantu Best Dock Energy akan melanjutkannya dalam sekitar satu menit.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy tidak dapat menjaga agen tetap dijeda";
+"dock_agents_quit_keep_failed_message" = "Pilihan itu tidak dapat disimpan. Jika kamu keluar, pembantu Best Dock Energy akan melanjutkan agen dalam sekitar satu menit.";
 "dock_agents_quit_anyway" = "Tetap keluar";
 "dock_agents_quit_dont" = "Jangan keluar";
-"dock_accessibility_needed" = "Token Bar memerlukan izin Aksesibilitas untuk mengikuti Dock";
+"dock_accessibility_needed" = "Best Dock Energy memerlukan izin Aksesibilitas untuk mengikuti Dock";
 "dock_accessibility_allow" = "Izinkan Aksesibilitas…";
-"dock_accessibility_how" = "Sebelum itu, panel tetap berada di sudut layar. Di daftar, aktifkan Token Bar. Jika tidak tercantum, tambahkan dengan +. Jika tampak sudah aktif, hapus dengan − lalu tambahkan lagi.";
+"dock_accessibility_how" = "Sebelum itu, panel tetap berada di sudut layar. Di daftar, aktifkan Best Dock Energy. Jika tidak tercantum, tambahkan dengan +. Jika tampak sudah aktif, hapus dengan − lalu tambahkan lagi.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Tanpa batas";
@@ -3291,7 +3291,7 @@
 "dock_usage_refresh_failed" = "Tidak bisa menyegarkan. Menampilkan angka dari %@.";
 "dock_usage_refresh_failed_unknown" = "Tidak bisa menyegarkan. Angka mungkin sudah usang.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Laporkan masalah";
 "tokenbar_about_based_on" = "Berbasis %1$@ karya %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Perubahan %1$@ © 2026 para kontributor %1$@";

@@ -1,6 +1,7 @@
 import AppKit
 import CodexBarCore
 import os
+import TokenBarPauseKit
 
 /// Token Bar: hands a copy started from an agent's shell over to a clean copy.
 ///
@@ -79,7 +80,7 @@ enum TokenBarCleanLaunch {
         return "\(markers.count) agent-session variable\(markers.count == 1 ? "" : "s")\(tree)"
     }
 
-    private static let logger = Logger(subsystem: "dev.tokenbar.TokenBar", category: "launch")
+    private static let logger = Logger(subsystem: TokenBarProduct.logSubsystem, category: "launch")
 
     /// Runs from `main()` before AppKit starts. Returns true when a clean copy is running and this one must exit.
     @MainActor
@@ -95,14 +96,14 @@ enum TokenBarCleanLaunch {
             return false
         case let .giveUp(markers, .alreadyRelaunched):
             self.logger.error("""
-            Token Bar was relaunched with a clean environment but still carries \
-            \(self.describe(markers), privacy: .public); not relaunching again. Orca may end Token Bar when the \
+            Best Dock Energy was relaunched with a clean environment but still carries \
+            \(self.describe(markers), privacy: .public); not relaunching again. Orca may end Best Dock Energy when the \
             agent session that started it closes.
             """)
             return false
         case let .giveUp(markers, .notAnAppBundle):
             self.logger.error("""
-            Token Bar was started from an agent session's shell (\(self.describe(markers), privacy: .public)) \
+            Best Dock Energy was started from an agent session's shell (\(self.describe(markers), privacy: .public)) \
             outside an app bundle, so it cannot relaunch cleanly. Orca may end it when that session closes.
             """)
             return false
@@ -133,7 +134,7 @@ enum TokenBarCleanLaunch {
 
         if !timedOut, error == nil {
             self.logger.error("""
-            Token Bar was started from an agent session's shell (\(self.describe(markers), privacy: .public)), \
+            Best Dock Energy was started from an agent session's shell (\(self.describe(markers), privacy: .public)), \
             so Orca would end it when that session closes. Started a clean copy (pid \(pid ?? -1)) and quitting \
             this one.
             """)
@@ -142,7 +143,7 @@ enum TokenBarCleanLaunch {
         // A copy may have started even though LaunchServices did not say so in time; never run two.
         if let other = self.otherInstance() {
             self.logger.error("""
-            Token Bar was started from an agent session's shell (\(self.describe(markers), privacy: .public)). \
+            Best Dock Energy was started from an agent session's shell (\(self.describe(markers), privacy: .public)). \
             LaunchServices did not confirm the clean copy, but one is running (pid \(other)); quitting this one.
             """)
             return true
@@ -150,7 +151,7 @@ enum TokenBarCleanLaunch {
         self.replaceEnvironment(with: environment, current: clean)
         let reason = timedOut ? "timed out" : (error as NSError?).map { "\($0.domain) \($0.code)" } ?? "unknown"
         self.logger.error("""
-        Token Bar was started from an agent session's shell (\(self.describe(markers), privacy: .public)) and \
+        Best Dock Energy was started from an agent session's shell (\(self.describe(markers), privacy: .public)) and \
         could not relaunch cleanly (\(reason, privacy: .public)); continuing in this copy. Orca may end it when \
         that session closes.
         """)

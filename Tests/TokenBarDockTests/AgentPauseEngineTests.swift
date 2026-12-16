@@ -213,7 +213,11 @@ struct AgentPauseEngineTests {
             _ = try await first.pause(await first.plan(), duration: .untilResumed)
             let generation = Self.journal(store)?.generation
             // Token Bar 99999 is alive, so a second instance only mirrors the pause.
-            fixture.table.add(99999, parent: 1, path: "/Applications/Token Bar.app/Contents/MacOS/CodexBar", start: 42)
+            fixture.table.add(
+                99999,
+                parent: 1,
+                path: "/Applications/Best Dock Energy.app/Contents/MacOS/CodexBar",
+                start: 42)
 
             let signals = RecordingSignals(table: fixture.table)
             let second = fixture.engine(store: store, signals: signals, selfPID: 88888)

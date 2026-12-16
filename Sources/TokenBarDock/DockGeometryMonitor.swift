@@ -1,4 +1,5 @@
 import AppKit
+import TokenBarPauseKit
 
 /// Reads the Dock for every panel, so two panels cost one read rather than two.
 ///
@@ -36,7 +37,7 @@ public final class DockGeometryMonitor {
     private let stopReading: @Sendable () -> Void
     /// What last asked for a read, for the log; each read takes it along when it starts.
     private var trigger = "start"
-    private let queue = DispatchQueue(label: "dev.tokenbar.dock-geometry", qos: .utility)
+    private let queue = DispatchQueue(label: TokenBarProduct.queueLabel("dock-geometry"), qos: .utility)
 
     private struct Observer {
         var token: Int

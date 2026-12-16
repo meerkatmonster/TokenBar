@@ -125,7 +125,7 @@ final class AttentionTour {
         guard let backdrop, let controller else { return }
         backdrop.setFrame(controller.frame.insetBy(dx: -44, dy: -30), display: true)
         // Directly beneath the demo panel, above anything else at the Dock's level.
-        if let panel = NSApp.windows.first(where: { $0.title == "Token Bar Usage" }) {
+        if let panel = NSApp.windows.first(where: { $0.title == "Best Dock Energy Usage" }) {
             backdrop.order(.below, relativeTo: panel.windowNumber)
         } else {
             backdrop.orderFrontRegardless()
