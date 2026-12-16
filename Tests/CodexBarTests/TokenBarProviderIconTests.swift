@@ -115,6 +115,17 @@ struct TokenBarProviderIconTests {
 
     @Test
     @MainActor
+    func `the OpenAI mark fills most of its slot`() throws {
+        TokenBarProviderIcon.resetCacheForTesting()
+        let image = try #require(TokenBarProviderIcon.official(.openAIBlossom, bundle: ProviderBrandIcon.resourceBundle))
+        let span = try #require(Self.opaqueSpan(image, appearance: .darkAqua, pixels: 72))
+        // The file's own clear space would leave the mark under half the slot.
+        #expect(span > 58, "mark spans \(span) of 72 pixels")
+        #expect(span <= 72)
+    }
+
+    @Test
+    @MainActor
     func `the Claude symbol is the kit's single Clay file on light and dark`() throws {
         TokenBarProviderIcon.resetCacheForTesting()
         let image = try #require(TokenBarProviderIcon.official(.claudeSpark, bundle: ProviderBrandIcon.resourceBundle))
@@ -179,6 +190,29 @@ struct TokenBarProviderIconTests {
             }
         }
         return nil
+    }
+
+    /// Width in pixels between the leftmost and rightmost visible (alpha > 0.5) pixels drawn under an appearance.
+    @MainActor
+    private static func opaqueSpan(_ image: NSImage, appearance: NSAppearance.Name, pixels: Int) -> Int? {
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+            let context = NSGraphicsContext(bitmapImageRep: bitmap),
+            let named = NSAppearance(named: appearance)
+        else { return nil }
+        named.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        var columns: [Int] = []
+        for x in 0..<pixels where (0..<pixels).contains(where: { (bitmap.colorAt(x: x, y: $0)?.alphaComponent ?? 0) > 0.5 }) {
+            columns.append(x)
+        }
+        guard let first = columns.first, let last = columns.last else { return nil }
+        return last - first + 1
     }
 
     /// Luminance of the darkest and lightest opaque pixels drawn under an appearance.

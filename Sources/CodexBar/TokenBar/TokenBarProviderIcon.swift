@@ -30,10 +30,14 @@ enum TokenBarProviderIcon {
         guard let onLight = self.load(logo.onLight, bundle: bundle),
               let onDark = self.load(logo.onDark, bundle: bundle)
         else { return nil }
-        // The whole file, its built-in clear space included, scaled uniformly into the icon slot.
+        // The file scaled uniformly, never recoloured or reshaped. OpenAI's file is about half empty clear space, which
+        // left the mark an unreadable dot in an icon slot, so (owner's decision, 16 December 2026) it is drawn larger
+        // and its clear space is cut off at the slot's edge. See docs/token-bar.md, "Provider icons".
+        let scale = Self.markScale(logo)
         let image = TokenBarOfficialLogoImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             let isDark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            (isDark ? onDark : onLight).draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+            let target = rect.insetBy(dx: -rect.width * (scale - 1) / 2, dy: -rect.height * (scale - 1) / 2)
+            (isDark ? onDark : onLight).draw(in: target, from: .zero, operation: .sourceOver, fraction: 1)
             return true
         }
         image.isTemplate = false
@@ -42,6 +46,15 @@ enum TokenBarProviderIcon {
         image.cacheMode = .never
         self.officialCache[logo] = image
         return image
+    }
+
+    /// How much larger than the slot the whole file is drawn. The Blossom's mark spans about 49% of its file
+    /// (x 183–532 of 716), so 1.9 makes it fill about 93% of the slot, as the Claude symbol does.
+    static func markScale(_ logo: TokenBarOfficialLogo) -> CGFloat {
+        switch logo {
+        case .openAIBlossom: 1.9
+        case .claudeSpark: 1
+        }
     }
 
     private static func load(_ file: TokenBarOfficialLogo.File, bundle: Bundle) -> NSImage? {

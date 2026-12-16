@@ -486,9 +486,17 @@ sponsorship." "Don't use the logo more prominently than your own or in unrelated
 logo into your own branding." Its usage terms add: "You may not alter the OpenAI trademarks in any manner,
 including … changing the proportion, color or shape."
 
+**Exception, by the owner's decision on 16 December 2026:** drawn as a complete file, the Blossom's built-in
+clear space (about half the file) left the mark roughly 8 pixels wide in the Dock panel, unreadable on a
+standard-resolution display. The owner chose to draw the file 1.9 times larger (`TokenBarProviderIcon.markScale`),
+so the mark fills its slot like the Claude symbol and the file's clear space is cut off at the slot's edge. This
+departs from OpenAI's "Do not remove or crop it. Always place the complete logo file." The artwork is
+otherwise unchanged (no recolouring, reshaping or effects). To follow OpenAI's rule exactly again, set the
+Blossom's `markScale` back to 1.
+
 **How the code follows that:**
 - `TokenBarProviderIcon` loads each file only if its SHA-256 matches, otherwise falls back to initials, and draws
-  the whole file (clear space included) scaled uniformly. The image is a `TokenBarOfficialLogoImage`, never a
+  the whole file scaled uniformly (see the size exception below). The image is a `TokenBarOfficialLogoImage`, never a
   template, so no view can tint it; it draws the kit's black file in a light appearance and the white file in a
   dark one. The menu switcher leaves it untinted, the Dock panel does not fade it with an out-of-date row, and
   Usage & Spend does not zoom it.
