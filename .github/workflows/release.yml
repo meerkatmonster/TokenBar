@@ -26,6 +26,7 @@ env:
 
 jobs:
   validate:
+    if: github.repository == 'steipete/CodexBar'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -56,7 +57,7 @@ jobs:
 
   availability:
     needs: validate
-    if: needs.validate.outputs.dry_run == 'false'
+    if: github.repository == 'steipete/CodexBar' && needs.validate.outputs.dry_run == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # Includes private drafts in the availability check.
@@ -203,7 +204,7 @@ jobs:
 
   publish:
     needs: [validate, assemble]
-    if: needs.validate.outputs.dry_run == 'false'
+    if: github.repository == 'steipete/CodexBar' && needs.validate.outputs.dry_run == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
