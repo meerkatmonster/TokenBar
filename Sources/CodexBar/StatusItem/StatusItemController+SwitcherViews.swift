@@ -61,7 +61,7 @@ final class ProviderSwitcherView: NSView {
         var segments = providers.map { provider in
             let fullTitle = Self.switcherTitle(for: provider)
             let icon = showsIcons ? iconProvider(provider) : nil
-            icon?.isTemplate = true
+            if !(icon is TokenBarOfficialLogoImage) { icon?.isTemplate = true }
             // Avoid any resampling: we ship exact 16pt/32px assets for crisp rendering.
             icon?.size = NSSize(width: 16, height: 16)
             return Segment(

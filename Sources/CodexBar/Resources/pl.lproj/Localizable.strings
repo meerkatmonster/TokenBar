@@ -3297,7 +3297,7 @@
 "tokenbar_about_issues" = "Zgłoś problem";
 "tokenbar_about_based_on" = "Na podstawie %1$@, autor: %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Zmiany w %1$@ © 2026 współtwórcy %1$@";
-"tokenbar_about_not_affiliated" = "Brak powiązań z %@, Anthropic, OpenAI, Stably AI i żadnym z pokazanych dostawców. Nazwy produktów (pokazywane z inicjałami zamiast logo) należą do ich właścicieli i oznaczają usługi, których wykorzystanie jest pokazywane.";
+"tokenbar_about_not_affiliated" = "Brak powiązań z %@, Anthropic, OpenAI, Stably AI i żadnym z pokazanych dostawców. Nazwy produktów należą do ich właścicieli i oznaczają usługi, których wykorzystanie jest pokazywane. Claude i Claude Platform są pokazywane z logo Claude firmy Anthropic, Codex i OpenAI API z logo OpenAI, pozostali dostawcy z inicjałami. Claude jest znakiem towarowym Anthropic, PBC. Logo OpenAI należy do OpenAI; OpenAI i Codex są znakami towarowymi OpenAI.";
 "tokenbar_about_license" = "Licencja";
 "tokenbar_about_privacy" = "Oświadczenie o prywatności";
 "tokenbar_claude_sign_in_warning" = "To źródło może bezpośrednio odczytywać logowanie Claude, co ograniczają warunki Anthropic. CLI uruchamia zamiast tego Twoje własne polecenie claude.";

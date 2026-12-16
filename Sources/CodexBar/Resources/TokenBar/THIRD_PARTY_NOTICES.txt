@@ -3,7 +3,7 @@ Best Dock Energy — licences and notices
 Best Dock Energy changes © 2026 the Best Dock Energy contributors
 https://github.com/meerkatmonster/best-dock-energy
 
-Best Dock Energy is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider names (shown with initials in place of logos) and marks belong to their respective owners. Best Dock Energy is independent of and is not endorsed by those providers.
+Best Dock Energy is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider names and marks belong to their respective owners. Claude and Claude Platform are shown with Anthropic's Claude logo, unmodified from Anthropic's press kit (https://www.anthropic.com/press-kit); Codex and the OpenAI API with OpenAI's logo, unmodified from OpenAI's brand guidelines (https://openai.com/brand/); every other provider with initials in place of a logo. Claude is a trademark of Anthropic, PBC. The OpenAI logo belongs to OpenAI; OpenAI and Codex are trademarks of OpenAI. Provider logos are used only to identify each provider's usage. Best Dock Energy is not affiliated with or endorsed by these companies, and any logo will be removed promptly on request.
 
 ==============================================================================
 CodexBar (MIT)

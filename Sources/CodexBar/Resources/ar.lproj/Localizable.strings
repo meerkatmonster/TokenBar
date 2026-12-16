@@ -3297,7 +3297,7 @@
 "tokenbar_about_issues" = "الإبلاغ عن مشكلة";
 "tokenbar_about_based_on" = "مبني على %1$@ من تطوير %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "تغييرات %1$@ © 2026 المساهمون في %1$@";
-"tokenbar_about_not_affiliated" = "لا يتبع %@ ولا Anthropic ولا OpenAI ولا Stably AI ولا أي مزوّد معروض. أسماء المنتجات (المعروضة بأحرفها الأولى بدلًا من الشعارات) ملك لأصحابها، وتُستخدم للدلالة على الخدمات التي يُعرض استخدامها.";
+"tokenbar_about_not_affiliated" = "لا يتبع %@ ولا Anthropic ولا OpenAI ولا Stably AI ولا أي مزوّد معروض. أسماء المنتجات ملك لأصحابها، وتُستخدم للدلالة على الخدمات التي يُعرض استخدامها. يُعرض Claude وClaude Platform بشعار Claude من Anthropic، وCodex وOpenAI API بشعار OpenAI، والمزوّدون الآخرون بأحرفهم الأولى. Claude علامة تجارية لشركة Anthropic, PBC. شعار OpenAI ملك لشركة OpenAI؛ وOpenAI وCodex علامتان تجاريتان لشركة OpenAI.";
 "tokenbar_about_license" = "الترخيص";
 "tokenbar_about_privacy" = "بيان الخصوصية";
 "tokenbar_claude_sign_in_warning" = "يمكن لهذا المصدر قراءة تسجيل دخول Claude مباشرةً، وهو ما تقيّده شروط Anthropic. أما CLI فيشغّل أمر claude الخاص بك بدلاً من ذلك.";

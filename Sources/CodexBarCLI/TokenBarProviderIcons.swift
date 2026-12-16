@@ -16,6 +16,8 @@ enum CLIServeProviderIcons {
             """
             icons[provider.rawValue] = Data(svg.utf8).base64EncodedString()
         }
+        // The official files, unmodified; TokenBarWebLogos points the providers allowed to use them at these.
+        icons.merge(TokenBarOfficialLogoData.base64ByFileName) { monogram, _ in monogram }
         return icons
     }()
 }

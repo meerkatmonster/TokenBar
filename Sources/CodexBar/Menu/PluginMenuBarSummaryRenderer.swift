@@ -51,7 +51,7 @@ final class PluginMenuBarSummaryRenderer {
         for element in elements {
             if title.length > 0 { title.append(NSAttributedString(string: "   ", attributes: attributes)) }
             let attachment = NSTextAttachment()
-            attachment.image = element.iconProvider.flatMap { ProviderBrandIcon.image(for: $0) } ?? fallbackIcon()
+            attachment.image = element.iconProvider.flatMap { ProviderBrandIcon.menuBarImage(for: $0) } ?? fallbackIcon()
             attachment.bounds = NSRect(x: 0, y: ((font.capHeight - 16) / 2).rounded(), width: 16, height: 16)
             let icon = NSMutableAttributedString(attachment: attachment)
             icon.addAttributes(attributes, range: NSRange(location: 0, length: icon.length))

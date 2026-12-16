@@ -46,5 +46,6 @@ enum CLIServeWebUI {
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let json = (try? encoder.encode(icons)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "{}"
         return html.replacingOccurrences(of: "__PROVIDER_ICON_URLS__", with: json)
+            .replacingOccurrences(of: "__PROVIDER_LOGO_URLS__", with: TokenBarWebLogos.json())
     }()
 }

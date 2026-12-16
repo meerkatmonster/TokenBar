@@ -3292,7 +3292,7 @@
 "tokenbar_about_issues" = "Rapportera ett problem";
 "tokenbar_about_based_on" = "Baserat på %1$@ av %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Ändringar i %1$@ © 2026 bidragsgivarna till %1$@";
-"tokenbar_about_not_affiliated" = "Inte knutet till %@, Anthropic, OpenAI, Stably AI eller någon leverantör som visas. Produktnamn (visade med initialer i stället för logotyper) tillhör sina ägare och anger de tjänster vars användning visas.";
+"tokenbar_about_not_affiliated" = "Inte knutet till %@, Anthropic, OpenAI, Stably AI eller någon leverantör som visas. Produktnamn tillhör sina ägare och anger de tjänster vars användning visas. Claude och Claude Platform visas med Anthropics Claude-logotyp, Codex och OpenAI API med OpenAIs logotyp, andra leverantörer med initialer. Claude är ett varumärke som tillhör Anthropic, PBC. OpenAIs logotyp tillhör OpenAI; OpenAI och Codex är varumärken som tillhör OpenAI.";
 "tokenbar_about_license" = "Licens";
 "tokenbar_about_privacy" = "Integritetspolicy";
 "tokenbar_claude_sign_in_warning" = "Den här källan kan läsa Claudes inloggning direkt, vilket Anthropics villkor begränsar. CLI kör i stället ditt eget claude-kommando.";

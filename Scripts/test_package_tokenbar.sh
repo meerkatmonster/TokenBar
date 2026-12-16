@@ -85,6 +85,16 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
         shutil.copyfile(chatbox, folder / chatbox.name)
         (folder / "Brand-ProviderIcon-codex.png").write_bytes(b"codex png")
         (folder / "Brand-ProviderIcon-muse.svg").write_bytes(b"brand svg")
+    # The official files the allowlist names, as upstream's resources copy and SwiftPM put them in the app.
+    allowlist = "Sources/CodexBarCore/TokenBar/TokenBarOfficialLogo.swift"
+    (root / allowlist).parent.mkdir(parents=True)
+    shutil.copyfile(repo / allowlist, root / allowlist)
+    official = {}
+    for name in ("OAI_OpenAI-Blossom_Black.svg", "OAI_OpenAI-Blossom_White.svg", "Claude_Spark_Clay.svg"):
+        official[name] = (repo / "Sources/CodexBar/Resources/TokenBar" / name).read_bytes()
+        assert hashlib.sha256(official[name]).hexdigest() in (repo / allowlist).read_text(), name
+        for folder in (resources / "TokenBar", nested):
+            (folder / name).write_bytes(official[name])
     original_info = {
         "CFBundlePackageType": "APPL",
         "CFBundleExecutable": "CodexBar",
@@ -430,6 +440,25 @@ else:
     run("Chatbox artwork remains")
     (nested / "renamed.dat").unlink()
     verify_previous_output()
+    # Only the allowlisted official files, unaltered, may remain: any other logo fails the package.
+    black = nested / "OAI_OpenAI-Blossom_Black.svg"
+    black.write_bytes(official[black.name].replace(b'fill="black"', b'fill="#10a37f"'))
+    run("Altered official logo")
+    black.unlink()
+    # The loose copy upstream's resources copy leaves is not the one the app reads.
+    run("Official logo missing from CodexBar_CodexBar.bundle: OAI_OpenAI-Blossom_Black.svg")
+    black.write_bytes(official[black.name])
+    clay = nested / "Claude_Spark_Clay.svg"
+    clay.write_bytes(official[clay.name].replace(b"#D97757", b"#000000"))
+    run("Altered official logo")
+    clay.write_bytes(official[clay.name])
+    for stray, data in (("Claude-spark.svg", b"<svg/>"), ("renamed.svg", b"<svg/>"),
+                        ("Claude Spark - Clay.svg", official[clay.name]), ("Claude_Spark_Clay.png", b"png"),
+                        ("OAI_OpenAI-Blossom_Black.png", b"png"), ("anthropic-logo.pdf", b"pdf")):
+        (nested / stray).write_bytes(data)
+        assert stray in run("Logo not on the allowlist"), stray
+        (nested / stray).unlink()
+    verify_previous_output()
     strings.write_bytes(plistlib.dumps({"key": 1}))
     run("Invalid localization table")
     strings.write_text(original_strings)
@@ -578,6 +607,12 @@ else:
     def assert_icons():
         assert not list(output.rglob("ProviderIcon-*.svg"))
         assert not list(output.rglob("Brand-ProviderIcon-*"))
+        kept = {path.relative_to(output).as_posix(): path.read_bytes() for path in output.rglob("*")
+                if path.suffix.lower() == ".svg"}
+        assert sorted(kept) == sorted(f"{folder}/{name}" for name in official for folder in (
+            "Contents/Resources/TokenBar", nested.relative_to(source).as_posix())), sorted(kept)
+        for path, data in kept.items():
+            assert data == official[path.rsplit("/", 1)[1]], path
         for path in output.rglob("*"):
             if path.is_file() and not path.is_symlink():
                 assert geometry not in path.read_bytes(), path

@@ -3285,7 +3285,7 @@
 "tokenbar_about_issues" = "报告问题";
 "tokenbar_about_based_on" = "基于 %2$@ 的 %1$@（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ 的改动部分 © 2026 %1$@ 贡献者";
-"tokenbar_about_not_affiliated" = "与 %@、Anthropic、OpenAI、Stably AI 及所显示的任何提供商均无关联。产品名称（以首字母代替徽标显示）归各自所有者所有，仅用于标识显示用量的服务。";
+"tokenbar_about_not_affiliated" = "与 %@、Anthropic、OpenAI、Stably AI 及所显示的任何提供商均无关联。产品名称归各自所有者所有，仅用于标识显示用量的服务。Claude 和 Claude Platform 以 Anthropic 的 Claude 徽标显示，Codex 和 OpenAI API 以 OpenAI 徽标显示，其他提供商以首字母显示。Claude 是 Anthropic, PBC 的商标。OpenAI 徽标归 OpenAI 所有；OpenAI 和 Codex 是 OpenAI 的商标。";
 "tokenbar_about_license" = "许可证";
 "tokenbar_about_privacy" = "隐私声明";
 "tokenbar_claude_sign_in_warning" = "此来源可能直接读取 Claude 的登录信息，Anthropic 的条款对此有限制。CLI 则运行你自己的 claude 命令。";

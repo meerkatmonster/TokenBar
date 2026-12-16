@@ -704,12 +704,14 @@ final class DockUsageContentView: DockPanelContentView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()
         defer { context.restoreGState() }
+        let geometry = self.rowGeometry(rect, isLarge: isLarge, countdownBelow: countdowns == .below)
+        // Non-template artwork is an official logo, drawn as published: an outdated row fades, its logo does not.
+        let isArtwork = provider.icon.map { !$0.isTemplate } ?? false
+        if isArtwork { self.drawIcon(for: provider, in: geometry.icon) }
         if provider.isOutdated(now: now) {
             context.setAlpha(0.45)
         }
-
-        let geometry = self.rowGeometry(rect, isLarge: isLarge, countdownBelow: countdowns == .below)
-        self.drawIcon(for: provider, in: geometry.icon)
+        if !isArtwork { self.drawIcon(for: provider, in: geometry.icon) }
         self.drawReading(cell, tint: provider.tint, in: geometry.number, bar: geometry.bar, numberSize: numberSize)
 
         guard countdowns != .none, let countdown = self.countdownText(cell, now: now) else { return }
