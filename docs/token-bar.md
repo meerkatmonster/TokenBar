@@ -194,7 +194,13 @@ The fork is kept additive so `upstream/main` stays mergeable.
 Hooks in upstream files, to re-check after every upstream merge:
 
 - `Package.swift`: the `TokenBarDock` targets, the `TokenBarPauseKit` and `TokenBarPauseHelper` targets and the
-  helper's product, and the app's dependency on the module.
+  helper's product, and the app's dependency on the module. With `TOKENBAR_PACKAGE=1`, SwiftPM substitutes
+  `Sources/CodexBarCLI/TokenBarProviderIcons.swift` for the generated `CLIServeProviderIcons.swift` table.
+  `CLIServeWebUI.swift` uses provider IDs for monograms so products sharing a logo get distinct labels.
+- `ProviderBrandIcon.swift` checks `TokenBarBuild.isCurrentProcess` before reading the upstream cache or loading
+  provider or plugin artwork. `TokenBarProviderIcon.swift` draws rounded template initials for the Dock, menu,
+  Settings and Usage & Spend. `SpendDashboardProviderBreakdown.swift` skips logo-specific zoom for these images.
+  The app and CLI share `Sources/CodexBarCore/TokenBar/TokenBarMonogram.swift`.
 - `Sources/CodexBar/CodexbarApp.swift`: one line at the top of `CodexBarEntryPoint.main()` that hands a process
   started as the Dock reader helper (`--tokenbar-dock-reader`) to `TokenBarDockReaderHelper` and exits when it is
   done; one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
@@ -297,10 +303,14 @@ with a link to upstream, and ends with the two copyright lines and a not-affilia
 Twitter and email links are not shown. The icon opens the repository. Other builds keep upstream's About pane.
 
 **Acknowledgements** (from About) shows "Token Bar changes © 2026 the Token Bar contributors", then CodexBar's whole
-MIT licence, then upstream's list of third-party components (`Sources/CodexBarCore/Resources/Acknowledgements.json`).
+MIT licence, a conservative
+[ccusage credit](https://github.com/ryoppippi/ccusage/blob/7c35dbcba051ef1e7e7794a2c244e3d9b5ad130d/LICENSE)
+for cost scanner inspiration (pinned in `Resources/TokenBar/Licences/ccusage.txt`), then upstream's list of
+third-party components (`Sources/CodexBarCore/Resources/Acknowledgements.json`).
 The same texts are one plain file, `Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt`, which upstream's
-resources copy puts in `Contents/Resources/TokenBar/`; packaging refuses a bundle without the current one. When you
-send someone the app, put a copy of that file next to it in the zip or disk image.
+resources copy puts in `Contents/Resources/TokenBar/`; packaging refuses a bundle without the current one. The final ZIP
+and DMG also carry that file and the repository `LICENSE` as `LICENSE.txt` beside the stapled app.
+Keep the fork copyright line in `LICENSE` in sync with `APP_NAME` when renaming.
 
 After an upstream merge that changes `Package.resolved`, `LICENSE` or vendored code:
 
@@ -311,6 +321,19 @@ Scripts/tokenbar_notices.py                      # Token Bar's two files, from L
 
 `tokenbar_notices.py` also compares each SwiftPM package's notices with its licence files in `.build/checkouts`,
 when they are there; `--check` fails if either file is out of date.
+
+**Export.** These are the facts found in the source; they are not a legal classification. Token Bar uses only
+standard cryptography. Sparkle's vendored Ed25519 is used solely to verify update signatures, and Token Bar builds
+disable updates (packaging removes the feed and key). CommonCrypto (PBKDF2 and AES) decrypts local browser cookies
+only when the user opts in to cookie import. Elsewhere, SHA-256 and HMAC from CryptoKit and Swift Crypto (which uses
+CryptoKit on macOS) sign provider API requests and hash local identifiers. No custom cipher, proprietary algorithm or
+other TLS stack was found. The source is publicly available on
+[GitHub](https://github.com/meerkatmonster/TokenBar); a public download should be published with its exact release
+source and dependency pins. EAR [§734.3(b)(3)](https://www.ecfr.gov/current/title-15/section-734.3),
+[§734.7](https://www.ecfr.gov/current/title-15/section-734.7) and
+[§742.15(b)](https://www.ecfr.gov/current/title-15/section-742.15) cover publicly available encryption source code;
+because no non-standard cryptography is used, no notification under §742.15(b) is believed to be required. Counsel
+should confirm this before relying on it.
 
 **Where upstream points at CodexBar**, a Token Bar build does this instead:
 
@@ -491,7 +514,9 @@ the app reads from its own defaults first and writes to both. Each is rewritten 
 only `0` or `1`, and the configuration argument then has no effect (the script says so). Before
 re-signing, the script verifies the input's existing code seal, its CodexBar bundle metadata, and that the app,
 helpers, and Sparkle executables are Mach-O files of the expected type. An ad-hoc seal proves integrity, not
-origin, so use a build you made.
+origin, so use a build you made. Use an input built by `package_tokenbar.sh` or with `TOKENBAR_PACKAGE=1`.
+A normal upstream CLI embeds logos and will fail packaging. The script removes all loose and nested provider
+artwork and replaces the nested classic app icon in the staged copy. Upstream resource files stay in the tree.
 
 `TOKENBAR_BUNDLE_ID` accepts two or more dot-separated components of ASCII letters, digits, and hyphens, each
 starting with a letter. Identifiers under `com.steipete` (any case) are refused: they belong to CodexBar, would

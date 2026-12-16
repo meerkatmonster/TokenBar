@@ -32,7 +32,10 @@ enum CLIServeWebUI {
     private static let renderedHTML: String = {
         var icons: [String: String] = [:]
         for provider in UsageProvider.allCases {
-            let resource = ProviderDescriptorRegistry.descriptor(for: provider).branding.iconResourceName
+            // Token Bar's monogram table is keyed by provider ID; upstream's by artwork name.
+            let resource = CLIServeProviderIcons.base64ByResourceName[provider.rawValue] != nil
+                ? provider.rawValue
+                : ProviderDescriptorRegistry.descriptor(for: provider).branding.iconResourceName
             if CLIServeProviderIcons.base64ByResourceName[resource] != nil {
                 icons[provider.rawValue] = "/icons/\(resource).svg"
             }

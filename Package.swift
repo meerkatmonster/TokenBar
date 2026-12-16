@@ -99,6 +99,8 @@ let package = Package(
                     .product(name: "Crypto", package: "swift-crypto"),
                 ],
                 path: "Sources/CodexBarCLI",
+                exclude: ProcessInfo.processInfo.environment["TOKENBAR_PACKAGE"] == "1"
+                    ? ["CLIServeProviderIcons.swift"] : ["TokenBarProviderIcons.swift"],
                 swiftSettings: [
                     .enableUpcomingFeature("StrictConcurrency"),
                 ],

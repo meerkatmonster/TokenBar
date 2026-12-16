@@ -47,7 +47,23 @@ def upstream_entry(root):
     data = (root / 'LICENSE').read_bytes()
     if f'Copyright (c) {YEAR} {UPSTREAM_AUTHOR}'.encode() not in data:
         raise ValueError(f"LICENSE no longer carries {UPSTREAM_AUTHOR}'s copyright line")
+    if f'Copyright (c) {YEAR} the {app_name(root)} contributors (fork changes)'.encode() not in data:
+        raise ValueError('Update the fork copyright in LICENSE')
     return upstream.entry(UPSTREAM_NAME, [UPSTREAM_AUTHOR], UPSTREAM_URL, 'MIT', [upstream.source('LICENSE', data)])
+
+
+def ccusage_entry(root):
+    revision = '7c35dbcba051ef1e7e7794a2c244e3d9b5ad130d'
+    url = f'https://github.com/ryoppippi/ccusage/blob/{revision}/LICENSE'
+    data = (root / 'Resources/TokenBar/Licences/ccusage.txt').read_bytes()
+    if upstream.digest(data) != 'ffa4dd2d15c2e9f87d21367a007593002366c308d90b4a666d5bd43f57df7563':
+        raise ValueError('ccusage licence differs from pinned source')
+    # Conservative: CodexBar's README says its cost tracking was "inspired by ccusage (MIT)".
+    credit = (b"CodexBar's README says it was \"Inspired by ccusage (MIT), specifically the cost usage tracking.\" "
+              b"Token Bar's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, "
+              b"so ccusage's licence is reproduced here.")
+    return upstream.entry('ccusage', ['ryoppippi'], url, 'MIT',
+                          [upstream.source('Attribution', credit), upstream.source('LICENSE', data)])
 
 
 def verify_checkouts(entries, checkouts):
@@ -59,6 +75,10 @@ def verify_checkouts(entries, checkouts):
         directory = checkouts / item['url'].rstrip('/').split('/')[-1]
         if not directory.is_dir():
             continue
+        recorded = {notice['path'] for notice in item['sources']}
+        for path in directory.iterdir():
+            if path.is_file() and path.stem.upper() == 'NOTICE' and path.name not in recorded:
+                raise ValueError(f'{item["name"]}: missing {path.name} in acknowledgements')
         for notice in item['sources']:
             if (directory / notice['path']).read_bytes() != notice['text'].encode('utf-8'):
                 raise ValueError(f'{item["name"]}: {notice["path"]} differs from the checkout; '
@@ -71,7 +91,8 @@ def render(name, entries):
     header = (f'{name} — licences and notices\n\n'
               f'{name} changes © {YEAR} the {name} contributors\n{FORK_URL}\n\n'
               f'{name} is based on {UPSTREAM_NAME} by {UPSTREAM_AUTHOR} (MIT). It is not affiliated with '
-              f'{UPSTREAM_NAME}.\n')
+              f'{UPSTREAM_NAME}. Provider marks belong to their respective owners. '
+              f'{name} is independent of and is not endorsed by those providers.\n')
     rule = '\n' + '=' * 78 + '\n'
     sections = [
         f'{item["name"]} ({item["license"]})\n{item["url"]}\n\n' + '\n\n'.join(
@@ -83,10 +104,10 @@ def render(name, entries):
 def generate(root):
     third_party = json.loads((root / upstream.RESOURCE).read_text())
     upstream.check(root, third_party)
-    own = upstream_entry(root)
+    own = [upstream_entry(root), ccusage_entry(root)]
     return {
-        'TokenBarAcknowledgements.json': json.dumps([own], ensure_ascii=False, indent=2) + '\n',
-        'THIRD_PARTY_NOTICES.txt': render(app_name(root), [own, *third_party]),
+        'TokenBarAcknowledgements.json': json.dumps(own, ensure_ascii=False, indent=2) + '\n',
+        'THIRD_PARTY_NOTICES.txt': render(app_name(root), [*own, *third_party]),
     }, third_party
 
 
@@ -105,7 +126,7 @@ def main():
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-    print(f'Token Bar notices OK: {UPSTREAM_NAME} and {len(third_party)} third-party components; '
+    print(f'Token Bar notices OK: {UPSTREAM_NAME}, ccusage and {len(third_party)} third-party components; '
           f'{verified} SwiftPM packages compared with their checkouts')
 
 
