@@ -46,7 +46,8 @@ docs/.astro/
 # Packages/
 # Package.resolved
 
-# Token Bar fork
+# Best Dock Energy (the fork, called Token Bar during development)
+Best Dock Energy.app/
 Token Bar.app/
 
 # Signing identities must never be committed.

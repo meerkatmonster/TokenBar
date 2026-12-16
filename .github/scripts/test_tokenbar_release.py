@@ -18,7 +18,7 @@ class TokenBarReleaseTests(unittest.TestCase):
         for invalid in ("v1.0.0", "1", "01.0.0", "1.0.0-beta.1", "1.0.0\n", "1.0.0;id", "../1.0.0"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 release.version(invalid)
-        self.assertIn("TokenBar-1.0.0.dmg", release.assets("1.0.0"))
+        self.assertIn("BestDockEnergy-1.0.0.dmg", release.assets("1.0.0"))
         self.assertFalse(any("CodexBar" in name for name in release.assets("1.0.0")))
 
     def test_missing_credentials_reports_names_not_values(self):
@@ -33,7 +33,7 @@ class TokenBarReleaseTests(unittest.TestCase):
         release.credentials(env)
 
     def test_metadata_rejects_upstream_and_unconfigured_gate(self):
-        valid = {"CFBundleIdentifier": "dev.tokenbar.TokenBar", "CFBundleShortVersionString": "1.0.0",
+        valid = {"CFBundleIdentifier": "io.github.meerkatmonster.BestDockEnergy", "CFBundleShortVersionString": "1.0.0",
                  "CFBundleVersion": "123", "TokenBarFeatures": True, "LSMinimumSystemVersion": "14.0",
                  "SUEnableAutomaticChecks": False, "SUAutomaticallyUpdate": False}
         release.check_metadata(valid, "1.0.0", "123")
@@ -62,7 +62,7 @@ class TokenBarReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release.verify_inventory(root, "1.0.0", "a" * 40)
             (root / "signing.p12").unlink()
-            (root / "TokenBar-1.0.0.zip").write_text("tampered")
+            (root / "BestDockEnergy-1.0.0.zip").write_text("tampered")
             with self.assertRaises(ValueError):
                 release.verify_inventory(root, "1.0.0", "a" * 40)
             self.make_inventory(root)
@@ -99,18 +99,18 @@ class TokenBarReleaseTests(unittest.TestCase):
                     for name in release.assets("1.0.0"):
                         (destination / name).write_bytes((root / name).read_bytes())
                 if "isDraft,targetCommitish,tagName" in args:
-                    return json.dumps({"isDraft": True, "targetCommitish": "a" * 40, "tagName": "tokenbar-v1.0.0"})
+                    return json.dumps({"isDraft": True, "targetCommitish": "a" * 40, "tagName": "bde-v1.0.0"})
                 return "https://example.invalid/release"
 
             env = {"TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
-                   "GITHUB_REPOSITORY": "meerkatmonster/TokenBar"}
+                   "GITHUB_REPOSITORY": "meerkatmonster/best-dock-energy"}
             with patch.dict(os.environ, env), patch.object(release, "DIST", root), \
                     patch.object(release, "run", side_effect=fake_run):
                 release.publish()
             commands = [args[2] for args in calls if args[:2] == ("gh", "release")]
             self.assertEqual(commands, ["create", "upload", "download", "view", "edit", "view"])
             create = next(args for args in calls if args[:3] == ("gh", "release", "create"))
-            self.assertEqual(create[3], "tokenbar-v1.0.0")
+            self.assertEqual(create[3], "bde-v1.0.0")
             self.assertIn("--draft", create)
             self.assertEqual(create[create.index("--target") + 1], "a" * 40)
 
@@ -148,7 +148,7 @@ class TokenBarReleaseTests(unittest.TestCase):
                         if "--jq" in args:
                             return "b" * 40 if failure == "unpushed" or (uploads and failure == "moved") else sha
                         if uploads and failure == "late tag":
-                            return '[{"ref":"refs/tags/tokenbar-v1.0.0"}]'
+                            return '[{"ref":"refs/tags/bde-v1.0.0"}]'
                         return "[]"
                     if args[:2] == ("gh", "release"):
                         commands.append(args[2])
@@ -164,7 +164,7 @@ class TokenBarReleaseTests(unittest.TestCase):
                                 (Path(args[-1]) / "SHA256SUMS.txt").write_text("wrong")
                         if args[2] == "view":
                             return json.dumps({"isDraft": failure != "wrong draft", "targetCommitish": sha,
-                                               "tagName": "tokenbar-v1.0.0"})
+                                               "tagName": "bde-v1.0.0"})
                     return ""
 
                 with patch.dict(os.environ, {"TOKENBAR_VERSION": "1.0.0"}, clear=True), \
@@ -181,12 +181,12 @@ class TokenBarReleaseTests(unittest.TestCase):
                         self.assertEqual(commands, ["create", "upload", "download", "view", "edit", "view"])
 
     def test_publication_refuses_existing_release_or_tag(self):
-        for api_result in ('[[{"tag_name":"tokenbar-v1.0.0"}]]', '[]'):
+        for api_result in ('[[{"tag_name":"bde-v1.0.0"}]]', '[]'):
             with self.subTest(result=api_result), patch.dict(os.environ, {
                 "TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
-                "GITHUB_REPOSITORY": "meerkatmonster/TokenBar",
+                "GITHUB_REPOSITORY": "meerkatmonster/best-dock-energy",
             }), patch.object(release, "verify_inventory"), patch.object(release, "run", side_effect=[
-                api_result, '[{"ref":"refs/tags/tokenbar-v1.0.0"}]',
+                api_result, '[{"ref":"refs/tags/bde-v1.0.0"}]',
             ]) as mocked, self.assertRaises(ValueError):
                 release.publish()
             self.assertTrue(all(call.args[:2] == ("gh", "api") for call in mocked.call_args_list))
@@ -208,9 +208,9 @@ class TokenBarReleaseTests(unittest.TestCase):
 
     def test_ci_requires_successful_latest_exact_main_push(self):
         good = {"id": 1, "head_sha": "a" * 40, "event": "push", "head_branch": "main",
-                "head_repository": {"full_name": "meerkatmonster/TokenBar"},
+                "head_repository": {"full_name": "meerkatmonster/best-dock-energy"},
                 "status": "completed", "conclusion": "success"}
-        with patch.dict(os.environ, {"GITHUB_REPOSITORY": "meerkatmonster/TokenBar", "GITHUB_SHA": "a" * 40}):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": "meerkatmonster/best-dock-energy", "GITHUB_SHA": "a" * 40}):
             with patch.object(release, "run", return_value=json.dumps({"workflow_runs": [good]})):
                 release.require_ci()
             for invalid in ([], [dict(good, event="pull_request")], [dict(good, head_sha="b" * 40)],
@@ -241,11 +241,11 @@ class TokenBarReleaseTests(unittest.TestCase):
                         destination = Path(args[args.index("--dir") + 1])
                         for name in release.assets("1.0.0"):
                             (destination / name).write_bytes((root / name).read_bytes())
-                        (destination / "TokenBar-1.0.0.zip").write_text("tampered")
+                        (destination / "BestDockEnergy-1.0.0.zip").write_text("tampered")
                     return ""
 
                 with patch.dict(os.environ, {"TOKENBAR_VERSION": "1.0.0", "RELEASE_SHA": "a" * 40,
-                                             "GITHUB_REPOSITORY": "meerkatmonster/TokenBar"}), \
+                                             "GITHUB_REPOSITORY": "meerkatmonster/best-dock-energy"}), \
                         patch.object(release, "DIST", root), patch.object(release, "run", side_effect=fake_run), \
                         self.assertRaises((ValueError, release.subprocess.CalledProcessError)):
                     release.publish()

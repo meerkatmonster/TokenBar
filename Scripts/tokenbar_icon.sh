@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates Token Bar's app icon ("The Regular") and its derived images from the SVG source:
+# Regenerates Best Dock Energy's app icon ("The Regular") and its derived images from the SVG source:
 #
 #   Resources/TokenBar/AppIcon/TokenBar.svg        the source (edit this one)
 #   Resources/TokenBar/AppIcon/TokenBar-1024.png   1024 px render

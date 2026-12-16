@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate Token Bar's notices from the actual licence files.
+"""Generate Best Dock Energy's notices from the actual licence files.
 
 Writes two resources under Sources/CodexBar/Resources/TokenBar, which packaging copies with the other app resources:
 
   TokenBarAcknowledgements.json  CodexBar's own licence (from LICENSE), shown first in Settings -> About ->
                                  Acknowledgements ahead of upstream's list of dependencies
-  THIRD_PARTY_NOTICES.txt        every notice as plain text: Token Bar's copyright line, CodexBar's licence, and
+  THIRD_PARTY_NOTICES.txt        every notice as plain text: the fork's copyright line, CodexBar's licence, and
                                  each third-party component's licence and NOTICE files
 
 Third-party texts come from upstream's Acknowledgements.json, which Scripts/acknowledgements.py generates from the
@@ -27,7 +27,7 @@ OUTPUT = Path('Sources/CodexBar/Resources/TokenBar')
 UPSTREAM_NAME = 'CodexBar'
 UPSTREAM_AUTHOR = 'Peter Steinberger'
 UPSTREAM_URL = 'https://github.com/steipete/CodexBar'
-FORK_URL = 'https://github.com/meerkatmonster/TokenBar'
+FORK_URL = 'https://github.com/meerkatmonster/best-dock-energy'
 YEAR = 2026
 
 spec = importlib.util.spec_from_file_location('acknowledgements', Path(__file__).with_name('acknowledgements.py'))
@@ -60,8 +60,8 @@ def ccusage_entry(root):
         raise ValueError('ccusage licence differs from pinned source')
     # Conservative: CodexBar's README says its cost tracking was "inspired by ccusage (MIT)".
     credit = (b"CodexBar's README says it was \"Inspired by ccusage (MIT), specifically the cost usage tracking.\" "
-              b"Token Bar's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, "
-              b"so ccusage's licence is reproduced here.")
+              + f"{app_name(root)}'s cost scanner comes from CodexBar and may be derived from or inspired by "
+              "ccusage, so ccusage's licence is reproduced here.".encode())
     return upstream.entry('ccusage', ['ryoppippi'], url, 'MIT',
                           [upstream.source('Attribution', credit), upstream.source('LICENSE', data)])
 
@@ -126,7 +126,7 @@ def main():
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-    print(f'Token Bar notices OK: {UPSTREAM_NAME}, ccusage and {len(third_party)} third-party components; '
+    print(f'{app_name(ROOT)} notices OK: {UPSTREAM_NAME}, ccusage and {len(third_party)} third-party components; '
           f'{verified} SwiftPM packages compared with their checkouts')
 
 

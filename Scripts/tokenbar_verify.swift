@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-// Verification tool for Token Bar's Dock panels. Run it through Scripts/tokenbar_verify.sh.
+// Verification tool for Best Dock Energy's Dock panels. Run it through Scripts/tokenbar_verify.sh.
 //
 // The panels are borderless, non-activating windows. Accessibility lists each one as a window holding a
 // labelled button with the panel's readout as its value, but the button has no press action, and events
@@ -10,11 +10,11 @@ import ApplicationServices
 // back. They need Accessibility access for the terminal that runs them; `capture` and `click … out.png`
 // need Screen Recording access.
 //
-// The tool looks for the app by bundle identifier: dev.tokenbar.TokenBar, or TOKENBAR_BUNDLE_ID when a
+// The tool looks for the app by bundle identifier: io.github.meerkatmonster.BestDockEnergy, or TOKENBAR_BUNDLE_ID when a
 // build was packaged with another one.
 //
 //   dock                         Print where the Dock is and whether it is on screen
-//   windows                      List Token Bar's on-screen windows
+//   windows                      List Best Dock Energy's on-screen windows
 //   dialogs                      List pending system prompts (Keychain, permissions)
 //   wait-visible [seconds] [usage|widgets]
 //                                Wait until the panels (default both) are listed on screen, on a display and
@@ -34,8 +34,8 @@ import ApplicationServices
 // 64 invalid arguments.
 
 let bundleIdentifier = ProcessInfo.processInfo.environment["TOKENBAR_BUNDLE_ID"].flatMap { $0.isEmpty ? nil : $0 }
-    ?? "dev.tokenbar.TokenBar"
-let panelTitles = ["usage": "Token Bar Usage", "widgets": "Token Bar Widgets"]
+    ?? "io.github.meerkatmonster.BestDockEnergy"
+let panelTitles = ["usage": "Best Dock Energy Usage", "widgets": "Best Dock Energy Widgets"]
 /// Window layer AppKit gives pop-up menus.
 let menuLayer = 101
 let promptOwners = ["SecurityAgent", "UserNotificationCenter", "coreautha", "CoreServicesUIAgent"]
@@ -94,7 +94,7 @@ func fail(_ message: String, code: Int32) -> Never {
 
 func tokenBarPID() -> pid_t {
     guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == bundleIdentifier })
-    else { fail("Token Bar (\(bundleIdentifier)) is not running", code: 1) }
+    else { fail("Best Dock Energy (\(bundleIdentifier)) is not running", code: 1) }
     return app.processIdentifier
 }
 
@@ -234,7 +234,7 @@ func waitForNewMenus(
         Thread.sleep(forTimeInterval: min(elapsed < 0.25 ? 0.01 : 0.05, remaining))
     }
     print("menusOpened=0")
-    fail("No new Token Bar menu appeared within \(timeout)s", code: 3)
+    fail("No new Best Dock Energy menu appeared within \(timeout)s", code: 3)
 }
 
 /// Only a menu from this click may receive input. A newer menu from another action takes precedence.
@@ -244,7 +244,7 @@ func isCurrentMenu(_ menu: WindowInfo, in windows: [WindowInfo]) -> Bool {
     return topWindow(at: front.bounds.center, in: windows)?.number == front.number
 }
 
-/// Sends Escape to the clicked menu and waits until it is gone. Token Bar can rebuild an open usage menu and show it
+/// Sends Escape to the clicked menu and waits until it is gone. Best Dock Energy can rebuild an open usage menu and show it
 /// again, so the menu only counts as dismissed when no menu that was not open before the click appears in its
 /// place for a short while afterwards.
 func dismiss(_ menu: WindowInfo, existingMenus: Set<Int>) {
@@ -267,7 +267,7 @@ func dismiss(_ menu: WindowInfo, existingMenus: Set<Int>) {
         let remaining = menuWindows(in: windows).filter { $0.ownerPID == menu.ownerPID }
         let replacement = remaining.first { !existingMenus.contains($0.number) && $0.number != menu.number }
         if let replacement {
-            fail("A new Token Bar menu (window \(replacement.number)) opened after Escape", code: 7)
+            fail("A new Best Dock Energy menu (window \(replacement.number)) opened after Escape", code: 7)
         }
         if remaining.contains(where: { $0.number == menu.number }) {
             guard now < deadline else { fail("The clicked menu is still open after Escape", code: 7) }
