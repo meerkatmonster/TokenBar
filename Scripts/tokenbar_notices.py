@@ -52,6 +52,20 @@ def upstream_entry(root):
     return upstream.entry(UPSTREAM_NAME, [UPSTREAM_AUTHOR], UPSTREAM_URL, 'MIT', [upstream.source('LICENSE', data)])
 
 
+def ccusage_entry(root):
+    revision = '7c35dbcba051ef1e7e7794a2c244e3d9b5ad130d'
+    url = f'https://github.com/ryoppippi/ccusage/blob/{revision}/LICENSE'
+    data = (root / 'Resources/TokenBar/Licences/ccusage.txt').read_bytes()
+    if upstream.digest(data) != 'ffa4dd2d15c2e9f87d21367a007593002366c308d90b4a666d5bd43f57df7563':
+        raise ValueError('ccusage licence differs from pinned source')
+    # Conservative: CodexBar's README says its cost tracking was "inspired by ccusage (MIT)".
+    credit = (b"CodexBar's README says it was \"Inspired by ccusage (MIT), specifically the cost usage tracking.\" "
+              b"Token Bar's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, "
+              b"so ccusage's licence is reproduced here.")
+    return upstream.entry('ccusage', ['ryoppippi'], url, 'MIT',
+                          [upstream.source('Attribution', credit), upstream.source('LICENSE', data)])
+
+
 def verify_checkouts(entries, checkouts):
     """Compare the notices of SwiftPM packages with the licence files in their checkouts; returns the count."""
     verified = 0
@@ -90,10 +104,10 @@ def render(name, entries):
 def generate(root):
     third_party = json.loads((root / upstream.RESOURCE).read_text())
     upstream.check(root, third_party)
-    own = upstream_entry(root)
+    own = [upstream_entry(root), ccusage_entry(root)]
     return {
-        'TokenBarAcknowledgements.json': json.dumps([own], ensure_ascii=False, indent=2) + '\n',
-        'THIRD_PARTY_NOTICES.txt': render(app_name(root), [own, *third_party]),
+        'TokenBarAcknowledgements.json': json.dumps(own, ensure_ascii=False, indent=2) + '\n',
+        'THIRD_PARTY_NOTICES.txt': render(app_name(root), [*own, *third_party]),
     }, third_party
 
 
@@ -112,7 +126,7 @@ def main():
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-    print(f'Token Bar notices OK: {UPSTREAM_NAME} and {len(third_party)} third-party components; '
+    print(f'Token Bar notices OK: {UPSTREAM_NAME}, ccusage and {len(third_party)} third-party components; '
           f'{verified} SwiftPM packages compared with their checkouts')
 
 

@@ -311,8 +311,9 @@ struct SpendProviderIcon: View {
     }
 
     private func artworkScale(for icon: NSImage) -> CGFloat {
+        if TokenBarBuild.isCurrentProcess { return 1 }
         // Provider-specific by design: normalize each bundled mark's transparent padding in the shared icon slot.
-        switch self.provider {
+        return switch self.provider {
         case .cursor: 1.25
         case .codex: icon.isTemplate ? 1.24 : 1.17
         case .antigravity: icon.isTemplate ? 1.14 : 1.38

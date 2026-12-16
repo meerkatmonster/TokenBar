@@ -263,7 +263,7 @@ elif [[ "$NOTARIZE" == 0 ]]; then
   printf 'Note: Developer ID signature, not notarized; Gatekeeper on other Macs will block it until it is notarized (TOKENBAR_NOTARIZE=1).\n' >&2
 fi
 if [[ "$SKIP_BUILD" != "1" ]]; then
-  CODEXBAR_SIGNING=adhoc APP_TEAM_ID="$GROUP_PREFIX" "$ROOT/Scripts/package_app.sh" "$CONF"
+  TOKENBAR_PACKAGE=1 CODEXBAR_SIGNING=adhoc APP_TEAM_ID="$GROUP_PREFIX" "$ROOT/Scripts/package_app.sh" "$CONF"
 fi
 
 # The pause helper: built for the same architectures as the app (ARCHES, default the host's).
@@ -385,6 +385,30 @@ rm -rf "$APP/Contents/PlugIns"
 rm -f "$APP/Contents/embedded.provisionprofile"
 rm -rf "$APP/Contents/Resources/CodexBar_CodexBarWidget.bundle"
 find "$APP/Contents" -name '*Tests.bundle' -prune -exec rm -rf {} +
+
+# Strip both SwiftPM and loose copies. A reused upstream CLI still embeds the table,
+# so reject it rather than producing a partly cleaned package.
+find "$APP/Contents" \
+  \( -iname 'ProviderIcon-*.svg' -o -iname 'Brand-ProviderIcon-*' \) -delete
+python3 - "$APP/Contents" "$ROOT/Sources/CodexBar/Resources" "$ICON_SOURCE" <<'PY'
+import base64
+import sys
+from pathlib import Path
+
+contents, sources, icon = map(Path, sys.argv[1:])
+cli = (contents / "Helpers/CodexBarCLI").read_bytes()
+for path in sources.glob("ProviderIcon-*.svg"):
+    if base64.b64encode(path.read_bytes()) in cli:
+        sys.exit("ERROR: Embedded provider artwork in CodexBarCLI. Rebuild without TOKENBAR_SKIP_BUILD.")
+for path in contents.rglob("*"):
+    if path.is_symlink() or not path.is_file():
+        continue
+    if path.name == "Icon-classic.icns":
+        path.unlink()
+        path.write_bytes(icon.read_bytes())
+    if b"M17.0674 3.26367L17.0674" in path.read_bytes():
+        sys.exit(f"ERROR: Chatbox artwork remains in {path}")
+PY
 
 # Token Bar's own icon replaces upstream's, in both files the app uses.
 for icon in Icon.icns Icon-classic.icns; do

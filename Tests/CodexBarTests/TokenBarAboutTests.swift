@@ -99,7 +99,10 @@ struct TokenBarAboutTests {
         #expect(first.authors == ["Peter Steinberger"])
         #expect(first.license == "MIT")
         #expect(first.text == licence)
-        #expect(Array(notices.dropFirst()) == Acknowledgement.load())
+        let credit = try #require(notices.dropFirst().first)
+        #expect(credit.name == "ccusage")
+        #expect(credit.text.contains("Copyright (c) 2025 ryoppippi"))
+        #expect(Array(notices.dropFirst(2)) == Acknowledgement.load())
         #expect(Set(notices.map(\.name)).count == notices.count)
         for name in ["Sparkle", "KeyboardShortcuts", "SweetCookieKit", "QuickJS", "Vortex", "Commander"] {
             #expect(notices.contains { $0.name == name }, "\(name)")

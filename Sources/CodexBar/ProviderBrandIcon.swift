@@ -28,6 +28,9 @@ enum ProviderBrandIcon {
     }()
 
     static func image(for provider: UsageProvider, style: Style = .monochrome) -> NSImage? {
+        if TokenBarBuild.isCurrentProcess {
+            return TokenBarProviderIcon.image(ProviderDescriptorRegistry.descriptor(for: provider).metadata.displayName)
+        }
         if let cached = self.cache[style]?[provider] {
             return cached
         }
@@ -53,6 +56,7 @@ enum ProviderBrandIcon {
 
     /// The plugin's validated SVG as a template image, or nil when it has none or it does not decode.
     static func image(for plugin: UserProviderPlugin) -> NSImage? {
+        if TokenBarBuild.isCurrentProcess { return TokenBarProviderIcon.image(plugin.manifest.name) }
         guard let svg = plugin.manifest.icon.svg else { return nil }
         if let cached = self.pluginCache[svg] { return cached }
         guard let source = NSImage(data: Data(svg.utf8)),

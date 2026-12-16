@@ -5,6 +5,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$ROOT/.build"
 
 python3 - "$ROOT" <<'PY'
+import base64
 import hashlib
 import json
 import os
@@ -73,6 +74,17 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     # Upstream's icons, which packaging must replace.
     (resources / "Icon.icns").write_bytes(b"icns upstream icon")
     (resources / "Icon-classic.icns").write_bytes(b"icns upstream classic icon")
+    nested = resources / "CodexBar_CodexBar.bundle/Contents/Resources"
+    nested.mkdir(parents=True)
+    (nested / "Icon-classic.icns").write_bytes(b"icns upstream classic icon")
+    geometry = b"M17.0674 3.26367L17.0674"
+    chatbox = notices_source.parent.parent / "ProviderIcon-chatbox.svg"
+    shutil.copyfile(repo / "Sources/CodexBar/Resources" / chatbox.name, chatbox)
+    assert geometry in chatbox.read_bytes()
+    for folder in (resources, nested):
+        shutil.copyfile(chatbox, folder / chatbox.name)
+        (folder / "Brand-ProviderIcon-codex.png").write_bytes(b"codex png")
+        (folder / "Brand-ProviderIcon-muse.svg").write_bytes(b"brand svg")
     original_info = {
         "CFBundlePackageType": "APPL",
         "CFBundleExecutable": "CodexBar",
@@ -399,6 +411,15 @@ else:
     run("Expected a Mach-O EXECUTE")
     pause_helper.write_text("test Mach-O marker")
     verify_previous_output()
+    cli = contents / "Helpers/CodexBarCLI"
+    original_cli = cli.read_bytes()
+    cli.write_bytes(bytes.fromhex("cffaedfe") + base64.b64encode(chatbox.read_bytes()))
+    run("Embedded provider artwork")
+    cli.write_bytes(original_cli)
+    (nested / "renamed.dat").write_bytes(geometry)
+    run("Chatbox artwork remains")
+    (nested / "renamed.dat").unlink()
+    verify_previous_output()
     strings.write_bytes(plistlib.dumps({"key": 1}))
     run("Invalid localization table")
     strings.write_text(original_strings)
@@ -545,6 +566,13 @@ else:
             assert line.endswith("/" + suffix), (line, suffix)
 
     def assert_icons():
+        assert not list(output.rglob("ProviderIcon-*.svg"))
+        assert not list(output.rglob("Brand-ProviderIcon-*"))
+        for path in output.rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                assert geometry not in path.read_bytes(), path
+                assert base64.b64encode(chatbox.read_bytes()) not in path.read_bytes(), path
+        assert (output / nested.relative_to(source) / "Icon-classic.icns").read_bytes() == icon_source.read_bytes()
         for icon in ("Icon.icns", "Icon-classic.icns"):
             assert (output / "Contents/Resources" / icon).read_bytes() == icon_source.read_bytes()
 
