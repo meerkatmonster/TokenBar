@@ -1,0 +1,87 @@
+# Token Bar privacy statement
+
+Last updated: 16 December 2026. Applies to Token Bar 1.0.0 and later builds downloaded from
+[this repository's Releases](https://github.com/meerkatmonster/TokenBar/releases).
+
+Token Bar is a free, open-source Mac app. This statement says, in plain language, what it reads, where it connects
+and what it keeps. Its [source code](https://github.com/meerkatmonster/TokenBar) is the final word.
+
+## The short version
+
+- **The developer collects nothing.** Token Bar has no analytics, tracking, advertising, crash reporting or account
+  of its own, does not check for updates, and has no server. Nothing you do in it reaches the developer.
+- To show your usage, Token Bar connects **directly from your Mac to the AI services you use**, with your own
+  sign-in. Those services see those requests under their own privacy policies.
+- Everything else it reads or records **stays on your Mac**.
+
+## Where Token Bar connects, and when
+
+| Service | When | What is sent |
+| --- | --- | --- |
+| **The AI providers you turn on** (for example Anthropic, OpenAI, Google, GitHub, Cursor) | Each time it refreshes your usage, for each provider turned on | Your sign-in for that provider (token, cookie or API key) and a request for your usage. Your IP address is visible to the provider, as with any connection. |
+| **Their public status pages** (for example `status.openai.com`, `status.claude.com`, Google's status feed) | Regularly, for each provider turned on, unless you turn off status checks in Settings → General | A plain request with no account data; the page sees your IP address. |
+| **open.er-api.com** (exchange rates) | Only if you choose a currency other than US dollars or Auto; at most once a day | A plain request with no account data. |
+| **models.dev** (public model price list) | Only with cost tracking turned on, when a price is missing | A plain request with no account data. |
+| **GitHub** | Only when you click a link (About, Help, an error message) | Opens in your browser. |
+
+**Which providers are turned on.** At first launch Token Bar turns on Codex, and also Claude, Gemini or
+Antigravity if it finds their app or command-line tool on your Mac (Gemini only when it is signed in). Every other
+provider stays off until you turn it on in Settings → Providers. You can turn any of them off there.
+
+**Your own tools.** For Claude and Codex, Token Bar by default runs your own `claude` and `codex` commands and reads
+what they print; those tools then talk to Anthropic and OpenAI themselves, under their own terms and privacy
+policies.
+
+**Optional sign-in sources.** If you choose a source that reads a saved sign-in (Claude Code's or Codex's) or your
+browser's cookies, Token Bar reads that sign-in on your Mac and sends it only to the provider it belongs to. macOS
+asks you before Token Bar can read a Keychain item.
+
+The providers' own privacy policies apply to what they receive, for example
+[Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/),
+[Google](https://policies.google.com/privacy) and [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+## What Token Bar reads on your Mac
+
+It reads these only to show them to you, and does not send them anywhere unless the table above says so:
+
+- **Provider sign-in data you have enabled**: the output of `claude` and `codex`; and, only for sources you choose,
+  Claude Code's Keychain item, Codex's `~/.codex/auth.json`, the Gemini CLI's and Antigravity's sign-in files, and
+  browser cookies for the provider's website.
+- **Local usage logs** written by Claude Code, Codex and similar tools, to estimate token costs when cost tracking is
+  on.
+- **Your calendar**, only if you allow Calendar access for the Calendar widget, and only while the widget is shown:
+  the titles and times of today's and tomorrow's events, and whether you declined them.
+- **The Dock's position and size**, through Accessibility, to place the panels.
+- **Orca's local agent list**, if Orca is installed: each agent's state and times, and workspace and project names
+  and folders. Token Bar uses Orca's local access token to read it. It never reads your prompts, replies or tool
+  output.
+- **The list of running processes**, their CPU and memory use, and (for Pause All Agents) which processes belong to
+  Orca's agents.
+- **System sensors**: CPU, memory, battery, network counters and, only if you turn it on, CPU temperature.
+
+## What Token Bar keeps on your Mac
+
+| What | Where |
+| --- | --- |
+| Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist` |
+| Memory and swap history, temperature history, agent peaks, the pause journal | `~/Library/Application Support/Token Bar/` |
+| Diagnostic logs | `~/Library/Logs/Token Bar/` and the macOS unified log |
+| Shared with CodexBar: provider settings, usage history, cost caches | `~/.config/codexbar/`, `~/Library/Application Support/CodexBar/`, `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/` |
+| Saved cookies, tokens and API keys you entered | Your login Keychain (items `com.steipete.codexbar.cache` and `com.steipete.CodexBar`) |
+
+None of this is uploaded. iCloud sync, which CodexBar offers, does not work in Token Bar builds.
+
+## Your choices
+
+- Turn providers, status checks, cost tracking and widgets on or off in Settings.
+- Refuse or withdraw Accessibility, Calendar, Notifications or Automation in System Settings → Privacy & Security.
+- Delete everything by following [Uninstall](.github/README.md#uninstall) in the README.
+
+## Children
+
+Token Bar is a developer tool and is not directed at children.
+
+## Changes and contact
+
+Changes to this statement are made in this file, so its history shows every change. Questions: open an issue in
+[GitHub Issues](https://github.com/meerkatmonster/TokenBar/issues). Security problems: see [SECURITY.md](SECURITY.md).

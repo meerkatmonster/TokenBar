@@ -4,8 +4,9 @@
 > **Based on CodexBar by Peter Steinberger (MIT).** It keeps what CodexBar does and adds two floating panels beside
 > the macOS Dock: a large session and weekly usage panel, and an optional strip of system widgets (CPU, memory,
 > temperature, calendar and more).
-> Start with [docs/token-bar.md](docs/token-bar.md) for what the fork adds and how to build it. There is no public
-> download: build it from source on your own Mac. Everything below this note is CodexBar's own README, and its
+> Start with [docs/token-bar.md](docs/token-bar.md) for what the fork adds and how to build it. Downloads,
+> permissions and uninstalling: [.github/README.md](https://github.com/meerkatmonster/TokenBar/blob/main/.github/README.md); privacy: [PRIVACY.md](https://github.com/meerkatmonster/TokenBar/blob/main/PRIVACY.md).
+> Everything below this note is CodexBar's own README, and its
 > install links point to upstream CodexBar, not to this fork. Only `Scripts/package_tokenbar.sh` builds Token Bar;
 > upstream's build scripts in this repository produce a plain CodexBar.
 >
