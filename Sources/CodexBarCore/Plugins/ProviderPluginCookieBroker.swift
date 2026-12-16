@@ -269,8 +269,8 @@ final class ProviderPluginCookieBroker: @unchecked Sendable {
                 .sorted { $0.profileDenied && !$1.profileDenied }
                 .map { failure in
                     if failure.browser == .safari {
-                        return "Safari cookies need Full Disk Access for CodexBar in System Settings → "
-                            + "Privacy & Security → Full Disk Access, then refresh."
+                        return "Safari cookies need Full Disk Access for \(TokenBarBuild.appName) in "
+                            + "System Settings → Privacy & Security → Full Disk Access, then refresh."
                     }
                     if failure.profileDenied {
                         return "Cannot read \(failure.browser.displayName)'s profile. In System Settings → "

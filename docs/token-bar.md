@@ -271,6 +271,14 @@ Hooks in upstream files, to re-check after every upstream merge:
   provider or plugin artwork. `TokenBarProviderIcon.swift` draws rounded template initials for the Dock, menu,
   Settings and Usage & Spend. `SpendDashboardProviderBreakdown.swift` skips logo-specific zoom for these images.
   The app and CLI share `Sources/CodexBarCore/TokenBar/TokenBarMonogram.swift`.
+- Messages that send the user to System Settings → Full Disk Access name the app with `TokenBarBuild.appName`
+  (Core; the enclosing app's display name in a fork build, "CodexBar" otherwise) instead of a literal "CodexBar":
+  `Plugins/ProviderBrowserProfile.swift` (two), `Plugins/ProviderPluginCookieBroker.swift`,
+  `Providers/Alibaba/AlibabaCodingPlanSettingsReader.swift`, `Providers/Cursor/CursorStatusProbe.swift`
+  (`safariFullDiskAccessHint`, now computed), `Providers/Ollama/OllamaUsageFetcher.swift`, and
+  `OpenAIWeb/OpenAIDashboardBrowserCookieImporter.swift` (`fullDiskAccessTarget` names the real bundle). The menu
+  bar visibility alert (`MenuBarVisibilityWatcher.swift`) already goes through `L()`, so the packaging's rename of the
+  string tables covers it. Provider subtitles about "the CodexBar config file" stay: that file is CodexBar's.
 - `Sources/CodexBar/CodexbarApp.swift`: one line at the top of `CodexBarEntryPoint.main()` that hands a process
   started as the Dock reader helper (`--tokenbar-dock-reader`) to `TokenBarDockReaderHelper` and exits when it is
   done; one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
@@ -751,7 +759,8 @@ Upstream workflow hooks in `.github/workflows/release.yml` guard validation, ava
 a release event dispatches any workflow here. There is no Best Dock Energy appcast, Homebrew or npm publication.
 
 The separate `tokenbar-release.yml` is manual and restricted to fork main. It requires signing secrets and an
-ephemeral Xcode 27 runner and checks for successful push CI on the exact commit before publishing. Leave it
+ephemeral Xcode 27 runner and checks for successful push CI on the exact commit before publishing. It uses the same
+committed `docs/release-notes/<version>.md` as the release body (its preflight fails without it). Leave it
 unconfigured for local releases. The local command does not require an Actions run.
 
 ### Version and build number

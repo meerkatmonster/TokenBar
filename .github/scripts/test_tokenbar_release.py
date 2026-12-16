@@ -114,6 +114,44 @@ class TokenBarReleaseTests(unittest.TestCase):
             self.assertIn("--draft", create)
             self.assertEqual(create[create.index("--target") + 1], "a" * 40)
 
+    def test_ci_payload_uses_the_committed_release_notes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stage = root / "stage"
+            stage.mkdir()
+            notes = root / "docs/release-notes/1.0.0.md"
+            notes.parent.mkdir(parents=True)
+            notes.write_text("# Reviewed notes\n\nProvided as is.\n")
+            notices = root / "Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"
+            notices.parent.mkdir(parents=True)
+            notices.write_text("notices")
+            for name in release.assets("1.0.0")[:2]:
+                (stage / name).write_text(name)
+            tracked = []
+
+            def fake_run(*args):
+                if args[:2] == ("git", "ls-files"):
+                    tracked.append(args[-1])
+                    return args[-1]
+                if args[0] == "git":
+                    return "a" * 40
+                if args[0] in ("ditto", "hdiutil") and args[1] != "detach":
+                    folder = Path(args[-1] if args[0] == "ditto" else args[-2])
+                    folder.mkdir()
+                    (folder / "THIRD_PARTY_NOTICES.txt").write_bytes(notices.read_bytes())
+                    (folder / "Applications").symlink_to("/Applications")
+                return ""
+
+            with patch.dict(os.environ, {"TOKENBAR_VERSION": "1.0.0"}, clear=True), \
+                    patch.object(release, "ROOT", root), patch.object(release, "verify_app"), \
+                    patch.object(release, "run", side_effect=fake_run):
+                release.payload(stage)
+                self.assertEqual((stage / "RELEASE-NOTES.md").read_bytes(), notes.read_bytes())
+                self.assertEqual(tracked, [str(notes)])
+                notes.unlink()
+                with self.assertRaises(ValueError):
+                    release.release_notes("1.0.0")
+
     def test_local_release_verifies_notes_downloads_and_main_before_promotion(self):
         sha = "a" * 40
         for failure in (None, "unpushed", "moved", "wrong draft", "late tag", "dirty", "tamper"):

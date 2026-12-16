@@ -571,8 +571,9 @@ public enum CursorStatusProbeError: LocalizedError, Sendable {
     case appSessionExpired
     case costRequestForbidden
 
-    static let safariFullDiskAccessHint =
-        "If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security."
+    static var safariFullDiskAccessHint: String {
+        "If you use Safari, grant \(TokenBarBuild.appName) Full Disk Access in System Settings ▸ Privacy & Security."
+    }
 
     public var errorDescription: String? {
         switch self {

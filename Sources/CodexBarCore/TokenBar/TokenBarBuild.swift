@@ -41,15 +41,49 @@ public enum TokenBarBuild {
         default: break
         }
         if (infoDictionary?[self.infoKey] as? Bool) == true { return true }
-        guard let executableURL else { return false }
+        guard let app = self.enclosingApp(of: executableURL) else { return false }
+        return (appInfoDictionary(app)?[self.infoKey] as? Bool) == true
+    }
+
+    /// The `.app` whose `Contents/MacOS` or `Contents/Helpers` holds the symlink-resolved executable.
+    static func enclosingApp(of executableURL: URL?) -> URL? {
+        guard let executableURL else { return nil }
         let directory = executableURL.standardizedFileURL.resolvingSymlinksInPath().deletingLastPathComponent()
         let contents = directory.deletingLastPathComponent()
         let app = contents.deletingLastPathComponent()
         guard ["MacOS", "Helpers"].contains(directory.lastPathComponent),
               contents.lastPathComponent == "Contents",
               app.pathExtension == "app"
-        else { return false }
-        return (appInfoDictionary(app)?[self.infoKey] as? Bool) == true
+        else { return nil }
+        return app
+    }
+
+    // MARK: - The name System Settings shows
+
+    public static let upstreamName = "CodexBar"
+
+    /// The name System Settings lists this app under (Full Disk Access, Menu Bar), for messages that send the user
+    /// there: the enclosing app's display name in a Best Dock Energy build, "CodexBar" in any other build. Core
+    /// cannot reach the app target's `AppBrand`, so it reads the same Info.plist keys.
+    public static var appName: String {
+        self.appName(isTokenBar: self.isCurrentProcess)
+    }
+
+    public static func appName(
+        isTokenBar: Bool,
+        executableURL: URL? = Bundle.main.executableURL,
+        appInfoDictionary: (URL) -> [String: Any]? = { Bundle(url: $0)?.infoDictionary }) -> String
+    {
+        guard isTokenBar,
+              let app = self.enclosingApp(of: executableURL),
+              let info = appInfoDictionary(app)
+        else { return self.upstreamName }
+        for key in ["CFBundleDisplayName", "CFBundleName"] {
+            if let name = (info[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                return name
+            }
+        }
+        return self.upstreamName
     }
 
     #if DEBUG

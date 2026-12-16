@@ -257,7 +257,10 @@ public struct OpenAIDashboardBrowserCookieImporter {
             return "\(processName) (\(executablePath))"
         }
         let appPath = executablePath[..<appSuffix.upperBound].dropLast()
-        return "CodexBar.app (\(appPath))"
+        // Best Dock Energy: name the bundle System Settings lists, not upstream's.
+        let appName = TokenBarBuild.isCurrentProcess
+            ? URL(fileURLWithPath: String(appPath)).lastPathComponent : "CodexBar.app"
+        return "\(appName) (\(appPath))"
     }
 
     nonisolated static func browserCookieLoadTimeoutError(

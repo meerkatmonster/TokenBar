@@ -64,8 +64,18 @@ def credentials(env):
         raise ValueError("TOKENBAR_SIGNING_IDENTITY must name a Developer ID Application certificate")
 
 
+def release_notes(value):
+    """The reviewed notes committed as docs/release-notes/<version>.md, used by both publication paths."""
+    notes = ROOT / "docs/release-notes" / f"{version(value)}.md"
+    run("git", "ls-files", "--error-unmatch", str(notes))
+    if notes.is_symlink() or not notes.is_file() or not notes.read_text().strip():
+        raise ValueError(f"Expected nonempty release notes at docs/release-notes/{value}.md")
+    return notes.read_bytes()
+
+
 def source():
     value = version(os.environ["TOKENBAR_VERSION"])
+    release_notes(value)
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError(f"Dispatch {APP_NAME} releases from main only")
     sha = run("git", "rev-parse", "HEAD")
@@ -163,25 +173,8 @@ def payload(output=DIST, notes=None):
             run("hdiutil", "detach", str(mount))
     shutil.copyfile(notices, output / "THIRD_PARTY_NOTICES.txt")
     (output / "SOURCE.json").write_text(json.dumps({"sha": sha, "version": value, "build": build}, indent=2) + "\n")
-    (output / "RELEASE-NOTES.md").write_text(
-        f"# {APP_NAME} {value}\n\n"
-        f"{APP_NAME} is a fork of CodexBar with usage panels and optional system widgets beside the macOS Dock.\n\n"
-        "## Install\n\n"
-        "- Requires macOS 14 or later. Supports Apple silicon and Intel Macs.\n"
-        f"- Download **{FILE_NAME}-{value}.dmg**, open it, and drag **{APP_NAME}** into **Applications**.\n"
-        f"- Open {APP_NAME} and grant Accessibility so the panels can follow the Dock.\n"
-        "- Calendar access is optional. Enable it from the Calendar widget's menu.\n"
-        "- Use your own provider accounts. The default Claude/Codex sources require their CLI installed and signed in.\n"
-        f"- {APP_NAME} appears in the menu bar and beside the Dock, without its own Dock icon.\n\n"
-        "## Updates and attribution\n\n"
-        f"Updates are manual: quit {APP_NAME} and replace the app in Applications with a newer download.\n"
-        "Developer ID signed and notarized by Apple. See SHA256SUMS.txt to verify the downloads.\n"
-        "Based on CodexBar by Peter Steinberger (MIT). See THIRD_PARTY_NOTICES.txt.\n"
-        "Not affiliated with or supported by CodexBar or the providers it displays.\n\n"
-        f"Source commit: `{sha}`. Build: `{build}`.\n"
-    )
-    if notes is not None:
-        (output / "RELEASE-NOTES.md").write_bytes(notes)
+    # The same reviewed notes as a local release: CI publication reads them from the release commit too.
+    (output / "RELEASE-NOTES.md").write_bytes(release_notes(value) if notes is None else notes)
     names = assets(value)
     if {entry.name for entry in output.iterdir()} != set(names) - {"SHA256SUMS.txt"}:
         raise ValueError("Unexpected files in release payload")
@@ -223,10 +216,7 @@ def local_publish():
     value = version(os.environ["TOKENBAR_VERSION"])
     sha = run("git", "rev-parse", "HEAD")
     require_main(sha)
-    notes = ROOT / "docs/release-notes" / f"{value}.md"
-    run("git", "ls-files", "--error-unmatch", str(notes))
-    if notes.is_symlink() or not notes.is_file() or not notes.read_text().strip():
-        raise ValueError("Expected nonempty release notes")
+    notes = release_notes(value)
     with tempfile.TemporaryDirectory() as temporary:
         stage = Path(temporary)
         for name in assets(value)[:2]:
@@ -234,7 +224,7 @@ def local_publish():
             if DIST.is_symlink() or path.is_symlink() or not path.is_file():
                 raise ValueError("Expected ordinary local downloads")
             shutil.copyfile(path, stage / name)
-        payload(stage, notes.read_bytes())
+        payload(stage, notes)
         publish_verified(stage, value, sha, local=True)
 
 
