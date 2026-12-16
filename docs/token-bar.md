@@ -1,14 +1,16 @@
 ---
-summary: "Token Bar: the fork's Dock panels, how to build, test, package and verify them."
+summary: "Best Dock Energy: the fork's Dock panels, how to build, test, package and verify them."
 read_when:
   - Working on the Dock panels, widgets, capacity advice, or temperature history
-  - Packaging or installing Token Bar
+  - Packaging or installing Best Dock Energy
   - Merging upstream CodexBar into the fork
 ---
 
-# Token Bar
+# Best Dock Energy
 
-Token Bar is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keeps everything CodexBar does and adds
+The fork was called Token Bar during development; see "The name, and what keeps the old one" below.
+
+Best Dock Energy is a fork of [CodexBar](https://github.com/steipete/CodexBar). It keeps everything CodexBar does and adds
 two floating panels beside the macOS Dock:
 
 - **Usage panel** (after the Dock by default): each provider's shorter quota window on the left and its longer
@@ -80,8 +82,8 @@ the glass measures L ≈ 0.11–0.14 and white text keeps 4.5:1, secondary text 
 mid-grey (L ≈ 0.29) and white text fell to about 2.7:1. Over a dark wallpaper it changes little.
 
 **Right-click menus** hold only what a right-click is for, in the app's language. The usage panel's has Refresh
-Now, Width, Side, the Orca agents items, Dock Settings… and Quit Token Bar. The widget strip's has Widgets, Hide
-Widgets, Dock Settings… and Quit Token Bar, plus Resume All Agents while a pause may hold agents. Pause All
+Now, Width, Side, the Orca agents items, Dock Settings… and Quit Best Dock Energy. The widget strip's has Widgets, Hide
+Widgets, Dock Settings… and Quit Best Dock Energy, plus Resume All Agents while a pause may hold agents. Pause All
 Agents… is disabled while Orca is not running or cannot be read, as in the Agents menu; Resume All Agents never
 is. Size, style,
 crowding and full-screen behaviour are in **Settings → Dock** only, which is ordered: usage panel, Orca agents,
@@ -99,23 +101,23 @@ These features run only in a bundle `Scripts/package_tokenbar.sh` produced: it m
 `TokenBarFeatures` in Info.plist. Any other build of this source, such as upstream's `package_app.sh`,
 `compile_and_run.sh` or a bare `swift run CodexBar`, behaves like CodexBar: no panels, no Settings → Dock, no
 capacity recording, and no Calendar or Accessibility requests. For one launch of a development build, set
-`TOKENBAR_FEATURES=1` in its environment (or `0` to switch them off in a packaged Token Bar).
+`TOKENBAR_FEATURES=1` in its environment (or `0` to switch them off in a packaged Best Dock Energy).
 
 ## Credential and sensor defaults
 
-Token Bar is meant to be safe to give to other people, so out of the box it does not read another app's sign-in or
+Best Dock Energy is meant to be safe to give to other people, so out of the box it does not read another app's sign-in or
 use an undocumented macOS interface. Everything upstream CodexBar can do is still there as a choice. These rules
-apply to Token Bar builds only (`TokenBarCredentialPolicy`, which asks `TokenBarBuild`: the `TokenBarFeatures`
+apply to Best Dock Energy builds only (`TokenBarCredentialPolicy`, which asks `TokenBarBuild`: the `TokenBarFeatures`
 marker or `TOKENBAR_FEATURES`, for the app and for the `CodexBarCLI` helper inside it).
 
 **Why Claude.** Anthropic's [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance) says
 developers "may not collect, store, or intermediate Claude.ai credentials or session tokens", while a user signing
-in to the unmodified Claude Code binary is fine. Running that binary is the route that keeps Token Bar out of the
+in to the unmodified Claude Code binary is fine. Running that binary is the route that keeps Best Dock Energy out of the
 credential. **Why OpenAI.** OpenAI's terms restrict automated extraction in less specific words, which may cover
 reusing Codex's saved sign-in or ChatGPT cookies against its web endpoints, and the local `codex` command does the
 job without either.
 
-| | Token Bar's default | Still available |
+| | Best Dock Energy's default | Still available |
 | --- | --- | --- |
 | Claude usage source | **CLI**: runs your `claude` and reads `/usage` | OAuth API, Web API (cookies) and Auto, picked in Settings → Providers → Claude, with a warning; an Admin API key |
 | Claude token renewal | Never, with any source | Not available: run `claude` once, which renews its own token |
@@ -124,32 +126,32 @@ job without either.
 
 - **Who gets the new source.** Only a provider nobody has configured: `~/.config/codexbar/config.json` has no entry
   for it (a fresh install has no file at all), and no old `claudeUsageDataSource` or `codexUsageDataSource` is saved
-  in Token Bar's defaults. Its new entry is written with `"source": "cli"`. An entry that already exists is left as it
+  in Best Dock Energy's defaults. Its new entry is written with `"source": "cli"`. An entry that already exists is left as it
   is, with or without a source, so an earlier install keeps Auto. CodexBar reads the same file: if it was run first,
-  Token Bar finds its entries and keeps Auto; if it is installed after Token Bar, it starts with CLI too.
-- **Cookies.** Upstream turns OpenAI web extras on when it finds an existing config without a choice. Token Bar does
+  Best Dock Energy finds its entries and keeps Auto; if it is installed after Best Dock Energy, it starts with CLI too.
+- **Cookies.** Upstream turns OpenAI web extras on when it finds an existing config without a choice. Best Dock Energy does
   not take that as consent, and leaves such a config unwritten. A saved preference is kept.
 - **The Claude CLI source reads no cookie it imported.** Upstream adds prepaid-balance and web details to CLI results
-  from a browser session cached earlier (a cache CodexBar shares). Token Bar does that only with a cookie header you
+  from a browser session cached earlier (a cache CodexBar shares). Best Dock Energy does that only with a cookie header you
   pasted yourself.
 - **The Codex CLI source reads no token for extras.** Upstream fetches reset credits with Codex's saved token after
-  any source; Token Bar skips that with the CLI source, so Limit Reset Credits can be missing until you pick OAuth
+  any source; Best Dock Energy skips that with the CLI source, so Limit Reset Credits can be missing until you pick OAuth
   API or Auto. With an added account that spans several workspaces, the CLI shows the workspace its sign-in selected.
 - **No token renewal.** With OAuth or Auto, an expired token is neither renewed at Anthropic's token endpoint with
   Claude Code's client ID nor by starting `claude` just to renew it. A manual refresh falls back to `claude`'s own
-  `/usage`, Auto moves to its next source, and otherwise Token Bar says "Run claude once to renew it".
+  `/usage`, Auto moves to its next source, and otherwise Best Dock Energy says "Run claude once to renew it".
 - **A missing command is not an error.** With the CLI source and no `claude` (or `codex`) installed, the menu says
   "Install Claude Code to see usage" and Settings says where to get it.
 
-What this does not change: with the CLI source Token Bar still reads local, non-secret facts (the account ID in
+What this does not change: with the CLI source Best Dock Energy still reads local, non-secret facts (the account ID in
 Claude's config file, the modification time of its credentials file, Codex's account email and plan from
-`~/.codex/auth.json`) and local session logs for cost estimates. Adding a Codex account in Token Bar still asks
+`~/.codex/auth.json`) and local session logs for cost estimates. Adding a Codex account in Best Dock Energy still asks
 ChatGPT for that account's workspaces. Token accounts, claude-swap and other providers behave as upstream; they are
 set up by hand. The Codex OAuth source, when chosen, still renews Codex's token at `auth.openai.com`; the public
 README and `PRIVACY.md` say so.
 
 **First-launch detection.** Upstream turns on Codex, Claude, Gemini and Antigravity when it finds their tools
-(`ProviderDetectionPolicy`). In Token Bar builds `TokenBarCredentialPolicy.enablementAfterDetection` decides what it
+(`ProviderDetectionPolicy`). In Best Dock Energy builds `TokenBarCredentialPolicy.enablementAfterDetection` decides what it
 writes:
 
 - **Gemini and Antigravity are never turned on by it** (`providersNotEnabledByDetection`): every source they have
@@ -168,8 +170,60 @@ fresh install starts with it off; **Settings → Dock → Temperature → Show C
 macOS interface)** turns it on (the temperature widget's checkbox is the same switch). While it is off nothing loads
 or calls the sensor interface, the widget menu's full reading included. The same rule as for the sources applies: off
 only for an install that never chose, that is, no saved widget lists and no sign of an earlier launch. An install from
-before this keeps it on if it had it on. Token Bar writes down the widgets an install starts with at its first launch,
+before this keeps it on if it had it on. Best Dock Energy writes down the widgets an install starts with at its first launch,
 and counts one that has already recorded asking for Accessibility as older.
+
+## The name, and what keeps the old one
+
+The public name is **Best Dock Energy** (file-safe form `BestDockEnergy`, as in `BestDockEnergy-1.0.0.dmg`), bundle
+identifier `io.github.meerkatmonster.BestDockEnergy` (pause helper `….pause-helper`), repository
+`meerkatmonster/best-dock-energy`, release tags `bde-v<version>`. "BDE" is never the product, bundle or window name.
+The name and identifiers are set in two places: `APP_NAME` and the default `BUNDLE_ID` in
+`Scripts/package_tokenbar.sh`, and `TokenBarProduct` in `Sources/TokenBarPauseKit/TokenBarProduct.swift` (the
+Application Support and Logs folder name, the `Logger` subsystem and queue labels, and the identifiers the rename
+migration reads). `.github/scripts/tokenbar-release.py`, `Scripts/tokenbar_verify.swift`, `Scripts/tokenbar_notices.py`
+(which reads `APP_NAME`), `ProjectLinks` and the string tables repeat them.
+
+**What keeps the development name, on purpose.** Users never see these, and renaming them would only add churn when
+merging upstream: the modules `TokenBarDock`, `TokenBarPauseKit` and `TokenBarPauseHelper` (also the helper binary's
+name in `Contents/Helpers`), every `TokenBar*` type and test suite, `Sources/CodexBar/TokenBar` and
+`Resources/TokenBar`, the `TokenBarFeatures` Info.plist key, `TOKENBAR_*` environment, packaging and CI variable
+and secret names, `--tokenbar-clean-relaunch`, the `tokenBar…` defaults keys, the script and workflow file names
+(`package_tokenbar.sh`, `tokenbar-release.yml`, …), the icon file names, this document's file name, the
+`tokenbar_*` string-table keys, the local signing identity default `Token Bar Dev`, the teamless app-group prefix
+`TOKENBAR01`, and the app group itself. Upstream identifiers (`com.steipete.*`, `CodexBarCLI`, the executable
+`CodexBar`, the Keychain service) stay too. The CLI is left as upstream ships it; fork builds do not offer to install it.
+
+**The one-time migration** (`ProductRenameMigration`, run from `main()` before anything reads a setting, only in a
+bundle whose identifier is exactly `io.github.meerkatmonster.BestDockEnergy`):
+
+- **Settings.** When the new defaults domain holds none of the app's own keys and `dev.tokenbar.TokenBar` has some,
+  the app's own keys are copied (not `NSWindow…`, `NSStatusItem…` or other `NS…`, `Apple…`, `com.apple.…`, Sparkle's
+  `SU…` or similar system keys). The old domain is never changed or deleted. The decision is final and recorded in
+  `productRenameSettingsMigrated`.
+- **Application Support.** `~/Library/Application Support/Token Bar` is renamed (atomically, never over an existing
+  folder) to `~/Library/Application Support/Best Dock Energy` only when the new folder does not exist, the old one is a
+  real folder owned by you (not a symbolic link), and no `paused.json` journal is in it: agents paused by the old
+  build must be resumed by it first. The folder is then narrowed to 0700 and its files to 0600. A refusal because of a
+  journal, or a failed rename, is tried again at the next launch; anything else is final and recorded in
+  `productRenameSupportFolderMigrated`. If the new app ran once while the old folder was blocked, it has already made
+  its own folder and the old one is left alone: quit the app, move the files across yourself, and reopen it.
+- Not migrated: privacy permissions (Accessibility, Calendar, Automation, Notifications), launch at login, and
+  Keychain items the old app created. macOS treats the new identifier as a new app; see "The switch from Token Bar"
+  below. The old click-trace log in `~/Library/Logs/Token Bar` is left behind.
+
+### The switch from Token Bar
+
+On a Mac that ran the development build (`/Applications/Token Bar.app`, `dev.tokenbar.TokenBar`):
+
+1. In Token Bar, resume any paused agents, turn launch at login off, and quit it.
+2. Install `Best Dock Energy.app` in `/Applications` and open it (from an agent shell, cleanly: see `AGENTS.md`).
+   Settings and history arrive on this first launch; `log show --last 10m --predicate 'subsystem ==
+   "io.github.meerkatmonster.BestDockEnergy" AND category == "rename"'` says what the migration did.
+3. Grant Accessibility (and Calendar, when the widget asks) again, and turn launch at login back on.
+4. Delete `/Applications/Token Bar.app`, then `tccutil reset Accessibility dev.tokenbar.TokenBar` and
+   `tccutil reset Calendar dev.tokenbar.TokenBar`. After a week, optionally `defaults delete dev.tokenbar.TokenBar`
+   and remove `~/Library/Logs/Token Bar`.
 
 ## Where the code lives
 
@@ -182,13 +236,13 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Sources/TokenBarPauseKit`, `Sources/TokenBarPauseHelper` | Pause All Agents: the pause journal, kernel process lookup and resume logic (Foundation and Darwin only), and the crash helper embedded in `Contents/Helpers`. See "Pause All Agents" below. |
 | `Sources/TokenBarDockDemo` | Runs the panels with sample usage data, for checking layout without the full app. |
 | `Sources/CodexBar/TokenBar` | The app-side glue: coordinator, shared settings object, Settings pane, app name, feature gate, usage-menu lookup, `TokenBarAgentsController` (Orca agents and Pause All Agents), and `TokenBarCleanLaunch` (relaunches a copy an agent started; see "Things that will surprise you"). |
-| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. `TokenBarBuild` and `TokenBarCredentialPolicy`: whether this is a Token Bar build (the `TokenBarFeatures` gate, including bundled helpers), and its credential defaults. `ProjectLinks.swift`: the web addresses the app shows. |
-| `Sources/CodexBar/TokenBar/TokenBarAbout.swift` | Settings → About's links and footer, the notices it lists, and what a Token Bar build does where upstream points at CodexBar. See "About, notices and upstream pointers". |
+| `Sources/CodexBarCore/TokenBar` | `AgentSessionEnvironment`: which environment variables an Orca or Claude Code agent session sets. `TokenBarBuild` and `TokenBarCredentialPolicy`: whether this is a Best Dock Energy build (the `TokenBarFeatures` gate, including bundled helpers), and its credential defaults. `ProjectLinks.swift`: the web addresses the app shows. |
+| `Sources/CodexBar/TokenBar/TokenBarAbout.swift` | Settings → About's links and footer, the notices it lists, and what a Best Dock Energy build does where upstream points at CodexBar. See "About, notices and upstream pointers". |
 | `Sources/CodexBar/Resources/TokenBar`, `Scripts/tokenbar_notices.py` | CodexBar's licence for Acknowledgements and the plain-text notices, and the script that writes both. |
 | `Sources/CodexBar/TokenBar/TokenBarCredentialNotices.swift` | The warnings beside sources that read a sign-in, and the "install Claude Code" notice. |
-| `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Token Bar (see "Things that will surprise you"). |
+| `Sources/TokenBarDock/DockGeometry.swift`, `DockGeometryMonitor.swift`, `DockBarReader.swift` | Reading the Dock: Accessibility reads and why they fail, the shared monitor and its triggers, frame plausibility and resting thickness, and the helper process that reads the Dock when the Dock refuses Best Dock Energy (see "Things that will surprise you"). |
 | `Sources/CodexBar/TokenBar/TokenBarDockReaderHelper.swift` | Runs this executable as the Dock reader helper when started with `--tokenbar-dock-reader`, and names it as the helper the panels may start. |
-| `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Token Bar is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
+| `Sources/TokenBarDock/DockAccessibilityMonitor.swift`, `DockAccessibilitySignature.swift`, `DockAccessibilityNotice.swift` | Whether Best Dock Energy is trusted for Accessibility: when to ask, how a grant is noticed, the app's signature fingerprint, and the words and actions shown while it is missing. See "Accessibility and re-signing" below. |
 | `Sources/TokenBarDock/DockAttention.swift` | The attention highlight: which summaries trigger it, what it draws for each display setting, its one fade, and its VoiceOver sentence. |
 | `Sources/TokenBarDock/DockWidgetText.swift` | Every word the widget strip draws or speaks and the widget menu shows, with its catalog key. |
 | `Sources/TokenBarDock/DockUsageText.swift` | The words the usage panel draws and speaks, with their catalog keys. |
@@ -199,10 +253,10 @@ The fork is kept additive so `upstream/main` stays mergeable.
 | `Tests/CodexBarTests/TokenBarAboutTests.swift` | About's links and strings, the notices, documentation links, and the Homebrew and CLI gates. |
 | `Tests/CodexBarTests/TokenBarDockUsageRowTests.swift` | The usage panel's rows, the stand-in week and the halves' titles. |
 | `Tests/CodexBarTests/TokenBarDockMenuTests.swift` | The right-click menus and the words they share with Settings. |
-| `Tests/CodexBarTests/TokenBarCredentialDefaultsTests.swift` | The credential defaults, in Token Bar and upstream builds. |
+| `Tests/CodexBarTests/TokenBarCredentialDefaultsTests.swift` | The credential defaults, in Best Dock Energy and upstream builds. |
 | `Tests/CodexBarTests/ClaudeOAuthDefaultsDomainResolutionTests.swift` | Which defaults domain each build reads Claude consent from. |
 | `Scripts/package_tokenbar.sh`, `Scripts/test_package_tokenbar.sh` | Packaging and signing, and its stubbed test. |
-| `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `TokenBar-1024.png` and `TokenBar.icns`. See "The icon" below. |
+| `Resources/TokenBar/AppIcon` | The app icon, "The Regular": `TokenBar.svg` (the source), `BestDockEnergy-1024.png` and `TokenBar.icns`. See "The icon" below. |
 | `Scripts/tokenbar_icon.sh`, `Scripts/tokenbar_icon.swift` | Regenerate the icon's PNG and `.icns`, `docs/token-bar-icon.png` and `docs/social-preview.png` from the SVG. |
 | `Scripts/tokenbar_dock_test.sh` | Runs the module's tests, with or without Xcode. |
 | `Scripts/tokenbar_verify.sh`, `Scripts/tokenbar_verify.swift` | Checks the panels on a running app. |
@@ -221,14 +275,15 @@ Hooks in upstream files, to re-check after every upstream merge:
   started as the Dock reader helper (`--tokenbar-dock-reader`) to `TokenBarDockReaderHelper` and exits when it is
   done; one line in `CodexBarEntryPoint.main()`, before `CodexBarApp.main()`, that
   exits when `TokenBarCleanLaunch.relaunchIfNeeded()` has started a clean copy (it does nothing unless
-  `TokenBarFeatures.isEnabled`); `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
+  `TokenBarFeatures.isEnabled`), followed by one line, `TokenBarRenameLaunch.migrateIfNeeded()`, that runs the
+  one-time rename migration (see "The name, and what keeps the old one"); `startTokenBarDock`, which runs only when `TokenBarFeatures.isEnabled`;
   one line at the top of `applicationShouldTerminate` that asks `tokenBarDockCoordinator?.terminationReply()` first,
   so a deliberate quit while Orca agents are paused can ask to resume them (nil, the default, lets upstream's quit
   path run unchanged); and `makeUpdaterController`, which starts Sparkle only when `UpdateFeed.isConfigured` finds an `SUFeedURL`
-  (Token Bar's packaging removes it, so even a Developer ID–signed Token Bar gets the disabled updater). It asks
+  (Best Dock Energy's packaging removes it, so even a Developer ID–signed Best Dock Energy gets the disabled updater). It asks
   `TokenBarUpstreamPointers.usesHomebrewUpdater` before choosing the Homebrew updater, and the Help menu's address
   comes from `ProjectLinks`.
-- `PreferencesAboutPane.swift`: Token Bar's link rows, footer and notices in place of upstream's, and the icon's
+- `PreferencesAboutPane.swift`: Best Dock Energy's link rows, footer and notices in place of upstream's, and the icon's
   address. `PreferencesAcknowledgements.swift`: an optional line above the list, and a resource name for `load`.
 - `PreferencesAdvancedPane.swift` (the CLI section is left out, and its help address), `KeychainPromptCoordinator.swift`
   and `DevinUsageSnapshot.swift` (documentation addresses), and `UsageStore+Accessors.swift` (one call that renames
@@ -264,7 +319,7 @@ Hooks in upstream files, to re-check after every upstream merge:
   it is with its tests: `/usage` runs in a fresh Claude process and everything printed since launch is parsed, so a
   partial redraw can no longer drop the all-models week; identity prefers `/status`. After upstream merges it, take
   upstream's version. Its CHANGELOG entry was left out.
-- Credential defaults, each marked `// Token Bar` and inert unless `TokenBarCredentialPolicy.isActive` (see
+- Credential defaults, each marked `// Best Dock Energy` and inert unless `TokenBarCredentialPolicy.isActive` (see
   "Credential and sensor defaults"):
   - `Sources/CodexBarCore/Config/CodexBarConfig.swift`, `defaultProviderConfig`: a new entry for Claude or Codex has
     the CLI source (the app and the bundled helper both build their entries there).
@@ -283,7 +338,7 @@ Hooks in upstream files, to re-check after every upstream merge:
   - `UsageStore+MenuCardModel.swift`, `PreferencesProvidersPane.swift` and `ClaudeUIErrorMapper.swift`: the install
     notice and the expired sign-in message.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also holds the `tokenbar_*` keys for those.
-- `AGENTS.md`: the Token Bar fork section.
+- `AGENTS.md`: the Best Dock Energy fork section.
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also hold the `tokenbar_about_*` keys. Their values must
   never contain "CodexBar": the packaging would rename it, so the sentences take the upstream name as an argument.
 - `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
@@ -291,7 +346,7 @@ Hooks in upstream files, to re-check after every upstream merge:
 - Fork-only public files, no upstream counterpart: `.github/README.md`, `PRIVACY.md`, `SECURITY.md`,
   `docs/release-notes/`. Keep `PRIVACY.md` accurate when a change adds a host, a file read or a permission; the
   in-app About links to it (`ProjectLinks.tokenBarPrivacy`).
-- `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
+- `.gitignore`: `Best Dock Energy.app/` and exported signing identities (`*.p12`, `*.pfx`).
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
   `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
   (`CodexBarDefaultsDomain`). Without this the app saves Claude sign-in consent in its own domain but reads it
@@ -320,13 +375,13 @@ against the fork's code.
 
 ## About, notices and upstream pointers
 
-**Settings → About** in a Token Bar build links to [the repository](https://github.com/meerkatmonster/TokenBar) and
-[its issues](https://github.com/meerkatmonster/TokenBar/issues), the [privacy statement](https://github.com/meerkatmonster/TokenBar/blob/main/PRIVACY.md) and the
+**Settings → About** in a Best Dock Energy build links to [the repository](https://github.com/meerkatmonster/best-dock-energy) and
+[its issues](https://github.com/meerkatmonster/best-dock-energy/issues), the [privacy statement](https://github.com/meerkatmonster/best-dock-energy/blob/main/PRIVACY.md) and the
 [licence](../LICENSE) on GitHub, says "Based on CodexBar by Peter Steinberger (MIT)"
 with a link to upstream, and ends with the two copyright lines and a not-affiliated statement. Upstream's website,
 Twitter and email links are not shown. The icon opens the repository. Other builds keep upstream's About pane.
 
-**Acknowledgements** (from About) shows "Token Bar changes © 2026 the Token Bar contributors", then CodexBar's whole
+**Acknowledgements** (from About) shows "Best Dock Energy changes © 2026 the Best Dock Energy contributors", then CodexBar's whole
 MIT licence, a conservative
 [ccusage credit](https://github.com/ryoppippi/ccusage/blob/7c35dbcba051ef1e7e7794a2c244e3d9b5ad130d/LICENSE)
 for cost scanner inspiration (pinned in `Resources/TokenBar/Licences/ccusage.txt`), then upstream's list of
@@ -340,33 +395,33 @@ After an upstream merge that changes `Package.resolved`, `LICENSE` or vendored c
 
 ```bash
 python3 Scripts/acknowledgements.py --write      # upstream's generator, from the pinned sources (network)
-Scripts/tokenbar_notices.py                      # Token Bar's two files, from LICENSE and the above (offline)
+Scripts/tokenbar_notices.py                      # Best Dock Energy's two files, from LICENSE and the above (offline)
 ```
 
 `tokenbar_notices.py` also compares each SwiftPM package's notices with its licence files in `.build/checkouts`,
 when they are there; `--check` fails if either file is out of date.
 
-**Export.** These are the facts found in the source; they are not a legal classification. Token Bar uses only
-standard cryptography. Sparkle's vendored Ed25519 is used solely to verify update signatures, and Token Bar builds
+**Export.** These are the facts found in the source; they are not a legal classification. Best Dock Energy uses only
+standard cryptography. Sparkle's vendored Ed25519 is used solely to verify update signatures, and Best Dock Energy builds
 disable updates (packaging removes the feed and key). CommonCrypto (PBKDF2 and AES) decrypts local browser cookies
 only when the user opts in to cookie import. Elsewhere, SHA-256 and HMAC from CryptoKit and Swift Crypto (which uses
 CryptoKit on macOS) sign provider API requests and hash local identifiers. No custom cipher, proprietary algorithm or
 other TLS stack was found. The source is publicly available on
-[GitHub](https://github.com/meerkatmonster/TokenBar); a public download should be published with its exact release
+[GitHub](https://github.com/meerkatmonster/best-dock-energy); a public download should be published with its exact release
 source and dependency pins. EAR [§734.3(b)(3)](https://www.ecfr.gov/current/title-15/section-734.3),
 [§734.7](https://www.ecfr.gov/current/title-15/section-734.7) and
 [§742.15(b)](https://www.ecfr.gov/current/title-15/section-742.15) cover publicly available encryption source code;
 because no non-standard cryptography is used, no notification under §742.15(b) is believed to be required. Counsel
 should confirm this before relying on it.
 
-**Where upstream points at CodexBar**, a Token Bar build does this instead:
+**Where upstream points at CodexBar**, a Best Dock Energy build does this instead:
 
-| Upstream | Token Bar |
+| Upstream | Best Dock Energy |
 | --- | --- |
 | Homebrew updater for CodexBar's cask (`brew upgrade --cask codexbar`) | Never used, wherever the app is installed |
 | Settings → Advanced → Install CLI (links `codexbar` into `/usr/local/bin`) | Not shown. A link made earlier is left as it is; the CLI is `Contents/Helpers/CodexBarCLI` |
 | Help menu, Keychain prompt, CLI and Devin documentation links | The fork's copies of the same files on its `main` |
-| "Update CodexBar or report this" in some provider errors | Names Token Bar. Report problems in the fork's issues |
+| "Update CodexBar or report this" in some provider errors | Names Best Dock Energy. Report problems in the fork's issues |
 | The exported pasteboard type described as "CodexBar menu bar layout token" | Description renamed by the packaging |
 
 Technical names that people do not see are unchanged: the `CodexBar` executable and helpers, `com.steipete.*`
@@ -375,11 +430,11 @@ identifiers, shared config folders and the HTTP `User-Agent`. The addresses and 
 
 ## The icon
 
-Token Bar's icon is **The Regular**: a smiling gold coin on a red leather bar stool under a spotlight, on a plum
+Best Dock Energy's icon is **The Regular**: a smiling gold coin on a red leather bar stool under a spotlight, on a plum
 squircle. Its source is `Resources/TokenBar/AppIcon/TokenBar.svg`; edit that, then run `Scripts/tokenbar_icon.sh`,
 which draws it with AppKit (no other tools) and rewrites:
 
-- `Resources/TokenBar/AppIcon/TokenBar-1024.png` and `TokenBar.icns` (16, 32, 128, 256 and 512 pt at @1x and @2x,
+- `Resources/TokenBar/AppIcon/BestDockEnergy-1024.png` and `TokenBar.icns` (16, 32, 128, 256 and 512 pt at @1x and @2x,
   through `iconutil`);
 - `docs/token-bar-icon.png` (256 px, shown in the README's fork notice);
 - `docs/social-preview.png` (1280×640, the repository's social preview on GitHub: Settings → General → Social
@@ -391,7 +446,7 @@ upstream merges stay clean. `Scripts/package_tokenbar.sh` instead copies `TokenB
 System Settings and `NSApp.applicationIconImage`) and `Contents/Resources/Icon-classic.icns` (which
 `CodexBarApp.configureAppIconForMacOSVersion` loads as `NSApp.applicationIconImage` before macOS 26), and checks
 both by hash before publishing. The About pane and the Settings sidebar draw `NSApp.applicationIconImage`, so they
-show it too. The menu bar icon is drawn in code and does not change; Token Bar has no Dock icon (`LSUIElement`).
+show it too. The menu bar icon is drawn in code and does not change; Best Dock Energy has no Dock icon (`LSUIElement`).
 
 ## Package and install
 
@@ -401,8 +456,8 @@ Scripts/package_tokenbar.sh release
 
 The argument is `debug` or `release` (the default); anything else is refused before any work starts.
 
-This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Token Bar.app` in the repository
-root: bundle identifier `dev.tokenbar.TokenBar`, version 1.0.0 (see "Version and build number" below), its own
+This wraps upstream's `Scripts/package_app.sh`, then rebrands the result as `Best Dock Energy.app` in the repository
+root: bundle identifier `io.github.meerkatmonster.BestDockEnergy`, version 1.0.0 (see "Version and build number" below), its own
 app-group prefix, the `TokenBarFeatures`
 marker, no widget extension, no test or widget resource bundles, no update feed or update key, and user-facing
 "CodexBar" text renamed in every language. The rename also catches the name right next to Chinese, Japanese or
@@ -417,13 +472,13 @@ appear and nothing is requested); and it leaves an upstream-branded `CodexBar.ap
 `TOKENBAR_SKIP_BUILD=1` can reuse.
 
 The rebrand and signing happen in a staging directory under `.build`. Only after the staged bundle passes every
-check does it replace `Token Bar.app` in a single atomic swap, so a failed or interrupted run leaves the previous
+check does it replace `Best Dock Energy.app` in a single atomic swap, so a failed or interrupted run leaves the previous
 package untouched. The checks are: a strict deep signature verification, the designated requirement (bundle
 identifier and certificate fingerprint), the Info.plist postconditions (bundle identifier, version, build,
 `CodexBarDefaultsDomain`, `CodexBarTeamID`, the icon file, the Calendar and Apple Events usage descriptions,
 `TokenBarFeatures`, no `SUFeedURL` or `SUPublicEDKey`, automatic update checks and updates off), no `*Tests.bundle`
 or widget resource bundle left in the app, the signed entitlements, the Hardened Runtime and timestamp when a Team
-ID signs, both icon files, and the licence notices. `NSHumanReadableCopyright` names the Token Bar contributors and
+ID signs, both icon files, and the licence notices. `NSHumanReadableCopyright` names the Best Dock Energy contributors and
 Peter Steinberger, and the exported type's description is renamed. The app's name is `APP_NAME` in the script, which
 the notices script reads too. Only `Localizable.strings` and `Localizable.stringsdict` in the app's
 own resource bundles are renamed; symlinks and paths that resolve elsewhere are skipped, each table is validated
@@ -438,7 +493,7 @@ ad-hoc signing.
 
 ### Signing on your own Mac
 
-Token Bar has no public download (to hand a build to someone else, see "Share a build"), so each Mac that builds it
+Best Dock Energy has no public download (to hand a build to someone else, see "Share a build"), so each Mac that builds it
 signs it with its own identity:
 
 - **An Apple Development identity**, if you are in the Apple Developer Program: Xcode creates one
@@ -488,7 +543,7 @@ file (non-platform) have different Team IDs".)
 
 **Entitlements with a Team ID**, the minimum the Hardened Runtime needs. Upstream's Developer ID build
 (`Scripts/package_app.sh`, used by `Scripts/sign-and-notarize.sh`) signs only the app group (plus iCloud keys that
-need its provisioning profile); Token Bar adds two for its own features:
+need its provisioning profile); Best Dock Energy adds two for its own features:
 
 | Entitlement | Why |
 | --- | --- |
@@ -509,8 +564,8 @@ Not needed:
   `MallocLargeCache` is a libmalloc setting, and upstream ships it under the Hardened Runtime.)
 - Nothing for the pause engine or the Dock: it signals processes and reads them through libproc and the
   Security framework's `SecCode`, never task ports; Accessibility is a privacy grant, not an entitlement.
-- No network entitlement (Token Bar is not sandboxed), and none on the helpers. Sparkle's XPC services lose their
-  own entitlements when upstream's packaging re-signs them; they never run, because Token Bar has no update feed.
+- No network entitlement (Best Dock Energy is not sandboxed), and none on the helpers. Sparkle's XPC services lose their
+  own entitlements when upstream's packaging re-signs them; they never run, because Best Dock Energy has no update feed.
 
 **The two identity kinds.** `Developer ID Application` is the release identity: with it, and only with it,
 `TOKENBAR_NOTARIZE=1` notarizes and staples the build (see "Share a build"). It is off by default; a Developer ID
@@ -521,15 +576,15 @@ team-signed, but not for distribution.
 (and Keychain item access) to the designated requirement, which names the certificate, so after the first build
 with a new identity:
 
-- grant Accessibility again (Token Bar asks; see "Accessibility and re-signing" below);
-- Calendars: `tccutil reset Calendar dev.tokenbar.TokenBar`, then allow it when the Calendar widget asks;
+- grant Accessibility again (Best Dock Energy asks; see "Accessibility and re-signing" below);
+- Calendars: `tccutil reset Calendar io.github.meerkatmonster.BestDockEnergy`, then allow it when the Calendar widget asks;
 - Automation (Terminal) is asked for on the first terminal launch;
-- Keychain items Token Bar created may ask once more; choose Always Allow.
+- Keychain items Best Dock Energy created may ask once more; choose Always Allow.
 
 **The app group.** With a Team ID the group becomes `<TEAMID>.com.steipete.codexbar` instead of
-`TOKENBAR01.com.steipete.codexbar`, and its container changes with it. Nothing needs to move: Token Bar keeps its
-settings in its own defaults domain and its history in `~/Library/Application Support/Token Bar/`. The group holds
-only what upstream mirrors for its widget, which Token Bar removes: `widget-snapshot.json`, the widget's chosen
+`TOKENBAR01.com.steipete.codexbar`, and its container changes with it. Nothing needs to move: Best Dock Energy keeps its
+settings in its own defaults domain and its history in `~/Library/Application Support/Best Dock Energy/`. The group holds
+only what upstream mirrors for its widget, which Best Dock Energy removes: `widget-snapshot.json`, the widget's chosen
 provider, provider accent colours (copied from `config.json`), and a copy of **Disable Keychain access**, which
 the app reads from its own defaults first and writes to both. Each is rewritten on first launch. The old
 `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` can be deleted.
@@ -564,22 +619,22 @@ Gatekeeper's verdict, and the zip and disk image). It sends nothing to Apple.
 
 ### Install
 
-Quit any running Token Bar first. Its process is named `CodexBar`, so stop it by path (this leaves an official
+Quit any running Best Dock Energy first. Its process is named `CodexBar`, so stop it by path (this leaves an official
 CodexBar running):
 
 ```bash
-pkill -f "Token Bar.app/Contents/MacOS/CodexBar" || true
-ditto "Token Bar.app" "/Applications/Token Bar.app.new" &&
-  rm -rf "/Applications/Token Bar.app" && mv "/Applications/Token Bar.app.new" "/Applications/Token Bar.app"
+pkill -f "Best Dock Energy.app/Contents/MacOS/CodexBar" || true
+ditto "Best Dock Energy.app" "/Applications/Best Dock Energy.app.new" &&
+  rm -rf "/Applications/Best Dock Energy.app" && mv "/Applications/Best Dock Energy.app.new" "/Applications/Best Dock Energy.app"
 env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
-  /usr/bin/open "/Applications/Token Bar.app"
+  /usr/bin/open "/Applications/Best Dock Energy.app"
 ```
 
-The `env -i` launch gives Token Bar the same clean environment a Dock launch does. A plain `open` passes on the
-shell's environment, and from an Orca agent's shell that gets Token Bar ended with the agent's session (see "Things
-that will surprise you"). Token Bar relaunches itself when that happens, but the clean launch avoids the extra start.
+The `env -i` launch gives Best Dock Energy the same clean environment a Dock launch does. A plain `open` passes on the
+shell's environment, and from an Orca agent's shell that gets Best Dock Energy ended with the agent's session (see "Things
+that will surprise you"). Best Dock Energy relaunches itself when that happens, but the clean launch avoids the extra start.
 
-On a first install the `rm` has nothing to remove. If Token Bar is set to open at login, the login item follows
+On a first install the `rm` has nothing to remove. If Best Dock Energy is set to open at login, the login item follows
 the bundle path, so keep it in `/Applications`.
 
 ### First launch
@@ -590,7 +645,7 @@ A fresh install asks for two things as soon as it starts, before you click anyth
   warnings and resets. Declining changes nothing else.
 
 - **Accessibility**, once, so the panels can follow the Dock's ends as it grows and shrinks. Without it the
-  panels park in the screen corners and say why. Token Bar does not ask again if you decline (unless a later build
+  panels park in the screen corners and say why. Best Dock Energy does not ask again if you decline (unless a later build
   is signed differently); allow it later from a panel's right-click menu or Settings → Dock. See "Accessibility
   and re-signing" below.
 - **Calendars** (full access) is not asked for at launch, although the Calendar widget is on by default. The widget
@@ -600,24 +655,24 @@ A Keychain prompt for Claude Code's credentials appears only if you choose a sou
 a manual refresh (see below). macOS asks for Screen Recording or Accessibility for your terminal only when you use
 the verification tool.
 
-### Uninstall and where Token Bar keeps data
+### Uninstall and where Best Dock Energy keeps data
 
-Quit Token Bar (as above), then remove what you no longer want:
+Quit Best Dock Energy (as above), then remove what you no longer want:
 
 | What | Where |
 | --- | --- |
-| The app | `/Applications/Token Bar.app` |
-| Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist`; run `defaults delete dev.tokenbar.TokenBar` so the preferences daemon forgets them too |
-| Capacity, temperature and agent-peak history, pause journal | `~/Library/Application Support/Token Bar/` (`paused.json`, its backup and the owner and helper records exist only while agents are paused; `pause.lock` and `pause-helper.lock` are empty lock files) |
-| Click trace | `~/Library/Logs/Token Bar/` |
+| The app | `/Applications/Best Dock Energy.app` |
+| Settings | `~/Library/Preferences/io.github.meerkatmonster.BestDockEnergy.plist`; run `defaults delete io.github.meerkatmonster.BestDockEnergy` so the preferences daemon forgets them too |
+| Capacity, temperature and agent-peak history, pause journal | `~/Library/Application Support/Best Dock Energy/` (`paused.json`, its backup and the owner and helper records exist only while agents are paused; `pause.lock` and `pause-helper.lock` are empty lock files) |
+| Click trace | `~/Library/Logs/Best Dock Energy/` |
 | App group container | `~/Library/Group Containers/TOKENBAR01.com.steipete.codexbar` (your Team ID in place of `TOKENBAR01` when a team signed it) |
-| Permissions | `tccutil reset Accessibility dev.tokenbar.TokenBar` and `tccutil reset Calendar dev.tokenbar.TokenBar` |
+| Permissions | `tccutil reset Accessibility io.github.meerkatmonster.BestDockEnergy` and `tccutil reset Calendar io.github.meerkatmonster.BestDockEnergy` |
 
-These are shared with CodexBar, because Token Bar runs CodexBar's own code; delete them only if CodexBar is not
+These are shared with CodexBar, because Best Dock Energy runs CodexBar's own code; delete them only if CodexBar is not
 installed either: `~/.config/codexbar/` (provider config), `~/Library/Application Support/CodexBar/`,
 `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/`, and Keychain items whose service is
 `com.steipete.CodexBar`. If you packaged with a custom `TOKENBAR_BUNDLE_ID`, use it in place of
-`dev.tokenbar.TokenBar` above.
+`io.github.meerkatmonster.BestDockEnergy` above.
 
 ## Share a build
 
@@ -631,7 +686,7 @@ TOKENBAR_DMG=1 \
 Scripts/package_tokenbar.sh release
 ```
 
-It writes `dist/TokenBar-<version>.zip` (the stapled app) and, with `TOKENBAR_DMG=1`, `dist/TokenBar-<version>.dmg`
+It writes `dist/BestDockEnergy-<version>.zip` (the stapled app) and, with `TOKENBAR_DMG=1`, `dist/BestDockEnergy-<version>.dmg`
 (the app beside an Applications link), and prints each file's SHA-256. `ARCHES` makes a universal app, for Intel and
 Apple-silicon Macs; without it the app runs only on the kind of Mac that built it.
 
@@ -647,10 +702,10 @@ Apple-silicon Macs; without it the app runs only on the kind of Mac that built i
 submit --wait`, staples and validates the ticket, and requires `spctl -a -t exec -vv` to answer "accepted" with
 source "Notarized Developer ID". The disk image is then made with `hdiutil` from the stapled app, signed with the
 same identity, notarized, stapled and assessed too. If Apple rejects a submission, the script prints
-`notarytool log` for it and stops. Any failure leaves the previous `Token Bar.app` and `dist/` as they were; add
+`notarytool log` for it and stops. Any failure leaves the previous `Best Dock Energy.app` and `dist/` as they were; add
 `TOKENBAR_SKIP_BUILD=1` to try again without rebuilding.
 
-### GitHub Releases (Token Bar only)
+### GitHub Releases (Best Dock Energy only)
 
 For the first release, **keep Developer ID and notarization credentials on the signing Mac**. Leave the
 Actions signing secrets unset. The owner runs the following in a fresh full checkout of the reviewed, already
@@ -667,7 +722,7 @@ to the existing local profile name in the shell. Never put credentials in the no
   export TOKENBAR_IDENTITY TOKENBAR_NOTARY_PROFILE TOKENBAR_VERSION=1.0.0
   unset TOKENBAR_SKIP_BUILD TOKENBAR_INPUT_APP TOKENBAR_BUILD TOKENBAR_TIMESTAMP
   test -z "$(git status --porcelain --untracked-files=all)"
-  test "$(git rev-parse HEAD)" = "$(gh api repos/meerkatmonster/TokenBar/git/ref/heads/main --jq .object.sha)"
+  test "$(git rev-parse HEAD)" = "$(gh api repos/meerkatmonster/best-dock-energy/git/ref/heads/main --jq .object.sha)"
   python3 -m unittest discover -s .github/scripts -p 'test_tokenbar*.py'
   bash Scripts/test_package_tokenbar.sh
   ARCHES="arm64 x86_64" TOKENBAR_NOTARIZE=1 TOKENBAR_DMG=1 Scripts/package_tokenbar.sh release
@@ -683,17 +738,17 @@ TOKENBAR_VERSION=1.0.0 python3 .github/scripts/tokenbar-release.py local-publish
 
 This checks the clean checkout against pushed main, verifies the universal app in both downloads (including
 commit, version, build, signatures, stapling and notices), and stages only those downloads, notices,
-`SOURCE.json`, the reviewed notes and `SHA256SUMS.txt`. It creates a draft `tokenbar-v1.0.0` targeting the full
+`SOURCE.json`, the reviewed notes and `SHA256SUMS.txt`. It creates a draft `bde-v1.0.0` targeting the full
 commit SHA with the reviewed notes as its body. It downloads every upload, verifies checksums and byte equality,
 then checks main, draft target and tag availability again before publishing as latest. Avoid concurrent writers.
 If interrupted, inspect the draft, tag and release before any retry. Existing releases and tags block publication.
-After publication verify the tag SHA and download from <https://github.com/meerkatmonster/TokenBar/releases/latest>
+After publication verify the tag SHA and download from <https://github.com/meerkatmonster/best-dock-energy/releases/latest>
 into an empty directory and run `shasum -a 256 -c SHA256SUMS.txt` there.
 
 Upstream workflow hooks in `.github/workflows/release.yml` guard validation, availability and publication for
 `steipete/CodexBar` only. The build jobs depend on successful validation. The same repository guard keeps
-`upstream-monitor.yml` from opening fork issues. Never use upstream's `v*` namespace. Neither a Token Bar tag nor
-a release event dispatches any workflow here. There is no Token Bar appcast, Homebrew or npm publication.
+`upstream-monitor.yml` from opening fork issues. Never use upstream's `v*` namespace. Neither a Best Dock Energy tag nor
+a release event dispatches any workflow here. There is no Best Dock Energy appcast, Homebrew or npm publication.
 
 The separate `tokenbar-release.yml` is manual and restricted to fork main. It requires signing secrets and an
 ephemeral Xcode 27 runner and checks for successful push CI on the exact commit before publishing. Leave it
@@ -708,9 +763,9 @@ have more commits than a later `main` build. Settings → About shows both, as "
 
 ### What a friend does
 
-Token Bar needs macOS 14 or later.
+Best Dock Energy needs macOS 14 or later.
 
-1. Download it, then drag **Token Bar** to **Applications** (unzip the zip first, or open the disk image).
+1. Download it, then drag **Best Dock Energy** to **Applications** (unzip the zip first, or open the disk image).
 2. Open it from Applications and confirm macOS's "downloaded from the Internet" question. It lives in the menu bar,
    with its panels beside the Dock, and has no Dock icon.
 3. Allow **Accessibility** when asked (System Settings → Privacy & Security → Accessibility), so the panels can
@@ -719,31 +774,31 @@ Token Bar needs macOS 14 or later.
 5. For Claude usage, have **Claude Code** installed and signed in on that Mac. Other providers need their own
    sign-in, as in CodexBar.
 
-It does not update itself: send a new build, and they quit Token Bar and replace the app in Applications. Before
+It does not update itself: send a new build, and they quit Best Dock Energy and replace the app in Applications. Before
 sending a build, it is worth downloading it in a browser on another Mac or a virtual machine and opening it once.
 
 ## Accessibility and re-signing
 
-**Re-signing Token Bar with a different identity resets its Accessibility and Calendar grants.** macOS ties each
+**Re-signing Best Dock Energy with a different identity resets its Accessibility and Calendar grants.** macOS ties each
 grant to the signature that was running when you made it. A build signed with another identity (a self-signed
 certificate replaced by an Apple Development one, another certificate, or any ad-hoc rebuild) no longer matches:
-System Settings may still list Token Bar as switched on, `AXIsProcessTrusted()` answers false, and `tccd` logs
-"Failed to match existing code requirement for subject dev.tokenbar.TokenBar and service
+System Settings may still list Best Dock Energy as switched on, `AXIsProcessTrusted()` answers false, and `tccd` logs
+"Failed to match existing code requirement for subject io.github.meerkatmonster.BestDockEnergy and service
 kTCCServiceAccessibility". Without Accessibility the panels cannot read the Dock, so they park in the screen
 corners at their narrowest.
 
-**What Token Bar does about Accessibility:**
+**What Best Dock Energy does about Accessibility:**
 
 - **It asks again, once per signature.** At launch it records a fingerprint of its own signature: the Team ID and
   the SHA-256 of the signing certificate (for an ad-hoc signature, the code directory hash), read with `SecCode`,
   with no Keychain access and no prompt. When it is not trusted and the fingerprint differs from the last build's,
   or none was recorded, it shows the system prompt. It never shows it twice for one signature, so declining, or
-  switching Token Bar off later, is respected. If the signature cannot be read, it asks only if it never has.
+  switching Best Dock Energy off later, is respected. If the signature cannot be read, it asks only if it never has.
 - **It says so while untrusted.** Both panels draw a small orange warning triangle in their top-right corner
   (`DockPanelContentView.accessibilityNoticeRect`, which a panel may move); clicking it, or the **Allow
   Accessibility…** custom action VoiceOver offers, does what the menu item below does. The usage panel keeps the
   triangle in that corner at every size: its titles, "+2", agents badge and pause control end short of it (in the
-  one-icon grid, "S" and "W" move left). Both panels' tooltips and accessibility values start with "Token Bar needs
+  one-icon grid, "S" and "W" move left). Both panels' tooltips and accessibility values start with "Best Dock Energy needs
   Accessibility permission to follow the Dock", both right-click menus start with **Allow Accessibility…**, and
   Settings → Dock shows a notice with the same button. The button opens System Settings → Privacy & Security →
   Accessibility; it does not show the system prompt.
@@ -752,27 +807,27 @@ corners at their narrowest.
   arrive. Once trusted it reads the Dock at once and the polling stops.
 - **It logs each change once:** trust lost, granted, or missing after a signature change, naming the old and new
   signatures only by short prefixes of the team and certificate hash.
-  `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "accessibility"'`.
+  `log show --last 1d --predicate 'subsystem == "io.github.meerkatmonster.BestDockEnergy" AND category == "accessibility"'`.
 
 It keeps this in its own defaults: `tokenBarDockHasRequestedAccessibility`, `tokenBarDockAccessibilitySignature`,
 `tokenBarDockAccessibilityWasTrusted` and `tokenBarDockAccessibilityAskedSignatures`.
 
-**Fixing it by hand**, if switching Token Bar on in System Settings has no effect:
+**Fixing it by hand**, if switching Best Dock Energy on in System Settings has no effect:
 
-1. `tccutil reset Accessibility dev.tokenbar.TokenBar`, which removes the old grant.
-2. In System Settings → Privacy & Security → Accessibility, switch Token Bar on again; if it is not listed, add
-   `/Applications/Token Bar.app` with **+**. (Removing the entry with **−** and adding it again does the same
-   without the command.) A running Token Bar should follow within a few seconds; quit and reopen it if it does not.
+1. `tccutil reset Accessibility io.github.meerkatmonster.BestDockEnergy`, which removes the old grant.
+2. In System Settings → Privacy & Security → Accessibility, switch Best Dock Energy on again; if it is not listed, add
+   `/Applications/Best Dock Energy.app` with **+**. (Removing the entry with **−** and adding it again does the same
+   without the command.) A running Best Dock Energy should follow within a few seconds; quit and reopen it if it does not.
 
-`tccutil` alone does not make Token Bar show the system prompt again: it has already asked for this signature.
+`tccutil` alone does not make Best Dock Energy show the system prompt again: it has already asked for this signature.
 
 **Calendars** has the same cause but none of this handling. If the Calendar widget stays without access after a
-re-sign, run `tccutil reset Calendar dev.tokenbar.TokenBar`, then choose **Allow Calendar Access…** in the widget
+re-sign, run `tccutil reset Calendar io.github.meerkatmonster.BestDockEnergy`, then choose **Allow Calendar Access…** in the widget
 menu.
 
 ## Temperature history
 
-The temperature widget shows the hottest chip sensor now. Token Bar also keeps, for each local day: the highest
+The temperature widget shows the hottest chip sensor now. Best Dock Energy also keeps, for each local day: the highest
 reading and when it was first taken, and the time spent at 90°C or hotter and at 95°C or hotter (95°C is where the
 gauge turns red). Fanless MacBook Airs slow down to protect themselves when hot.
 
@@ -804,7 +859,7 @@ temperature, is split at midnight, and is measured on the monotonic clock, so ch
 remove time; a silence over 10 seconds on either clock counts as nothing. A peak dated later than now (the clock was
 turned back) is shown without its time.
 
-**Storage.** `~/Library/Application Support/Token Bar/temperature-history.json` (folder 0700, file 0600), about 90
+**Storage.** `~/Library/Application Support/Best Dock Energy/temperature-history.json` (folder 0700, file 0600), about 90
 days, temperatures and times only. Changes are written at most once a minute while readings arrive, when they pause,
 on quit and on SIGTERM; a crash can lose the last minute. Failures are logged by the `token-bar-temperature` logger.
 
@@ -869,7 +924,7 @@ for off, `--a11y increase-contrast,reduce-transparency,reduce-motion` to preview
 | Not answering | The last counts, dimmed, at every panel width, for two polls; then a dash, because the count is unknown | "Orca is not responding. As of 2 min ago: …", then "its last answer was …"; "Orca was slow to answer" instead while the last counts stand and the cause is a timeout |
 | Read through the CLI fallback (at most once a minute) | The counts, drawn normally when just read; dimmed when held over between CLI reads | "Updated 1 min ago" when held over |
 | Answering with only part of its list | The counts, dimmed; they are a lower bound | "Partial list: some workspaces could not be read", or "some agents could not be read" when the cause is agent rows |
-| Answering in a shape Token Bar does not know | Dashes, no pause control | "Orca changed how it reports agents"; Pause All Agents… is disabled |
+| Answering in a shape Best Dock Energy does not know | Dashes, no pause control | "Orca changed how it reports agents"; Pause All Agents… is disabled |
 
 Agents on paired or remote Orca hosts are not counted.
 
@@ -877,7 +932,7 @@ Agents on paired or remote Orca hosts are not counted.
 reading partial ("some workspaces"). An agent row is known by its session ID, its terminal handle or, failing both,
 its pane key (a terminal agent whose pane is parked has no live handle); rows that share any of these are one
 agent. A row is left out and makes the reading partial ("some agents") only when it has none of them, or no state,
-and it could be active: a finished row Token Bar cannot identify cannot change the counts, so it is skipped
+and it could be active: a finished row Best Dock Energy cannot identify cannot change the counts, so it is skipped
 quietly.
 
 **Slow answers.** Each socket call waits up to 5 s (`OrcaRuntimeClient.Configuration.defaultTimeout`). Orca's main
@@ -893,7 +948,7 @@ IDs, the token or any text. To read it:
 log show --last 6h --info --predicate 'subsystem == "com.steipete.codexbar" AND category == "token-bar-orca-feed"'
 ```
 
-**Privacy.** Token Bar decodes only states, times, agent kind, and workspace and project names and folders. It
+**Privacy.** Best Dock Energy decodes only states, times, agent kind, and workspace and project names and folders. It
 never reads prompts, replies, tool input or previews, and it sends nothing anywhere. Orca can name a workspace (and
 its folder) after the first message sent in it, so workspace names are never drawn on the panel: they appear only
 in its hover previews, its VoiceOver text and the menus. Folders are used only to name agents in the pause menu and
@@ -905,7 +960,7 @@ paused, because Orca still counts paused agents as working, as in the hover text
 a Working submenu grouped by workspace; then Pause All Agents… (or Resume All Agents), Open Orca and Agent
 Settings…. It updates while open. Choosing an agent opens it:
 
-| Agent | What Token Bar runs | Lands on |
+| Agent | What Best Dock Energy runs | Lands on |
 | --- | --- | --- |
 | Terminal agent | `orca terminal switch --terminal <term_…> --json` | Its exact terminal pane |
 | Chat agent | `orca worktree activate --environment local --worktree <selector> --json` | Its workspace (Orca has no external route to a chat tab yet; the row's tooltip says "Opens the workspace") |
@@ -917,7 +972,7 @@ lists without an identity (or with an identity that is not lowercase). The CLI i
 regular file owned by you or root, and is writable by nobody else; the feed's fallback uses the same check. It runs
 off the main thread from `/`, with a fixed argument list, no shell, a 10-second limit and a fixed environment (`PATH`
 set to the system folders, plus `HOME`, `USER`, `LOGNAME`, `TMPDIR` and `LANG`), so no `ORCA_*`, `NODE_OPTIONS` or
-shell setting from wherever Token Bar was started can redirect it. Orca is brought forward afterwards.
+shell setting from wherever Best Dock Energy was started can redirect it. Orca is brought forward afterwards.
 
 ### Pause All Agents
 
@@ -927,7 +982,7 @@ right-click menu (the usage panel's), or with VoiceOver's "Pause agents…" acti
 
 **The pause menu is the confirmation.** It opens at once: it shows the last measured plan, or "Checking agents…"
 until the first one arrives a second or so later, and fills itself in while open (measuring takes about 1.3 s, for
-code-signature checks and a half-second CPU sample, and never runs on the main thread; Token Bar also measures
+code-signature checks and a half-second CPU sample, and never runs on the main thread; Best Dock Energy also measures
 ahead when the pointer reaches the AGENTS section or the Agents menu opens). It lists what it would freeze, busiest
 first, with CPU and memory, and warns when some agents look mid-reply. Then it offers **Pause Until I Resume** (the
 default), then 15, 45 and 90 minutes. Nothing resumes on its own unless you picked a time.
@@ -955,33 +1010,33 @@ What pausing does and does not free:
 
 **Agents are never left frozen silently.**
 
-- **Quitting Token Bar while paused** asks "Resume your Orca agents before quitting?": Resume and Quit, Keep Paused
+- **Quitting Best Dock Energy while paused** asks "Resume your Orca agents before quitting?": Resume and Quit, Keep Paused
   and Quit, or Cancel.
   - Resume and Quit resumes, then quits through the normal path. If some agents did not resume, or resuming takes
     more than 10 seconds, it asks again: Quit Anyway (the crash helper then resumes them about a minute later) or
     Don't Quit.
-  - Keep Paused and Quit tells the crash helper to stand down, so the agents stay frozen until Token Bar is opened
+  - Keep Paused and Quit tells the crash helper to stand down, so the agents stay frozen until Best Dock Energy is opened
     again, which restores PAUSED at launch (a timed pause still ends at its time). If that cannot be recorded, it
     asks before quitting, because the helper would resume the agents.
   - A second ⌘Q while either is being carried out waits for it. Quitting while agents are resuming waits for the
     resume, then asks only if something stayed frozen.
-- **If Token Bar crashes or is killed** while agents are paused, a small helper the pause started outside Token Bar
-  resumes every agent it froze, unless Token Bar is running again within about a minute.
-- **If Orca quits** while agents are paused, Token Bar resumes them: quitting Orca ends its agents, but a frozen
+- **If Best Dock Energy crashes or is killed** while agents are paused, a small helper the pause started outside Best Dock Energy
+  resumes every agent it froze, unless Best Dock Energy is running again within about a minute.
+- **If Orca quits** while agents are paused, Best Dock Energy resumes them: quitting Orca ends its agents, but a frozen
   process cannot act on that until it is resumed, so it would otherwise sit frozen in memory for nothing.
 - **If something else resumes them** (the helper, or `--resume-now` below), the panel notices within 30 seconds.
 
 **Resuming by hand.** Right-click either panel → Resume All Agents; it is there whenever a pause may still hold
-agents, even with Orca quit or uninstalled, or the section switched off. If Token Bar will not start, run:
+agents, even with Orca quit or uninstalled, or the section switched off. If Best Dock Energy will not start, run:
 
 ```bash
-"/Applications/Token Bar.app/Contents/Helpers/TokenBarPauseHelper" --resume-now
+"/Applications/Best Dock Energy.app/Contents/Helpers/TokenBarPauseHelper" --resume-now
 ```
 
 It exits 0 when everything is resumed (or nothing was paused), 65 when the journal cannot be read, 75 when Token
 Bar or another resume holds the lock or some processes could not be resumed yet (run it again), and 69 when the
 journal folder is unsafe (wrong owner or a symlink). As a last resort, the journal at
-`~/Library/Application Support/Token Bar/paused.json` lists each frozen process; `kill -CONT <pid>` on each one
+`~/Library/Application Support/Best Dock Energy/paused.json` lists each frozen process; `kill -CONT <pid>` on each one
 (children before parents) resumes it, after checking with `ps -o pid,stat,lstart -p <pid>` that its start time
 matches the journal.
 
@@ -993,7 +1048,7 @@ menu says so and keeps its choices disabled. Package the app (`Scripts/package_t
 The controller (`Sources/CodexBar/TokenBar/TokenBarAgentsController.swift`) owns one `AgentPauseEngine` for the
 app's life. It listens to the engine's own state changes (a timed pause ending), asks the engine for its state at
 launch and every 30 seconds while paused or failed, and drops a pause or resume result that arrives after a newer
-request or after Token Bar stopped. The engine names agents in the pause menu by matching each leader's working
+request or after Best Dock Energy stopped. The engine names agents in the pause menu by matching each leader's working
 directory to the longest workspace folder in the feed's latest reading (`OrcaWorkspaceDirectory`).
 
 The engine (`AgentPauseEngine`, in `Sources/TokenBarDock/AgentPause*.swift`, `AgentProcessTable.swift`,
@@ -1006,7 +1061,7 @@ never by name:
 - **Terminal agents:** the same runtime check, running in a system shell under `/usr/bin/login` under an
   Orca-signed process. The shell is paused too (stopped first, resumed last) only while the agent is its terminal's
   foreground job; otherwise only the agent's own subtree is paused.
-- Each agent's descendants are included. Never included: pid 1, Token Bar and its ancestors (a tree containing
+- Each agent's descendants are included. Never included: pid 1, Best Dock Energy and its ancestors (a tree containing
   them is skipped whole), other users' processes, processes already stopped by job control, and anything inside
   Orca's app bundle (helpers, renderers, the daemon, the provider watcher) with everything below it.
 
@@ -1015,7 +1070,7 @@ never by name:
 
 **Pausing**, under that lock:
 
-1. Writes `~/Library/Application Support/Token Bar/paused.json` (version 2; folder 0700, files 0600, opened without
+1. Writes `~/Library/Application Support/Best Dock Energy/paused.json` (version 2; folder 0700, files 0600, opened without
    following links) and the owner record, for a new generation.
 2. Starts `Contents/Helpers/TokenBarPauseHelper` in its own session with a minimal environment, and waits up to 5
    seconds for it to acknowledge this generation and owner. No acknowledged helper, no pause: the journal is
@@ -1055,11 +1110,11 @@ Scripts/tokenbar_verify.sh context-menu usage "Dock Settings"
 
 The terminal that runs the tool needs Accessibility access for `click`, `context-menu` and `dock`, and Screen
 Recording access for `capture` and for `click`'s screenshot. The tool finds the app by bundle identifier,
-`dev.tokenbar.TokenBar` unless `TOKENBAR_BUNDLE_ID` names another. Never use `context-menu usage "Refresh"`:
+`io.github.meerkatmonster.BestDockEnergy` unless `TOKENBAR_BUNDLE_ID` names another. Never use `context-menu usage "Refresh"`:
 Refresh Now is the action that may raise the Claude Keychain prompt.
 
-The panels are borderless, non-activating windows. Accessibility lists each as a window ("Token Bar Usage",
-"Token Bar Widgets") holding one labelled button whose value is the panel's readout, but that button has no
+The panels are borderless, non-activating windows. Accessibility lists each as a window ("Best Dock Energy Usage",
+"Best Dock Energy Widgets") holding one labelled button whose value is the panel's readout, but that button has no
 press action, and the panels ignore events posted directly to the process, so the tool sends real clicks; the
 pointer jumps briefly and returns. The panels hide with the Dock in full-screen Spaces and on a locked screen.
 `wait-visible` prints, for each panel, whether the window server lists it, whether its center is on a display,
@@ -1070,11 +1125,11 @@ It waits for both panels unless given `usage` or `widgets`, so with the widget s
 immediately before posting the click. If the original panel moved away from that point, is covered, or is
 off-display, the tool exits with code 4.
 
-Both commands wait up to 6 seconds for a new Token Bar menu window and print `timeToOpenMs`, measured from mouse-up
+Both commands wait up to 6 seconds for a new Best Dock Energy menu window and print `timeToOpenMs`, measured from mouse-up
 to the first observation. Observation starts at mouse-up and polls every 10 ms at first; the pointer goes back
 60 ms after the click. `--timeout seconds` overrides the wait. A timeout exits with code 3. `click` sends Escape
 only while the newly opened menu is still verified as the current menu, and succeeds only if that menu closes and
-no newly opened Token Bar menu takes its place within 0.4 seconds (the app can rebuild and reopen an open usage
+no newly opened Best Dock Energy menu takes its place within 0.4 seconds (the app can rebuild and reopen an open usage
 menu). `context-menu` invokes a unique, enabled,
 case-insensitive title-prefix match through Accessibility. If the menu or item cannot be verified, the tool exits
 with code 7.
@@ -1090,11 +1145,11 @@ failure, 6 permission unavailable or a system prompt visible, 7 menu or item unv
 To find out why a click on a panel opened no menu, turn on the click trace:
 
 ```bash
-defaults write dev.tokenbar.TokenBar tokenBarDockClickTracing -bool true    # off: -bool false, or delete the key
+defaults write io.github.meerkatmonster.BestDockEnergy tokenBarDockClickTracing -bool true    # off: -bool false, or delete the key
 ```
 
 The setting is checked on every click, so no relaunch is needed. Each step of the click path is appended to
-`~/Library/Logs/Token Bar/dock-click-trace.log` with a local timestamp and its UTC offset (as in
+`~/Library/Logs/Best Dock Energy/dock-click-trace.log` with a local timestamp and its UTC offset (as in
 `2026-11-29T10:44:26.928-05:00`, matching `log show`) and the milliseconds since the previous step:
 mouse down and up (with how long each event waited), the click callback, the menu lookup (whether a menu came back
 and how many menus CodexBar believed were open), `menu.update()`, the measured menu size, and the `popUp` call and
@@ -1103,7 +1158,7 @@ lives in the app's own defaults domain, so a build with another bundle identifie
 
 ## Things that will surprise you
 
-- **Shared state with CodexBar.** Token Bar reads the same provider config (`~/.config/codexbar/config.json`) and
+- **Shared state with CodexBar.** Best Dock Energy reads the same provider config (`~/.config/codexbar/config.json`) and
   history folder. Running both apps doubles the polling.
 - **Claude sign-in.** The OAuth source, off unless you choose it, reads Claude Code's Keychain item. macOS asks the
   user to approve that read, and only a manual refresh (right-click a panel → Refresh Now) raises the prompt.
@@ -1119,16 +1174,16 @@ lives in the app's own defaults domain, so a build with another bundle identifie
 - **Calendar access** is never requested at launch, although the Calendar widget is on by default. The system
   prompt appears when the user turns the widget on, or chooses "Allow Calendar Access…" in the widget menu. Calendar
   data is read only while the widget is on screen.
-- **Capacity history** is stored at `~/Library/Application Support/Token Bar/capacity-history.json` (folder 0700,
+- **Capacity history** is stored at `~/Library/Application Support/Best Dock Energy/capacity-history.json` (folder 0700,
   file 0600, tightened at launch). The first reading after launch is saved within seconds, then every ten
   readings, on quit, and on SIGTERM; `SIGKILL` or a crash can lose up to ten minutes. Failed saves are retried and
   logged by the `token-bar-capacity` logger with the failing step and errno. If Clear History cannot delete
   everything, it keeps the whole history, says so in Settings, and logs the errno. Swap traffic is recorded per
   hour since this change; older history has only allocated swap, which counts toward advice only under pressure.
 - **Orca ends what its agents launch.** `open` passes the caller's environment to the app it opens, and so does
-  LaunchServices. A Token Bar opened from an Orca agent's shell therefore carries the session's `ORCA_PROVIDER_TREE`
+  LaunchServices. A Best Dock Energy opened from an Orca agent's shell therefore carries the session's `ORCA_PROVIDER_TREE`
   marker. When Orca evicts the idle session, about 30 minutes after its last turn, it sends SIGTERM to every process
-  carrying the marker. Token Bar guards against this at launch (`TokenBarCleanLaunch`):
+  carrying the marker. Best Dock Energy guards against this at launch (`TokenBarCleanLaunch`):
   - If it finds any agent-session variable (`ORCA_*`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`,
     `CLAUDE_AGENT_SDK_VERSION`, `AI_AGENT`), it starts a clean copy through LaunchServices before any AppKit setup,
     then exits.
@@ -1137,53 +1192,53 @@ lives in the app's own defaults domain, so a build with another bundle identifie
     caller's current environment and `OpenConfiguration.environment` only adds to it, so the copy empties its own
     environment before the call.
   - The clean copy is passed `--tokenbar-clean-relaunch` and never relaunches again. If it still finds a marker, or
-    the relaunch fails, Token Bar keeps running and logs why.
+    the relaunch fails, Best Dock Energy keeps running and logs why.
   - The copy that exits has not started its panels or touched the pause journal. If agents are paused, the clean
     copy takes the journal over at launch, within the crash helper's 60-second window.
 
   Every unexpected SIGTERM is logged with its sender's pid, name and path (`TerminationSignalSender`), because Token
-  Bar re-sends SIGTERM to itself after saving and launchd then names Token Bar as the sender. Both kinds of line are
+  Bar re-sends SIGTERM to itself after saving and launchd then names Best Dock Energy as the sender. Both kinds of line are
   logged at error level, so the unified log keeps them:
-  `log show --last 1d --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category IN {"launch", "termination"}'`.
-  To check how a running Token Bar was launched, find the app's pid (a Dock reader helper runs the same
+  `log show --last 1d --predicate 'subsystem == "io.github.meerkatmonster.BestDockEnergy" AND category IN {"launch", "termination"}'`.
+  To check how a running Best Dock Energy was launched, find the app's pid (a Dock reader helper runs the same
   executable, so leave it out):
-  `pgrep -f 'Token Bar.app/Contents/MacOS/CodexBar' | paste -sd, - | xargs ps -o pid=,command= -p | grep -v -- --tokenbar-dock-reader`.
+  `pgrep -f 'Best Dock Energy.app/Contents/MacOS/CodexBar' | paste -sd, - | xargs ps -o pid=,command= -p | grep -v -- --tokenbar-dock-reader`.
   Then `ps -E -o command= -p <pid> | tr ' ' '\n' | grep -c '^ORCA_PROVIDER_TREE='` prints 0 for a clean launch.
-- **The Dock can refuse a trusted Token Bar until it is replaced.** The Dock checks each Accessibility client
+- **The Dock can refuse a trusted Best Dock Energy until it is replaced.** The Dock checks each Accessibility client
   with tccd once, on its first request, and keeps the answer for that client's lifetime. At login on 2026-12-01
   tccd ran out of file descriptors for four seconds (`Too many open files` in its log), refused the Dock's check of
-  Token Bar, and every later read was refused although Token Bar was trusted: the panels sat in the screen corners
-  at their narrowest until Token Bar was relaunched.
-  - **The helper.** When the Dock refuses Token Bar (`kAXErrorAPIDisabled`) while Token Bar is trusted, Token Bar
+  Best Dock Energy, and every later read was refused although Best Dock Energy was trusted: the panels sat in the screen corners
+  at their narrowest until Best Dock Energy was relaunched.
+  - **The helper.** When the Dock refuses Best Dock Energy (`kAXErrorAPIDisabled`) while Best Dock Energy is trusted, Best Dock Energy
     reads the Dock through a helper: a child copy of its own executable started with `--tokenbar-dock-reader`,
-    which tccd attributes to Token Bar. Only a refusal starts one. While Token Bar is not trusted, or the Dock is
-    starting or busy (no bar yet, `kAXErrorCannotComplete`), reads stay in Token Bar on the normal 2-second poll,
+    which tccd attributes to Best Dock Energy. Only a refusal starts one. While Best Dock Energy is not trusted, or the Dock is
+    starting or busy (no bar yet, `kAXErrorCannotComplete`), reads stay in Best Dock Energy on the normal 2-second poll,
     so a fresh Accessibility grant or a slow login is followed within one poll (see also "Accessibility and
     re-signing").
   - **An unconfirmed assumption.** That the Dock checks the helper afresh assumes it keys its answer by client
-    process, not by responsible app. The incident does not settle it: the relaunched Token Bar was both. To
+    process, not by responsible app. The incident does not settle it: the relaunched Best Dock Energy was both. To
     confirm it, a signed tool that is not in the Accessibility list reads the Dock (so the Dock refuses it), is
     then added to the list, and starts a child with `Process` that reads the Dock: the child succeeding while the
     parent is still refused confirms it.
   - **Bounds.** A helper that is refused, untrusted or silent is replaced after 2, 4, 8 … seconds, doubling up to
     15 minutes. A helper that answers is kept through passing errors (a busy Dock). After 5 refused helpers in a
-    row the log says, at error level, that Token Bar must be quit and reopened; after 12 (about 45 minutes) no
-    more start until the Dock restarts or the panels are shown again. Throughout, Token Bar tries reading the
-    Dock itself every minute and stops the helper once that works, and a restarted Dock is read in Token Bar first.
+    row the log says, at error level, that Best Dock Energy must be quit and reopened; after 12 (about 45 minutes) no
+    more start until the Dock restarts or the panels are shown again. Throughout, Best Dock Energy tries reading the
+    Dock itself every minute and stops the helper once that works, and a restarted Dock is read in Best Dock Energy first.
   - **The process.** The helper idles on a pipe, reads only the Dock (whatever pid it is asked about), exits
-    with Token Bar, and runs only while the panels are shown. It is started from the executable on disk, so after
-    an in-place reinstall a running Token Bar starts the new binary as its helper; a changed protocol reads as no
-    answer and is backed off. Only a Token Bar build (`TokenBarFeatures`) answers `--tokenbar-dock-reader`.
+    with Best Dock Energy, and runs only while the panels are shown. It is started from the executable on disk, so after
+    an in-place reinstall a running Best Dock Energy starts the new binary as its helper; a changed protocol reads as no
+    answer and is backed off. Only a Best Dock Energy build (`TokenBarFeatures`) answers `--tokenbar-dock-reader`.
   - **Odd frames.** Frames no Dock can have (thinner than 8pt, thicker than 600pt, or longer than the screens)
     count as no reading.
   - **Checking it.** Every decision is logged once per change:
-    `log show --last 1d --info --predicate 'subsystem == "dev.tokenbar.TokenBar" AND category == "dock-geometry"'`.
+    `log show --last 1d --info --predicate 'subsystem == "io.github.meerkatmonster.BestDockEnergy" AND category == "dock-geometry"'`.
     `ps -o pid,command -p $(pgrep -f -- --tokenbar-dock-reader)` shows a running helper. To check the helper path
-    on a running app, make Token Bar treat itself as refused (checked on every read, so no relaunch is needed):
-    `defaults write dev.tokenbar.TokenBar tokenBarDockReadThroughHelper -bool true`. After `defaults delete
-    dev.tokenbar.TokenBar tokenBarDockReadThroughHelper`, Token Bar reads the Dock itself again and stops the
+    on a running app, make Best Dock Energy treat itself as refused (checked on every read, so no relaunch is needed):
+    `defaults write io.github.meerkatmonster.BestDockEnergy tokenBarDockReadThroughHelper -bool true`. After `defaults delete
+    io.github.meerkatmonster.BestDockEnergy tokenBarDockReadThroughHelper`, Best Dock Energy reads the Dock itself again and stops the
     helper within a minute. The demo takes `-tokenBarDockReadThroughHelper YES` on its command line.
 - **The process is named `CodexBar`.** Upstream's `pkill -x CodexBar` (AGENTS.md, `Scripts/compile_and_run.sh`)
-  also ends a running Token Bar. To stop only Token Bar, match its path:
-  `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole
+  also ends a running Best Dock Energy. To stop only Best Dock Energy, match its path:
+  `pkill -f "Best Dock Energy.app/Contents/MacOS/CodexBar"`. Never give `pkill -f` a short pattern: `-f` matches the whole
   command line, so `cat` matches everything under `/Applications`.

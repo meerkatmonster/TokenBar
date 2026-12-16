@@ -6,11 +6,11 @@
 - `Scripts`: build/package helpers (`package_app.sh`, `sign-and-notarize.sh`, `build_icon.sh`, `compile_and_run.sh`). Read-only release helpers call `Scripts/mac-release`, which resolves `MAC_RELEASE_TOOL` or the shared `agent-scripts` checkout; CI owns publication.
 - `docs`: release notes and process (`docs/RELEASING.md`, screenshots). Root-level zips/appcast are generated artifacts—avoid editing except during releases.
 
-## Token Bar fork
-- This checkout is Token Bar, a fork that adds panels beside the Dock. Read `docs/token-bar.md` first: it lists the fork's code, its hooks in upstream files, and how to build, test (`Scripts/tokenbar_dock_test.sh`), package (`Scripts/package_tokenbar.sh`) and verify (`Scripts/tokenbar_verify.sh`) it.
+## Best Dock Energy fork
+- This checkout is Best Dock Energy (called Token Bar during development; module, type, test and script names and `TOKENBAR_*` variables keep that name), a fork that adds panels beside the Dock. Read `docs/token-bar.md` first: it lists the fork's code, its hooks in upstream files, and how to build, test (`Scripts/tokenbar_dock_test.sh`), package (`Scripts/package_tokenbar.sh`) and verify (`Scripts/tokenbar_verify.sh`) it.
 - Keep fork changes additive (`Sources/TokenBarDock`, `Sources/CodexBar/TokenBar`) so `upstream/main` stays mergeable. Never push to the `upstream` remote.
-- Token Bar's process is also named `CodexBar`, so upstream's `pkill -x CodexBar` (below, and in `Scripts/compile_and_run.sh` and `Scripts/launch.sh`) quits a running Token Bar too. To stop only Token Bar, match its path: `pkill -f "Token Bar.app/Contents/MacOS/CodexBar"`. To stop only CodexBar, match its bundle the same way: `pkill -f "/CodexBar.app/Contents/MacOS/CodexBar"`.
-- Never start Token Bar with a plain `open` from an agent shell: it inherits the agent session's environment, and Orca ends it with that session. Launch it clean: `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/open "/Applications/Token Bar.app"`.
+- Best Dock Energy's process is also named `CodexBar`, so upstream's `pkill -x CodexBar` (below, and in `Scripts/compile_and_run.sh` and `Scripts/launch.sh`) quits a running Best Dock Energy too. To stop only Best Dock Energy, match its path: `pkill -f "Best Dock Energy.app/Contents/MacOS/CodexBar"`. To stop only CodexBar, match its bundle the same way: `pkill -f "/CodexBar.app/Contents/MacOS/CodexBar"`.
+- Never start Best Dock Energy with a plain `open` from an agent shell: it inherits the agent session's environment, and Orca ends it with that session. Launch it clean: `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/open "/Applications/Best Dock Energy.app"`.
 
 ## Build, Test, Run
 - Dev loop: `./Scripts/compile_and_run.sh` kills old instances, builds, packages, relaunches `CodexBar.app`, and confirms it stays running; add `--test` for the sharded full suite.
