@@ -34,7 +34,7 @@ endorsed by or supported by CodexBar or its author: please report Best Dock Ener
 ## Install
 
 1. Download the latest `.dmg` from [Releases](https://github.com/meerkatmonster/best-dock-energy/releases/latest).
-   You can check it against the `SHA256SUMS` file on the same page: `shasum -a 256 BestDockEnergy-*.dmg`.
+   You can check it against the `SHA256SUMS.txt` file on the same page: `shasum -a 256 BestDockEnergy-*.dmg`.
 2. Open the disk image and drag **Best Dock Energy** into **Applications**.
 3. Open Best Dock Energy from Applications. macOS asks whether to open an app downloaded from the Internet; choose
    **Open**. Best Dock Energy lives in the menu bar and beside the Dock; it has no Dock icon of its own.
