@@ -3,7 +3,7 @@ Best Dock Energy — licences and notices
 Best Dock Energy changes © 2026 the Best Dock Energy contributors
 https://github.com/meerkatmonster/best-dock-energy
 
-Best Dock Energy is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider marks belong to their respective owners. Best Dock Energy is independent of and is not endorsed by those providers.
+Best Dock Energy is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider names (shown with initials in place of logos) and marks belong to their respective owners. Best Dock Energy is independent of and is not endorsed by those providers.
 
 ==============================================================================
 CodexBar (MIT)

@@ -91,7 +91,8 @@ def render(name, entries):
     header = (f'{name} — licences and notices\n\n'
               f'{name} changes © {YEAR} the {name} contributors\n{FORK_URL}\n\n'
               f'{name} is based on {UPSTREAM_NAME} by {UPSTREAM_AUTHOR} (MIT). It is not affiliated with '
-              f'{UPSTREAM_NAME}. Provider marks belong to their respective owners. '
+              f'{UPSTREAM_NAME}. Provider names (shown with initials in place of logos) and marks belong to their '
+              'respective owners. '
               f'{name} is independent of and is not endorsed by those providers.\n')
     rule = '\n' + '=' * 78 + '\n'
     sections = [

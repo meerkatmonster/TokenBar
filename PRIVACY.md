@@ -23,6 +23,9 @@ and what it keeps. Its [source code](https://github.com/meerkatmonster/best-dock
 | **open.er-api.com** (exchange rates) | Only if you choose a currency other than US dollars or Auto; at most once a day | A plain request with no account data. |
 | **models.dev** (public model price list) | Only with cost tracking turned on, when a price is missing | A plain request with no account data. |
 | **GitHub** | Only when you click a link (About, Help, an error message) | Opens in your browser. |
+| **Hosts you add for remote agent sessions** | Only if you turn on Agent sessions and Remote sessions in Settings | An SSH connection made with your own `ssh` and keys, which runs `codexbar sessions` on that host. To find hosts it may also run your own `tailscale status --json`. |
+| **Local HTTP server** | Only if you enable it in Settings → Advanced | Listens on this Mac only (`127.0.0.1`) unless you choose another address and accept its unencrypted-HTTP warning. It answers requests that carry the token you set with your usage figures. |
+| **Provider plugins you install** | Only for a plugin you add and approve | Requests to the web addresses that plugin declares, with the settings and secrets you gave it, and, if you allow it, that site's browser cookies. |
 
 **Which providers are turned on.** At first launch Best Dock Energy turns on Codex and Claude when it finds their
 command-line tool or app on your Mac (Codex also when it finds nothing else), set to run that tool. It never turns on
@@ -31,7 +34,9 @@ every other provider stay off until you turn them on in Settings → Providers. 
 
 **Your own tools.** For Claude and Codex, Best Dock Energy by default runs your own `claude` and `codex` commands and reads
 what they print; those tools then talk to Anthropic and OpenAI themselves, under their own terms and privacy
-policies.
+policies. The same applies to other tools you point it at, such as `cswap` or `tcr` for Claude accounts, and to hooks
+you set up: a hook runs the command you chose and passes it your usage figures; what that command does with them is
+up to you.
 
 **Optional sign-in sources.** If you choose a source that reads a saved sign-in (Claude Code's or Codex's), or turn
 on a provider that does (Gemini, Antigravity), or use browser cookies, Best Dock Energy reads that sign-in on your Mac and
@@ -47,14 +52,20 @@ The providers' own privacy policies apply to what they receive, for example
 
 It reads these only to show them to you, and does not send them anywhere unless the table above says so:
 
-- **Provider sign-in data you have enabled**: the output of `claude` and `codex`; and, only for sources you choose,
-  Claude Code's Keychain item, Codex's `~/.codex/auth.json`, the Gemini CLI's and Antigravity's sign-in files, and
-  browser cookies for the provider's website.
+- **Provider sign-in data you have enabled**: the output of `claude` and `codex`. By default it reads only your Codex
+  account's email and plan from `~/.codex/auth.json`, on your Mac, to label the account; it never sends that file's
+  tokens anywhere unless you choose Codex's OAuth source. Only for sources you choose: Claude Code's Keychain item,
+  the rest of Codex's sign-in, the Gemini CLI's and Antigravity's sign-in files, and browser cookies (or the Claude
+  desktop app's) for the provider's website.
 - **Local usage logs** written by Claude Code, Codex and similar tools, to estimate token costs when cost tracking is
   on.
 - **Your calendar**, only if you allow Calendar access for the Calendar widget, and only while the widget is shown:
   the titles and times of today's and tomorrow's events, and whether you declined them.
-- **The Dock's position and size**, through Accessibility, to place the panels.
+- **The Dock's position and size**, through Accessibility, to place the panels. If you turn on Agent sessions and click
+  a session, it also uses Accessibility to read that app's window list and bring the session's window to the front.
+- **Agent sessions**, only if you turn them on: the running Codex, Claude Code, pi and OMP processes and their
+  working folders, and limited metadata from their local session files (a thread or session title only if you choose
+  a descriptive label).
 - **Orca's local agent list**, if Orca is installed: each agent's state and times, and workspace and project names
   and folders. Best Dock Energy uses Orca's local access token to read it. It never reads your prompts, replies or tool
   output.

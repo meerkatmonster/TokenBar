@@ -34,7 +34,8 @@ endorsed by or supported by CodexBar or its author: please report Best Dock Ener
 ## Install
 
 1. Download the latest `.dmg` from [Releases](https://github.com/meerkatmonster/best-dock-energy/releases/latest).
-   You can check it against the `SHA256SUMS.txt` file on the same page: `shasum -a 256 BestDockEnergy-*.dmg`.
+   You can check it against the `SHA256SUMS.txt` file on the same page: download both into one folder, then run
+   `shasum -a 256 -c --ignore-missing SHA256SUMS.txt` there.
 2. Open the disk image and drag **Best Dock Energy** into **Applications**.
 3. Open Best Dock Energy from Applications. macOS asks whether to open an app downloaded from the Internet; choose
    **Open**. Best Dock Energy lives in the menu bar and beside the Dock; it has no Dock icon of its own.
@@ -46,8 +47,8 @@ Best Dock Energy does not update itself. To update, quit it, download the new ve
 | Permission | When | Why |
 | --- | --- | --- |
 | **Notifications** | At first launch | To tell you when a quota is running low or has reset. You can decline. |
-| **Accessibility** | Once, at first launch | To read where the Dock's ends are, so the panels sit right beside it as it grows and shrinks. Without it the panels park in the screen corners. Best Dock Energy does not use it to read or control other apps. |
-| **Calendars** | Only when you choose **Allow Calendar Access…** in the Calendar widget | To show your next event. Events are read only while the widget is on screen, and never leave your Mac. |
+| **Accessibility** | Once, at first launch | To read where the Dock's ends are, so the panels sit right beside it as it grows and shrinks. Without it the panels park in the screen corners. If you turn on Agent sessions and click a session, it also uses Accessibility to bring that session's window to the front; otherwise it does not use it to read or control other apps. |
+| **Calendars** | Only when you turn the Calendar widget on or choose **Allow Calendar Access…** in it | To show your next event. Events are read only while the widget is on screen, and never leave your Mac. |
 | **Automation** (Terminal or your chosen terminal app) | Only when you pick a menu action that runs a command, such as signing in | To open your terminal with that command. |
 | **Keychain** | Only if you choose a sign-in source that reads another app's saved sign-in or a browser's cookies (see below) | macOS asks you before Best Dock Energy can read that item. |
 
@@ -62,9 +63,10 @@ By default Best Dock Energy asks the tools you already use:
 - **Claude**: it runs your own `claude` command and reads its `/usage` screen.
 - **Codex**: it asks your own `codex` command.
 
-**Nothing reads another app's saved sign-in until you turn it on.** Best Dock Energy does not read Claude Code's or
-Codex's saved sign-in unless you choose such a source, never renews Claude Code's sign-in token, and does not turn on
-by itself any provider that would read one. Other sources are still there, off until you pick them in
+**No saved sign-in is used to reach a provider until you turn it on.** By default it reads only your Codex account's
+email and plan from `~/.codex/auth.json`, on your Mac, to label the account; it never sends that file's tokens anywhere
+unless you choose Codex's OAuth source. It does not read Claude Code's saved sign-in unless you choose such a source,
+never renews Claude Code's sign-in token, and does not turn on by itself any provider that would read one. Other sources are still there, off until you pick them in
 Settings → Providers:
 
 - **Claude: OAuth API or Web (browser cookies); Codex: OAuth API; OpenAI web extras (ChatGPT cookies).** These read
@@ -159,9 +161,10 @@ the companies or people below.
 - Orca is a product of Stably AI.
 - Apple, Mac and macOS are trademarks of Apple Inc.
 - CodexBar is Peter Steinberger's project.
-- Every other product name and logo shown in the app belongs to its owner.
+- Every other product name shown in the app belongs to its owner.
 
-Product names and logos appear in the app only to identify the service whose usage you are looking at. If you own one
+Product names (with initials in place of logos) appear in the app only to identify the service whose usage you are
+looking at. If you own one
 of these marks and want it shown differently, please open an issue.
 
 ## No warranty

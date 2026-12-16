@@ -3290,7 +3290,7 @@
 "tokenbar_about_issues" = "Probleem melden";
 "tokenbar_about_based_on" = "Gebaseerd op %1$@ van %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Wijzigingen in %1$@ © 2026 de bijdragers aan %1$@";
-"tokenbar_about_not_affiliated" = "Niet verbonden aan %@, Anthropic, OpenAI, Stably AI of een van de getoonde aanbieders. Productnamen en logo’s zijn eigendom van hun eigenaren en duiden de diensten aan waarvan het gebruik wordt getoond.";
+"tokenbar_about_not_affiliated" = "Niet verbonden aan %@, Anthropic, OpenAI, Stably AI of een van de getoonde aanbieders. Productnamen (getoond met initialen in plaats van logo’s) zijn eigendom van hun eigenaren en duiden de diensten aan waarvan het gebruik wordt getoond.";
 "tokenbar_about_license" = "Licentie";
 "tokenbar_about_privacy" = "Privacyverklaring";
 "tokenbar_claude_sign_in_warning" = "Deze bron kan de aanmelding van Claude rechtstreeks lezen, wat de voorwaarden van Anthropic beperken. CLI voert in plaats daarvan je eigen claude-opdracht uit.";
