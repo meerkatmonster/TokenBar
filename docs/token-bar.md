@@ -600,46 +600,52 @@ same identity, notarized, stapled and assessed too. If Apple rejects a submissio
 
 ### GitHub Releases (Token Bar only)
 
-`.github/workflows/tokenbar-release.yml` is the fork's independent, manually dispatched release workflow. It builds
-from the dispatched `main` commit, runs the offline packaging and Dock tests, makes universal signed/notarized ZIP
-and DMG downloads, and verifies their extracted app metadata, signatures, tickets, architectures and notices. It
-retains the checksummed payload for 14 days. A publish run creates a draft, downloads and compares every uploaded
-asset, then publishes it. Failed drafts and existing version tags are never overwritten: inspect and recover them
-before starting another release. It does not change CodexBar's Sparkle feed, public key, version files or Homebrew tap.
-Token Bar still has no automatic updater.
+For the first release, **keep Developer ID and notarization credentials on the signing Mac**. Leave the
+Actions signing secrets unset. The owner runs the following in a fresh full checkout of the reviewed, already
+pushed fork main commit, after the rename, with reviewed `docs/release-notes/1.0.0.md` committed. Use full Xcode,
+Rosetta, xcodegen, a local notarytool profile and GitHub CLI authenticated to github.com with release write
+access to this fork. Set `TOKENBAR_IDENTITY` to the local certificate fingerprint and `TOKENBAR_NOTARY_PROFILE`
+to the existing local profile name in the shell. Never put credentials in the notes.
 
-**Configure once in this repository's Settings → Secrets and variables → Actions:**
+```bash
+(
+  set -eu
+  : "${TOKENBAR_IDENTITY:?set the local Developer ID fingerprint}"
+  : "${TOKENBAR_NOTARY_PROFILE:?set the local notarytool profile name}"
+  export TOKENBAR_IDENTITY TOKENBAR_NOTARY_PROFILE TOKENBAR_VERSION=1.0.0
+  unset TOKENBAR_SKIP_BUILD TOKENBAR_INPUT_APP TOKENBAR_BUILD TOKENBAR_TIMESTAMP
+  test -z "$(git status --porcelain --untracked-files=all)"
+  test "$(git rev-parse HEAD)" = "$(gh api repos/meerkatmonster/TokenBar/git/ref/heads/main --jq .object.sha)"
+  python3 -m unittest discover -s .github/scripts -p 'test_tokenbar*.py'
+  bash Scripts/test_package_tokenbar.sh
+  ARCHES="arm64 x86_64" TOKENBAR_NOTARIZE=1 TOKENBAR_DMG=1 Scripts/package_tokenbar.sh release
+)
+```
 
-| Kind | Name | Value |
-| --- | --- | --- |
-| Secret | `TOKENBAR_SIGNING_P12` | Base64-encoded export of your Developer ID Application certificate **and private key**, protected with an export password |
-| Secret | `TOKENBAR_SIGNING_P12_PASSWORD` | The P12 export password |
-| Secret | `TOKENBAR_ASC_KEY_ID` | App Store Connect team API key ID, authorized for notarization |
-| Secret | `TOKENBAR_ASC_ISSUER_ID` | The key's issuer UUID |
-| Secret | `TOKENBAR_ASC_PRIVATE_KEY_P8` | The complete private-key PEM text, including BEGIN/END lines |
-| Variable | `TOKENBAR_SIGNING_IDENTITY` | Exact certificate name, for example `Developer ID Application: Your Name (TEAMID)` |
-| Variable | `TOKENBAR_RELEASE_RUNNER` | A verified ephemeral macOS runner label with full Xcode 27 and Rosetta installed |
+Stop on any failure. Test the resulting downloads on a clean Mac. From that same checkout, only when ready
+to **publish publicly**, run this separate command (no dry run).
 
-The runner variable is required: the standard `macos-26` image is not assumed to include Xcode 27. The selected
-runner must actually contain Xcode 27 and support Intel execution; the workflow stops with a clear error otherwise. Do not use a
-persistent runner shared with untrusted jobs. Signing uses a temporary keychain and notary profile; cleanup restores
-both the original keychain search list and default keychain, then deletes temporary credentials even on failure.
-Never commit a P12, `.p8`, password or token, paste one into an issue/chat, or export someone else's signing identity.
-Use GitHub's secure secret fields. No upstream Sparkle key or Homebrew token is needed.
+```bash
+TOKENBAR_VERSION=1.0.0 python3 .github/scripts/tokenbar-release.py local-publish
+```
 
-Enable GitHub Actions for the fork if it is disabled, then open **Actions → Token Bar Release → Run workflow**:
+This checks the clean checkout against pushed main, verifies the universal app in both downloads (including
+commit, version, build, signatures, stapling and notices), and stages only those downloads, notices,
+`SOURCE.json`, the reviewed notes and `SHA256SUMS.txt`. It creates a draft `tokenbar-v1.0.0` targeting the full
+commit SHA with the reviewed notes as its body. It downloads every upload, verifies checksums and byte equality,
+then checks main, draft target and tag availability again before publishing as latest. Avoid concurrent writers.
+If interrupted, inspect the draft, tag and release before any retry. Existing releases and tags block publication.
+After publication verify the tag SHA and download from <https://github.com/meerkatmonster/TokenBar/releases/latest>
+into an empty directory and run `shasum -a 256 -c SHA256SUMS.txt` there.
 
-1. Select **main**, enter the version (initially `1.0.0`), and leave **Publish** unchecked for a signed/notarized dry run.
-2. Inspect the successful run's `tokenbar-<commit>` artifact. Test its download on another Mac or a clean VM.
-3. Wait for ordinary **CI** to pass for a **push** of that exact `main` commit (the publish workflow checks it).
-   Dispatch again with **Publish** checked to build, verify and publish that version. The published release records
-   the exact source SHA and build number in `SOURCE.json` and the release notes. If `main` changed since rehearsal,
-   rehearse the new commit first.
+Upstream workflow hooks in `.github/workflows/release.yml` guard validation, availability and publication for
+`steipete/CodexBar` only. The build jobs depend on successful validation. The same repository guard keeps
+`upstream-monitor.yml` from opening fork issues. Never use upstream's `v*` namespace. Neither a Token Bar tag nor
+a release event dispatches any workflow here. There is no Token Bar appcast, Homebrew or npm publication.
 
-The workflow creates `tokenbar-v<version>` tags, **not `v*` tags**: the latter trigger upstream's unrelated release
-pipeline. Share <https://github.com/meerkatmonster/TokenBar/releases/latest> only after the publish job succeeds.
-The release contains the DMG, ZIP, notices, install/release notes, source metadata and `SHA256SUMS`. Verify the
-published assets before calling a release complete. There is no appcast or Homebrew handoff for Token Bar.
+The separate `tokenbar-release.yml` is manual and restricted to fork main. It requires signing secrets and an
+ephemeral Xcode 27 runner and checks for successful push CI on the exact commit before publishing. Leave it
+unconfigured for local releases. The local command does not require an Actions run.
 
 ### Version and build number
 

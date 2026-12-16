@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   preflight:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'meerkatmonster/TokenBar' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -56,7 +56,7 @@ jobs:
           TOKENBAR_ASC_PRIVATE_KEY_P8: ${{ secrets.TOKENBAR_ASC_PRIVATE_KEY_P8 }}
         run: python3 .github/scripts/tokenbar-release.py credentials
       - name: Require successful exact-commit CI before publication
-        if: inputs.publish
+        if: github.repository == 'meerkatmonster/TokenBar' && inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/tokenbar-release.py ci
@@ -129,13 +129,13 @@ jobs:
             dist/THIRD_PARTY_NOTICES.txt
             dist/RELEASE-NOTES.md
             dist/SOURCE.json
-            dist/SHA256SUMS
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
 
   publish:
     needs: [preflight, package]
-    if: inputs.publish
+    if: github.repository == 'meerkatmonster/TokenBar' && inputs.publish
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

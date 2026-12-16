@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = "meerkatmonster/TokenBar"
 DIST = ROOT / "dist"
 CREDENTIALS = (
     "TOKENBAR_SIGNING_P12",
@@ -39,7 +40,7 @@ def version(value):
 def assets(value):
     value = version(value)
     return [f"TokenBar-{value}.dmg", f"TokenBar-{value}.zip",
-            "THIRD_PARTY_NOTICES.txt", "RELEASE-NOTES.md", "SOURCE.json", "SHA256SUMS"]
+            "THIRD_PARTY_NOTICES.txt", "RELEASE-NOTES.md", "SOURCE.json", "SHA256SUMS.txt"]
 
 
 def digest(path):
@@ -92,8 +93,8 @@ def check_metadata(info, value, build):
     for key, wanted in expected.items():
         if info.get(key) != wanted:
             raise ValueError(f"Token Bar metadata mismatch: {key}")
-    if any(info.get(key) for key in ("SUFeedURL", "SUPublicEDKey", "SUEnableAutomaticChecks",
-                                       "SUAutomaticallyUpdate")):
+    if (any(key in info for key in ("SUFeedURL", "SUPublicEDKey"))
+            or any(info.get(key) is not False for key in ("SUEnableAutomaticChecks", "SUAutomaticallyUpdate"))):
         raise ValueError("Token Bar must not use upstream's updater")
 
 
@@ -115,6 +116,8 @@ def bundle_manifest(app):
 def verify_app(app, value, build):
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     check_metadata(info, value, build)
+    if info.get("CodexGitCommit") != run("git", "rev-parse", "--short", "HEAD"):
+        raise ValueError("Packaged app does not match source commit")
     run("codesign", "--verify", "--deep", "--strict", str(app))
     run("xcrun", "stapler", "validate", str(app))
     run("spctl", "-a", "-t", "exec", "-vv", str(app))
@@ -126,12 +129,12 @@ def verify_app(app, value, build):
     return bundle_manifest(app)
 
 
-def payload():
+def payload(output=DIST, notes=None):
     value = version(os.environ["TOKENBAR_VERSION"])
     sha = run("git", "rev-parse", "HEAD")
     build = run("git", "rev-list", "--count", "HEAD")
-    archive = DIST / f"TokenBar-{value}.zip"
-    image = DIST / f"TokenBar-{value}.dmg"
+    archive = output / f"TokenBar-{value}.zip"
+    image = output / f"TokenBar-{value}.dmg"
     notices = ROOT / "Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"
     with tempfile.TemporaryDirectory() as directory:
         extracted = Path(directory) / "extracted"
@@ -153,9 +156,9 @@ def payload():
                 raise ValueError("DMG is missing its Applications link")
         finally:
             run("hdiutil", "detach", str(mount))
-    shutil.copyfile(notices, DIST / "THIRD_PARTY_NOTICES.txt")
-    (DIST / "SOURCE.json").write_text(json.dumps({"sha": sha, "version": value, "build": build}, indent=2) + "\n")
-    (DIST / "RELEASE-NOTES.md").write_text(
+    shutil.copyfile(notices, output / "THIRD_PARTY_NOTICES.txt")
+    (output / "SOURCE.json").write_text(json.dumps({"sha": sha, "version": value, "build": build}, indent=2) + "\n")
+    (output / "RELEASE-NOTES.md").write_text(
         f"# Token Bar {value}\n\n"
         "Token Bar is a fork of CodexBar with usage panels and optional system widgets beside the macOS Dock.\n\n"
         "## Install\n\n"
@@ -167,15 +170,17 @@ def payload():
         "- Token Bar appears in the menu bar and beside the Dock, without its own Dock icon.\n\n"
         "## Updates and attribution\n\n"
         "Updates are manual: quit Token Bar and replace the app in Applications with a newer download.\n"
-        "Developer ID signed and notarized by Apple. See SHA256SUMS to verify the downloads.\n"
+        "Developer ID signed and notarized by Apple. See SHA256SUMS.txt to verify the downloads.\n"
         "Based on CodexBar by Peter Steinberger (MIT). See THIRD_PARTY_NOTICES.txt.\n"
         "Not affiliated with or supported by CodexBar or the providers it displays.\n\n"
         f"Source commit: `{sha}`. Build: `{build}`.\n"
     )
+    if notes is not None:
+        (output / "RELEASE-NOTES.md").write_bytes(notes)
     names = assets(value)
-    if {entry.name for entry in DIST.iterdir()} != set(names) - {"SHA256SUMS"}:
+    if {entry.name for entry in output.iterdir()} != set(names) - {"SHA256SUMS.txt"}:
         raise ValueError("Unexpected files in release payload")
-    (DIST / "SHA256SUMS").write_text("".join(f"{digest(DIST / name)}  {name}\n" for name in names[:-1]))
+    (output / "SHA256SUMS.txt").write_text("".join(f"{digest(output / name)}  {name}\n" for name in names[:-1]))
 
 
 def verify_inventory(directory, value, sha):
@@ -189,17 +194,50 @@ def verify_inventory(directory, value, sha):
     if recorded.get("sha") != sha or recorded.get("version") != value:
         raise ValueError("Release provenance does not match requested source/version")
     expected = "".join(f"{digest(directory / name)}  {name}\n" for name in names[:-1])
-    if (directory / "SHA256SUMS").read_text() != expected:
+    if (directory / "SHA256SUMS.txt").read_text() != expected:
         raise ValueError("Release checksums do not match")
 
 
 def publish():
+    if os.environ["GITHUB_REPOSITORY"] != REPO:
+        raise ValueError("Unexpected release repository")
+    publish_verified(DIST, version(os.environ["TOKENBAR_VERSION"]), os.environ["RELEASE_SHA"])
+
+
+def require_main(sha):
+    if (run("git", "rev-parse", "--is-shallow-repository") != "false"
+            or run("git", "status", "--porcelain", "--untracked-files=all")
+            or run("git", "rev-parse", "HEAD") != sha
+            or run("gh", "api", f"repos/{REPO}/git/ref/heads/main", "--jq", ".object.sha") != sha):
+        raise ValueError("Release requires a clean, full checkout of the exact pushed main commit")
+
+
+def local_publish():
+    if Path.cwd() != ROOT or os.environ.get("GITHUB_ACTIONS") or os.environ.get("GH_HOST", "github.com") != "github.com":
+        raise ValueError("Run locally from the repository root against github.com")
     value = version(os.environ["TOKENBAR_VERSION"])
-    sha = os.environ["RELEASE_SHA"]
+    sha = run("git", "rev-parse", "HEAD")
+    require_main(sha)
+    notes = ROOT / "docs/release-notes" / f"{value}.md"
+    run("git", "ls-files", "--error-unmatch", str(notes))
+    if notes.is_symlink() or not notes.is_file() or not notes.read_text().strip():
+        raise ValueError("Expected nonempty release notes")
+    with tempfile.TemporaryDirectory() as temporary:
+        stage = Path(temporary)
+        for name in assets(value)[:2]:
+            path = DIST / name
+            if DIST.is_symlink() or path.is_symlink() or not path.is_file():
+                raise ValueError("Expected ordinary local downloads")
+            shutil.copyfile(path, stage / name)
+        payload(stage, notes.read_bytes())
+        publish_verified(stage, value, sha, local=True)
+
+
+def publish_verified(stage, value, sha, local=False):
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("Expected a complete source commit SHA")
-    verify_inventory(DIST, value, sha)
-    repo = os.environ["GITHUB_REPOSITORY"]
+    verify_inventory(stage, value, sha)
+    repo = REPO
     tag = f"tokenbar-v{value}"
     # Fail closed on API errors and existing releases (including private drafts) or tags.
     releases = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases"))
@@ -209,22 +247,36 @@ def publish():
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
         raise ValueError(f"Tag {tag} already exists; inspect it rather than overwriting")
     run("gh", "release", "create", tag, "--repo", repo, "--target", sha, "--draft",
-        "--title", f"Token Bar {value}", "--notes-file", str(DIST / "RELEASE-NOTES.md"))
-    run("gh", "release", "upload", tag, "--repo", repo, *(str(DIST / name) for name in assets(value)))
+        "--title", f"Token Bar {value}", "--notes-file", str(stage / "RELEASE-NOTES.md"))
+    run("gh", "release", "upload", tag, "--repo", repo, *(str(stage / name) for name in assets(value)))
     with tempfile.TemporaryDirectory() as directory:
         run("gh", "release", "download", tag, "--repo", repo, "--dir", directory)
         verify_inventory(Path(directory), value, sha)
         for name in assets(value):
-            if digest(Path(directory) / name) != digest(DIST / name):
+            if digest(Path(directory) / name) != digest(stage / name):
                 raise ValueError(f"Uploaded release asset differs: {name}")
+    if local:
+        require_main(sha)
+    draft = json.loads(run("gh", "release", "view", tag, "--repo", repo,
+                           "--json", "isDraft,targetCommitish,tagName"))
+    if draft != {"isDraft": True, "targetCommitish": sha, "tagName": tag}:
+        raise ValueError("Unexpected release draft or target")
+    refs = json.loads(run("gh", "api", f"repos/{repo}/git/matching-refs/tags/{tag}"))
+    if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
+        raise ValueError("Tag appeared during upload")
     run("gh", "release", "edit", tag, "--repo", repo, "--draft=false", "--latest")
+    if run("gh", "api", f"repos/{repo}/git/ref/tags/{tag}", "--jq", ".object.sha") != sha:
+        raise ValueError("Release may be public but its tag could not be verified. Inspect immediately.")
     print(run("gh", "release", "view", tag, "--repo", repo, "--json", "url", "--jq", ".url"))
 
 
 if __name__ == "__main__":
     commands = {"source": source, "credentials": lambda: credentials(os.environ),
-                "ci": require_ci, "payload": payload, "publish": publish}
+                "ci": require_ci, "payload": payload, "publish": publish,
+                "local-publish": local_publish}
     try:
+        if len(sys.argv) != 2:
+            raise ValueError("Expected exactly one release command")
         commands[sys.argv[1]]()
     except (ValueError, KeyError, IndexError, subprocess.CalledProcessError) as error:
         sys.exit(f"ERROR: {error}")
