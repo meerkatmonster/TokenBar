@@ -268,14 +268,21 @@ fi
 
 # The pause helper: built for the same architectures as the app (ARCHES, default the host's).
 build_pause_helper() {
-  local arch bin
+  local arch bin slice
   local -a arches slices=()
   read -r -a arches <<<"${ARCHES:-$(uname -m)}"
   for arch in "${arches[@]}"; do
     swift build -c "$CONF" --arch "$arch" --product TokenBarPauseHelper >&2 ||
       die "Unable to build TokenBarPauseHelper for $arch."
     bin=$(swift build -c "$CONF" --arch "$arch" --show-bin-path) || die "Unable to locate the $arch build products."
-    slices+=("$bin/TokenBarPauseHelper")
+    # Some build systems reuse one products folder for every architecture, so copy each slice aside before the
+    # next build overwrites it, and check it really is that architecture.
+    slice="$ROOT/.build/tokenbar-pause-helper/$arch/TokenBarPauseHelper"
+    mkdir -p "${slice%/*}"
+    cp -f "$bin/TokenBarPauseHelper" "$slice" || die "Unable to copy the $arch TokenBarPauseHelper."
+    [[ "$(lipo -archs "$slice")" == "$arch" ]] ||
+      die "TokenBarPauseHelper built for $arch has architectures '$(lipo -archs "$slice")'."
+    slices+=("$slice")
   done
   if (( ${#slices[@]} == 1 )); then
     printf '%s\n' "${slices[0]}"
