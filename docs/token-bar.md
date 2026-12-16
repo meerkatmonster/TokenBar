@@ -299,8 +299,9 @@ Twitter and email links are not shown. The icon opens the repository. Other buil
 **Acknowledgements** (from About) shows "Token Bar changes © 2026 the Token Bar contributors", then CodexBar's whole
 MIT licence, then upstream's list of third-party components (`Sources/CodexBarCore/Resources/Acknowledgements.json`).
 The same texts are one plain file, `Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt`, which upstream's
-resources copy puts in `Contents/Resources/TokenBar/`; packaging refuses a bundle without the current one. When you
-send someone the app, put a copy of that file next to it in the zip or disk image.
+resources copy puts in `Contents/Resources/TokenBar/`; packaging refuses a bundle without the current one. The final ZIP
+and DMG also carry that file and the repository `LICENSE` as `LICENSE.txt` beside the stapled app.
+Keep the fork copyright line in `LICENSE` in sync with `APP_NAME` when renaming.
 
 After an upstream merge that changes `Package.resolved`, `LICENSE` or vendored code:
 

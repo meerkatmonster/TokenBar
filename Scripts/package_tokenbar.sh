@@ -104,6 +104,7 @@ fi
 [[ "$DMG" == 0 || "$NOTARIZE" == 1 ]] || die "TOKENBAR_DMG=1 needs TOKENBAR_NOTARIZE=1."
 [[ -f "$ICON_SOURCE" && ! -L "$ICON_SOURCE" ]] ||
   die "Missing Token Bar's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
+[[ -f "$ROOT/LICENSE" && ! -L "$ROOT/LICENSE" ]] || die "Missing repository LICENSE."
 [[ -f "$NOTICES_SOURCE" && ! -L "$NOTICES_SOURCE" ]] ||
   die "Missing the notices at $NOTICES_SOURCE (regenerate them with Scripts/tokenbar_notices.py)."
 [[ "$SKIP_BUILD" == 1 || -z "${TOKENBAR_INPUT_APP+x}" ]] || die "TOKENBAR_INPUT_APP requires TOKENBAR_SKIP_BUILD=1."
@@ -804,6 +805,7 @@ if [[ "$NOTARIZE" == 1 ]]; then
 
   mkdir "$STAGE/downloads" "$STAGE/share"
   ditto "$APP" "$STAGE/share/$APP_NAME.app"
+  cp "$ROOT/LICENSE" "$STAGE/share/LICENSE.txt"
   cp "$NOTICES_SOURCE" "$STAGE/share/THIRD_PARTY_NOTICES.txt"
   ditto -c -k --sequesterRsrc "$STAGE/share" "$STAGE/downloads/$FILE_NAME-$VERSION.zip"
   DOWNLOADS+=("$FILE_NAME-$VERSION.zip")

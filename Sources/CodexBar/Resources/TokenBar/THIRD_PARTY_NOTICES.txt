@@ -3,7 +3,7 @@ Token Bar — licences and notices
 Token Bar changes © 2026 the Token Bar contributors
 https://github.com/meerkatmonster/TokenBar
 
-Token Bar is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar.
+Token Bar is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider marks belong to their respective owners. Token Bar is independent of and is not endorsed by those providers.
 
 ==============================================================================
 CodexBar (MIT)
@@ -13,6 +13,7 @@ https://github.com/steipete/CodexBar
 MIT License
 
 Copyright (c) 2026 Peter Steinberger
+Copyright (c) 2026 the Token Bar contributors (fork changes)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

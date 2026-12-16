@@ -47,6 +47,8 @@ def upstream_entry(root):
     data = (root / 'LICENSE').read_bytes()
     if f'Copyright (c) {YEAR} {UPSTREAM_AUTHOR}'.encode() not in data:
         raise ValueError(f"LICENSE no longer carries {UPSTREAM_AUTHOR}'s copyright line")
+    if f'Copyright (c) {YEAR} the {app_name(root)} contributors (fork changes)'.encode() not in data:
+        raise ValueError('Update the fork copyright in LICENSE')
     return upstream.entry(UPSTREAM_NAME, [UPSTREAM_AUTHOR], UPSTREAM_URL, 'MIT', [upstream.source('LICENSE', data)])
 
 
@@ -59,6 +61,10 @@ def verify_checkouts(entries, checkouts):
         directory = checkouts / item['url'].rstrip('/').split('/')[-1]
         if not directory.is_dir():
             continue
+        recorded = {notice['path'] for notice in item['sources']}
+        for path in directory.iterdir():
+            if path.is_file() and path.stem.upper() == 'NOTICE' and path.name not in recorded:
+                raise ValueError(f'{item["name"]}: missing {path.name} in acknowledgements')
         for notice in item['sources']:
             if (directory / notice['path']).read_bytes() != notice['text'].encode('utf-8'):
                 raise ValueError(f'{item["name"]}: {notice["path"]} differs from the checkout; '
@@ -71,7 +77,8 @@ def render(name, entries):
     header = (f'{name} — licences and notices\n\n'
               f'{name} changes © {YEAR} the {name} contributors\n{FORK_URL}\n\n'
               f'{name} is based on {UPSTREAM_NAME} by {UPSTREAM_AUTHOR} (MIT). It is not affiliated with '
-              f'{UPSTREAM_NAME}.\n')
+              f'{UPSTREAM_NAME}. Provider marks belong to their respective owners. '
+              f'{name} is independent of and is not endorsed by those providers.\n')
     rule = '\n' + '=' * 78 + '\n'
     sections = [
         f'{item["name"]} ({item["license"]})\n{item["url"]}\n\n' + '\n\n'.join(
