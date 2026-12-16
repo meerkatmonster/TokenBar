@@ -49,6 +49,7 @@ enum CodexBarEntryPoint {
         }
         // Token Bar: a copy started from an agent's shell hands over to a clean copy that Orca cannot end.
         if TokenBarCleanLaunch.relaunchIfNeeded() { exit(0) }
+        TokenBarRenameLaunch.migrateIfNeeded()
         TerminalLauncher().cleanUpAbandonedConfigs()
         CodexBarApp.main()
     }

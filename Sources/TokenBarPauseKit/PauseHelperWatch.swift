@@ -38,14 +38,14 @@ public struct PauseHelperWatch: Sendable, Equatable {
     }
 
     public enum Reason: String, Sendable, Equatable {
-        case ownerGone = "Token Bar exited and no new Token Bar took over"
+        case ownerGone = "Best Dock Energy exited and no new Best Dock Energy took over"
         case deadlinePassed = "the timed pause ended"
     }
 
     public enum ExitReason: String, Sendable, Equatable {
         case journalCleared = "the pause journal is gone"
         case journalUnreadable = "the pause journal cannot be read"
-        case keptPaused = "Token Bar quit choosing Keep Paused"
+        case keptPaused = "Best Dock Energy quit choosing Keep Paused"
     }
 
     public enum JournalStatus: Sendable, Equatable {
