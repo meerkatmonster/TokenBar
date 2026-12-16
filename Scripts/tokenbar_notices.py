@@ -91,8 +91,11 @@ def render(name, entries):
     header = (f'{name} — licences and notices\n\n'
               f'{name} changes © {YEAR} the {name} contributors\n{FORK_URL}\n\n'
               f'{name} is based on {UPSTREAM_NAME} by {UPSTREAM_AUTHOR} (MIT). It is not affiliated with '
-              f'{UPSTREAM_NAME}. Provider names (shown with initials in place of logos) and marks belong to their '
-              'respective owners. '
+              f'{UPSTREAM_NAME}. Provider names and marks belong to their respective owners. Codex and the OpenAI '
+              "API are shown with OpenAI's logo, unmodified from OpenAI's brand guidelines "
+              '(https://openai.com/brand/); every other provider is shown with initials in place of a logo. '
+              'The OpenAI logo belongs to OpenAI; OpenAI and Codex are trademarks of OpenAI. '
+              'Claude is a trademark of Anthropic, PBC. '
               f'{name} is independent of and is not endorsed by those providers.\n')
     rule = '\n' + '=' * 78 + '\n'
     sections = [

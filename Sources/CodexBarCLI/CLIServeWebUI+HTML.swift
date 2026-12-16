@@ -299,6 +299,13 @@ extension CLIServeWebUI {
           mask: var(--icon) center / contain no-repeat;
         }
 
+        .provider-logo, .provider-logo img {
+          display: block;
+          flex: none;
+          width: 18px;
+          height: 18px;
+        }
+
         .provider-dot {
           flex: none;
           width: 10px;
@@ -629,6 +636,7 @@ extension CLIServeWebUI {
         const snapshotKey = "codexbar.lastSnapshot";
         const usageDisplayKey = "codexbar.dashboard.usageDisplay";
         const providerIconURLs = __PROVIDER_ICON_URLS__;
+        const providerLogoURLs = __PROVIDER_LOGO_URLS__;
         const state = {
           snapshot: null,
           usageDisplay: storedUsageDisplay(),
@@ -895,6 +903,20 @@ extension CLIServeWebUI {
         }
 
         function providerGlyph(provider) {
+          const logo = providerLogoURLs[provider.id];
+          if (logo) {
+            // Official artwork as published: the kit's own black or white file, never masked or tinted.
+            const picture = node("picture", "provider-logo");
+            const dark = document.createElement("source");
+            dark.media = "(prefers-color-scheme: dark)";
+            dark.srcset = logo.dark;
+            const image = document.createElement("img");
+            image.src = logo.light;
+            image.alt = "";
+            picture.append(dark, image);
+            picture.setAttribute("aria-hidden", "true");
+            return picture;
+          }
           const url = providerIconURLs[provider.id];
           const icon = node("span", url ? "provider-icon" : "provider-dot");
           if (url) icon.style.setProperty("--icon", `url("${url}")`);

@@ -394,15 +394,27 @@ rm -rf "$APP/Contents/Resources/CodexBar_CodexBarWidget.bundle"
 find "$APP/Contents" -name '*Tests.bundle' -prune -exec rm -rf {} +
 
 # Strip both SwiftPM and loose copies. A reused upstream CLI still embeds the table,
-# so reject it rather than producing a partly cleaned package.
+# so reject it rather than producing a partly cleaned package. The only logos that stay are the official files
+# listed in TokenBarOfficialLogo.swift, each byte for byte as published (name and SHA-256).
 find "$APP/Contents" \
   \( -iname 'ProviderIcon-*.svg' -o -iname 'Brand-ProviderIcon-*' \) -delete
-python3 - "$APP/Contents" "$ROOT/Sources/CodexBar/Resources" "$ICON_SOURCE" <<'PY'
+python3 - "$APP/Contents" "$ROOT/Sources/CodexBar/Resources" "$ICON_SOURCE" \
+  "$ROOT/Sources/CodexBarCore/TokenBar/TokenBarOfficialLogo.swift" <<'PY'
 import base64
+import hashlib
+import re
 import sys
 from pathlib import Path
 
-contents, sources, icon = map(Path, sys.argv[1:])
+contents, sources, icon, allowlist_source = map(Path, sys.argv[1:])
+allowed = {f"{name}.{extension}": digest for name, extension, digest in re.findall(
+    r'name: "([^"]+)",\s*fileExtension: "([^"]+)",\s*sha256: "([0-9a-f]{64})"', allowlist_source.read_text())}
+if len(allowed) != 2:
+    sys.exit(f"ERROR: Expected two official logo files in {allowlist_source}, found {len(allowed)}")
+# Anything that looks like a mark: every SVG, and images or documents named after a logo or provider.
+looks_like_logo = re.compile(r"(?i)(logo|blossom|providericon|anthropic|claude|openai|codex|^oai_)")
+artwork = {".png", ".pdf", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".heic", ".icns"}
+found = set()
 cli = (contents / "Helpers/CodexBarCLI").read_bytes()
 for path in sources.glob("ProviderIcon-*.svg"):
     if base64.b64encode(path.read_bytes()) in cli:
@@ -415,6 +427,17 @@ for path in contents.rglob("*"):
         path.write_bytes(icon.read_bytes())
     if b"M17.0674 3.26367L17.0674" in path.read_bytes():
         sys.exit(f"ERROR: Chatbox artwork remains in {path}")
+    if path.name in allowed:
+        if hashlib.sha256(path.read_bytes()).hexdigest() != allowed[path.name]:
+            sys.exit(f"ERROR: Altered official logo {path}")
+        if "CodexBar_CodexBar.bundle" in path.parts:
+            found.add(path.name)
+    elif path.suffix.lower() == ".svg" or (
+            path.suffix.lower() in artwork and looks_like_logo.search(path.name)):
+        sys.exit(f"ERROR: Logo not on the allowlist: {path}")
+missing = sorted(set(allowed) - found)
+if missing:
+    sys.exit(f"ERROR: Official logo missing from CodexBar_CodexBar.bundle: {', '.join(missing)}")
 PY
 
 # Best Dock Energy's own icon replaces upstream's, in both files the app uses.

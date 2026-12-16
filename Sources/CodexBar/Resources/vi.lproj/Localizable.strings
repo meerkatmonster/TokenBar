@@ -3294,7 +3294,7 @@
 "tokenbar_about_issues" = "Báo cáo sự cố";
 "tokenbar_about_based_on" = "Dựa trên %1$@ của %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Các thay đổi của %1$@ © 2026 những người đóng góp cho %1$@";
-"tokenbar_about_not_affiliated" = "Không liên kết với %@, Anthropic, OpenAI, Stably AI hay bất kỳ nhà cung cấp nào được hiển thị. Tên sản phẩm (hiển thị bằng chữ cái đầu thay cho logo) thuộc về chủ sở hữu và dùng để nhận biết các dịch vụ có mức sử dụng được hiển thị.";
+"tokenbar_about_not_affiliated" = "Không liên kết với %@, Anthropic, OpenAI, Stably AI hay bất kỳ nhà cung cấp nào được hiển thị. Tên sản phẩm thuộc về chủ sở hữu và dùng để nhận biết các dịch vụ có mức sử dụng được hiển thị. Codex và OpenAI API được hiển thị bằng logo của OpenAI, các nhà cung cấp khác bằng chữ cái đầu. Logo OpenAI thuộc về OpenAI; OpenAI và Codex là nhãn hiệu của OpenAI. Claude là nhãn hiệu của Anthropic, PBC.";
 "tokenbar_about_license" = "Giấy phép";
 "tokenbar_about_privacy" = "Tuyên bố về quyền riêng tư";
 "tokenbar_claude_sign_in_warning" = "Nguồn này có thể đọc trực tiếp thông tin đăng nhập Claude, điều mà điều khoản của Anthropic hạn chế. CLI thì chạy lệnh claude của chính bạn.";

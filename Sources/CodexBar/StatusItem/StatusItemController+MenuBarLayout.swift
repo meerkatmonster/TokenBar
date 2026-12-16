@@ -131,7 +131,7 @@ extension StatusItemController {
         let resolution = self.renderedMenuBarLayoutResolution(for: provider)
         let warningFlash = self.quotaWarningFlashActive(provider: provider)
         let snapshot = self.menuBarUsageSource(for: provider).snapshot
-        let icon = ProviderBrandIcon.image(for: provider)
+        let icon = ProviderBrandIcon.menuBarImage(for: provider)
             .map { warningFlash ? Self.quotaWarningFlashImage(base: $0) : $0 }
         let data = self.menuBarLayoutRenderData(
             provider: provider,

@@ -3271,7 +3271,7 @@
 "tokenbar_about_issues" = "回報問題";
 "tokenbar_about_based_on" = "以 %2$@ 的 %1$@ 為基礎（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ 的修改部分 © 2026 %1$@ 貢獻者";
-"tokenbar_about_not_affiliated" = "與 %@、Anthropic、OpenAI、Stably AI 及所顯示的任何供應商均無關聯。產品名稱（以首字母代替標誌顯示）屬於各自的擁有者，僅用於識別顯示用量的服務。";
+"tokenbar_about_not_affiliated" = "與 %@、Anthropic、OpenAI、Stably AI 及所顯示的任何供應商均無關聯。產品名稱屬於各自的擁有者，僅用於識別顯示用量的服務。Codex 和 OpenAI API 以 OpenAI 標誌顯示，其他供應商以首字母顯示。OpenAI 標誌屬於 OpenAI；OpenAI 和 Codex 是 OpenAI 的商標。Claude 是 Anthropic, PBC 的商標。";
 "tokenbar_about_license" = "授權條款";
 "tokenbar_about_privacy" = "隱私權聲明";
 "tokenbar_claude_sign_in_warning" = "此來源可能直接讀取 Claude 的登入資訊，Anthropic 的條款對此有所限制。CLI 則執行你自己的 claude 指令。";

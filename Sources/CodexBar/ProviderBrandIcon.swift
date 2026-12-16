@@ -13,7 +13,7 @@ enum ProviderBrandIcon {
     private static var pluginCache: [String: NSImage] = [:]
 
     /// Lazy-loaded resource bundle for provider icons.
-    private static let resourceBundle: Bundle = {
+    static let resourceBundle: Bundle = {
         guard Bundle.main.bundleURL.pathExtension == "app" else {
             return Bundle.module
         }
@@ -29,7 +29,7 @@ enum ProviderBrandIcon {
 
     static func image(for provider: UsageProvider, style: Style = .monochrome) -> NSImage? {
         if TokenBarBuild.isCurrentProcess {
-            return TokenBarProviderIcon.image(ProviderDescriptorRegistry.descriptor(for: provider).metadata.displayName)
+            return TokenBarProviderIcon.image(for: provider, bundle: self.resourceBundle)
         }
         if let cached = self.cache[style]?[provider] {
             return cached
@@ -52,6 +52,13 @@ enum ProviderBrandIcon {
         image.isTemplate = brandImage == nil
         self.cache[style, default: [:]][provider] = image
         return image
+    }
+
+    /// For the menu bar item itself, where the icon stands in for the app: Best Dock Energy draws no other company's
+    /// logo there (OpenAI: never more prominent than your own, never part of your own branding).
+    static func menuBarImage(for provider: UsageProvider) -> NSImage? {
+        if TokenBarBuild.isCurrentProcess { return TokenBarProviderIcon.monogram(for: provider) }
+        return self.image(for: provider)
     }
 
     /// The plugin's validated SVG as a template image, or nil when it has none or it does not decode.
