@@ -37,6 +37,9 @@ enum TokenBarProviderIcon {
             return true
         }
         image.isTemplate = false
+        // Never reuse a rendering: the first draw (often a light menu) would otherwise fix the colour for every later
+        // surface, such as the always-dark Dock panel.
+        image.cacheMode = .never
         self.officialCache[logo] = image
         return image
     }

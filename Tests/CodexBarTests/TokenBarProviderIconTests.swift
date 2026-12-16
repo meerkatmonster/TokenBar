@@ -102,6 +102,19 @@ struct TokenBarProviderIconTests {
 
     @Test
     @MainActor
+    func `a light rendering is not reused when the same logo is later drawn on dark`() throws {
+        TokenBarProviderIcon.resetCacheForTesting()
+        let image = try #require(TokenBarProviderIcon.official(.openAIBlossom, bundle: ProviderBrandIcon.resourceBundle))
+        #expect(image.cacheMode == .never)
+        // A light menu draws it first, then the always-dark Dock panel, both at the icon's Retina size.
+        let light = try #require(Self.darkestAndLightest(image, appearance: .aqua, pixels: 36))
+        let dark = try #require(Self.darkestAndLightest(image, appearance: .darkAqua, pixels: 36))
+        #expect(light.lightest < 0.1)
+        #expect(dark.darkest > 0.9)
+    }
+
+    @Test
+    @MainActor
     func `the Claude symbol is the kit's single Clay file on light and dark`() throws {
         TokenBarProviderIcon.resetCacheForTesting()
         let image = try #require(TokenBarProviderIcon.official(.claudeSpark, bundle: ProviderBrandIcon.resourceBundle))
@@ -172,10 +185,11 @@ struct TokenBarProviderIconTests {
     @MainActor
     private static func darkestAndLightest(
         _ image: NSImage,
-        appearance: NSAppearance.Name) -> (darkest: CGFloat, lightest: CGFloat)?
+        appearance: NSAppearance.Name,
+        pixels: Int = 72) -> (darkest: CGFloat, lightest: CGFloat)?
     {
         guard let bitmap = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 72, pixelsHigh: 72, bitsPerSample: 8, samplesPerPixel: 4,
+            bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
             let context = NSGraphicsContext(bitmapImageRep: bitmap),
             let named = NSAppearance(named: appearance)
@@ -183,14 +197,14 @@ struct TokenBarProviderIconTests {
         named.performAsCurrentDrawingAppearance {
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = context
-            image.draw(in: NSRect(x: 0, y: 0, width: 72, height: 72))
+            image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
             NSGraphicsContext.restoreGraphicsState()
         }
         var darkest: CGFloat = 1
         var lightest: CGFloat = 0
         var opaque = 0
-        for x in 0..<72 {
-            for y in 0..<72 {
+        for x in 0..<pixels {
+            for y in 0..<pixels {
                 guard let color = bitmap.colorAt(x: x, y: y), color.alphaComponent > 0.99 else { continue }
                 opaque += 1
                 let luminance = (color.redComponent + color.greenComponent + color.blueComponent) / 3

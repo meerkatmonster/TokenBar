@@ -805,6 +805,18 @@ final class DockUsageContentView: DockPanelContentView {
     }
 
     private func drawIcon(for provider: DockProviderUsage, in rect: CGRect) {
+        // The panel is always dark (every background style sets darkAqua), whatever the system appearance, so icons
+        // that pick a variant by appearance, and the template tint below, must draw as on dark.
+        guard let dark = NSAppearance(named: .darkAqua) else {
+            self.drawIconInCurrentAppearance(for: provider, in: rect)
+            return
+        }
+        dark.performAsCurrentDrawingAppearance {
+            self.drawIconInCurrentAppearance(for: provider, in: rect)
+        }
+    }
+
+    private func drawIconInCurrentAppearance(for provider: DockProviderUsage, in rect: CGRect) {
         guard let image = provider.icon, image.size.width > 0, image.size.height > 0 else {
             // No artwork: a dot in the provider's colour still tells the rows apart.
             let side = rect.width * 0.62
