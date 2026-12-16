@@ -3302,6 +3302,8 @@
 "tokenbar_about_privacy" = "بیانیه حریم خصوصی";
 "tokenbar_claude_sign_in_warning" = "این منبع می‌تواند ورود Claude را مستقیماً بخواند که شرایط Anthropic آن را محدود می‌کند. در مقابل، CLI فرمان claude خودتان را اجرا می‌کند.";
 "tokenbar_codex_sign_in_warning" = "این منبع از ورود ذخیره‌شدهٔ Codex برای پرسش مستقیم از ChatGPT دوباره استفاده می‌کند که ممکن است شرایط OpenAI آن را محدود کند. در مقابل، CLI فرمان codex خودتان را اجرا می‌کند.";
+"tokenbar_gemini_sign_in_warning" = "این ارائه‌دهنده ورود ذخیره‌شدهٔ Gemini CLI یا کوکی‌های Google مرورگر شما را می‌خواند و می‌تواند آن ورود را تمدید کند تا مستقیماً از Google بپرسد؛ شرایط Google ممکن است این کار را محدود کند. تا وقتی آن را روشن نکنید خاموش می‌ماند.";
+"tokenbar_antigravity_sign_in_warning" = "این ارائه‌دهنده نشست محلی برنامهٔ Antigravity و ورود ذخیره‌شدهٔ Google را می‌خواند تا مستقیماً از Google بپرسد؛ شرایط Google ممکن است این کار را محدود کند. تا وقتی آن را روشن نکنید خاموش می‌ماند.";
 "tokenbar_openai_cookie_warning" = "این گزینه ورود شما به ChatGPT را از کوکی‌های مرورگر می‌خواند که ممکن است شرایط OpenAI آن را محدود کند.";
 "tokenbar_claude_sign_in_expired" = "ورود Claude منقضی شده است. برای تمدید آن claude را یک بار اجرا کنید و سپس تازه‌سازی کنید.";
 "tokenbar_claude_install_title" = "برای دیدن میزان مصرف، Claude Code را نصب کنید";

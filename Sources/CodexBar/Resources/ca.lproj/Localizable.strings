@@ -3300,6 +3300,8 @@
 "tokenbar_about_privacy" = "Declaració de privadesa";
 "tokenbar_claude_sign_in_warning" = "Aquesta font pot llegir directament l'inici de sessió de Claude, cosa que les condicions d'Anthropic restringeixen. La CLI executa en canvi la vostra ordre claude.";
 "tokenbar_codex_sign_in_warning" = "Aquesta font reutilitza l'inici de sessió desat de Codex per consultar ChatGPT directament, cosa que les condicions d'OpenAI poden restringir. La CLI executa en canvi la vostra ordre codex.";
+"tokenbar_gemini_sign_in_warning" = "Aquest proveïdor llegeix l'inici de sessió desat de la CLI de Gemini, o les galetes de Google del navegador, i pot renovar-lo per consultar Google directament, cosa que les condicions de Google poden restringir. Roman desactivat fins que l'activis.";
+"tokenbar_antigravity_sign_in_warning" = "Aquest proveïdor llegeix la sessió local de l'app Antigravity i l'inici de sessió de Google desat per consultar Google directament, cosa que les condicions de Google poden restringir. Roman desactivat fins que l'activis.";
 "tokenbar_openai_cookie_warning" = "Això llegeix el vostre inici de sessió de ChatGPT de les galetes del navegador, cosa que les condicions d'OpenAI poden restringir.";
 "tokenbar_claude_sign_in_expired" = "L'inici de sessió de Claude ha caducat. Executeu claude una vegada per renovar-lo i després actualitzeu.";
 "tokenbar_claude_install_title" = "Instal·leu Claude Code per veure l'ús";

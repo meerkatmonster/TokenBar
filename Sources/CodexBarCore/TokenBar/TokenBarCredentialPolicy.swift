@@ -26,6 +26,35 @@ public enum TokenBarCredentialPolicy {
         return self.appDefaults?.object(forKey: legacySourceKey) == nil ? .cli : nil
     }
 
+    /// Providers that first-launch detection turns on in upstream builds although every source they have reads
+    /// another app's saved sign-in or a browser cookie: Gemini (the Gemini CLI's `oauth_creds.json`, renewed with
+    /// its client ID, or Google cookies) and Antigravity (its app's local session and Google sign-in). Token Bar
+    /// leaves them as they are; the user turns them on in Settings → Providers.
+    public static let providersNotEnabledByDetection: Set<UsageProvider> = [.gemini, .antigravity]
+
+    /// What first-launch detection writes into a provider's `enabled`, given whether it found the provider's tool and
+    /// the provider's current entry. Nil leaves the entry as it is.
+    ///
+    /// Upstream writes `detected`. Token Bar never turns on a provider whose source would read another app's sign-in:
+    /// the providers above are left alone (one already enabled stays enabled), and Claude or Codex is turned on only
+    /// when its source runs the provider's own command or uses a key the user entered. An entry already explicitly
+    /// enabled stays enabled.
+    public static func enablementAfterDetection(
+        _ provider: UsageProvider,
+        detected: Bool,
+        current: ProviderConfig?) -> Bool?
+    {
+        guard self.isActive else { return detected }
+        if self.providersNotEnabledByDetection.contains(provider) { return nil }
+        // Provider-specific by design: only these two get a command line source in Token Bar builds.
+        guard provider == .claude || provider == .codex, detected else { return detected }
+        switch current?.source {
+        case .cli, .api: return true
+        // Auto (or no source) tries the saved sign-in first; OAuth and Web read it outright.
+        case .auto, .oauth, .web, nil: return current?.enabled == true ? nil : false
+        }
+    }
+
     /// The app's own defaults domain, also from its bundled helper.
     private static var appDefaults: UserDefaults? {
         #if DEBUG

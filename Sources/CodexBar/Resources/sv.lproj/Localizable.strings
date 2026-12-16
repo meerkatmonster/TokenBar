@@ -3297,6 +3297,8 @@
 "tokenbar_about_privacy" = "Integritetspolicy";
 "tokenbar_claude_sign_in_warning" = "Den här källan kan läsa Claudes inloggning direkt, vilket Anthropics villkor begränsar. CLI kör i stället ditt eget claude-kommando.";
 "tokenbar_codex_sign_in_warning" = "Den här källan återanvänder Codex sparade inloggning för att fråga ChatGPT direkt, vilket OpenAIs villkor kan begränsa. CLI kör i stället ditt eget codex-kommando.";
+"tokenbar_gemini_sign_in_warning" = "Den här leverantören läser Gemini CLI:s sparade inloggning, eller webbläsarens Google-cookies, och kan förnya inloggningen för att fråga Google direkt, vilket Googles villkor kan begränsa. Den förblir av tills du slår på den.";
+"tokenbar_antigravity_sign_in_warning" = "Den här leverantören läser Antigravity-appens lokala session och sparade Google-inloggning för att fråga Google direkt, vilket Googles villkor kan begränsa. Den förblir av tills du slår på den.";
 "tokenbar_openai_cookie_warning" = "Detta läser din ChatGPT-inloggning från webbläsarens cookies, vilket OpenAIs villkor kan begränsa.";
 "tokenbar_claude_sign_in_expired" = "Claudes inloggning har gått ut. Kör claude en gång för att förnya den och uppdatera sedan.";
 "tokenbar_claude_install_title" = "Installera Claude Code för att se användningen";

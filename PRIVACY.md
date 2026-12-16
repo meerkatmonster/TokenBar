@@ -24,17 +24,20 @@ and what it keeps. Its [source code](https://github.com/meerkatmonster/TokenBar)
 | **models.dev** (public model price list) | Only with cost tracking turned on, when a price is missing | A plain request with no account data. |
 | **GitHub** | Only when you click a link (About, Help, an error message) | Opens in your browser. |
 
-**Which providers are turned on.** At first launch Token Bar turns on Codex, and also Claude, Gemini or
-Antigravity if it finds their app or command-line tool on your Mac (Gemini only when it is signed in). Every other
-provider stays off until you turn it on in Settings → Providers. You can turn any of them off there.
+**Which providers are turned on.** At first launch Token Bar turns on Codex and Claude when it finds their
+command-line tool or app on your Mac (Codex also when it finds nothing else), set to run that tool. It never turns on
+by itself a provider that would read another app's saved sign-in or your browser's cookies: Gemini, Antigravity and
+every other provider stay off until you turn them on in Settings → Providers. You can turn any of them off there.
 
 **Your own tools.** For Claude and Codex, Token Bar by default runs your own `claude` and `codex` commands and reads
 what they print; those tools then talk to Anthropic and OpenAI themselves, under their own terms and privacy
 policies.
 
-**Optional sign-in sources.** If you choose a source that reads a saved sign-in (Claude Code's or Codex's) or your
-browser's cookies, Token Bar reads that sign-in on your Mac and sends it only to the provider it belongs to. macOS
-asks you before Token Bar can read a Keychain item.
+**Optional sign-in sources.** If you choose a source that reads a saved sign-in (Claude Code's or Codex's), or turn
+on a provider that does (Gemini, Antigravity), or use browser cookies, Token Bar reads that sign-in on your Mac and
+sends it only to the provider it belongs to. Codex's OAuth source and the Gemini provider can also renew that sign-in
+with OpenAI (`auth.openai.com`) or Google on the tool's behalf. macOS asks you before Token Bar can read a Keychain
+item.
 
 The providers' own privacy policies apply to what they receive, for example
 [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/),

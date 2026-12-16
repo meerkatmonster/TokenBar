@@ -61,8 +61,10 @@ By default Token Bar asks the tools you already use:
 - **Claude**: it runs your own `claude` command and reads its `/usage` screen.
 - **Codex**: it asks your own `codex` command.
 
-It does not read Claude Code's or Codex's saved sign-in unless you choose to, and it never renews Claude Code's
-sign-in token. Other sources are still there, off until you pick them in Settings → Providers:
+**Nothing reads another app's saved sign-in until you turn it on.** Token Bar does not read Claude Code's or
+Codex's saved sign-in unless you choose such a source, never renews Claude Code's sign-in token, and does not turn on
+by itself any provider that would read one. Other sources are still there, off until you pick them in
+Settings → Providers:
 
 - **Claude: OAuth API or Web (browser cookies); Codex: OAuth API; OpenAI web extras (ChatGPT cookies).** These read
   a saved sign-in or a browser session and call the provider's **unofficial, undocumented** endpoints. Anthropic's
@@ -71,10 +73,10 @@ sign-in token. Other sources are still there, off until you pick them in Setting
   sign-in at OpenAI. Settings shows a warning next to each one. Use them at your own risk.
 - **API keys** you paste (for example an Anthropic Admin API key) use the provider's documented API.
 
-**Gemini and Antigravity are an exception.** If the Gemini CLI is installed and signed in, or Antigravity is running
-or signed in, Token Bar turns that provider on at first launch, as CodexBar does. It then reads that tool's saved
-sign-in to ask Google for your quota, and Gemini's sign-in can be renewed on the Gemini CLI's behalf. Turn either off
-in Settings → Providers if you do not want that.
+- **Gemini and Antigravity** stay off until you turn them on, even when their tools are installed (CodexBar turns
+  them on by itself). Once on, Gemini reads the Gemini CLI's saved sign-in, or your browser's Google cookies, and can
+  renew that sign-in on the Gemini CLI's behalf; Antigravity reads the Antigravity app's local session and saved
+  Google sign-in. Settings shows a warning on their usage source.
 
 ## Privacy, in short
 
@@ -91,8 +93,8 @@ The full statement, with every service and file, is in **[PRIVACY.md](/PRIVACY.m
 ## Orca agents and Pause All Agents
 
 When [Orca](https://orca.dev) is installed, the usage panel counts your Orca agents (working, waiting for you,
-failed) by reading Orca's local runtime on your Mac. It reads states, times and workspace names, never your prompts
-or replies. Choose an agent to open it in Orca.
+failed) by reading Orca's local runtime on your Mac, using the local access token Orca keeps for it. It reads
+states, times and workspace names, never your prompts or replies. Choose an agent to open it in Orca.
 
 **Pause All Agents** freezes the processes of Orca's Claude Code and Codex agents (so they stop using CPU) until you
 resume them. It only ever runs when you choose it, shows what it will freeze first, and resumes them if Token Bar

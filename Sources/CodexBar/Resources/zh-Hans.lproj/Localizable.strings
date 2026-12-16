@@ -3290,6 +3290,8 @@
 "tokenbar_about_privacy" = "隐私声明";
 "tokenbar_claude_sign_in_warning" = "此来源可能直接读取 Claude 的登录信息，Anthropic 的条款对此有限制。CLI 则运行你自己的 claude 命令。";
 "tokenbar_codex_sign_in_warning" = "此来源会复用已保存的 Codex 登录信息直接向 ChatGPT 查询，OpenAI 的条款可能对此有限制。CLI 则运行你自己的 codex 命令。";
+"tokenbar_gemini_sign_in_warning" = "此提供方会读取 Gemini CLI 保存的登录信息或浏览器中的 Google Cookie，并可能续期该登录以直接向 Google 查询，这可能受 Google 条款限制。在你开启之前它保持关闭。";
+"tokenbar_antigravity_sign_in_warning" = "此提供方会读取 Antigravity 应用的本地会话和保存的 Google 登录信息以直接向 Google 查询，这可能受 Google 条款限制。在你开启之前它保持关闭。";
 "tokenbar_openai_cookie_warning" = "这会从浏览器 Cookie 读取你的 ChatGPT 登录信息，OpenAI 的条款可能对此有限制。";
 "tokenbar_claude_sign_in_expired" = "Claude 登录已过期。请运行一次 claude 进行续期，然后刷新。";
 "tokenbar_claude_install_title" = "安装 Claude Code 以查看用量";

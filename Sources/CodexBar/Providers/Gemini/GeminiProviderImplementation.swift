@@ -40,7 +40,10 @@ struct GeminiProviderImplementation: ProviderImplementation {
             ProviderSettingsPickerDescriptor(
                 id: "gemini-usage-source",
                 title: "Usage source",
-                subtitle: "Gemini app limits use your browser account and are separate from Gemini CLI quotas.",
+                // Token Bar: warns that both sources read another app's sign-in.
+                subtitle: TokenBarCredentialNotices.addingSignInWarning(
+                    for: .gemini,
+                    to: "Gemini app limits use your browser account and are separate from Gemini CLI quotas."),
                 binding: Binding(
                     get: { context.settings.providerConfig(for: .gemini)?.source == .web ? "web" : "api" },
                     set: { value in
