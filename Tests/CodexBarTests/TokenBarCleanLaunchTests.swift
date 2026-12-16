@@ -6,8 +6,8 @@ import Testing
 /// Token Bar's relaunch of a copy started from an agent's shell: when it happens, the loop guard, and what the clean
 /// copy receives.
 struct TokenBarCleanLaunchTests {
-    private static let app = URL(fileURLWithPath: "/Applications/Token Bar.app")
-    private static let executable = "/Applications/Token Bar.app/Contents/MacOS/CodexBar"
+    private static let app = URL(fileURLWithPath: "/Applications/Best Dock Energy.app")
+    private static let executable = "/Applications/Best Dock Energy.app/Contents/MacOS/CodexBar"
     private static let dockEnvironment: [String: String] = [
         "HOME": "/Users/example", "USER": "example", "LOGNAME": "example", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
         "SHELL": "/bin/zsh", "TMPDIR": "/var/folders/x/T/", "XPC_SERVICE_NAME": "0",

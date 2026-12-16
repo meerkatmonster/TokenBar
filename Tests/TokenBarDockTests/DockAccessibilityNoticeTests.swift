@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct DockAccessibilityNoticeTests {
-    private static let sentence = "Token Bar needs Accessibility permission to follow the Dock"
+    private static let sentence = "Best Dock Energy needs Accessibility permission to follow the Dock"
 
     @Test
     func `the usage panel's tooltip and value lead with the sentence only while untrusted`() {

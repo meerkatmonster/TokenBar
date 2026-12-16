@@ -2865,13 +2865,13 @@
 "MiMo request failed. Try refreshing later." = "MiMo 请求失败。请稍后尝试刷新。";
 "Skip cost refresh" = "跳过费用刷新";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "在程序坞旁显示小组件";
 "dock_show_widgets_subtitle" = "位于程序坞另一端（与用量面板相对）的系统读数条。";
 "dock_section_widgets" = "小组件";
 "dock_widgets_footer" = "小组件按此顺序显示。当打开的 App 增多、程序坞变得拥挤时，列表底部的小组件会最先隐藏，有空间时再重新出现。拖移某一行或使用箭头可更改其优先级。";
 "dock_section_capacity" = "这台 Mac 够用吗？";
-"dock_capacity_footer" = "Token Bar 在运行时记录内存使用、内存压力、交换和磁盘空间，并根据最近 30 天进行判断。只有当 Mac 持续内存不足时才会建议增加内存，而不会因为某一天负载较重就提出建议。";
+"dock_capacity_footer" = "Best Dock Energy 在运行时记录内存使用、内存压力、交换和磁盘空间，并根据最近 30 天进行判断。只有当 Mac 持续内存不足时才会建议增加内存，而不会因为某一天负载较重就提出建议。";
 "dock_capacity_memory" = "内存";
 "dock_capacity_disk" = "磁盘";
 "dock_capacity_verdict_learning" = "学习中";
@@ -2888,13 +2888,13 @@
 "dock_capacity_clear_button" = "清除历史…";
 "dock_capacity_clear_confirm_title" = "清除内存和磁盘历史？";
 "dock_capacity_clear_confirm_button" = "清除历史";
-"dock_capacity_clear_confirm_message" = "这会删除 Token Bar 在这台 Mac 上存储的所有内存和磁盘读数，建议将从头开始。此操作无法撤销。";
-"dock_capacity_clear_failed" = "部分历史记录无法删除，因此已全部保留。请检查 Token Bar 文件夹的权限，然后重试。";
+"dock_capacity_clear_confirm_message" = "这会删除 Best Dock Energy 在这台 Mac 上存储的所有内存和磁盘读数，建议将从头开始。此操作无法撤销。";
+"dock_capacity_clear_failed" = "部分历史记录无法删除，因此已全部保留。请检查 Best Dock Energy 文件夹的权限，然后重试。";
 "dock_temp_history_title" = "温度历史记录";
 "dock_temp_record_title" = "记录温度历史";
 "dock_temp_record_subtitle" = "在这台 Mac 上保留每天的芯片最高温度和高温时长，最长 90 天。关闭后，已存储的记录会保留。";
 "dock_temp_clear_confirm_title" = "要清除温度历史记录吗？";
-"dock_temp_clear_confirm_message" = "这将删除 Token Bar 在这台 Mac 上存储的所有每日温度记录。此操作无法撤销。";
+"dock_temp_clear_confirm_message" = "这将删除 Best Dock Energy 在这台 Mac 上存储的所有每日温度记录。此操作无法撤销。";
 "dock_temp_throttle_note" = "无风扇的 MacBook Air 过热时会降速。";
 "dock_temp_visible_note" = "仅在温度小组件显示在屏幕上时记录。";
 "dock_temp_off_note" = "温度历史记录已关闭。";
@@ -2935,7 +2935,7 @@
 "dock_widget_strip_on_battery" = "使用电池";
 "dock_widget_strip_time_left" = "剩余 %@";
 "dock_widget_strip_time_to_full" = "%@ 后充满";
-"dock_widget_strip_name" = "Token Bar 小组件";
+"dock_widget_strip_name" = "Best Dock Energy 小组件";
 "dock_widget_strip_measuring" = "正在测量";
 "dock_widget_strip_unavailable" = "不可用";
 "dock_widget_strip_cpu_line" = "CPU：%@";
@@ -3040,7 +3040,7 @@
 "dock_menu_reorder_widgets" = "在设置中重新排序…";
 "dock_menu_hide_widgets" = "隐藏小组件";
 "dock_menu_settings" = "程序坞设置…";
-"dock_menu_quit" = "退出 Token Bar";
+"dock_menu_quit" = "退出 Best Dock Energy";
 "dock_widget_hidden_no_room" = "暂时隐藏——程序坞没有空间";
 "dock_widget_higher_priority" = "提高优先级";
 "dock_widget_lower_priority" = "降低优先级";
@@ -3085,9 +3085,9 @@
 "dock_orca_highlight_title" = "代理需要你时突出显示面板";
 "dock_orca_highlight_subtitle" = "有代理在等你时，用量面板会变成琥珀色；有代理失败或已停止时会变成玫瑰色。颜色只会缓慢淡入一次，绝不闪烁。";
 "dock_orca_not_installed" = "此 Mac 上未安装 Orca。";
-"dock_orca_agents_footer" = "Token Bar 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会立即释放 CPU，内存在 macOS 需要时释放。";
+"dock_orca_agents_footer" = "Best Dock Energy 从此 Mac 上的 Orca 读取代理状态。它从不读取提示词或回复，也不会向任何地方发送任何内容。“暂停所有代理”会立即释放 CPU，内存在 macOS 需要时释放。";
 "dock_agents_quit_title" = "退出前恢复 Orca 代理吗？";
-"dock_agents_quit_message" = "部分 Orca 代理已暂停。如果保持暂停，它们会一直如此，直到你再次打开 Token Bar 并恢复它们。";
+"dock_agents_quit_message" = "部分 Orca 代理已暂停。如果保持暂停，它们会一直如此，直到你再次打开 Best Dock Energy 并恢复它们。";
 "dock_agents_quit_resume" = "恢复并退出";
 "dock_agents_quit_keep" = "保持暂停并退出";
 "dock_agents_quit_cancel" = "取消";
@@ -3110,7 +3110,7 @@
 "dock_agents_state_working" = "正在工作";
 "dock_agents_state_monitoring" = "正在监视任务";
 "dock_agents_state_finished" = "已完成";
-"dock_agents_state_unknown" = "处于 Token Bar 不认识的状态";
+"dock_agents_state_unknown" = "处于 Best Dock Energy 不认识的状态";
 "dock_agents_menu_state_working" = "工作中";
 "dock_agents_menu_state_monitoring" = "等待任务";
 "dock_agents_menu_state_unknown" = "状态未知";
@@ -3152,8 +3152,8 @@
 "dock_agents_row_need_attention" = "需要关注";
 "dock_agents_row_orca_closed" = "Orca 已关闭";
 "dock_agents_resume_button" = "恢复";
-"dock_agents_label_usage" = "Token Bar 用量";
-"dock_agents_label_usage_and_agents" = "Token Bar 用量和 Orca 代理";
+"dock_agents_label_usage" = "Best Dock Energy 用量";
+"dock_agents_label_usage_and_agents" = "Best Dock Energy 用量和 Orca 代理";
 "dock_agents_opens_workspace_in_orca" = "在 Orca 中打开其工作区";
 "dock_agents_attention_in" = "%2$@ 中的 %1$@";
 "dock_agents_and_more" = "另有 %d 个";
@@ -3183,7 +3183,7 @@
 "dock_agents_action_pause" = "暂停代理…";
 "dock_agents_action_pause_options" = "暂停选项";
 "dock_agents_menu_title" = "Orca 代理";
-"dock_agents_menu_footer" = "峰值仅在 Token Bar 运行时统计。";
+"dock_agents_menu_footer" = "峰值仅在 Best Dock Energy 运行时统计。";
 "dock_agents_menu_opens_workspace" = "打开工作区";
 "dock_agents_menu_needs_you" = "需要你（%d）";
 "dock_agents_menu_ended" = "失败或已停止（%d）";
@@ -3198,7 +3198,7 @@
 "dock_agents_menu_last_reading" = "%1$@的读数：%2$d 个活跃 · %3$@";
 "dock_agents_menu_not_running" = "Orca 未运行";
 "dock_agents_menu_format_changed" = "Orca 更改了报告代理的方式";
-"dock_agents_menu_format_changed_detail" = "Token Bar 更新前无法读取";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy 更新前无法读取";
 "dock_agents_menu_not_installed" = "未安装 Orca";
 "dock_agents_menu_peak" = "今日峰值 %d";
 "dock_agents_menu_peak_at" = "今日峰值 %1$d（%2$@）";
@@ -3234,25 +3234,25 @@
 "dock_agents_engine_none_paused" = "无法暂停任何代理。";
 "dock_agents_engine_partial_pause" = "部分代理无法暂停。恢复会重新启动已暂停的代理。";
 "dock_agents_engine_partial_resume" = "部分代理无法恢复。选择“恢复”再试一次。";
-"dock_agents_engine_busy_resume" = "Token Bar 仍在完成暂停。请稍后再选择“恢复”。";
-"dock_agents_engine_unreadable" = "Token Bar 无法读取已暂停代理的记录，因此不知道该恢复哪些代理。重新启动 Mac 会恢复它们。";
-"dock_agents_engine_unsafe" = "Token Bar 无法安全地使用已暂停代理的记录。";
+"dock_agents_engine_busy_resume" = "Best Dock Energy 仍在完成暂停。请稍后再选择“恢复”。";
+"dock_agents_engine_unreadable" = "Best Dock Energy 无法读取已暂停代理的记录，因此不知道该恢复哪些代理。重新启动 Mac 会恢复它们。";
+"dock_agents_engine_unsafe" = "Best Dock Energy 无法安全地使用已暂停代理的记录。";
 "dock_agents_error_already_paused" = "代理已暂停。请先恢复它们。";
 "dock_agents_error_nothing" = "未找到可暂停的运行中代理。";
-"dock_agents_error_journal" = "Token Bar 无法保存已暂停代理的记录，因此未暂停任何内容。";
-"dock_agents_error_recovery" = "Token Bar 无法启动安全辅助程序，因此未暂停任何内容。重新安装 Token Bar 可能会解决。";
-"dock_agents_error_busy" = "Token Bar 仍在完成上一次暂停或恢复。请稍后再试。";
+"dock_agents_error_journal" = "Best Dock Energy 无法保存已暂停代理的记录，因此未暂停任何内容。";
+"dock_agents_error_recovery" = "Best Dock Energy 无法启动安全辅助程序，因此未暂停任何内容。重新安装 Best Dock Energy 可能会解决。";
+"dock_agents_error_busy" = "Best Dock Energy 仍在完成上一次暂停或恢复。请稍后再试。";
 "dock_agents_pause_error_title" = "代理未暂停";
-"dock_agents_pause_no_helper" = "此版本没有安全辅助程序，因此无法暂停代理。请打包 Token Bar 以使用“暂停所有代理”。";
+"dock_agents_pause_no_helper" = "此版本没有安全辅助程序，因此无法暂停代理。请打包 Best Dock Energy 以使用“暂停所有代理”。";
 "dock_agents_quit_resume_failed_title" = "部分代理未能恢复";
-"dock_agents_quit_resume_failed_message" = "它们目前仍在暂停。如果你退出，Token Bar 的辅助程序会在约一分钟后恢复它们。";
-"dock_agents_quit_keep_failed_title" = "Token Bar 无法让代理保持暂停";
-"dock_agents_quit_keep_failed_message" = "无法保存该选择。如果你退出，Token Bar 的辅助程序会在约一分钟后恢复这些代理。";
+"dock_agents_quit_resume_failed_message" = "它们目前仍在暂停。如果你退出，Best Dock Energy 的辅助程序会在约一分钟后恢复它们。";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy 无法让代理保持暂停";
+"dock_agents_quit_keep_failed_message" = "无法保存该选择。如果你退出，Best Dock Energy 的辅助程序会在约一分钟后恢复这些代理。";
 "dock_agents_quit_anyway" = "仍然退出";
 "dock_agents_quit_dont" = "不退出";
-"dock_accessibility_needed" = "Token Bar 需要“辅助功能”权限才能跟随程序坞";
+"dock_accessibility_needed" = "Best Dock Energy 需要“辅助功能”权限才能跟随程序坞";
 "dock_accessibility_allow" = "允许辅助功能…";
-"dock_accessibility_how" = "在此之前，面板会停留在屏幕角落。请在列表中打开 Token Bar。如果列表中没有，请用“+”添加。如果看起来已经打开，请用“−”移除后重新添加。";
+"dock_accessibility_how" = "在此之前，面板会停留在屏幕角落。请在列表中打开 Best Dock Energy。如果列表中没有，请用“+”添加。如果看起来已经打开，请用“−”移除后重新添加。";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "无限额";
@@ -3281,7 +3281,7 @@
 "dock_usage_refresh_failed" = "无法刷新。显示的是%@的数据。";
 "dock_usage_refresh_failed_unknown" = "无法刷新。数据可能已过时。";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "报告问题";
 "tokenbar_about_based_on" = "基于 %2$@ 的 %1$@（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ 的改动部分 © 2026 %1$@ 贡献者";

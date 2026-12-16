@@ -18,9 +18,9 @@ import TokenBarPauseKit
 //
 // Manual fallback, if agents ever stay frozen:
 //
-//   "/Applications/Token Bar.app/Contents/Helpers/TokenBarPauseHelper" --resume-now
+//   "/Applications/Best Dock Energy.app/Contents/Helpers/TokenBarPauseHelper" --resume-now
 //
-// resumes everything in `~/Library/Application Support/Token Bar/paused.json` and clears it. Exit status: 0 when
+// resumes everything in `~/Library/Application Support/Best Dock Energy/paused.json` and clears it. Exit status: 0 when
 // everything was resumed or there was nothing to resume, 65 when the record cannot be read, 75 when another resume is
 // in progress or something could not be resumed yet (run it again), 64 for bad arguments.
 //
@@ -43,7 +43,7 @@ private func usage() -> Never {
         Usage: TokenBarPauseHelper --resume-now
                TokenBarPauseHelper --watch <pid> --owner-start <microseconds> --generation <id>
 
-        --resume-now resumes every agent process Token Bar recorded as paused, then clears the record.
+        --resume-now resumes every agent process Best Dock Energy recorded as paused, then clears the record.
 
         """,
         stderr)
@@ -107,10 +107,11 @@ private func resumeNow(_ store: PauseJournalStore) -> Int32 {
         signals: KillSignalSender())
     switch result {
     case .noJournal:
-        print("Nothing to resume: Token Bar has no record of paused agents.")
+        print("Nothing to resume: Best Dock Energy has no record of paused agents.")
         return 0
     case let .resumed(report):
-        print("Resumed \(report.resumed) processes; \(report.gone) were already gone or not paused by Token Bar.")
+        print("Resumed \(report.resumed) processes; \(report.gone) were already gone or not paused by "
+            + "Best Dock Energy.")
         guard report.isComplete else {
             let reason = report.bootUnavailable ? "the current boot could not be determined" :
                 "\(report.kept.count) processes could not be resumed yet"
@@ -119,11 +120,11 @@ private func resumeNow(_ store: PauseJournalStore) -> Int32 {
         }
         return 0
     case .busy:
-        print("Token Bar or its helper is changing the pause right now. Run this again in a moment.")
+        print("Best Dock Energy or its helper is changing the pause right now. Run this again in a moment.")
         return ExitCode.retry
     case .unreadable:
-        print("Token Bar's record of paused agents cannot be read, so nothing was resumed. Restarting the Mac resumes "
-            + "every process.")
+        print("Best Dock Energy's record of paused agents cannot be read, so nothing was resumed. "
+            + "Restarting the Mac resumes every process.")
         return ExitCode.unreadable
     case .superseded, .unavailable:
         print("The pause folder cannot be used safely, so nothing was resumed.")
@@ -227,7 +228,7 @@ private func run(
         case .wait:
             break
         case let .watch(identity):
-            log("following the Token Bar process \(identity.pid)")
+            log("following the Best Dock Energy process \(identity.pid)")
             watchExit(of: identity.pid, queue: queue)
         case let .resumeAll(reason):
             guard case let .present(generation, _) = journal else { break }

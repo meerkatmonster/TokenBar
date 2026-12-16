@@ -6,7 +6,7 @@ import Foundation
 // The pause journal is written before the first SIGSTOP and cleared after a full resume. While it exists, agents may be
 // frozen: Token Bar shows PAUSED from it at launch, and the crash helper resumes from it if Token Bar dies.
 //
-// Files, all in `~/Library/Application Support/Token Bar` (folder 0700, files 0600, owned by the user, never followed
+// Files, all in `~/Library/Application Support/Best Dock Energy` (folder 0700, files 0600, owned by the user, never followed
 // through symlinks):
 // - `paused.json`, `paused.backup.json`: the journal and a copy used only when the journal itself cannot be read.
 // - `paused-owner.json`: which Token Bar process owns the pause generation, and whether it quit choosing Keep Paused.
@@ -241,9 +241,9 @@ public struct PauseJournalStore: Sendable {
         self.directory = directory
     }
 
-    /// `~/Library/Application Support/Token Bar`.
+    /// `~/Library/Application Support/Best Dock Energy` (``TokenBarProduct/applicationSupportDirectory(home:)``).
     public static func defaultDirectory(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appendingPathComponent("Library/Application Support/Token Bar", isDirectory: true)
+        TokenBarProduct.applicationSupportDirectory(home: home)
     }
 
     static let journalName = "paused.json"

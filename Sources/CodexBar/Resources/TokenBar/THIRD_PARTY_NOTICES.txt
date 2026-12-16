@@ -1,9 +1,9 @@
-Token Bar — licences and notices
+Best Dock Energy — licences and notices
 
-Token Bar changes © 2026 the Token Bar contributors
-https://github.com/meerkatmonster/TokenBar
+Best Dock Energy changes © 2026 the Best Dock Energy contributors
+https://github.com/meerkatmonster/best-dock-energy
 
-Token Bar is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider marks belong to their respective owners. Token Bar is independent of and is not endorsed by those providers.
+Best Dock Energy is based on CodexBar by Peter Steinberger (MIT). It is not affiliated with CodexBar. Provider marks belong to their respective owners. Best Dock Energy is independent of and is not endorsed by those providers.
 
 ==============================================================================
 CodexBar (MIT)
@@ -13,7 +13,7 @@ https://github.com/steipete/CodexBar
 MIT License
 
 Copyright (c) 2026 Peter Steinberger
-Copyright (c) 2026 the Token Bar contributors (fork changes)
+Copyright (c) 2026 the Best Dock Energy contributors (fork changes)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -38,7 +38,7 @@ ccusage (MIT)
 https://github.com/ryoppippi/ccusage/blob/7c35dbcba051ef1e7e7794a2c244e3d9b5ad130d/LICENSE
 
 --- Attribution ---
-CodexBar's README says it was "Inspired by ccusage (MIT), specifically the cost usage tracking." Token Bar's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, so ccusage's licence is reproduced here.
+CodexBar's README says it was "Inspired by ccusage (MIT), specifically the cost usage tracking." Best Dock Energy's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, so ccusage's licence is reproduced here.
 
 --- LICENSE ---
 MIT License

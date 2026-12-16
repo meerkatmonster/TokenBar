@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds (when needed) and runs the Token Bar panel verification tool.
+# Builds (when needed) and runs the Best Dock Energy panel verification tool.
 #
 #   Scripts/tokenbar_verify.sh dock
 #   Scripts/tokenbar_verify.sh wait-visible 300            # both panels; add usage or widgets for one

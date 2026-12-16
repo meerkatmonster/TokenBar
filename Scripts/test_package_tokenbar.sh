@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     scripts.mkdir()
     for name in ("package_tokenbar.sh", "sparkle_signing_paths.sh"):
         shutil.copy2(repo / "Scripts" / name, scripts / name)
-    # Token Bar's icon, as Scripts/tokenbar_icon.sh leaves it.
+    # Best Dock Energy's icon, as Scripts/tokenbar_icon.sh leaves it.
     icon_source = root / "Resources/TokenBar/AppIcon/TokenBar.icns"
     icon_source.parent.mkdir(parents=True)
     icon_source.write_bytes(b"icns token bar icon")
@@ -102,14 +102,14 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     info_path.write_bytes(plistlib.dumps(original_info))
     # Values the rebrand must rename, beside technical names it must keep.
     renamed_strings = {
-        "CodexBar key": ("CodexBar and CodexBarCLI", "Token Bar and CodexBarCLI"),
-        "open_ja": ("CodexBarを開く", "Token Barを開く"),
-        "open_zh": ("打开CodexBar", "打开Token Bar"),
-        "ko": ("CodexBar가 사용량을 새로 고칩니다", "Token Bar가 사용량을 새로 고칩니다"),
-        "hyphen": ("Blocks CodexBar-owned Keychain access", "Blocks Token Bar-owned Keychain access"),
-        "de": ("Die CodexBar-Nutzung", "Die Token Bar-Nutzung"),
-        "sv": ("CodexBars lokala konfigurationsfil", "Token Bars lokala konfigurationsfil"),
-        "sentence": ("Turn CodexBar on. CodexBar's icon", "Turn Token Bar on. Token Bar's icon"),
+        "CodexBar key": ("CodexBar and CodexBarCLI", "Best Dock Energy and CodexBarCLI"),
+        "open_ja": ("CodexBarを開く", "Best Dock Energyを開く"),
+        "open_zh": ("打开CodexBar", "打开Best Dock Energy"),
+        "ko": ("CodexBar가 사용량을 새로 고칩니다", "Best Dock Energy가 사용량을 새로 고칩니다"),
+        "hyphen": ("Blocks CodexBar-owned Keychain access", "Blocks Best Dock Energy-owned Keychain access"),
+        "de": ("Die CodexBar-Nutzung", "Die Best Dock Energy-Nutzung"),
+        "sv": ("CodexBars lokala konfigurationsfil", "Best Dock Energys lokala konfigurationsfil"),
+        "sentence": ("Turn CodexBar on. CodexBar's icon", "Turn Best Dock Energy on. Best Dock Energy's icon"),
         "technical": (
             "~/Library/Logs/CodexBar/ CodexBar.app CodexBar_CodexBarCore CodexBarStatus com.steipete.CodexBar",
             "~/Library/Logs/CodexBar/ CodexBar.app CodexBar_CodexBarCore CodexBarStatus com.steipete.CodexBar",
@@ -119,6 +119,16 @@ with tempfile.TemporaryDirectory(prefix="tokenbar-package-test.", dir=repo / ".b
     strings = locale / "Localizable.strings"
     strings.write_text(original_strings)
     (locale / "Localizable.strings.bak").write_text("invalid plist; must be ignored")
+    # Turkish suffixes after the new name take front vowels; English text in the Turkish table keeps "'s".
+    turkish_strings = {
+        "acc": ("CodexBar'ı aç. CodexBar’ı kapat.", "Best Dock Energy'yi aç. Best Dock Energy’yi kapat."),
+        "gen": ("CodexBar'ın ayarları, CodexBar’ın simgesi", "Best Dock Energy'nin ayarları, Best Dock Energy’nin simgesi"),
+        "cases": ("CodexBar'a, CodexBar'da, CodexBar'dan, CodexBar'de, CodexBar's",
+                  "Best Dock Energy'ye, Best Dock Energy'de, Best Dock Energy'den, Best Dock Energy'de, Best Dock Energy's"),
+    }
+    (resources / "tr.lproj").mkdir()
+    (resources / "tr.lproj/Localizable.strings").write_text(
+        "".join(f'"{key}" = "{value}";\n' for key, (value, _) in turkish_strings.items()))
     dictionary = {
         "CodexBar key": {
             "NSStringLocalizedFormatKey": "%#@events@ in CodexBar",
@@ -221,7 +231,7 @@ elif tool == "xcrun" and args[:2] == ["notarytool", "submit"]:
     archive = Path(args[2])
     assert args[3:] == ["--keychain-profile", "test-profile", "--wait", "--output-format", "json"], args
     if archive.suffix == ".zip":
-        assert "Token Bar.app/Contents/Info.plist" in zipfile.ZipFile(archive).namelist()
+        assert "Best Dock Energy.app/Contents/Info.plist" in zipfile.ZipFile(archive).namelist()
     else:
         assert archive.suffix == ".dmg" and archive.is_file(), args
     kind = archive.suffix[1:]
@@ -261,13 +271,13 @@ elif tool == "hdiutil":
     folder = Path(args[4])
     assert (folder / "LICENSE.txt").read_text() == "Test licence\n"
     assert (folder / "THIRD_PARTY_NOTICES.txt").read_text() == "Test notices\n"
-    assert args[:-1] == ["create", "-volname", "Token Bar", "-srcfolder", str(folder),
+    assert args[:-1] == ["create", "-volname", "Best Dock Energy", "-srcfolder", str(folder),
                          "-fs", "HFS+", "-format", "UDZO"], args
     if failure == "hdiutil":
         sys.exit("mock hdiutil failure")
     target.write_text(json.dumps({
         "entries": {entry.name: os.readlink(entry) if entry.is_symlink() else "bundle" for entry in folder.iterdir()},
-        "stapled": (folder / "Token Bar.app/Contents/CodeResources").is_file(),
+        "stapled": (folder / "Best Dock Energy.app/Contents/CodeResources").is_file(),
     }))
 elif tool == "otool":
     content = target.read_bytes()
@@ -346,7 +356,7 @@ else:
                        TOKENBAR_INPUT_APP=str(source), TOKENBAR_PAUSE_HELPER=str(pause_helper),
                        MOCK_EXPECTED_ID="A" * 40, MOCK_STATE=str(root / "mock-state.json"),
                        MOCK_CERTIFICATES=str(root / "certificates.json"))
-    output = root / "Token Bar.app"
+    output = root / "Best Dock Energy.app"
     dist = root / "dist"
 
     def git(*arguments):
@@ -438,7 +448,7 @@ else:
         ("team", "App signature team differs"), ("entitlements", "Signed entitlements disagree"),
         ("helper-team", "Pause helper signature team differs"),
         ("leftover", "Test or widget resources are still in the staged app"),
-        ("icon", "Contents/Resources/Icon-classic.icns is not Token Bar's icon"),
+        ("icon", "Contents/Resources/Icon-classic.icns is not Best Dock Energy's icon"),
         ("notices", "THIRD_PARTY_NOTICES.txt is missing or out of date"),
         ("type-description", "An exported type is still described with upstream's name"),
     ):
@@ -447,7 +457,7 @@ else:
 
     # The icon must exist before any work starts.
     icon_source.rename(root / "icon-aside")
-    run("Missing Token Bar's icon")
+    run("Missing Best Dock Energy's icon")
     (root / "icon-aside").rename(icon_source)
     notices_source.rename(root / "notices-aside")
     run("Missing the notices")
@@ -500,7 +510,7 @@ else:
     run("Expected a real directory for the downloads", **notarized)
     dist.unlink()
     dist.mkdir()
-    earlier_download = dist / "TokenBar-1.0.0.zip"
+    earlier_download = dist / "BestDockEnergy-1.0.0.zip"
     earlier_download.write_text("earlier download")
 
     def verify_previous_downloads():
@@ -508,7 +518,7 @@ else:
         assert earlier_download.read_text() == "earlier download"
 
     # A rejected submission fetches and prints Apple's log, and nothing is stapled or published.
-    log = run("Notarization of TokenBar-1.0.0-upload.zip failed (status: Invalid)",
+    log = run("Notarization of BestDockEnergy-1.0.0-upload.zip failed (status: Invalid)",
               MOCK_FAILURE="invalid-zip", MOCK_LOG=str(tool_log), **notarized)
     assert "Notarization log for submission 0000-zip:" in log
     assert "The signature does not include a secure timestamp." in log
@@ -522,16 +532,16 @@ else:
     assert "Unable to authenticate" in log and len(notary_calls()) == 1
     for failure, expected in (
         ("notary-exit", "failed (status: Accepted)"),
-        ("staple-app", "Unable to staple the notarization ticket to Token Bar.app"),
-        ("validate-app", "The stapled ticket on Token Bar.app does not validate"),
-        ("rejected-app", "Gatekeeper rejects Token Bar.app"),
-        ("source-app", "does not report Token Bar.app as accepted, source=Notarized Developer ID"),
+        ("staple-app", "Unable to staple the notarization ticket to Best Dock Energy.app"),
+        ("validate-app", "The stapled ticket on Best Dock Energy.app does not validate"),
+        ("rejected-app", "Gatekeeper rejects Best Dock Energy.app"),
+        ("source-app", "does not report Best Dock Energy.app as accepted, source=Notarized Developer ID"),
         ("hdiutil", "Unable to create the disk image"),
-        ("invalid-dmg", "Notarization of TokenBar-1.0.0.dmg failed (status: Invalid)"),
-        ("staple-dmg", "Unable to staple the notarization ticket to TokenBar-1.0.0.dmg"),
-        ("validate-dmg", "The stapled ticket on TokenBar-1.0.0.dmg does not validate"),
-        ("rejected-dmg", "Gatekeeper rejects TokenBar-1.0.0.dmg"),
-        ("source-dmg", "does not report TokenBar-1.0.0.dmg as accepted"),
+        ("invalid-dmg", "Notarization of BestDockEnergy-1.0.0.dmg failed (status: Invalid)"),
+        ("staple-dmg", "Unable to staple the notarization ticket to BestDockEnergy-1.0.0.dmg"),
+        ("validate-dmg", "The stapled ticket on BestDockEnergy-1.0.0.dmg does not validate"),
+        ("rejected-dmg", "Gatekeeper rejects BestDockEnergy-1.0.0.dmg"),
+        ("source-dmg", "does not report BestDockEnergy-1.0.0.dmg as accepted"),
     ):
         run(expected, MOCK_FAILURE=failure, TOKENBAR_DMG="1", **notarized)
         verify_previous_output()
@@ -549,7 +559,7 @@ else:
         "Versions/B/Sparkle", "Versions/B", "Sparkle.framework",
     ]
     helper_order = ["Contents/Helpers/CodexBarCLI", "Contents/Helpers/CodexBar_CodexBarCore.bundle",
-                    "Contents/Helpers/CodexBarClaudeWatchdog", "Contents/Helpers/TokenBarPauseHelper", "Token Bar.app"]
+                    "Contents/Helpers/CodexBarClaudeWatchdog", "Contents/Helpers/TokenBarPauseHelper", "Best Dock Energy.app"]
     local_note = ("Note: local build; not for public distribution; Gatekeeper on other Macs will block it until it is "
                   "signed with Developer ID and notarized.")
 
@@ -586,7 +596,7 @@ else:
     assert "Verified signed app group: TEAMABCDE1.com.steipete.codexbar.debug" in log
     assert ("Verified signed entitlements: com.apple.security.automation.apple-events, "
             "com.apple.security.personal-information.calendars") in log
-    assert "Verified Token Bar's icon in Icon.icns and Icon-classic.icns" in log
+    assert "Verified Best Dock Energy's icon in Icon.icns and Icon-classic.icns" in log
     assert "embedded pause helper (dev.tokenbar.debugVariant.pause-helper)" in log
     assert plistlib.loads((root / "last-entitlements.plist").read_bytes()) == {
         "com.apple.security.application-groups": ["TEAMABCDE1.com.steipete.codexbar.debug"],
@@ -597,7 +607,7 @@ else:
     assert_signing_order(signs)
     for line in signs:
         assert " --force --options runtime --timestamp --sign " + "C" * 40 + " " in " " + line, line
-        assert "--deep" not in line and ("--entitlements" in line) == line.endswith("/Token Bar.app"), line
+        assert "--deep" not in line and ("--entitlements" in line) == line.endswith("/Best Dock Energy.app"), line
     # Only the public certificate is read: no private-key validity check, no other Keychain call.
     keychain = [line for line in calls if line.startswith("security ")]
     assert keychain == ["security find-identity -p codesigning",
@@ -616,17 +626,17 @@ else:
     assert info["CFBundleIdentifier"] == info["CodexBarDefaultsDomain"] == "dev.tokenbar.debugVariant"
     assert info["CodexBarTeamID"] == "TEAMABCDE1" and info["CFBundleIconFile"] == "Icon"
     assert info["CFBundleShortVersionString"] == "2.3.4" and info["CFBundleVersion"] == "16"
-    assert info["NSCalendarsFullAccessUsageDescription"] == "Token Bar shows your next calendar event beside the Dock."
-    assert info["NSAppleEventsUsageDescription"] == "Token Bar opens your terminal app to run the command you chose."
+    assert info["NSCalendarsFullAccessUsageDescription"] == "Best Dock Energy shows your next calendar event beside the Dock."
+    assert info["NSAppleEventsUsageDescription"] == "Best Dock Energy opens your terminal app to run the command you chose."
     assert "SUFeedURL" not in info and "SUPublicEDKey" not in info
     assert info["SUEnableAutomaticChecks"] is info["SUAutomaticallyUpdate"] is False
     assert info["TokenBarFeatures"] is True
     assert info["NSHumanReadableCopyright"] == (
-        "Token Bar changes © 2026 the Token Bar contributors. Based on CodexBar © 2026 Peter Steinberger. "
+        "Best Dock Energy changes © 2026 the Best Dock Energy contributors. Based on CodexBar © 2026 Peter Steinberger. "
         "MIT License.")
     assert info["UTExportedTypeDeclarations"] == [{
         "UTTypeIdentifier": "com.steipete.codexbar.menu-layout-item",
-        "UTTypeDescription": "Token Bar menu bar layout token",
+        "UTTypeDescription": "Best Dock Energy menu bar layout token",
     }]
     assert (output / "Contents/Resources/TokenBar/THIRD_PARTY_NOTICES.txt").read_text() == "Test notices\n"
     new_resources = output / "Contents/Resources"
@@ -634,9 +644,12 @@ else:
     assert plistlib.loads((new_locale / strings.name).read_bytes()) == {
         key: renamed for key, (_, renamed) in renamed_strings.items()
     }
+    assert plistlib.loads((new_resources / "tr.lproj/Localizable.strings").read_bytes()) == {
+        key: renamed for key, (_, renamed) in turkish_strings.items()
+    }
     entry = plistlib.loads((new_locale / "Localizable.stringsdict").read_bytes())["CodexBar key"]
-    assert entry["NSStringLocalizedFormatKey"] == "%#@events@ in Token Bar"
-    assert entry["events"]["other"] == "%d events in Token Bar"
+    assert entry["NSStringLocalizedFormatKey"] == "%#@events@ in Best Dock Energy"
+    assert entry["events"]["other"] == "%d events in Best Dock Energy"
     assert (new_locale / "Localizable.strings.bak").read_text() == "invalid plist; must be ignored"
     assert (new_resources / keyboard).read_text() == original_strings
     assert (new_resources / "linked.lproj").is_symlink()
@@ -696,7 +709,7 @@ else:
         log = run(None, **overrides)
         info = plistlib.loads((output / "Contents/Info.plist").read_bytes())
         shown = info["CFBundleShortVersionString"], info["CFBundleVersion"]
-        assert "Packaging Token Bar %s (build %s)." % shown in log, log
+        assert "Packaging Best Dock Energy %s (build %s)." % shown in log, log
         return shown
 
     assert version_of() == ("1.0.0", "3")
@@ -730,13 +743,13 @@ else:
         with zipfile.ZipFile(dist / name) as archive:
             names = archive.namelist()
             assert all(entry in ("LICENSE.txt", "THIRD_PARTY_NOTICES.txt") or
-                       entry.startswith(("Token Bar.app/", "__MACOSX/")) for entry in names), names
+                       entry.startswith(("Best Dock Energy.app/", "__MACOSX/")) for entry in names), names
             assert archive.read("LICENSE.txt") == (root / "LICENSE").read_bytes()
             assert archive.read("THIRD_PARTY_NOTICES.txt") == notices_source.read_bytes()
             # The zip is made after stapling, so the app in it carries its ticket.
-            assert archive.read("Token Bar.app/Contents/CodeResources") == b"ticket"
-            info = plistlib.loads(archive.read("Token Bar.app/Contents/Info.plist"))
-            assert info["CFBundleIdentifier"] == "dev.tokenbar.TokenBar"
+            assert archive.read("Best Dock Energy.app/Contents/CodeResources") == b"ticket"
+            info = plistlib.loads(archive.read("Best Dock Energy.app/Contents/Info.plist"))
+            assert info["CFBundleIdentifier"] == "io.github.meerkatmonster.BestDockEnergy"
 
     def steps(calls):
         return [" ".join(line.split()[:3]) if line.startswith("xcrun") else line.split()[0] for line in calls]
@@ -746,12 +759,12 @@ else:
     # Notarized: submit, staple, validate, assess, then the zip.
     log = run(None, MOCK_LOG=str(tool_log), **notarized)
     assert steps(notary_calls()) == app_steps
-    assert "Notarization accepted TokenBar-1.0.0-upload.zip (submission 0000-zip)." in log
+    assert "Notarization accepted BestDockEnergy-1.0.0-upload.zip (submission 0000-zip)." in log
     assert "source=Notarized Developer ID" in log and "Notarized and stapled." in log
     assert "not notarized" not in log and "earlier run" not in log
-    assert sorted(path.name for path in dist.iterdir()) == ["TokenBar-1.0.0.zip"]
-    assert_download(log, "TokenBar-1.0.0.zip")
-    assert_zip("TokenBar-1.0.0.zip")
+    assert sorted(path.name for path in dist.iterdir()) == ["BestDockEnergy-1.0.0.zip"]
+    assert_download(log, "BestDockEnergy-1.0.0.zip")
+    assert_zip("BestDockEnergy-1.0.0.zip")
     assert (output / "Contents/CodeResources").read_text() == "ticket"
 
     # With the disk image: the app first, then the image is made, signed, notarized, stapled and assessed.
@@ -762,18 +775,18 @@ else:
     assert image_signing.startswith("codesign --force --timestamp --sign " + "D" * 40 + " "), image_signing
     assert calls[len(app_steps) + 2].startswith("codesign --verify --strict "), calls
     assert sorted(path.name for path in dist.iterdir()) == [
-        "TokenBar-1.0.0.zip", "TokenBar-1.1.0.dmg", "TokenBar-1.1.0.zip"]
-    for name in ("TokenBar-1.1.0.zip", "TokenBar-1.1.0.dmg"):
+        "BestDockEnergy-1.0.0.zip", "BestDockEnergy-1.1.0.dmg", "BestDockEnergy-1.1.0.zip"]
+    for name in ("BestDockEnergy-1.1.0.zip", "BestDockEnergy-1.1.0.dmg"):
         assert_download(log, name)
-    assert_zip("TokenBar-1.1.0.zip")
-    image, ticket = (dist / "TokenBar-1.1.0.dmg").read_text().split("\n")
+    assert_zip("BestDockEnergy-1.1.0.zip")
+    image, ticket = (dist / "BestDockEnergy-1.1.0.dmg").read_text().split("\n")
     assert json.loads(image) == {
-        "entries": {"Token Bar.app": "bundle", "Applications": "/Applications",
+        "entries": {"Best Dock Energy.app": "bundle", "Applications": "/Applications",
                     "LICENSE.txt": "bundle", "THIRD_PARTY_NOTICES.txt": "bundle"}, "stapled": True}
     assert ticket == "ticket"
     # A rebuild without the image says the one already there is old.
     log = run(None, TOKENBAR_VERSION="1.1.0", **notarized)
-    assert "TokenBar-1.1.0.dmg is from an earlier run" in log
+    assert "BestDockEnergy-1.1.0.dmg is from an earlier run" in log
 
-print("Token Bar packaging tests passed.")
+print("Best Dock Energy packaging tests passed.")
 PY

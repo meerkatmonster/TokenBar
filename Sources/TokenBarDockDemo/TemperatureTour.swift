@@ -95,7 +95,7 @@ final class TemperatureTour {
         window.contentView = BackdropView(kind: kind)
         window.setFrame(self.panel.frame.insetBy(dx: -44, dy: -30), display: true)
         // Directly beneath the demo's strip, above anything else at the Dock's level.
-        if let strip = NSApp.windows.first(where: { $0.title == "Token Bar Widgets" }) {
+        if let strip = NSApp.windows.first(where: { $0.title == "Best Dock Energy Widgets" }) {
             window.order(.below, relativeTo: strip.windowNumber)
         } else {
             window.orderFrontRegardless()

@@ -394,8 +394,8 @@ public final class DockPanelController {
         panel.isExcludedFromWindowsMenu = true
         panel.animationBehavior = .none
         panel.title = switch self.content {
-        case .usage: "Token Bar Usage"
-        case .widgets: "Token Bar Widgets"
+        case .usage: "Best Dock Energy Usage"
+        case .widgets: "Best Dock Energy Widgets"
         }
         self.applyCollectionBehavior()
     }

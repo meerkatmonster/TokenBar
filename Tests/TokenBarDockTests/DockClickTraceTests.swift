@@ -84,6 +84,6 @@ struct DockClickTraceTests {
 
     @Test
     func `the default log lives in the user's Logs folder`() {
-        #expect(DockTraceLog.defaultURL.path.hasSuffix("Library/Logs/Token Bar/dock-click-trace.log"))
+        #expect(DockTraceLog.defaultURL.path.hasSuffix("Library/Logs/Best Dock Energy/dock-click-trace.log"))
     }
 }

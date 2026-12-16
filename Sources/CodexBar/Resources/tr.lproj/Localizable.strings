@@ -2876,13 +2876,13 @@
 "MiMo request failed. Try refreshing later." = "MiMo isteği başarısız oldu. Daha sonra yeniden yenileyin.";
 "Skip cost refresh" = "Maliyet yenilemeyi atla";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Widget’ları Dock’un yanında göster";
 "dock_show_widgets_subtitle" = "Dock’un, kullanım panelinin karşısındaki ucunda sistem göstergelerinden oluşan bir şerit.";
 "dock_section_widgets" = "Widget’lar";
 "dock_widgets_footer" = "Widget’lar bu sırayla görünür. Daha fazla uygulama açılıp Dock kalabalıklaştığında listenin altındaki widget’lar önce gizlenir ve yer açılınca geri gelir. Önceliğini değiştirmek için bir satırı sürükleyin veya okları kullanın.";
 "dock_section_capacity" = "Bu Mac yeterli mi?";
-"dock_capacity_footer" = "Token Bar çalışırken bellek kullanımını, bellek baskısını, takas alanını (swap) ve disk alanını kaydeder ve son 30 günü değerlendirir. Daha fazla belleği yalnızca Mac’te bellek sürekli yetersiz kaldığında önerir, tek bir yoğun günden sonra değil.";
+"dock_capacity_footer" = "Best Dock Energy çalışırken bellek kullanımını, bellek baskısını, takas alanını (swap) ve disk alanını kaydeder ve son 30 günü değerlendirir. Daha fazla belleği yalnızca Mac’te bellek sürekli yetersiz kaldığında önerir, tek bir yoğun günden sonra değil.";
 "dock_capacity_memory" = "Bellek";
 "dock_capacity_disk" = "Disk";
 "dock_capacity_verdict_learning" = "Öğreniyor";
@@ -2899,13 +2899,13 @@
 "dock_capacity_clear_button" = "Geçmişi Temizle…";
 "dock_capacity_clear_confirm_title" = "Bellek ve disk geçmişi temizlensin mi?";
 "dock_capacity_clear_confirm_button" = "Geçmişi Temizle";
-"dock_capacity_clear_confirm_message" = "Token Bar’ın bu Mac’te sakladığı tüm bellek ve disk ölçümleri silinir ve öneriler baştan başlar. Bu işlem geri alınamaz.";
-"dock_capacity_clear_failed" = "Geçmişin bir kısmı silinemediği için tamamı saklandı. Token Bar klasörünün izinlerini denetleyip yeniden deneyin.";
+"dock_capacity_clear_confirm_message" = "Best Dock Energy’nin bu Mac’te sakladığı tüm bellek ve disk ölçümleri silinir ve öneriler baştan başlar. Bu işlem geri alınamaz.";
+"dock_capacity_clear_failed" = "Geçmişin bir kısmı silinemediği için tamamı saklandı. Best Dock Energy klasörünün izinlerini denetleyip yeniden deneyin.";
 "dock_temp_history_title" = "Sıcaklık Geçmişi";
 "dock_temp_record_title" = "Sıcaklık geçmişini kaydet";
 "dock_temp_record_subtitle" = "Her günün en yüksek çip sıcaklığını ve sıcak kaldığı süreyi bu Mac'te 90 güne kadar saklar. Kapatmak kayıtlı verileri korur.";
 "dock_temp_clear_confirm_title" = "Sıcaklık geçmişi silinsin mi?";
-"dock_temp_clear_confirm_message" = "Token Bar'ın bu Mac'te sakladığı tüm günlük sıcaklık kayıtları silinir. Bu işlem geri alınamaz.";
+"dock_temp_clear_confirm_message" = "Best Dock Energy'nin bu Mac'te sakladığı tüm günlük sıcaklık kayıtları silinir. Bu işlem geri alınamaz.";
 "dock_temp_throttle_note" = "Fansız MacBook Air'ler ısındığında yavaşlar.";
 "dock_temp_visible_note" = "Yalnızca sıcaklık araç takımı ekrandayken kaydedilir.";
 "dock_temp_off_note" = "Sıcaklık geçmişi kapalı.";
@@ -2946,7 +2946,7 @@
 "dock_widget_strip_on_battery" = "Pilde";
 "dock_widget_strip_time_left" = "%@ kaldı";
 "dock_widget_strip_time_to_full" = "Dolmasına %@";
-"dock_widget_strip_name" = "Token Bar araç takımları";
+"dock_widget_strip_name" = "Best Dock Energy araç takımları";
 "dock_widget_strip_measuring" = "ölçülüyor";
 "dock_widget_strip_unavailable" = "kullanılamıyor";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3051,7 +3051,7 @@
 "dock_menu_reorder_widgets" = "Ayarlar’da yeniden sırala…";
 "dock_menu_hide_widgets" = "Widget’ları gizle";
 "dock_menu_settings" = "Dock Ayarları…";
-"dock_menu_quit" = "Token Bar’dan Çık";
+"dock_menu_quit" = "Best Dock Energy’den Çık";
 "dock_widget_hidden_no_room" = "Şimdilik gizli — Dock’ta yer yok";
 "dock_widget_higher_priority" = "Daha yüksek öncelik";
 "dock_widget_lower_priority" = "Daha düşük öncelik";
@@ -3096,9 +3096,9 @@
 "dock_orca_highlight_title" = "Ajanların sana ihtiyacı olduğunda paneli vurgula";
 "dock_orca_highlight_subtitle" = "Bir ajan seni beklerken kullanım paneli kehribar rengine, biri başarısız olduğunda veya durduğunda gül rengine döner. Bir kez yavaşça belirir ve asla yanıp sönmez.";
 "dock_orca_not_installed" = "Orca bu Mac'te yüklü değil.";
-"dock_orca_agents_footer" = "Token Bar ajan durumlarını bu Mac'teki Orca'dan okur. İstemleri veya yanıtları asla okumaz ve hiçbir yere bir şey göndermez. Tüm Ajanları Duraklat, CPU'yu hemen, belleği macOS ihtiyaç duydukça boşaltır.";
+"dock_orca_agents_footer" = "Best Dock Energy ajan durumlarını bu Mac'teki Orca'dan okur. İstemleri veya yanıtları asla okumaz ve hiçbir yere bir şey göndermez. Tüm Ajanları Duraklat, CPU'yu hemen, belleği macOS ihtiyaç duydukça boşaltır.";
 "dock_agents_quit_title" = "Çıkmadan önce Orca ajanlarınız sürdürülsün mü?";
-"dock_agents_quit_message" = "Bazı Orca ajanları duraklatıldı. Duraklatılmış bırakırsanız, Token Bar'ı yeniden açıp sürdürene kadar öyle kalırlar.";
+"dock_agents_quit_message" = "Bazı Orca ajanları duraklatıldı. Duraklatılmış bırakırsanız, Best Dock Energy'yi yeniden açıp sürdürene kadar öyle kalırlar.";
 "dock_agents_quit_resume" = "Sürdür ve Çık";
 "dock_agents_quit_keep" = "Duraklatılmış Bırak ve Çık";
 "dock_agents_quit_cancel" = "Vazgeç";
@@ -3121,7 +3121,7 @@
 "dock_agents_state_working" = "çalışıyor";
 "dock_agents_state_monitoring" = "bir işi izliyor";
 "dock_agents_state_finished" = "bitti";
-"dock_agents_state_unknown" = "Token Bar'ın bilmediği bir durumda";
+"dock_agents_state_unknown" = "Best Dock Energy'nin bilmediği bir durumda";
 "dock_agents_menu_state_working" = "çalışıyor";
 "dock_agents_menu_state_monitoring" = "bir işi bekliyor";
 "dock_agents_menu_state_unknown" = "bilinmeyen bir durumda";
@@ -3163,8 +3163,8 @@
 "dock_agents_row_need_attention" = "ilgi bekliyor";
 "dock_agents_row_orca_closed" = "Orca kapalı";
 "dock_agents_resume_button" = "Sürdür";
-"dock_agents_label_usage" = "Token Bar kullanımı";
-"dock_agents_label_usage_and_agents" = "Token Bar kullanımı ve Orca ajanları";
+"dock_agents_label_usage" = "Best Dock Energy kullanımı";
+"dock_agents_label_usage_and_agents" = "Best Dock Energy kullanımı ve Orca ajanları";
 "dock_agents_opens_workspace_in_orca" = "Çalışma alanını Orca'da açar";
 "dock_agents_attention_in" = "%2$@ içinde %1$@";
 "dock_agents_and_more" = "ve %d tane daha";
@@ -3194,7 +3194,7 @@
 "dock_agents_action_pause" = "Ajanları duraklat…";
 "dock_agents_action_pause_options" = "Duraklatma seçenekleri";
 "dock_agents_menu_title" = "Orca Ajanları";
-"dock_agents_menu_footer" = "Zirveler yalnızca Token Bar çalışırken sayılır.";
+"dock_agents_menu_footer" = "Zirveler yalnızca Best Dock Energy çalışırken sayılır.";
 "dock_agents_menu_opens_workspace" = "Çalışma alanını açar";
 "dock_agents_menu_needs_you" = "Seni bekleyenler (%d)";
 "dock_agents_menu_ended" = "Başarısız veya durdurulan (%d)";
@@ -3209,7 +3209,7 @@
 "dock_agents_menu_last_reading" = "Son okuma %1$@: %2$d etkin · %3$@";
 "dock_agents_menu_not_running" = "Orca çalışmıyor";
 "dock_agents_menu_format_changed" = "Orca ajanları bildirme biçimini değiştirdi";
-"dock_agents_menu_format_changed_detail" = "Token Bar güncellenene kadar bunları okuyamaz";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy güncellenene kadar bunları okuyamaz";
 "dock_agents_menu_not_installed" = "Orca yüklü değil";
 "dock_agents_menu_peak" = "bugünkü zirve %d";
 "dock_agents_menu_peak_at" = "bugünkü zirve %1$d, saat %2$@";
@@ -3245,25 +3245,25 @@
 "dock_agents_engine_none_paused" = "Hiçbir ajan duraklatılamadı.";
 "dock_agents_engine_partial_pause" = "Bazı ajanlar duraklatılamadı. Sürdür, duraklatılanları yeniden başlatır.";
 "dock_agents_engine_partial_resume" = "Bazı ajanlar sürdürülemedi. Yeniden denemek için Sürdür'ü seç.";
-"dock_agents_engine_busy_resume" = "Token Bar hâlâ bir duraklatmayı bitiriyor. Birazdan Sürdür'ü yeniden seç.";
-"dock_agents_engine_unreadable" = "Token Bar duraklatılan ajanların kaydını okuyamıyor, bu yüzden hangilerini sürdüreceğini bilmiyor. Mac'i yeniden başlatmak onları sürdürür.";
-"dock_agents_engine_unsafe" = "Token Bar duraklatılan ajanların kaydını güvenle kullanamıyor.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy hâlâ bir duraklatmayı bitiriyor. Birazdan Sürdür'ü yeniden seç.";
+"dock_agents_engine_unreadable" = "Best Dock Energy duraklatılan ajanların kaydını okuyamıyor, bu yüzden hangilerini sürdüreceğini bilmiyor. Mac'i yeniden başlatmak onları sürdürür.";
+"dock_agents_engine_unsafe" = "Best Dock Energy duraklatılan ajanların kaydını güvenle kullanamıyor.";
 "dock_agents_error_already_paused" = "Ajanlar zaten duraklatıldı. Önce onları sürdür.";
 "dock_agents_error_nothing" = "Duraklatılacak çalışan ajan bulunamadı.";
-"dock_agents_error_journal" = "Token Bar duraklatılan ajanların kaydını kaydedemedi, bu yüzden hiçbir şey duraklatılmadı.";
-"dock_agents_error_recovery" = "Token Bar güvenlik yardımcısını başlatamadı, bu yüzden hiçbir şey duraklatılmadı. Token Bar'ı yeniden yüklemek sorunu çözebilir.";
-"dock_agents_error_busy" = "Token Bar hâlâ önceki bir duraklatma veya sürdürmeyi bitiriyor. Birazdan yeniden dene.";
+"dock_agents_error_journal" = "Best Dock Energy duraklatılan ajanların kaydını kaydedemedi, bu yüzden hiçbir şey duraklatılmadı.";
+"dock_agents_error_recovery" = "Best Dock Energy güvenlik yardımcısını başlatamadı, bu yüzden hiçbir şey duraklatılmadı. Best Dock Energy'yi yeniden yüklemek sorunu çözebilir.";
+"dock_agents_error_busy" = "Best Dock Energy hâlâ önceki bir duraklatma veya sürdürmeyi bitiriyor. Birazdan yeniden dene.";
 "dock_agents_pause_error_title" = "Ajanlar duraklatılmadı";
-"dock_agents_pause_no_helper" = "Bu derlemede güvenlik yardımcısı yok, bu yüzden ajanları duraklatamaz. Tüm ajanları duraklatmak için Token Bar'ı paketle.";
+"dock_agents_pause_no_helper" = "Bu derlemede güvenlik yardımcısı yok, bu yüzden ajanları duraklatamaz. Tüm ajanları duraklatmak için Best Dock Energy'yi paketle.";
 "dock_agents_quit_resume_failed_title" = "Bazı ajanlar sürdürülemedi";
-"dock_agents_quit_resume_failed_message" = "Şimdilik duraklatılmış kalıyorlar. Çıkarsan, Token Bar yardımcısı onları yaklaşık bir dakika içinde sürdürür.";
-"dock_agents_quit_keep_failed_title" = "Token Bar ajanlarını duraklatılmış tutamadı";
-"dock_agents_quit_keep_failed_message" = "Bu seçim kaydedilemedi. Çıkarsan, Token Bar yardımcısı ajanları yaklaşık bir dakika içinde sürdürür.";
+"dock_agents_quit_resume_failed_message" = "Şimdilik duraklatılmış kalıyorlar. Çıkarsan, Best Dock Energy yardımcısı onları yaklaşık bir dakika içinde sürdürür.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy ajanlarını duraklatılmış tutamadı";
+"dock_agents_quit_keep_failed_message" = "Bu seçim kaydedilemedi. Çıkarsan, Best Dock Energy yardımcısı ajanları yaklaşık bir dakika içinde sürdürür.";
 "dock_agents_quit_anyway" = "Yine de çık";
 "dock_agents_quit_dont" = "Çıkma";
-"dock_accessibility_needed" = "Token Bar’ın Dock’u izlemesi için Erişilebilirlik izni gerekiyor";
+"dock_accessibility_needed" = "Best Dock Energy’nin Dock’u izlemesi için Erişilebilirlik izni gerekiyor";
 "dock_accessibility_allow" = "Erişilebilirliğe İzin Ver…";
-"dock_accessibility_how" = "O zamana kadar paneller ekran köşelerinde kalır. Listede Token Bar’ı açın. Listede yoksa + ile ekleyin. Zaten açık görünüyorsa − ile kaldırıp yeniden ekleyin.";
+"dock_accessibility_how" = "O zamana kadar paneller ekran köşelerinde kalır. Listede Best Dock Energy’yi açın. Listede yoksa + ile ekleyin. Zaten açık görünüyorsa − ile kaldırıp yeniden ekleyin.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Sınır yok";
@@ -3292,7 +3292,7 @@
 "dock_usage_refresh_failed" = "Yenilenemedi. Gösterilen rakamlar: %@.";
 "dock_usage_refresh_failed_unknown" = "Yenilenemedi. Rakamlar eski olabilir.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Sorun bildir";
 "tokenbar_about_based_on" = "%2$@ tarafından geliştirilen %1$@ tabanlıdır (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ değişiklikleri © 2026 %1$@ katkıda bulunanları";

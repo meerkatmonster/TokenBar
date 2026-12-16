@@ -2870,13 +2870,13 @@
 "MiMo request failed. Try refreshing later." = "Het MiMo-verzoek is mislukt. Probeer later opnieuw te vernieuwen.";
 "Skip cost refresh" = "Vernieuwen van kosten overslaan";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Widgets naast het Dock tonen";
 "dock_show_widgets_subtitle" = "Een strook met systeemgegevens aan het uiteinde van het Dock tegenover het gebruikspaneel.";
 "dock_section_widgets" = "Widgets";
 "dock_widgets_footer" = "Widgets verschijnen in deze volgorde. Als er meer apps open zijn en het Dock vol raakt, worden widgets onderaan de lijst als eerste verborgen. Ze komen terug zodra er ruimte is. Sleep een rij, of gebruik de pijlen, om de prioriteit te wijzigen.";
 "dock_section_capacity" = "Is deze Mac genoeg?";
-"dock_capacity_footer" = "Token Bar legt geheugengebruik, geheugendruk, swap en schijfruimte vast zolang het draait, en beoordeelt de afgelopen 30 dagen. Het raadt alleen meer geheugen aan als de Mac er structureel te weinig van heeft, niet na één zware dag.";
+"dock_capacity_footer" = "Best Dock Energy legt geheugengebruik, geheugendruk, swap en schijfruimte vast zolang het draait, en beoordeelt de afgelopen 30 dagen. Het raadt alleen meer geheugen aan als de Mac er structureel te weinig van heeft, niet na één zware dag.";
 "dock_capacity_memory" = "Geheugen";
 "dock_capacity_disk" = "Schijf";
 "dock_capacity_verdict_learning" = "Aan het leren";
@@ -2893,13 +2893,13 @@
 "dock_capacity_clear_button" = "Wis geschiedenis…";
 "dock_capacity_clear_confirm_title" = "Geheugen- en schijfgeschiedenis wissen?";
 "dock_capacity_clear_confirm_button" = "Wis geschiedenis";
-"dock_capacity_clear_confirm_message" = "Hiermee worden alle geheugen- en schijfmetingen verwijderd die Token Bar op deze Mac heeft opgeslagen, en begint het advies opnieuw. Dit kan niet ongedaan worden gemaakt.";
-"dock_capacity_clear_failed" = "Een deel van de geschiedenis kon niet worden verwijderd, dus alles is bewaard. Controleer de rechten van de Token Bar-map en probeer het opnieuw.";
+"dock_capacity_clear_confirm_message" = "Hiermee worden alle geheugen- en schijfmetingen verwijderd die Best Dock Energy op deze Mac heeft opgeslagen, en begint het advies opnieuw. Dit kan niet ongedaan worden gemaakt.";
+"dock_capacity_clear_failed" = "Een deel van de geschiedenis kon niet worden verwijderd, dus alles is bewaard. Controleer de rechten van de Best Dock Energy-map en probeer het opnieuw.";
 "dock_temp_history_title" = "Temperatuurgeschiedenis";
 "dock_temp_record_title" = "Temperatuurgeschiedenis vastleggen";
 "dock_temp_record_subtitle" = "Bewaart tot 90 dagen op deze Mac de hoogste chiptemperatuur per dag en hoelang die heet was. Uitschakelen laat opgeslagen gegevens staan.";
 "dock_temp_clear_confirm_title" = "Temperatuurgeschiedenis wissen?";
-"dock_temp_clear_confirm_message" = "Alle dagelijkse temperatuurgegevens die Token Bar op deze Mac heeft opgeslagen, worden verwijderd. Dit kan niet ongedaan worden gemaakt.";
+"dock_temp_clear_confirm_message" = "Alle dagelijkse temperatuurgegevens die Best Dock Energy op deze Mac heeft opgeslagen, worden verwijderd. Dit kan niet ongedaan worden gemaakt.";
 "dock_temp_throttle_note" = "MacBook Airs zonder ventilator vertragen bij hitte.";
 "dock_temp_visible_note" = "Alleen geregistreerd terwijl de temperatuurwidget op het scherm staat.";
 "dock_temp_off_note" = "Temperatuurgeschiedenis staat uit.";
@@ -2940,7 +2940,7 @@
 "dock_widget_strip_on_battery" = "Op batterij";
 "dock_widget_strip_time_left" = "Nog %@";
 "dock_widget_strip_time_to_full" = "%@ tot vol";
-"dock_widget_strip_name" = "Token Bar-widgets";
+"dock_widget_strip_name" = "Best Dock Energy-widgets";
 "dock_widget_strip_measuring" = "wordt gemeten";
 "dock_widget_strip_unavailable" = "niet beschikbaar";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3045,7 +3045,7 @@
 "dock_menu_reorder_widgets" = "Volgorde wijzigen in Instellingen…";
 "dock_menu_hide_widgets" = "Widgets verbergen";
 "dock_menu_settings" = "Dock-instellingen…";
-"dock_menu_quit" = "Stop Token Bar";
+"dock_menu_quit" = "Stop Best Dock Energy";
 "dock_widget_hidden_no_room" = "Voorlopig verborgen — er is geen ruimte in het Dock";
 "dock_widget_higher_priority" = "Hogere prioriteit";
 "dock_widget_lower_priority" = "Lagere prioriteit";
@@ -3090,9 +3090,9 @@
 "dock_orca_highlight_title" = "Paneel markeren als agents je nodig hebben";
 "dock_orca_highlight_subtitle" = "Het gebruikspaneel wordt amberkleurig zolang een agent op je wacht, of roze als er een is mislukt of gestopt. Het vervaagt één keer in en knippert nooit.";
 "dock_orca_not_installed" = "Orca is niet geïnstalleerd op deze Mac.";
-"dock_orca_agents_footer" = "Token Bar leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren maakt direct CPU vrij en geheugen zodra macOS het nodig heeft.";
+"dock_orca_agents_footer" = "Best Dock Energy leest de status van agents uit Orca op deze Mac. Het leest nooit prompts of antwoorden en verstuurt niets. Alle agents pauzeren maakt direct CPU vrij en geheugen zodra macOS het nodig heeft.";
 "dock_agents_quit_title" = "Je Orca-agents hervatten voordat je stopt?";
-"dock_agents_quit_message" = "Sommige Orca-agents zijn gepauzeerd. Als je ze gepauzeerd laat, blijft dat zo totdat je Token Bar opnieuw opent en ze hervat.";
+"dock_agents_quit_message" = "Sommige Orca-agents zijn gepauzeerd. Als je ze gepauzeerd laat, blijft dat zo totdat je Best Dock Energy opnieuw opent en ze hervat.";
 "dock_agents_quit_resume" = "Hervatten en stoppen";
 "dock_agents_quit_keep" = "Gepauzeerd laten en stoppen";
 "dock_agents_quit_cancel" = "Annuleer";
@@ -3115,7 +3115,7 @@
 "dock_agents_state_working" = "is bezig";
 "dock_agents_state_monitoring" = "houdt een taak in de gaten";
 "dock_agents_state_finished" = "is klaar";
-"dock_agents_state_unknown" = "is in een toestand die Token Bar niet kent";
+"dock_agents_state_unknown" = "is in een toestand die Best Dock Energy niet kent";
 "dock_agents_menu_state_working" = "bezig";
 "dock_agents_menu_state_monitoring" = "wacht op een taak";
 "dock_agents_menu_state_unknown" = "in een onbekende toestand";
@@ -3157,8 +3157,8 @@
 "dock_agents_row_need_attention" = "vragen aandacht";
 "dock_agents_row_orca_closed" = "Orca gesloten";
 "dock_agents_resume_button" = "Hervat";
-"dock_agents_label_usage" = "Token Bar-gebruik";
-"dock_agents_label_usage_and_agents" = "Token Bar-gebruik en Orca-agents";
+"dock_agents_label_usage" = "Best Dock Energy-gebruik";
+"dock_agents_label_usage_and_agents" = "Best Dock Energy-gebruik en Orca-agents";
 "dock_agents_opens_workspace_in_orca" = "Opent de werkruimte in Orca";
 "dock_agents_attention_in" = "%1$@ in %2$@";
 "dock_agents_and_more" = "en nog %d";
@@ -3188,7 +3188,7 @@
 "dock_agents_action_pause" = "Agents pauzeren…";
 "dock_agents_action_pause_options" = "Pauzeopties";
 "dock_agents_menu_title" = "Orca-agents";
-"dock_agents_menu_footer" = "Pieken worden alleen geteld terwijl Token Bar draait.";
+"dock_agents_menu_footer" = "Pieken worden alleen geteld terwijl Best Dock Energy draait.";
 "dock_agents_menu_opens_workspace" = "Opent de werkruimte";
 "dock_agents_menu_needs_you" = "Hebben je nodig (%d)";
 "dock_agents_menu_ended" = "Mislukt of gestopt (%d)";
@@ -3203,7 +3203,7 @@
 "dock_agents_menu_last_reading" = "Laatste meting %1$@: %2$d actief · %3$@";
 "dock_agents_menu_not_running" = "Orca is niet geopend";
 "dock_agents_menu_format_changed" = "Orca meldt agents nu op een andere manier";
-"dock_agents_menu_format_changed_detail" = "Token Bar kan ze pas lezen na een update";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy kan ze pas lezen na een update";
 "dock_agents_menu_not_installed" = "Orca is niet geïnstalleerd";
 "dock_agents_menu_peak" = "piek vandaag %d";
 "dock_agents_menu_peak_at" = "piek vandaag %1$d om %2$@";
@@ -3239,25 +3239,25 @@
 "dock_agents_engine_none_paused" = "Er konden geen agents worden gepauzeerd.";
 "dock_agents_engine_partial_pause" = "Sommige agents konden niet worden gepauzeerd. Hervatten start de gepauzeerde weer.";
 "dock_agents_engine_partial_resume" = "Sommige agents konden niet worden hervat. Kies Hervat om het opnieuw te proberen.";
-"dock_agents_engine_busy_resume" = "Token Bar rondt nog een pauze af. Kies zo meteen opnieuw Hervat.";
-"dock_agents_engine_unreadable" = "Token Bar kan zijn lijst met gepauzeerde agents niet lezen en weet dus niet welke te hervatten. Een herstart van de Mac hervat ze.";
-"dock_agents_engine_unsafe" = "Token Bar kan zijn lijst met gepauzeerde agents niet veilig gebruiken.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy rondt nog een pauze af. Kies zo meteen opnieuw Hervat.";
+"dock_agents_engine_unreadable" = "Best Dock Energy kan zijn lijst met gepauzeerde agents niet lezen en weet dus niet welke te hervatten. Een herstart van de Mac hervat ze.";
+"dock_agents_engine_unsafe" = "Best Dock Energy kan zijn lijst met gepauzeerde agents niet veilig gebruiken.";
 "dock_agents_error_already_paused" = "De agents zijn al gepauzeerd. Hervat ze eerst.";
 "dock_agents_error_nothing" = "Er zijn geen draaiende agents gevonden om te pauzeren.";
-"dock_agents_error_journal" = "Token Bar kon zijn lijst met gepauzeerde agents niet bewaren, dus er is niets gepauzeerd.";
-"dock_agents_error_recovery" = "Token Bar kon zijn veiligheidshelper niet starten, dus er is niets gepauzeerd. Token Bar opnieuw installeren kan helpen.";
-"dock_agents_error_busy" = "Token Bar rondt nog een vorige pauze of hervatting af. Probeer het zo meteen opnieuw.";
+"dock_agents_error_journal" = "Best Dock Energy kon zijn lijst met gepauzeerde agents niet bewaren, dus er is niets gepauzeerd.";
+"dock_agents_error_recovery" = "Best Dock Energy kon zijn veiligheidshelper niet starten, dus er is niets gepauzeerd. Best Dock Energy opnieuw installeren kan helpen.";
+"dock_agents_error_busy" = "Best Dock Energy rondt nog een vorige pauze of hervatting af. Probeer het zo meteen opnieuw.";
 "dock_agents_pause_error_title" = "Agents zijn niet gepauzeerd";
-"dock_agents_pause_no_helper" = "Deze build heeft geen veiligheidshelper en kan dus geen agents pauzeren. Verpak Token Bar om Alle agents pauzeren te gebruiken.";
+"dock_agents_pause_no_helper" = "Deze build heeft geen veiligheidshelper en kan dus geen agents pauzeren. Verpak Best Dock Energy om Alle agents pauzeren te gebruiken.";
 "dock_agents_quit_resume_failed_title" = "Sommige agents zijn niet hervat";
-"dock_agents_quit_resume_failed_message" = "Ze blijven voorlopig gepauzeerd. Als je stopt, hervat de helper van Token Bar ze na ongeveer een minuut.";
-"dock_agents_quit_keep_failed_title" = "Token Bar kon je agents niet gepauzeerd houden";
-"dock_agents_quit_keep_failed_message" = "Die keuze kon niet worden bewaard. Als je stopt, hervat de helper van Token Bar de agents na ongeveer een minuut.";
+"dock_agents_quit_resume_failed_message" = "Ze blijven voorlopig gepauzeerd. Als je stopt, hervat de helper van Best Dock Energy ze na ongeveer een minuut.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy kon je agents niet gepauzeerd houden";
+"dock_agents_quit_keep_failed_message" = "Die keuze kon niet worden bewaard. Als je stopt, hervat de helper van Best Dock Energy de agents na ongeveer een minuut.";
 "dock_agents_quit_anyway" = "Toch stoppen";
 "dock_agents_quit_dont" = "Niet stoppen";
-"dock_accessibility_needed" = "Token Bar heeft toestemming voor Toegankelijkheid nodig om het Dock te volgen";
+"dock_accessibility_needed" = "Best Dock Energy heeft toestemming voor Toegankelijkheid nodig om het Dock te volgen";
 "dock_accessibility_allow" = "Toegankelijkheid toestaan…";
-"dock_accessibility_how" = "Tot die tijd blijven de panelen in de hoeken van het scherm. Zet Token Bar aan in de lijst. Staat het er niet in, voeg het dan toe met +. Lijkt het al aan te staan, verwijder het dan met − en voeg het opnieuw toe.";
+"dock_accessibility_how" = "Tot die tijd blijven de panelen in de hoeken van het scherm. Zet Best Dock Energy aan in de lijst. Staat het er niet in, voeg het dan toe met +. Lijkt het al aan te staan, verwijder het dan met − en voeg het opnieuw toe.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Geen limiet";
@@ -3286,7 +3286,7 @@
 "dock_usage_refresh_failed" = "Vernieuwen mislukt. Cijfers van %@.";
 "dock_usage_refresh_failed_unknown" = "Vernieuwen mislukt. De cijfers zijn mogelijk verouderd.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Probleem melden";
 "tokenbar_about_based_on" = "Gebaseerd op %1$@ van %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Wijzigingen in %1$@ © 2026 de bijdragers aan %1$@";

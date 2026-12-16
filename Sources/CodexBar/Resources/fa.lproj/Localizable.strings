@@ -2877,13 +2877,13 @@
 "MiMo request failed. Try refreshing later." = "درخواست MiMo ناموفق بود. بعداً دوباره تازه‌سازی کنید.";
 "Skip cost refresh" = "رد کردن به‌روزرسانی هزینه";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "نمایش ابزارک‌ها کنار Dock";
 "dock_show_widgets_subtitle" = "نواری از نشانگرهای سیستم در انتهای Dock، روبه‌روی پانل مصرف.";
 "dock_section_widgets" = "ابزارک‌ها";
 "dock_widgets_footer" = "ابزارک‌ها به این ترتیب نمایش داده می‌شوند. وقتی برنامه‌های بیشتری باز می‌شوند و Dock شلوغ می‌شود، ابزارک‌های پایین فهرست زودتر پنهان می‌شوند و وقتی جا باشد برمی‌گردند. برای تغییر اولویت، یک ردیف را بکشید یا از پیکان‌ها استفاده کنید.";
 "dock_section_capacity" = "آیا این Mac کافی است؟";
-"dock_capacity_footer" = "Token Bar هنگام اجرا مصرف حافظه، فشار حافظه، swap و فضای دیسک را ثبت می‌کند و 30 روز گذشته را ارزیابی می‌کند. فقط وقتی Mac به‌طور مداوم کمبود حافظه داشته باشد حافظهٔ بیشتر پیشنهاد می‌کند، نه بعد از یک روز پرکار.";
+"dock_capacity_footer" = "Best Dock Energy هنگام اجرا مصرف حافظه، فشار حافظه، swap و فضای دیسک را ثبت می‌کند و 30 روز گذشته را ارزیابی می‌کند. فقط وقتی Mac به‌طور مداوم کمبود حافظه داشته باشد حافظهٔ بیشتر پیشنهاد می‌کند، نه بعد از یک روز پرکار.";
 "dock_capacity_memory" = "حافظه";
 "dock_capacity_disk" = "دیسک";
 "dock_capacity_verdict_learning" = "در حال یادگیری";
@@ -2900,13 +2900,13 @@
 "dock_capacity_clear_button" = "پاک کردن تاریخچه…";
 "dock_capacity_clear_confirm_title" = "تاریخچهٔ حافظه و دیسک پاک شود؟";
 "dock_capacity_clear_confirm_button" = "پاک کردن تاریخچه";
-"dock_capacity_clear_confirm_message" = "همهٔ اندازه‌گیری‌های حافظه و دیسک که Token Bar روی این Mac ذخیره کرده حذف می‌شود و توصیه‌ها از نو شروع می‌شوند. این کار برگشت‌پذیر نیست.";
-"dock_capacity_clear_failed" = "بخشی از سابقه حذف نشد، بنابراین همه آن نگه داشته شد. مجوزهای پوشه Token Bar را بررسی کنید و دوباره امتحان کنید.";
+"dock_capacity_clear_confirm_message" = "همهٔ اندازه‌گیری‌های حافظه و دیسک که Best Dock Energy روی این Mac ذخیره کرده حذف می‌شود و توصیه‌ها از نو شروع می‌شوند. این کار برگشت‌پذیر نیست.";
+"dock_capacity_clear_failed" = "بخشی از سابقه حذف نشد، بنابراین همه آن نگه داشته شد. مجوزهای پوشه Best Dock Energy را بررسی کنید و دوباره امتحان کنید.";
 "dock_temp_history_title" = "تاریخچهٔ دما";
 "dock_temp_record_title" = "ثبت تاریخچهٔ دما";
 "dock_temp_record_subtitle" = "بیشترین دمای تراشه در هر روز و مدت داغ بودن را تا ۹۰ روز در این Mac نگه می‌دارد. خاموش کردن آن، داده‌های ذخیره‌شده را نگه می‌دارد.";
 "dock_temp_clear_confirm_title" = "تاریخچهٔ دما پاک شود؟";
-"dock_temp_clear_confirm_message" = "همهٔ رکوردهای روزانهٔ دما که Token Bar در این Mac ذخیره کرده حذف می‌شود. این کار برگشت‌پذیر نیست.";
+"dock_temp_clear_confirm_message" = "همهٔ رکوردهای روزانهٔ دما که Best Dock Energy در این Mac ذخیره کرده حذف می‌شود. این کار برگشت‌پذیر نیست.";
 "dock_temp_throttle_note" = "MacBook Airهای بدون فن هنگام داغ شدن کند می‌شوند.";
 "dock_temp_visible_note" = "فقط وقتی ابزارک دما روی صفحه است ثبت می‌شود.";
 "dock_temp_off_note" = "تاریخچهٔ دما خاموش است.";
@@ -2947,7 +2947,7 @@
 "dock_widget_strip_on_battery" = "با باتری";
 "dock_widget_strip_time_left" = "%@ باقی مانده";
 "dock_widget_strip_time_to_full" = "%@ تا شارژ کامل";
-"dock_widget_strip_name" = "ابزارک‌های Token Bar";
+"dock_widget_strip_name" = "ابزارک‌های Best Dock Energy";
 "dock_widget_strip_measuring" = "در حال اندازه‌گیری";
 "dock_widget_strip_unavailable" = "در دسترس نیست";
 "dock_widget_strip_cpu_line" = "پردازنده: %@";
@@ -3052,7 +3052,7 @@
 "dock_menu_reorder_widgets" = "تغییر ترتیب در تنظیمات…";
 "dock_menu_hide_widgets" = "پنهان کردن ابزارک‌ها";
 "dock_menu_settings" = "تنظیمات Dock…";
-"dock_menu_quit" = "خروج از Token Bar";
+"dock_menu_quit" = "خروج از Best Dock Energy";
 "dock_widget_hidden_no_room" = "فعلاً پنهان — Dock جا ندارد";
 "dock_widget_higher_priority" = "اولویت بالاتر";
 "dock_widget_lower_priority" = "اولویت پایین‌تر";
@@ -3097,9 +3097,9 @@
 "dock_orca_highlight_title" = "برجسته کردن پنل وقتی عامل‌ها به شما نیاز دارند";
 "dock_orca_highlight_subtitle" = "پنل مصرف وقتی عاملی منتظر شماست کهربایی می‌شود و وقتی عاملی ناموفق یا متوقف شده صورتی. این تغییر یک بار به‌آرامی ظاهر می‌شود و هرگز چشمک نمی‌زند.";
 "dock_orca_not_installed" = "Orca روی این Mac نصب نیست.";
-"dock_orca_agents_footer" = "Token Bar وضعیت عامل‌ها را از Orca روی این Mac می‌خواند. هرگز درخواست‌ها یا پاسخ‌ها را نمی‌خواند و چیزی به جایی نمی‌فرستد. «توقف موقت همهٔ عامل‌ها» پردازنده را بی‌درنگ و حافظه را وقتی macOS نیاز داشته باشد آزاد می‌کند.";
+"dock_orca_agents_footer" = "Best Dock Energy وضعیت عامل‌ها را از Orca روی این Mac می‌خواند. هرگز درخواست‌ها یا پاسخ‌ها را نمی‌خواند و چیزی به جایی نمی‌فرستد. «توقف موقت همهٔ عامل‌ها» پردازنده را بی‌درنگ و حافظه را وقتی macOS نیاز داشته باشد آزاد می‌کند.";
 "dock_agents_quit_title" = "پیش از خروج، عامل‌های Orca ادامه پیدا کنند؟";
-"dock_agents_quit_message" = "برخی عامل‌های Orca موقتاً متوقف شده‌اند. اگر متوقف بمانند، تا وقتی Token Bar را دوباره باز کنید و ادامه‌شان دهید همین‌طور می‌مانند.";
+"dock_agents_quit_message" = "برخی عامل‌های Orca موقتاً متوقف شده‌اند. اگر متوقف بمانند، تا وقتی Best Dock Energy را دوباره باز کنید و ادامه‌شان دهید همین‌طور می‌مانند.";
 "dock_agents_quit_resume" = "ادامه و خروج";
 "dock_agents_quit_keep" = "متوقف بماند و خروج";
 "dock_agents_quit_cancel" = "لغو";
@@ -3122,7 +3122,7 @@
 "dock_agents_state_working" = "در حال کار است";
 "dock_agents_state_monitoring" = "یک کار را زیر نظر دارد";
 "dock_agents_state_finished" = "تمام شد";
-"dock_agents_state_unknown" = "در وضعیتی است که Token Bar نمی‌شناسد";
+"dock_agents_state_unknown" = "در وضعیتی است که Best Dock Energy نمی‌شناسد";
 "dock_agents_menu_state_working" = "در حال کار";
 "dock_agents_menu_state_monitoring" = "منتظر یک کار";
 "dock_agents_menu_state_unknown" = "در وضعیت نامعلوم";
@@ -3164,8 +3164,8 @@
 "dock_agents_row_need_attention" = "توجه می‌خواهند";
 "dock_agents_row_orca_closed" = "Orca بسته است";
 "dock_agents_resume_button" = "ادامه";
-"dock_agents_label_usage" = "مصرف Token Bar";
-"dock_agents_label_usage_and_agents" = "مصرف Token Bar و عامل‌های Orca";
+"dock_agents_label_usage" = "مصرف Best Dock Energy";
+"dock_agents_label_usage_and_agents" = "مصرف Best Dock Energy و عامل‌های Orca";
 "dock_agents_opens_workspace_in_orca" = "فضای کاری‌اش را در Orca باز می‌کند";
 "dock_agents_attention_in" = "%1$@ در %2$@";
 "dock_agents_and_more" = "و %d مورد دیگر";
@@ -3195,7 +3195,7 @@
 "dock_agents_action_pause" = "مکث عامل‌ها…";
 "dock_agents_action_pause_options" = "گزینه‌های مکث";
 "dock_agents_menu_title" = "عامل‌های Orca";
-"dock_agents_menu_footer" = "اوج فقط تا وقتی Token Bar اجرا می‌شود شمرده می‌شود.";
+"dock_agents_menu_footer" = "اوج فقط تا وقتی Best Dock Energy اجرا می‌شود شمرده می‌شود.";
 "dock_agents_menu_opens_workspace" = "فضای کاری را باز می‌کند";
 "dock_agents_menu_needs_you" = "به شما نیاز دارند (%d)";
 "dock_agents_menu_ended" = "ناموفق یا متوقف (%d)";
@@ -3210,7 +3210,7 @@
 "dock_agents_menu_last_reading" = "آخرین خوانش %1$@: %2$d فعال · %3$@";
 "dock_agents_menu_not_running" = "Orca اجرا نمی‌شود";
 "dock_agents_menu_format_changed" = "Orca شیوهٔ گزارش عامل‌ها را تغییر داده است";
-"dock_agents_menu_format_changed_detail" = "Token Bar تا به‌روزرسانی نمی‌تواند آن‌ها را بخواند";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy تا به‌روزرسانی نمی‌تواند آن‌ها را بخواند";
 "dock_agents_menu_not_installed" = "Orca نصب نیست";
 "dock_agents_menu_peak" = "اوج امروز %d";
 "dock_agents_menu_peak_at" = "اوج امروز %1$d در %2$@";
@@ -3246,25 +3246,25 @@
 "dock_agents_engine_none_paused" = "هیچ عاملی مکث نشد.";
 "dock_agents_engine_partial_pause" = "برخی عامل‌ها مکث نشدند. ادامه، عامل‌های مکث‌شده را دوباره راه می‌اندازد.";
 "dock_agents_engine_partial_resume" = "برخی عامل‌ها ادامه نیافتند. برای تلاش دوباره «ادامه» را انتخاب کنید.";
-"dock_agents_engine_busy_resume" = "Token Bar هنوز در حال تمام کردن یک مکث است. کمی بعد دوباره «ادامه» را انتخاب کنید.";
-"dock_agents_engine_unreadable" = "Token Bar نمی‌تواند فهرست عامل‌های مکث‌شده را بخواند و نمی‌داند کدام را ادامه دهد. راه‌اندازی دوبارهٔ مک آن‌ها را ادامه می‌دهد.";
-"dock_agents_engine_unsafe" = "Token Bar نمی‌تواند فهرست عامل‌های مکث‌شده را با اطمینان به کار ببرد.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy هنوز در حال تمام کردن یک مکث است. کمی بعد دوباره «ادامه» را انتخاب کنید.";
+"dock_agents_engine_unreadable" = "Best Dock Energy نمی‌تواند فهرست عامل‌های مکث‌شده را بخواند و نمی‌داند کدام را ادامه دهد. راه‌اندازی دوبارهٔ مک آن‌ها را ادامه می‌دهد.";
+"dock_agents_engine_unsafe" = "Best Dock Energy نمی‌تواند فهرست عامل‌های مکث‌شده را با اطمینان به کار ببرد.";
 "dock_agents_error_already_paused" = "عامل‌ها از قبل مکث شده‌اند. اول آن‌ها را ادامه دهید.";
 "dock_agents_error_nothing" = "هیچ عامل در حال اجرایی برای مکث پیدا نشد.";
-"dock_agents_error_journal" = "Token Bar نتوانست فهرست عامل‌های مکث‌شده را ذخیره کند، پس چیزی مکث نشد.";
-"dock_agents_error_recovery" = "Token Bar نتوانست دستیار ایمنی‌اش را اجرا کند، پس چیزی مکث نشد. نصب دوبارهٔ Token Bar ممکن است مشکل را حل کند.";
-"dock_agents_error_busy" = "Token Bar هنوز در حال تمام کردن مکث یا ادامهٔ قبلی است. کمی بعد دوباره امتحان کنید.";
+"dock_agents_error_journal" = "Best Dock Energy نتوانست فهرست عامل‌های مکث‌شده را ذخیره کند، پس چیزی مکث نشد.";
+"dock_agents_error_recovery" = "Best Dock Energy نتوانست دستیار ایمنی‌اش را اجرا کند، پس چیزی مکث نشد. نصب دوبارهٔ Best Dock Energy ممکن است مشکل را حل کند.";
+"dock_agents_error_busy" = "Best Dock Energy هنوز در حال تمام کردن مکث یا ادامهٔ قبلی است. کمی بعد دوباره امتحان کنید.";
 "dock_agents_pause_error_title" = "عامل‌ها مکث نشدند";
-"dock_agents_pause_no_helper" = "این نسخه دستیار ایمنی ندارد، پس نمی‌تواند عامل‌ها را مکث کند. برای استفاده از مکث همهٔ عامل‌ها، Token Bar را بسته‌بندی کنید.";
+"dock_agents_pause_no_helper" = "این نسخه دستیار ایمنی ندارد، پس نمی‌تواند عامل‌ها را مکث کند. برای استفاده از مکث همهٔ عامل‌ها، Best Dock Energy را بسته‌بندی کنید.";
 "dock_agents_quit_resume_failed_title" = "برخی عامل‌ها ادامه نیافتند";
-"dock_agents_quit_resume_failed_message" = "فعلاً مکث می‌مانند. اگر خارج شوید، دستیار Token Bar حدود یک دقیقه بعد آن‌ها را ادامه می‌دهد.";
-"dock_agents_quit_keep_failed_title" = "Token Bar نتوانست عامل‌ها را در مکث نگه دارد";
-"dock_agents_quit_keep_failed_message" = "این انتخاب ذخیره نشد. اگر خارج شوید، دستیار Token Bar حدود یک دقیقه بعد عامل‌ها را ادامه می‌دهد.";
+"dock_agents_quit_resume_failed_message" = "فعلاً مکث می‌مانند. اگر خارج شوید، دستیار Best Dock Energy حدود یک دقیقه بعد آن‌ها را ادامه می‌دهد.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy نتوانست عامل‌ها را در مکث نگه دارد";
+"dock_agents_quit_keep_failed_message" = "این انتخاب ذخیره نشد. اگر خارج شوید، دستیار Best Dock Energy حدود یک دقیقه بعد عامل‌ها را ادامه می‌دهد.";
 "dock_agents_quit_anyway" = "به هر حال خارج شو";
 "dock_agents_quit_dont" = "خارج نشو";
-"dock_accessibility_needed" = "Token Bar برای دنبال کردن Dock به مجوز دسترس‌پذیری نیاز دارد";
+"dock_accessibility_needed" = "Best Dock Energy برای دنبال کردن Dock به مجوز دسترس‌پذیری نیاز دارد";
 "dock_accessibility_allow" = "اجازهٔ دسترس‌پذیری…";
-"dock_accessibility_how" = "تا آن زمان پانل‌ها در گوشه‌های صفحه می‌مانند. Token Bar را در فهرست روشن کنید. اگر در فهرست نیست، با + آن را اضافه کنید. اگر روشن به نظر می‌رسد، با − حذفش کنید و دوباره اضافه کنید.";
+"dock_accessibility_how" = "تا آن زمان پانل‌ها در گوشه‌های صفحه می‌مانند. Best Dock Energy را در فهرست روشن کنید. اگر در فهرست نیست، با + آن را اضافه کنید. اگر روشن به نظر می‌رسد، با − حذفش کنید و دوباره اضافه کنید.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "بدون محدودیت";
@@ -3293,7 +3293,7 @@
 "dock_usage_refresh_failed" = "به‌روزرسانی نشد. اعداد مربوط به %@ نمایش داده می‌شود.";
 "dock_usage_refresh_failed_unknown" = "به‌روزرسانی نشد. ممکن است اعداد قدیمی باشند.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "گزارش مشکل";
 "tokenbar_about_based_on" = "بر پایهٔ %1$@ اثر %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "تغییرات %1$@ © 2026 مشارکت‌کنندگان %1$@";

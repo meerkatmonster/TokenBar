@@ -82,9 +82,10 @@ public enum DockAgentsText {
         "No agents could be paused.": "dock_agents_engine_none_paused",
         "Some agents could not be paused. Resume restarts the ones that were.": "dock_agents_engine_partial_pause",
         "Some agents could not be resumed. Choose Resume to try again.": "dock_agents_engine_partial_resume",
-        "Token Bar is still finishing a pause. Choose Resume again in a moment.": "dock_agents_engine_busy_resume",
+        "Best Dock Energy is still finishing a pause. Choose Resume again in a moment.":
+            "dock_agents_engine_busy_resume",
         AgentPauseEngine.unreadableMessage: "dock_agents_engine_unreadable",
-        "Token Bar cannot use its record of paused agents safely.": "dock_agents_engine_unsafe",
+        "Best Dock Energy cannot use its record of paused agents safely.": "dock_agents_engine_unsafe",
     ]
 
     /// `state` with a failure message in the app's language.
@@ -125,7 +126,7 @@ public enum DockAgentsText {
         "dock_agents_state_working": "is working",
         "dock_agents_state_monitoring": "is monitoring a job",
         "dock_agents_state_finished": "finished",
-        "dock_agents_state_unknown": "is in a state Token Bar does not know",
+        "dock_agents_state_unknown": "is in a state Best Dock Energy does not know",
         "dock_agents_menu_state_working": "working",
         "dock_agents_menu_state_monitoring": "waiting on a job",
         "dock_agents_menu_state_unknown": "in an unknown state",
@@ -173,8 +174,8 @@ public enum DockAgentsText {
         "dock_agents_resume_button": "Resume",
 
         // Hover previews and VoiceOver
-        "dock_agents_label_usage": "Token Bar usage",
-        "dock_agents_label_usage_and_agents": "Token Bar usage and Orca agents",
+        "dock_agents_label_usage": "Best Dock Energy usage",
+        "dock_agents_label_usage_and_agents": "Best Dock Energy usage and Orca agents",
         "dock_agents_opens_workspace_in_orca": "Opens its workspace in Orca",
         "dock_agents_attention_in": "%1$@ in %2$@",
         "dock_agents_and_more": "and %d more",
@@ -206,7 +207,7 @@ public enum DockAgentsText {
 
         // Agents menu
         "dock_agents_menu_title": "Orca Agents",
-        "dock_agents_menu_footer": "Peaks are counted only while Token Bar is running.",
+        "dock_agents_menu_footer": "Peaks are counted only while Best Dock Energy is running.",
         "dock_agents_menu_opens_workspace": "Opens the workspace",
         "dock_agents_menu_needs_you": "Needs You (%d)",
         "dock_agents_menu_ended": "Failed or Stopped (%d)",
@@ -221,7 +222,7 @@ public enum DockAgentsText {
         "dock_agents_menu_last_reading": "Last reading %1$@: %2$d active · %3$@",
         "dock_agents_menu_not_running": "Orca is not running",
         "dock_agents_menu_format_changed": "Orca changed how it reports agents",
-        "dock_agents_menu_format_changed_detail": "Token Bar can't read them until it is updated",
+        "dock_agents_menu_format_changed_detail": "Best Dock Energy can't read them until it is updated",
         "dock_agents_menu_not_installed": "Orca is not installed",
         "dock_agents_menu_peak": "peak today %d",
         "dock_agents_menu_peak_at": "peak today %1$d at %2$@",
@@ -265,19 +266,22 @@ public enum DockAgentsText {
         "dock_agents_engine_none_paused": "No agents could be paused.",
         "dock_agents_engine_partial_pause": "Some agents could not be paused. Resume restarts the ones that were.",
         "dock_agents_engine_partial_resume": "Some agents could not be resumed. Choose Resume to try again.",
-        "dock_agents_engine_busy_resume": "Token Bar is still finishing a pause. Choose Resume again in a moment.",
-        "dock_agents_engine_unreadable": "Token Bar cannot read its record of paused agents, so it cannot tell which "
-            + "to resume. Restarting the Mac resumes them.",
-        "dock_agents_engine_unsafe": "Token Bar cannot use its record of paused agents safely.",
+        "dock_agents_engine_busy_resume": "Best Dock Energy is still finishing a pause. "
+            + "Choose Resume again in a moment.",
+        "dock_agents_engine_unreadable": "Best Dock Energy cannot read its record of paused agents, "
+            + "so it cannot tell which to resume. Restarting the Mac resumes them.",
+        "dock_agents_engine_unsafe": "Best Dock Energy cannot use its record of paused agents safely.",
         "dock_agents_error_already_paused": "Agents are already paused. Resume them first.",
         "dock_agents_error_nothing": "No running agents were found to pause.",
-        "dock_agents_error_journal": "Token Bar could not save its record of paused agents, so nothing was paused.",
-        "dock_agents_error_recovery": "Token Bar could not start its safety helper, so nothing was paused. "
-            + "Reinstalling Token Bar may fix this.",
-        "dock_agents_error_busy": "Token Bar is still finishing a previous pause or resume. Try again in a moment.",
+        "dock_agents_error_journal": "Best Dock Energy could not save its record of paused agents, "
+            + "so nothing was paused.",
+        "dock_agents_error_recovery": "Best Dock Energy could not start its safety helper, so nothing was paused. "
+            + "Reinstalling Best Dock Energy may fix this.",
+        "dock_agents_error_busy": "Best Dock Energy is still finishing a previous pause or resume. "
+            + "Try again in a moment.",
         "dock_agents_pause_error_title": "Agents were not paused",
-        "dock_agents_pause_no_helper": "This build has no safety helper, so it cannot pause agents. Package Token Bar "
-            + "to use Pause All Agents.",
+        "dock_agents_pause_no_helper": "This build has no safety helper, so it cannot pause agents. "
+            + "Package Best Dock Energy to use Pause All Agents.",
     ]
 
     /// Count phrases, in English: the singular and the general form. The count is the only argument; the app's

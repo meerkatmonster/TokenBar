@@ -59,7 +59,7 @@ class DockPanelContentView: NSView {
 
     /// Name announced by VoiceOver.
     var accessibilityTitle: String {
-        "Token Bar"
+        "Best Dock Energy"
     }
 
     /// Text for the tooltip and the accessibility value.

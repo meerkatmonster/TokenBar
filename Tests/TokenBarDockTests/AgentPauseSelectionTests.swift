@@ -91,7 +91,7 @@ struct AgentPauseSelectionTests {
     @Test
     func `a tree that contains Token Bar itself is skipped whole`() {
         let fixture = OrcaFixture.make()
-        fixture.table.add(800, parent: 204, path: "/Applications/Token Bar.app/Contents/MacOS/CodexBar")
+        fixture.table.add(800, parent: 204, path: "/Applications/Best Dock Energy.app/Contents/MacOS/CodexBar")
         let trees = fixture.trees(selfPID: 800)
         #expect(trees.map(\.leader.leader.pid) == [302])
     }

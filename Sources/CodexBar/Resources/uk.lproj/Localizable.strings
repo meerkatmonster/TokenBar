@@ -2874,13 +2874,13 @@
 "MiMo request failed. Try refreshing later." = "Запит до MiMo не виконано. Спробуйте оновити пізніше.";
 "Skip cost refresh" = "Пропустити оновлення вартості";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Показувати віджети біля Dock";
 "dock_show_widgets_subtitle" = "Смуга системних показників на кінці Dock навпроти панелі використання.";
 "dock_section_widgets" = "Віджети";
 "dock_widgets_footer" = "Віджети показуються в цьому порядку. Коли відкрито більше програм і в Dock стає тісно, віджети внизу списку ховаються першими й повертаються, коли з’являється місце. Перетягніть рядок або скористайтеся стрілками, щоб змінити його пріоритет.";
 "dock_section_capacity" = "Чи достатньо цього Mac?";
-"dock_capacity_footer" = "Під час роботи Token Bar записує використання пам’яті, навантаження на пам’ять, своп і місце на диску та оцінює останні 30 днів. Більше пам’яті він радить, лише якщо її стабільно бракує, а не після одного напруженого дня.";
+"dock_capacity_footer" = "Під час роботи Best Dock Energy записує використання пам’яті, навантаження на пам’ять, своп і місце на диску та оцінює останні 30 днів. Більше пам’яті він радить, лише якщо її стабільно бракує, а не після одного напруженого дня.";
 "dock_capacity_memory" = "Пам’ять";
 "dock_capacity_disk" = "Диск";
 "dock_capacity_verdict_learning" = "Збір даних";
@@ -2897,13 +2897,13 @@
 "dock_capacity_clear_button" = "Очистити історію…";
 "dock_capacity_clear_confirm_title" = "Очистити історію пам’яті та диска?";
 "dock_capacity_clear_confirm_button" = "Очистити історію";
-"dock_capacity_clear_confirm_message" = "Буде видалено всі показники пам’яті та диска, які Token Bar зберіг на цьому Mac, і поради почнуться спочатку. Цю дію не можна скасувати.";
-"dock_capacity_clear_failed" = "Не вдалося видалити частину історії, тому її збережено повністю. Перевірте дозволи папки Token Bar і спробуйте ще раз.";
+"dock_capacity_clear_confirm_message" = "Буде видалено всі показники пам’яті та диска, які Best Dock Energy зберіг на цьому Mac, і поради почнуться спочатку. Цю дію не можна скасувати.";
+"dock_capacity_clear_failed" = "Не вдалося видалити частину історії, тому її збережено повністю. Перевірте дозволи папки Best Dock Energy і спробуйте ще раз.";
 "dock_temp_history_title" = "Історія температури";
 "dock_temp_record_title" = "Записувати історію температури";
 "dock_temp_record_subtitle" = "Зберігає на цьому Mac до 90 днів найвищу температуру чипа за кожен день і час сильного нагрівання. Після вимкнення збережені дані залишаються.";
 "dock_temp_clear_confirm_title" = "Очистити історію температури?";
-"dock_temp_clear_confirm_message" = "Усі щоденні записи температури, збережені Token Bar на цьому Mac, буде видалено. Цю дію не можна скасувати.";
+"dock_temp_clear_confirm_message" = "Усі щоденні записи температури, збережені Best Dock Energy на цьому Mac, буде видалено. Цю дію не можна скасувати.";
 "dock_temp_throttle_note" = "MacBook Air без вентилятора сповільнюються від нагрівання.";
 "dock_temp_visible_note" = "Записується, лише поки віджет температури на екрані.";
 "dock_temp_off_note" = "Історію температури вимкнено.";
@@ -2944,7 +2944,7 @@
 "dock_widget_strip_on_battery" = "Від батареї";
 "dock_widget_strip_time_left" = "Залишилось %@";
 "dock_widget_strip_time_to_full" = "%@ до повного";
-"dock_widget_strip_name" = "Віджети Token Bar";
+"dock_widget_strip_name" = "Віджети Best Dock Energy";
 "dock_widget_strip_measuring" = "вимірювання";
 "dock_widget_strip_unavailable" = "недоступно";
 "dock_widget_strip_cpu_line" = "ЦП: %@";
@@ -3049,7 +3049,7 @@
 "dock_menu_reorder_widgets" = "Змінити порядок у Параметрах…";
 "dock_menu_hide_widgets" = "Сховати віджети";
 "dock_menu_settings" = "Параметри Dock…";
-"dock_menu_quit" = "Завершити Token Bar";
+"dock_menu_quit" = "Завершити Best Dock Energy";
 "dock_widget_hidden_no_room" = "Поки приховано — у Dock немає місця";
 "dock_widget_higher_priority" = "Вищий пріоритет";
 "dock_widget_lower_priority" = "Нижчий пріоритет";
@@ -3094,9 +3094,9 @@
 "dock_orca_highlight_title" = "Виділяти панель, коли агентам потрібна ваша участь";
 "dock_orca_highlight_subtitle" = "Панель використання стає бурштиновою, поки агент чекає на вас, або рожевою, якщо агент завершився з помилкою чи зупинився. Колір плавно змінюється один раз і ніколи не блимає.";
 "dock_orca_not_installed" = "Orca не встановлено на цьому Mac.";
-"dock_orca_agents_footer" = "Token Bar зчитує стан агентів з Orca на цьому Mac. Він ніколи не читає запити чи відповіді й нічого нікуди не надсилає. «Призупинити всіх агентів» одразу звільняє процесор, а пам’ять — коли вона потрібна macOS.";
+"dock_orca_agents_footer" = "Best Dock Energy зчитує стан агентів з Orca на цьому Mac. Він ніколи не читає запити чи відповіді й нічого нікуди не надсилає. «Призупинити всіх агентів» одразу звільняє процесор, а пам’ять — коли вона потрібна macOS.";
 "dock_agents_quit_title" = "Відновити агентів Orca перед виходом?";
-"dock_agents_quit_message" = "Деякі агенти Orca призупинені. Якщо залишити їх призупиненими, вони залишаться такими, доки ви знову не відкриєте Token Bar і не відновите їх.";
+"dock_agents_quit_message" = "Деякі агенти Orca призупинені. Якщо залишити їх призупиненими, вони залишаться такими, доки ви знову не відкриєте Best Dock Energy і не відновите їх.";
 "dock_agents_quit_resume" = "Відновити й вийти";
 "dock_agents_quit_keep" = "Залишити призупиненими й вийти";
 "dock_agents_quit_cancel" = "Скасувати";
@@ -3119,7 +3119,7 @@
 "dock_agents_state_working" = "працює";
 "dock_agents_state_monitoring" = "стежить за завданням";
 "dock_agents_state_finished" = "завершив роботу";
-"dock_agents_state_unknown" = "у стані, якого Token Bar не знає";
+"dock_agents_state_unknown" = "у стані, якого Best Dock Energy не знає";
 "dock_agents_menu_state_working" = "працює";
 "dock_agents_menu_state_monitoring" = "чекає на завдання";
 "dock_agents_menu_state_unknown" = "у невідомому стані";
@@ -3161,8 +3161,8 @@
 "dock_agents_row_need_attention" = "потребують уваги";
 "dock_agents_row_orca_closed" = "Orca закрито";
 "dock_agents_resume_button" = "Продовжити";
-"dock_agents_label_usage" = "Використання Token Bar";
-"dock_agents_label_usage_and_agents" = "Використання Token Bar і агенти Orca";
+"dock_agents_label_usage" = "Використання Best Dock Energy";
+"dock_agents_label_usage_and_agents" = "Використання Best Dock Energy і агенти Orca";
 "dock_agents_opens_workspace_in_orca" = "Відкриває робочий простір в Orca";
 "dock_agents_attention_in" = "%1$@ у %2$@";
 "dock_agents_and_more" = "і ще %d";
@@ -3192,7 +3192,7 @@
 "dock_agents_action_pause" = "Поставити агентів на паузу…";
 "dock_agents_action_pause_options" = "Параметри паузи";
 "dock_agents_menu_title" = "Агенти Orca";
-"dock_agents_menu_footer" = "Піки рахуються лише тоді, коли працює Token Bar.";
+"dock_agents_menu_footer" = "Піки рахуються лише тоді, коли працює Best Dock Energy.";
 "dock_agents_menu_opens_workspace" = "Відкриває робочий простір";
 "dock_agents_menu_needs_you" = "Чекають на вас (%d)";
 "dock_agents_menu_ended" = "Збій або зупинені (%d)";
@@ -3207,7 +3207,7 @@
 "dock_agents_menu_last_reading" = "Останні дані %1$@: активні %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca не запущено";
 "dock_agents_menu_format_changed" = "Orca змінив формат даних про агентів";
-"dock_agents_menu_format_changed_detail" = "Token Bar не зможе їх прочитати до оновлення";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy не зможе їх прочитати до оновлення";
 "dock_agents_menu_not_installed" = "Orca не встановлено";
 "dock_agents_menu_peak" = "пік сьогодні %d";
 "dock_agents_menu_peak_at" = "пік сьогодні %1$d о %2$@";
@@ -3243,25 +3243,25 @@
 "dock_agents_engine_none_paused" = "Не вдалося поставити на паузу жодного агента.";
 "dock_agents_engine_partial_pause" = "Деяких агентів не вдалося поставити на паузу. «Продовжити» відновить тих, хто на паузі.";
 "dock_agents_engine_partial_resume" = "Деяких агентів не вдалося відновити. Виберіть «Продовжити», щоб повторити.";
-"dock_agents_engine_busy_resume" = "Token Bar ще завершує паузу. Виберіть «Продовжити» ще раз трохи згодом.";
-"dock_agents_engine_unreadable" = "Token Bar не може прочитати список агентів на паузі й не знає, кого відновити. Перезавантаження Mac відновить їх.";
-"dock_agents_engine_unsafe" = "Token Bar не може безпечно використати список агентів на паузі.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy ще завершує паузу. Виберіть «Продовжити» ще раз трохи згодом.";
+"dock_agents_engine_unreadable" = "Best Dock Energy не може прочитати список агентів на паузі й не знає, кого відновити. Перезавантаження Mac відновить їх.";
+"dock_agents_engine_unsafe" = "Best Dock Energy не може безпечно використати список агентів на паузі.";
 "dock_agents_error_already_paused" = "Агенти вже на паузі. Спершу відновіть їх.";
 "dock_agents_error_nothing" = "Не знайдено запущених агентів для паузи.";
-"dock_agents_error_journal" = "Token Bar не зміг зберегти список агентів на паузі, тож нічого не поставлено на паузу.";
-"dock_agents_error_recovery" = "Token Bar не зміг запустити захисного помічника, тож нічого не поставлено на паузу. Перевстановлення Token Bar може допомогти.";
-"dock_agents_error_busy" = "Token Bar ще завершує попередню паузу чи відновлення. Повторіть трохи згодом.";
+"dock_agents_error_journal" = "Best Dock Energy не зміг зберегти список агентів на паузі, тож нічого не поставлено на паузу.";
+"dock_agents_error_recovery" = "Best Dock Energy не зміг запустити захисного помічника, тож нічого не поставлено на паузу. Перевстановлення Best Dock Energy може допомогти.";
+"dock_agents_error_busy" = "Best Dock Energy ще завершує попередню паузу чи відновлення. Повторіть трохи згодом.";
 "dock_agents_pause_error_title" = "Агентів не поставлено на паузу";
-"dock_agents_pause_no_helper" = "У цій збірці немає захисного помічника, тож вона не може ставити агентів на паузу. Зберіть пакет Token Bar, щоб скористатися цією функцією.";
+"dock_agents_pause_no_helper" = "У цій збірці немає захисного помічника, тож вона не може ставити агентів на паузу. Зберіть пакет Best Dock Energy, щоб скористатися цією функцією.";
 "dock_agents_quit_resume_failed_title" = "Деякі агенти не відновилися";
-"dock_agents_quit_resume_failed_message" = "Поки що вони лишаються на паузі. Якщо ви вийдете, помічник Token Bar відновить їх приблизно за хвилину.";
-"dock_agents_quit_keep_failed_title" = "Token Bar не зміг залишити агентів на паузі";
-"dock_agents_quit_keep_failed_message" = "Не вдалося зберегти цей вибір. Якщо ви вийдете, помічник Token Bar відновить агентів приблизно за хвилину.";
+"dock_agents_quit_resume_failed_message" = "Поки що вони лишаються на паузі. Якщо ви вийдете, помічник Best Dock Energy відновить їх приблизно за хвилину.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy не зміг залишити агентів на паузі";
+"dock_agents_quit_keep_failed_message" = "Не вдалося зберегти цей вибір. Якщо ви вийдете, помічник Best Dock Energy відновить агентів приблизно за хвилину.";
 "dock_agents_quit_anyway" = "Однаково вийти";
 "dock_agents_quit_dont" = "Не виходити";
-"dock_accessibility_needed" = "Token Bar потрібен дозвіл «Доступність», щоб стежити за Dock";
+"dock_accessibility_needed" = "Best Dock Energy потрібен дозвіл «Доступність», щоб стежити за Dock";
 "dock_accessibility_allow" = "Дозволити доступність…";
-"dock_accessibility_how" = "До того часу панелі залишаються в кутах екрана. Увімкніть Token Bar у списку. Якщо його там немає, додайте кнопкою +. Якщо він уже виглядає увімкненим, вилучіть його кнопкою − і додайте знову.";
+"dock_accessibility_how" = "До того часу панелі залишаються в кутах екрана. Увімкніть Best Dock Energy у списку. Якщо його там немає, додайте кнопкою +. Якщо він уже виглядає увімкненим, вилучіть його кнопкою − і додайте знову.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Без ліміту";
@@ -3290,7 +3290,7 @@
 "dock_usage_refresh_failed" = "Не вдалося оновити. Показано дані: %@.";
 "dock_usage_refresh_failed_unknown" = "Не вдалося оновити. Дані можуть бути застарілими.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Повідомити про проблему";
 "tokenbar_about_based_on" = "Створено на основі %1$@, автор %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Зміни %1$@ © 2026 учасники проєкту %1$@";

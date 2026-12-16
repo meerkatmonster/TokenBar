@@ -2872,13 +2872,13 @@
 "MiMo request failed. Try refreshing later." = "MiMo-förfrågan misslyckades. Försök uppdatera senare.";
 "Skip cost refresh" = "Hoppa över kostnadsuppdatering";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Visa widgetar bredvid Dock";
 "dock_show_widgets_subtitle" = "En list med systemvärden i den ände av Dock som ligger mitt emot användningspanelen.";
 "dock_section_widgets" = "Widgetar";
 "dock_widgets_footer" = "Widgetarna visas i den här ordningen. När fler appar öppnas och Dock blir full döljs widgetarna längst ned i listan först, och de kommer tillbaka när det finns plats. Dra en rad, eller använd pilarna, för att ändra dess prioritet.";
 "dock_section_capacity" = "Räcker den här Macen?";
-"dock_capacity_footer" = "Token Bar registrerar minnesanvändning, minnestryck, växling (swap) och diskutrymme medan appen körs och bedömer de senaste 30 dagarna. Mer minne rekommenderas bara när Macen har för lite minne konsekvent, inte efter en enda tung dag.";
+"dock_capacity_footer" = "Best Dock Energy registrerar minnesanvändning, minnestryck, växling (swap) och diskutrymme medan appen körs och bedömer de senaste 30 dagarna. Mer minne rekommenderas bara när Macen har för lite minne konsekvent, inte efter en enda tung dag.";
 "dock_capacity_memory" = "Minne";
 "dock_capacity_disk" = "Disk";
 "dock_capacity_verdict_learning" = "Lär sig";
@@ -2895,13 +2895,13 @@
 "dock_capacity_clear_button" = "Rensa historik…";
 "dock_capacity_clear_confirm_title" = "Vill du rensa minnes- och diskhistoriken?";
 "dock_capacity_clear_confirm_button" = "Rensa historik";
-"dock_capacity_clear_confirm_message" = "Alla minnes- och diskmätningar som Token Bar har sparat på den här Macen raderas och råden börjar om från början. Det går inte att ångra.";
-"dock_capacity_clear_failed" = "En del av historiken kunde inte raderas, så allt behölls. Kontrollera behörigheterna för Token Bar-mappen och försök igen.";
+"dock_capacity_clear_confirm_message" = "Alla minnes- och diskmätningar som Best Dock Energy har sparat på den här Macen raderas och råden börjar om från början. Det går inte att ångra.";
+"dock_capacity_clear_failed" = "En del av historiken kunde inte raderas, så allt behölls. Kontrollera behörigheterna för Best Dock Energy-mappen och försök igen.";
 "dock_temp_history_title" = "Temperaturhistorik";
 "dock_temp_record_title" = "Spara temperaturhistorik";
 "dock_temp_record_subtitle" = "Sparar varje dags högsta chiptemperatur och hur länge den var het på den här Mac-datorn i upp till 90 dagar. Om du stänger av behålls sparade data.";
 "dock_temp_clear_confirm_title" = "Rensa temperaturhistoriken?";
-"dock_temp_clear_confirm_message" = "Alla dagliga temperaturposter som Token Bar har sparat på den här Mac-datorn raderas. Det går inte att ångra.";
+"dock_temp_clear_confirm_message" = "Alla dagliga temperaturposter som Best Dock Energy har sparat på den här Mac-datorn raderas. Det går inte att ångra.";
 "dock_temp_throttle_note" = "Fläktlösa MacBook Air blir långsammare när de är heta.";
 "dock_temp_visible_note" = "Registreras bara när temperaturwidgeten syns på skärmen.";
 "dock_temp_off_note" = "Temperaturhistoriken är avstängd.";
@@ -2942,7 +2942,7 @@
 "dock_widget_strip_on_battery" = "På batteri";
 "dock_widget_strip_time_left" = "%@ kvar";
 "dock_widget_strip_time_to_full" = "%@ till fullt";
-"dock_widget_strip_name" = "Token Bar-widgetar";
+"dock_widget_strip_name" = "Best Dock Energy-widgetar";
 "dock_widget_strip_measuring" = "mäter";
 "dock_widget_strip_unavailable" = "inte tillgängligt";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3047,7 +3047,7 @@
 "dock_menu_reorder_widgets" = "Ändra ordning i Inställningar…";
 "dock_menu_hide_widgets" = "Göm widgetar";
 "dock_menu_settings" = "Dock-inställningar…";
-"dock_menu_quit" = "Avsluta Token Bar";
+"dock_menu_quit" = "Avsluta Best Dock Energy";
 "dock_widget_hidden_no_room" = "Dold just nu – Dock har inget utrymme";
 "dock_widget_higher_priority" = "Högre prioritet";
 "dock_widget_lower_priority" = "Lägre prioritet";
@@ -3092,9 +3092,9 @@
 "dock_orca_highlight_title" = "Markera panelen när agenter behöver dig";
 "dock_orca_highlight_subtitle" = "Användningspanelen blir bärnstensfärgad medan en agent väntar på dig, eller rosa när en har misslyckats eller stoppats. Den tonas in en gång och blinkar aldrig.";
 "dock_orca_not_installed" = "Orca är inte installerat på den här Macen.";
-"dock_orca_agents_footer" = "Token Bar läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter frigör CPU direkt och minne när macOS behöver det.";
+"dock_orca_agents_footer" = "Best Dock Energy läser agenternas status från Orca på den här Macen. Den läser aldrig prompter eller svar och skickar ingenting någonstans. Pausa alla agenter frigör CPU direkt och minne när macOS behöver det.";
 "dock_agents_quit_title" = "Återuppta dina Orca-agenter innan du avslutar?";
-"dock_agents_quit_message" = "Några Orca-agenter är pausade. Om du låter dem vara pausade förblir de så tills du öppnar Token Bar igen och återupptar dem.";
+"dock_agents_quit_message" = "Några Orca-agenter är pausade. Om du låter dem vara pausade förblir de så tills du öppnar Best Dock Energy igen och återupptar dem.";
 "dock_agents_quit_resume" = "Återuppta och avsluta";
 "dock_agents_quit_keep" = "Behåll pausade och avsluta";
 "dock_agents_quit_cancel" = "Avbryt";
@@ -3117,7 +3117,7 @@
 "dock_agents_state_working" = "arbetar";
 "dock_agents_state_monitoring" = "bevakar ett jobb";
 "dock_agents_state_finished" = "är klar";
-"dock_agents_state_unknown" = "är i ett läge som Token Bar inte känner till";
+"dock_agents_state_unknown" = "är i ett läge som Best Dock Energy inte känner till";
 "dock_agents_menu_state_working" = "arbetar";
 "dock_agents_menu_state_monitoring" = "väntar på ett jobb";
 "dock_agents_menu_state_unknown" = "i okänt läge";
@@ -3159,8 +3159,8 @@
 "dock_agents_row_need_attention" = "behöver uppmärksamhet";
 "dock_agents_row_orca_closed" = "Orca stängd";
 "dock_agents_resume_button" = "Återuppta";
-"dock_agents_label_usage" = "Token Bar-användning";
-"dock_agents_label_usage_and_agents" = "Token Bar-användning och Orca-agenter";
+"dock_agents_label_usage" = "Best Dock Energy-användning";
+"dock_agents_label_usage_and_agents" = "Best Dock Energy-användning och Orca-agenter";
 "dock_agents_opens_workspace_in_orca" = "Öppnar arbetsytan i Orca";
 "dock_agents_attention_in" = "%1$@ i %2$@";
 "dock_agents_and_more" = "och %d till";
@@ -3190,7 +3190,7 @@
 "dock_agents_action_pause" = "Pausa agenter…";
 "dock_agents_action_pause_options" = "Pausalternativ";
 "dock_agents_menu_title" = "Orca-agenter";
-"dock_agents_menu_footer" = "Toppar räknas bara medan Token Bar körs.";
+"dock_agents_menu_footer" = "Toppar räknas bara medan Best Dock Energy körs.";
 "dock_agents_menu_opens_workspace" = "Öppnar arbetsytan";
 "dock_agents_menu_needs_you" = "Behöver dig (%d)";
 "dock_agents_menu_ended" = "Misslyckade eller stoppade (%d)";
@@ -3205,7 +3205,7 @@
 "dock_agents_menu_last_reading" = "Senaste avläsning %1$@: %2$d aktiva · %3$@";
 "dock_agents_menu_not_running" = "Orca körs inte";
 "dock_agents_menu_format_changed" = "Orca rapporterar agenter på ett nytt sätt";
-"dock_agents_menu_format_changed_detail" = "Token Bar kan inte läsa dem förrän det uppdateras";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy kan inte läsa dem förrän det uppdateras";
 "dock_agents_menu_not_installed" = "Orca är inte installerat";
 "dock_agents_menu_peak" = "topp i dag %d";
 "dock_agents_menu_peak_at" = "topp i dag %1$d kl. %2$@";
@@ -3241,25 +3241,25 @@
 "dock_agents_engine_none_paused" = "Inga agenter kunde pausas.";
 "dock_agents_engine_partial_pause" = "Vissa agenter kunde inte pausas. Återuppta startar de som pausades.";
 "dock_agents_engine_partial_resume" = "Vissa agenter kunde inte återupptas. Välj Återuppta för att försöka igen.";
-"dock_agents_engine_busy_resume" = "Token Bar slutför fortfarande en paus. Välj Återuppta igen om en stund.";
-"dock_agents_engine_unreadable" = "Token Bar kan inte läsa sin lista över pausade agenter och vet därför inte vilka som ska återupptas. En omstart av datorn återupptar dem.";
-"dock_agents_engine_unsafe" = "Token Bar kan inte använda sin lista över pausade agenter på ett säkert sätt.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy slutför fortfarande en paus. Välj Återuppta igen om en stund.";
+"dock_agents_engine_unreadable" = "Best Dock Energy kan inte läsa sin lista över pausade agenter och vet därför inte vilka som ska återupptas. En omstart av datorn återupptar dem.";
+"dock_agents_engine_unsafe" = "Best Dock Energy kan inte använda sin lista över pausade agenter på ett säkert sätt.";
 "dock_agents_error_already_paused" = "Agenterna är redan pausade. Återuppta dem först.";
 "dock_agents_error_nothing" = "Inga agenter som körs hittades att pausa.";
-"dock_agents_error_journal" = "Token Bar kunde inte spara sin lista över pausade agenter, så inget pausades.";
-"dock_agents_error_recovery" = "Token Bar kunde inte starta sitt säkerhetshjälpprogram, så inget pausades. Att installera om Token Bar kan lösa det.";
-"dock_agents_error_busy" = "Token Bar slutför fortfarande en tidigare paus eller återupptagning. Försök igen om en stund.";
+"dock_agents_error_journal" = "Best Dock Energy kunde inte spara sin lista över pausade agenter, så inget pausades.";
+"dock_agents_error_recovery" = "Best Dock Energy kunde inte starta sitt säkerhetshjälpprogram, så inget pausades. Att installera om Best Dock Energy kan lösa det.";
+"dock_agents_error_busy" = "Best Dock Energy slutför fortfarande en tidigare paus eller återupptagning. Försök igen om en stund.";
 "dock_agents_pause_error_title" = "Agenterna pausades inte";
-"dock_agents_pause_no_helper" = "Den här versionen saknar säkerhetshjälpprogrammet och kan inte pausa agenter. Paketera Token Bar för att använda Pausa alla agenter.";
+"dock_agents_pause_no_helper" = "Den här versionen saknar säkerhetshjälpprogrammet och kan inte pausa agenter. Paketera Best Dock Energy för att använda Pausa alla agenter.";
 "dock_agents_quit_resume_failed_title" = "Vissa agenter återupptogs inte";
-"dock_agents_quit_resume_failed_message" = "De förblir pausade tills vidare. Om du avslutar återupptar Token Bars hjälpprogram dem efter ungefär en minut.";
-"dock_agents_quit_keep_failed_title" = "Token Bar kunde inte hålla dina agenter pausade";
-"dock_agents_quit_keep_failed_message" = "Valet kunde inte sparas. Om du avslutar återupptar Token Bars hjälpprogram agenterna efter ungefär en minut.";
+"dock_agents_quit_resume_failed_message" = "De förblir pausade tills vidare. Om du avslutar återupptar Best Dock Energys hjälpprogram dem efter ungefär en minut.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy kunde inte hålla dina agenter pausade";
+"dock_agents_quit_keep_failed_message" = "Valet kunde inte sparas. Om du avslutar återupptar Best Dock Energys hjälpprogram agenterna efter ungefär en minut.";
 "dock_agents_quit_anyway" = "Avsluta ändå";
 "dock_agents_quit_dont" = "Avsluta inte";
-"dock_accessibility_needed" = "Token Bar behöver behörigheten Hjälpmedel för att följa Dock";
+"dock_accessibility_needed" = "Best Dock Energy behöver behörigheten Hjälpmedel för att följa Dock";
 "dock_accessibility_allow" = "Tillåt hjälpmedel…";
-"dock_accessibility_how" = "Tills dess stannar panelerna i skärmens hörn. Slå på Token Bar i listan. Finns det inte med, lägg till det med +. Ser det redan påslaget ut, ta bort det med − och lägg till det igen.";
+"dock_accessibility_how" = "Tills dess stannar panelerna i skärmens hörn. Slå på Best Dock Energy i listan. Finns det inte med, lägg till det med +. Ser det redan påslaget ut, ta bort det med − och lägg till det igen.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Ingen gräns";
@@ -3288,7 +3288,7 @@
 "dock_usage_refresh_failed" = "Kunde inte uppdatera. Visar siffror från %@.";
 "dock_usage_refresh_failed_unknown" = "Kunde inte uppdatera. Siffrorna kan vara inaktuella.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Rapportera ett problem";
 "tokenbar_about_based_on" = "Baserat på %1$@ av %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Ändringar i %1$@ © 2026 bidragsgivarna till %1$@";

@@ -26,8 +26,8 @@ public enum DockTemperatureText {
         "dock_temp_record_subtitle": "Keeps each day's peak chip temperature and time spent hot on this Mac for up to "
             + "90 days. Turning this off keeps what is already stored.",
         "dock_temp_clear_confirm_title": "Clear temperature history?",
-        "dock_temp_clear_confirm_message": "This deletes every daily temperature record Token Bar has stored on this "
-            + "Mac. This cannot be undone.",
+        "dock_temp_clear_confirm_message": "This deletes every daily temperature record Best Dock Energy has stored "
+            + "on this Mac. This cannot be undone.",
         // Settings and the widget menu
         "dock_temp_throttle_note": "Fanless MacBook Airs slow down when hot.",
         "dock_temp_visible_note": "Recorded only while the temperature widget is on screen.",

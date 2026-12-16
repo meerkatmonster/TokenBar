@@ -27,10 +27,10 @@ struct TokenBarAboutTests {
         CodexBarLocalizationOverride.$appLanguage.withValue("en") {
             let links = TokenBarAbout.links()
             #expect(links.map(\.url) == [
-                "https://github.com/meerkatmonster/TokenBar",
-                "https://github.com/meerkatmonster/TokenBar/issues",
-                "https://github.com/meerkatmonster/TokenBar/blob/main/PRIVACY.md",
-                "https://github.com/meerkatmonster/TokenBar/blob/main/LICENSE",
+                "https://github.com/meerkatmonster/best-dock-energy",
+                "https://github.com/meerkatmonster/best-dock-energy/issues",
+                "https://github.com/meerkatmonster/best-dock-energy/blob/main/PRIVACY.md",
+                "https://github.com/meerkatmonster/best-dock-energy/blob/main/LICENSE",
                 "https://github.com/steipete/CodexBar",
             ])
             #expect(links.map(\.title) == [
@@ -51,9 +51,9 @@ struct TokenBarAboutTests {
     @Test
     func `about footer keeps both copyright lines and disclaims affiliation`() {
         CodexBarLocalizationOverride.$appLanguage.withValue("en") {
-            let lines = TokenBarAbout.footer(appName: "Token Bar").components(separatedBy: "\n")
+            let lines = TokenBarAbout.footer(appName: "Best Dock Energy").components(separatedBy: "\n")
             #expect(lines.count == 3)
-            #expect(lines.first == "Token Bar changes © 2026 the Token Bar contributors")
+            #expect(lines.first == "Best Dock Energy changes © 2026 the Best Dock Energy contributors")
             #expect(lines.dropFirst().first == "CodexBar © 2026 Peter Steinberger. MIT License.")
             #expect(lines.last?.hasPrefix("Not affiliated with CodexBar, Anthropic, OpenAI, Stably AI") == true)
         }
@@ -80,8 +80,8 @@ struct TokenBarAboutTests {
             CodexBarLocalizationOverride.$appLanguage.withValue(identifier) {
                 let basedOn = L("tokenbar_about_based_on", "CodexBar", "Peter Steinberger")
                 #expect(basedOn.contains("CodexBar") && basedOn.contains("Peter Steinberger"), "\(identifier)")
-                let changes = TokenBarAbout.changesCopyright(appName: "Token Bar")
-                #expect(changes.components(separatedBy: "Token Bar").count == 3, "\(identifier): \(changes)")
+                let changes = TokenBarAbout.changesCopyright(appName: "Best Dock Energy")
+                #expect(changes.components(separatedBy: "Best Dock Energy").count == 3, "\(identifier): \(changes)")
                 #expect(changes.contains("© 2026"), "\(identifier)")
                 #expect(L("tokenbar_about_not_affiliated", "CodexBar").contains("CodexBar"), "\(identifier)")
             }
@@ -122,7 +122,7 @@ struct TokenBarAboutTests {
             contentsOf: Self.root.appendingPathComponent("Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"),
             encoding: .utf8)
 
-        #expect(text.contains("Token Bar changes © 2026 the Token Bar contributors"))
+        #expect(text.contains("Best Dock Energy changes © 2026 the Best Dock Energy contributors"))
         for acknowledgement in TokenBarNotices.acknowledgements() {
             #expect(text.contains("\(acknowledgement.name) (\(acknowledgement.license))"), "\(acknowledgement.name)")
         }
@@ -148,7 +148,7 @@ struct TokenBarAboutTests {
     @Test
     func `documentation links follow the build`() {
         #expect(ProjectLinks.documentation("docs/cli.md#install", isTokenBar: true) ==
-            "https://github.com/meerkatmonster/TokenBar/blob/main/docs/cli.md#install")
+            "https://github.com/meerkatmonster/best-dock-energy/blob/main/docs/cli.md#install")
         #expect(ProjectLinks.documentation("docs/cli.md#install", isTokenBar: false) ==
             "https://github.com/steipete/CodexBar/blob/main/docs/cli.md#install")
         for path in ["README.md", "docs/cli.md", "docs/keychain-prompts.md", "docs/devin.md"] {
@@ -184,13 +184,13 @@ struct TokenBarAboutTests {
     @Test
     func `provider advice to update CodexBar names the running app`() {
         func shown(_ message: String, isTokenBar: Bool = true) -> String {
-            TokenBarUpstreamPointers.errorMessage(message, appName: "Token Bar", isTokenBar: isTokenBar)
+            TokenBarUpstreamPointers.errorMessage(message, appName: "Best Dock Energy", isTokenBar: isTokenBar)
         }
         #expect(shown("Response changed. Update CodexBar or report this.") ==
-            "Response changed. Update Token Bar or report this.")
+            "Response changed. Update Best Dock Energy or report this.")
         #expect(shown("The format may have changed; update CodexBar or report this.") ==
-            "The format may have changed; update Token Bar or report this.")
-        #expect(shown("Update CodexBar and try again.") == "Update Token Bar and try again.")
+            "The format may have changed; update Best Dock Energy or report this.")
+        #expect(shown("Update CodexBar and try again.") == "Update Best Dock Energy and try again.")
         // A real CodexBar on another Mac keeps its name.
         let remote = "Invalid cost summary. Update CodexBar on that host."
         #expect(shown(remote) == remote)

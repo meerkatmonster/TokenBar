@@ -374,7 +374,7 @@ struct DockAgentsSectionTests {
         #expect(value.contains("Orca: 7 agents active, peak 12 today."))
         #expect(value.contains("2 need you: Claude asks a question in Alpha Workspace (Sample Project), waiting 3 min; "
             + "Codex wants approval in Beta Workspace (Sample Project), waiting 1 min."))
-        #expect(view.accessibilityLabel() == "Token Bar usage and Orca agents")
+        #expect(view.accessibilityLabel() == "Best Dock Energy usage and Orca agents")
     }
 
     @Test

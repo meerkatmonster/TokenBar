@@ -2875,13 +2875,13 @@
 "MiMo request failed. Try refreshing later." = "La sol·licitud a MiMo ha fallat. Torna a actualitzar més tard.";
 "Skip cost refresh" = "Omet l’actualització dels costos";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "Mostra els ginys al costat del Dock";
 "dock_show_widgets_subtitle" = "Una franja de lectures del sistema a l’extrem del Dock oposat al tauler d’ús.";
 "dock_section_widgets" = "Ginys";
 "dock_widgets_footer" = "Els ginys apareixen en aquest ordre. Quan s’obren més apps i el Dock s’omple, els ginys del final de la llista s’amaguen primer i tornen quan hi ha espai. Arrossegueu una fila, o feu servir les fletxes, per canviar-ne la prioritat.";
 "dock_section_capacity" = "Aquest Mac és suficient?";
-"dock_capacity_footer" = "Token Bar registra l’ús de memòria, la pressió de memòria, l’intercanvi (swap) i l’espai de disc mentre s’executa, i avalua els últims 30 dies. Només recomana més memòria quan al Mac li’n falta de manera constant, no després d’un sol dia intens.";
+"dock_capacity_footer" = "Best Dock Energy registra l’ús de memòria, la pressió de memòria, l’intercanvi (swap) i l’espai de disc mentre s’executa, i avalua els últims 30 dies. Només recomana més memòria quan al Mac li’n falta de manera constant, no després d’un sol dia intens.";
 "dock_capacity_memory" = "Memòria";
 "dock_capacity_disk" = "Disc";
 "dock_capacity_verdict_learning" = "Aprenent";
@@ -2898,13 +2898,13 @@
 "dock_capacity_clear_button" = "Esborra l’historial…";
 "dock_capacity_clear_confirm_title" = "Vols esborrar l’historial de memòria i disc?";
 "dock_capacity_clear_confirm_button" = "Esborra l’historial";
-"dock_capacity_clear_confirm_message" = "S’eliminaran totes les lectures de memòria i disc que Token Bar ha desat en aquest Mac i les recomanacions tornaran a començar. Aquesta acció no es pot desfer.";
-"dock_capacity_clear_failed" = "No s’ha pogut suprimir part de l’historial, així que s’ha conservat sencer. Comprova els permisos de la carpeta de Token Bar i torna-ho a provar.";
+"dock_capacity_clear_confirm_message" = "S’eliminaran totes les lectures de memòria i disc que Best Dock Energy ha desat en aquest Mac i les recomanacions tornaran a començar. Aquesta acció no es pot desfer.";
+"dock_capacity_clear_failed" = "No s’ha pogut suprimir part de l’historial, així que s’ha conservat sencer. Comprova els permisos de la carpeta de Best Dock Energy i torna-ho a provar.";
 "dock_temp_history_title" = "Historial de temperatura";
 "dock_temp_record_title" = "Registra l'historial de temperatura";
 "dock_temp_record_subtitle" = "Desa en aquest Mac la temperatura màxima diària del xip i el temps que ha estat calent, fins a 90 dies. Si ho desactives, es conserva el que ja hi ha desat.";
 "dock_temp_clear_confirm_title" = "Voleu esborrar l'historial de temperatura?";
-"dock_temp_clear_confirm_message" = "S'eliminaran tots els registres diaris de temperatura que Token Bar ha desat en aquest Mac. No es pot desfer.";
+"dock_temp_clear_confirm_message" = "S'eliminaran tots els registres diaris de temperatura que Best Dock Energy ha desat en aquest Mac. No es pot desfer.";
 "dock_temp_throttle_note" = "Els MacBook Air sense ventilador s'alenteixen amb la calor.";
 "dock_temp_visible_note" = "Només es registra mentre el giny de temperatura és a la pantalla.";
 "dock_temp_off_note" = "L'historial de temperatura està desactivat.";
@@ -2945,7 +2945,7 @@
 "dock_widget_strip_on_battery" = "Amb bateria";
 "dock_widget_strip_time_left" = "Queden %@";
 "dock_widget_strip_time_to_full" = "%@ per a càrrega completa";
-"dock_widget_strip_name" = "Ginys del Token Bar";
+"dock_widget_strip_name" = "Ginys del Best Dock Energy";
 "dock_widget_strip_measuring" = "mesurant";
 "dock_widget_strip_unavailable" = "no disponible";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3050,7 +3050,7 @@
 "dock_menu_reorder_widgets" = "Reordena a Configuració…";
 "dock_menu_hide_widgets" = "Oculta els ginys";
 "dock_menu_settings" = "Configuració del Dock…";
-"dock_menu_quit" = "Surt de Token Bar";
+"dock_menu_quit" = "Surt de Best Dock Energy";
 "dock_widget_hidden_no_room" = "Amagat de moment: el Dock no té espai";
 "dock_widget_higher_priority" = "Més prioritat";
 "dock_widget_lower_priority" = "Menys prioritat";
@@ -3095,9 +3095,9 @@
 "dock_orca_highlight_title" = "Ressalta el tauler quan els agents et necessiten";
 "dock_orca_highlight_subtitle" = "El tauler d'ús es torna ambre mentre un agent t'espera, o rosat quan un ha fallat o s'ha aturat. Apareix gradualment una sola vegada i no parpelleja mai.";
 "dock_orca_not_installed" = "Orca no està instal·lat en aquest Mac.";
-"dock_orca_agents_footer" = "Token Bar llegeix l'estat dels agents d'Orca en aquest Mac. Mai no llegeix les peticions ni les respostes i no envia res enlloc. Pausa tots els agents allibera CPU ara i memòria quan macOS la necessita.";
+"dock_orca_agents_footer" = "Best Dock Energy llegeix l'estat dels agents d'Orca en aquest Mac. Mai no llegeix les peticions ni les respostes i no envia res enlloc. Pausa tots els agents allibera CPU ara i memòria quan macOS la necessita.";
 "dock_agents_quit_title" = "Vols reprendre els agents d'Orca abans de sortir?";
-"dock_agents_quit_message" = "Alguns agents d'Orca estan en pausa. Si els mantens en pausa, continuaran així fins que tornis a obrir Token Bar i els reprenguis.";
+"dock_agents_quit_message" = "Alguns agents d'Orca estan en pausa. Si els mantens en pausa, continuaran així fins que tornis a obrir Best Dock Energy i els reprenguis.";
 "dock_agents_quit_resume" = "Reprèn i surt";
 "dock_agents_quit_keep" = "Mantén en pausa i surt";
 "dock_agents_quit_cancel" = "Cancel·la";
@@ -3120,7 +3120,7 @@
 "dock_agents_state_working" = "està treballant";
 "dock_agents_state_monitoring" = "està supervisant una tasca";
 "dock_agents_state_finished" = "ha acabat";
-"dock_agents_state_unknown" = "és en un estat que Token Bar no coneix";
+"dock_agents_state_unknown" = "és en un estat que Best Dock Energy no coneix";
 "dock_agents_menu_state_working" = "treballant";
 "dock_agents_menu_state_monitoring" = "esperant una tasca";
 "dock_agents_menu_state_unknown" = "en un estat desconegut";
@@ -3162,8 +3162,8 @@
 "dock_agents_row_need_attention" = "demanen atenció";
 "dock_agents_row_orca_closed" = "Orca tancat";
 "dock_agents_resume_button" = "Reprèn";
-"dock_agents_label_usage" = "Ús de Token Bar";
-"dock_agents_label_usage_and_agents" = "Ús de Token Bar i agents d’Orca";
+"dock_agents_label_usage" = "Ús de Best Dock Energy";
+"dock_agents_label_usage_and_agents" = "Ús de Best Dock Energy i agents d’Orca";
 "dock_agents_opens_workspace_in_orca" = "Obre el seu espai de treball a Orca";
 "dock_agents_attention_in" = "%1$@ a %2$@";
 "dock_agents_and_more" = "i %d més";
@@ -3193,7 +3193,7 @@
 "dock_agents_action_pause" = "Pausa els agents…";
 "dock_agents_action_pause_options" = "Opcions de pausa";
 "dock_agents_menu_title" = "Agents d’Orca";
-"dock_agents_menu_footer" = "Els màxims només es compten mentre Token Bar està obert.";
+"dock_agents_menu_footer" = "Els màxims només es compten mentre Best Dock Energy està obert.";
 "dock_agents_menu_opens_workspace" = "Obre l’espai de treball";
 "dock_agents_menu_needs_you" = "Et necessiten (%d)";
 "dock_agents_menu_ended" = "Fallits o aturats (%d)";
@@ -3208,7 +3208,7 @@
 "dock_agents_menu_last_reading" = "Darrera lectura %1$@: %2$d actius · %3$@";
 "dock_agents_menu_not_running" = "Orca no s’està executant";
 "dock_agents_menu_format_changed" = "Orca ha canviat com informa dels agents";
-"dock_agents_menu_format_changed_detail" = "Token Bar no els pot llegir fins que s’actualitzi";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy no els pot llegir fins que s’actualitzi";
 "dock_agents_menu_not_installed" = "Orca no està instal·lat";
 "dock_agents_menu_peak" = "màxim avui %d";
 "dock_agents_menu_peak_at" = "màxim avui %1$d a les %2$@";
@@ -3244,25 +3244,25 @@
 "dock_agents_engine_none_paused" = "No s’ha pogut pausar cap agent.";
 "dock_agents_engine_partial_pause" = "No s’han pogut pausar alguns agents. Reprèn reinicia els que s’han pausat.";
 "dock_agents_engine_partial_resume" = "No s’han pogut reprendre alguns agents. Tria Reprèn per tornar-ho a provar.";
-"dock_agents_engine_busy_resume" = "Token Bar encara està acabant una pausa. Torna a triar Reprèn d’aquí a un moment.";
-"dock_agents_engine_unreadable" = "Token Bar no pot llegir el registre d’agents en pausa, així que no sap quins reprendre. Reiniciar el Mac els reprèn.";
-"dock_agents_engine_unsafe" = "Token Bar no pot fer servir el registre d’agents en pausa amb seguretat.";
+"dock_agents_engine_busy_resume" = "Best Dock Energy encara està acabant una pausa. Torna a triar Reprèn d’aquí a un moment.";
+"dock_agents_engine_unreadable" = "Best Dock Energy no pot llegir el registre d’agents en pausa, així que no sap quins reprendre. Reiniciar el Mac els reprèn.";
+"dock_agents_engine_unsafe" = "Best Dock Energy no pot fer servir el registre d’agents en pausa amb seguretat.";
 "dock_agents_error_already_paused" = "Els agents ja estan en pausa. Reprèn-los primer.";
 "dock_agents_error_nothing" = "No s’ha trobat cap agent en execució per pausar.";
-"dock_agents_error_journal" = "Token Bar no ha pogut desar el registre d’agents en pausa, així que no s’ha pausat res.";
-"dock_agents_error_recovery" = "Token Bar no ha pogut iniciar l’assistent de seguretat, així que no s’ha pausat res. Reinstal·lar Token Bar ho pot solucionar.";
-"dock_agents_error_busy" = "Token Bar encara està acabant una pausa o represa anterior. Torna-ho a provar d’aquí a un moment.";
+"dock_agents_error_journal" = "Best Dock Energy no ha pogut desar el registre d’agents en pausa, així que no s’ha pausat res.";
+"dock_agents_error_recovery" = "Best Dock Energy no ha pogut iniciar l’assistent de seguretat, així que no s’ha pausat res. Reinstal·lar Best Dock Energy ho pot solucionar.";
+"dock_agents_error_busy" = "Best Dock Energy encara està acabant una pausa o represa anterior. Torna-ho a provar d’aquí a un moment.";
 "dock_agents_pause_error_title" = "No s’han pausat els agents";
-"dock_agents_pause_no_helper" = "Aquesta compilació no té l’assistent de seguretat i no pot pausar agents. Empaqueta Token Bar per fer servir Pausa tots els agents.";
+"dock_agents_pause_no_helper" = "Aquesta compilació no té l’assistent de seguretat i no pot pausar agents. Empaqueta Best Dock Energy per fer servir Pausa tots els agents.";
 "dock_agents_quit_resume_failed_title" = "Alguns agents no s’han reprès";
-"dock_agents_quit_resume_failed_message" = "De moment continuen en pausa. Si surts, l’assistent de Token Bar els reprendrà d’aquí a un minut aproximadament.";
-"dock_agents_quit_keep_failed_title" = "Token Bar no ha pogut mantenir els agents en pausa";
-"dock_agents_quit_keep_failed_message" = "No s’ha pogut desar aquesta elecció. Si surts, l’assistent de Token Bar reprendrà els agents d’aquí a un minut aproximadament.";
+"dock_agents_quit_resume_failed_message" = "De moment continuen en pausa. Si surts, l’assistent de Best Dock Energy els reprendrà d’aquí a un minut aproximadament.";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy no ha pogut mantenir els agents en pausa";
+"dock_agents_quit_keep_failed_message" = "No s’ha pogut desar aquesta elecció. Si surts, l’assistent de Best Dock Energy reprendrà els agents d’aquí a un minut aproximadament.";
 "dock_agents_quit_anyway" = "Surt igualment";
 "dock_agents_quit_dont" = "No surtis";
-"dock_accessibility_needed" = "Token Bar necessita el permís d’accessibilitat per seguir el Dock";
+"dock_accessibility_needed" = "Best Dock Energy necessita el permís d’accessibilitat per seguir el Dock";
 "dock_accessibility_allow" = "Permet l’accessibilitat…";
-"dock_accessibility_how" = "Fins aleshores, els panells es queden als cantons de la pantalla. A la llista, activa Token Bar. Si no hi surt, afegeix-lo amb +. Si ja sembla activat, treu-lo amb − i torna’l a afegir.";
+"dock_accessibility_how" = "Fins aleshores, els panells es queden als cantons de la pantalla. A la llista, activa Best Dock Energy. Si no hi surt, afegeix-lo amb +. Si ja sembla activat, treu-lo amb − i torna’l a afegir.";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "Sense límit";
@@ -3291,7 +3291,7 @@
 "dock_usage_refresh_failed" = "No s’ha pogut actualitzar. Es mostren les xifres de %@.";
 "dock_usage_refresh_failed_unknown" = "No s’ha pogut actualitzar. Les xifres poden estar desactualitzades.";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "Informa d’un problema";
 "tokenbar_about_based_on" = "Basat en %1$@ de %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Canvis de %1$@ © 2026 els col·laboradors de %1$@";

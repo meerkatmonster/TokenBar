@@ -1,12 +1,12 @@
-name: Token Bar Release
-run-name: Token Bar ${{ inputs.version }}${{ inputs.publish && ' (publish)' || ' (dry run)' }}
+name: Best Dock Energy Release
+run-name: Best Dock Energy ${{ inputs.version }}${{ inputs.publish && ' (publish)' || ' (dry run)' }}
 
 # Deliberately independent of CodexBar's tags, Sparkle feed, signing key and Homebrew tap.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Token Bar version (for example 1.0.0)
+        description: Best Dock Energy version (for example 1.0.0)
         required: true
         type: string
         default: '1.0.0'
@@ -17,12 +17,12 @@ on:
 
 permissions: {}
 concurrency:
-  group: tokenbar-release
+  group: best-dock-energy-release
   cancel-in-progress: false
 
 jobs:
   preflight:
-    if: github.repository == 'meerkatmonster/TokenBar' && github.ref == 'refs/heads/main'
+    if: github.repository == 'meerkatmonster/best-dock-energy' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -56,7 +56,7 @@ jobs:
           TOKENBAR_ASC_PRIVATE_KEY_P8: ${{ secrets.TOKENBAR_ASC_PRIVATE_KEY_P8 }}
         run: python3 .github/scripts/tokenbar-release.py credentials
       - name: Require successful exact-commit CI before publication
-        if: github.repository == 'meerkatmonster/TokenBar' && inputs.publish
+        if: github.repository == 'meerkatmonster/best-dock-energy' && inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/tokenbar-release.py ci
@@ -105,7 +105,7 @@ jobs:
           TOKENBAR_ASC_ISSUER_ID: ${{ secrets.TOKENBAR_ASC_ISSUER_ID }}
           TOKENBAR_ASC_PRIVATE_KEY_P8: ${{ secrets.TOKENBAR_ASC_PRIVATE_KEY_P8 }}
         run: bash Scripts/tokenbar_ci_signing.sh setup
-      - name: Build universal Token Bar, notarize, and verify
+      - name: Build universal Best Dock Energy, notarize, and verify
         env:
           ARCHES: arm64 x86_64
           TOKENBAR_IDENTITY: ${{ vars.TOKENBAR_SIGNING_IDENTITY }}
@@ -122,10 +122,10 @@ jobs:
         run: bash Scripts/tokenbar_ci_signing.sh cleanup
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tokenbar-${{ needs.preflight.outputs.sha }}
+          name: best-dock-energy-${{ needs.preflight.outputs.sha }}
           path: |
-            dist/TokenBar-${{ needs.preflight.outputs.version }}.zip
-            dist/TokenBar-${{ needs.preflight.outputs.version }}.dmg
+            dist/BestDockEnergy-${{ needs.preflight.outputs.version }}.zip
+            dist/BestDockEnergy-${{ needs.preflight.outputs.version }}.dmg
             dist/THIRD_PARTY_NOTICES.txt
             dist/RELEASE-NOTES.md
             dist/SOURCE.json
@@ -135,7 +135,7 @@ jobs:
 
   publish:
     needs: [preflight, package]
-    if: github.repository == 'meerkatmonster/TokenBar' && inputs.publish
+    if: github.repository == 'meerkatmonster/best-dock-energy' && inputs.publish
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -151,7 +151,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tokenbar-${{ needs.preflight.outputs.sha }}
+          name: best-dock-energy-${{ needs.preflight.outputs.sha }}
           path: dist
-      - name: Publish only the verified Token Bar payload
+      - name: Publish only the verified Best Dock Energy payload
         run: python3 .github/scripts/tokenbar-release.py publish

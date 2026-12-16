@@ -1,20 +1,20 @@
-# Token Bar privacy statement
+# Best Dock Energy privacy statement
 
-Last updated: 16 December 2026. Applies to Token Bar 1.0.0 and later builds downloaded from
-[this repository's Releases](https://github.com/meerkatmonster/TokenBar/releases).
+Last updated: 16 December 2026. Applies to Best Dock Energy 1.0.0 and later builds downloaded from
+[this repository's Releases](https://github.com/meerkatmonster/best-dock-energy/releases).
 
-Token Bar is a free, open-source Mac app. This statement says, in plain language, what it reads, where it connects
-and what it keeps. Its [source code](https://github.com/meerkatmonster/TokenBar) is the final word.
+Best Dock Energy is a free, open-source Mac app. This statement says, in plain language, what it reads, where it connects
+and what it keeps. Its [source code](https://github.com/meerkatmonster/best-dock-energy) is the final word.
 
 ## The short version
 
-- **The developer collects nothing.** Token Bar has no analytics, tracking, advertising, crash reporting or account
+- **The developer collects nothing.** Best Dock Energy has no analytics, tracking, advertising, crash reporting or account
   of its own, does not check for updates, and has no server. Nothing you do in it reaches the developer.
-- To show your usage, Token Bar connects **directly from your Mac to the AI services you use**, with your own
+- To show your usage, Best Dock Energy connects **directly from your Mac to the AI services you use**, with your own
   sign-in. Those services see those requests under their own privacy policies.
 - Everything else it reads or records **stays on your Mac**.
 
-## Where Token Bar connects, and when
+## Where Best Dock Energy connects, and when
 
 | Service | When | What is sent |
 | --- | --- | --- |
@@ -24,26 +24,26 @@ and what it keeps. Its [source code](https://github.com/meerkatmonster/TokenBar)
 | **models.dev** (public model price list) | Only with cost tracking turned on, when a price is missing | A plain request with no account data. |
 | **GitHub** | Only when you click a link (About, Help, an error message) | Opens in your browser. |
 
-**Which providers are turned on.** At first launch Token Bar turns on Codex and Claude when it finds their
+**Which providers are turned on.** At first launch Best Dock Energy turns on Codex and Claude when it finds their
 command-line tool or app on your Mac (Codex also when it finds nothing else), set to run that tool. It never turns on
 by itself a provider that would read another app's saved sign-in or your browser's cookies: Gemini, Antigravity and
 every other provider stay off until you turn them on in Settings → Providers. You can turn any of them off there.
 
-**Your own tools.** For Claude and Codex, Token Bar by default runs your own `claude` and `codex` commands and reads
+**Your own tools.** For Claude and Codex, Best Dock Energy by default runs your own `claude` and `codex` commands and reads
 what they print; those tools then talk to Anthropic and OpenAI themselves, under their own terms and privacy
 policies.
 
 **Optional sign-in sources.** If you choose a source that reads a saved sign-in (Claude Code's or Codex's), or turn
-on a provider that does (Gemini, Antigravity), or use browser cookies, Token Bar reads that sign-in on your Mac and
+on a provider that does (Gemini, Antigravity), or use browser cookies, Best Dock Energy reads that sign-in on your Mac and
 sends it only to the provider it belongs to. Codex's OAuth source and the Gemini provider can also renew that sign-in
-with OpenAI (`auth.openai.com`) or Google on the tool's behalf. macOS asks you before Token Bar can read a Keychain
+with OpenAI (`auth.openai.com`) or Google on the tool's behalf. macOS asks you before Best Dock Energy can read a Keychain
 item.
 
 The providers' own privacy policies apply to what they receive, for example
 [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/),
 [Google](https://policies.google.com/privacy) and [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
-## What Token Bar reads on your Mac
+## What Best Dock Energy reads on your Mac
 
 It reads these only to show them to you, and does not send them anywhere unless the table above says so:
 
@@ -56,23 +56,23 @@ It reads these only to show them to you, and does not send them anywhere unless 
   the titles and times of today's and tomorrow's events, and whether you declined them.
 - **The Dock's position and size**, through Accessibility, to place the panels.
 - **Orca's local agent list**, if Orca is installed: each agent's state and times, and workspace and project names
-  and folders. Token Bar uses Orca's local access token to read it. It never reads your prompts, replies or tool
+  and folders. Best Dock Energy uses Orca's local access token to read it. It never reads your prompts, replies or tool
   output.
 - **The list of running processes**, their CPU and memory use, and (for Pause All Agents) which processes belong to
   Orca's agents.
 - **System sensors**: CPU, memory, battery, network counters and, only if you turn it on, CPU temperature.
 
-## What Token Bar keeps on your Mac
+## What Best Dock Energy keeps on your Mac
 
 | What | Where |
 | --- | --- |
-| Settings | `~/Library/Preferences/dev.tokenbar.TokenBar.plist` |
-| Memory and swap history, temperature history, agent peaks, the pause journal | `~/Library/Application Support/Token Bar/` |
-| Diagnostic logs | `~/Library/Logs/Token Bar/` and the macOS unified log |
+| Settings | `~/Library/Preferences/io.github.meerkatmonster.BestDockEnergy.plist` |
+| Memory and swap history, temperature history, agent peaks, the pause journal | `~/Library/Application Support/Best Dock Energy/` |
+| Diagnostic logs | `~/Library/Logs/Best Dock Energy/` and the macOS unified log |
 | Shared with CodexBar: provider settings, usage history, cost caches | `~/.config/codexbar/`, `~/Library/Application Support/CodexBar/`, `~/Library/Caches/CodexBar/`, `~/Library/Logs/CodexBar/` |
 | Saved cookies, tokens and API keys you entered | Your login Keychain (items `com.steipete.codexbar.cache` and `com.steipete.CodexBar`) |
 
-None of this is uploaded. iCloud sync, which CodexBar offers, does not work in Token Bar builds.
+None of this is uploaded. iCloud sync, which CodexBar offers, does not work in Best Dock Energy builds.
 
 ## Your choices
 
@@ -82,9 +82,9 @@ None of this is uploaded. iCloud sync, which CodexBar offers, does not work in T
 
 ## Children
 
-Token Bar is a developer tool and is not directed at children.
+Best Dock Energy is a developer tool and is not directed at children.
 
 ## Changes and contact
 
 Changes to this statement are made in this file, so its history shows every change. Questions: open an issue in
-[GitHub Issues](https://github.com/meerkatmonster/TokenBar/issues). Security problems: see [SECURITY.md](SECURITY.md).
+[GitHub Issues](https://github.com/meerkatmonster/best-dock-energy/issues). Security problems: see [SECURITY.md](SECURITY.md).

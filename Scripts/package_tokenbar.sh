@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packages the fork as "Token Bar.app".
+# Packages the fork as "Best Dock Energy.app" (called Token Bar during development).
 #
 # Builds with the upstream packaging script, then rebrands the result so it can live beside an
 # official CodexBar install: its own bundle identifier, its own app-group prefix, no widget
@@ -11,7 +11,7 @@
 # With TOKENBAR_NOTARIZE=1 it also notarizes and staples, and writes the download to share to dist/ (see "Share a
 # build" in docs/token-bar.md).
 # It also embeds TokenBarPauseHelper in Contents/Helpers, signed with the same identity: the crash helper that
-# resumes paused Orca agents if Token Bar dies while they are frozen, and puts Token Bar's own icon
+# resumes paused Orca agents if Best Dock Energy dies while they are frozen, and puts Best Dock Energy's own icon
 # (Resources/TokenBar/AppIcon/TokenBar.icns) in place of both of upstream's icons.
 #
 # An identity with a Team ID (Apple Development or Developer ID Application) signs with the Hardened Runtime,
@@ -24,12 +24,12 @@
 #   TOKENBAR_IDENTITY        exact name or SHA-1 fingerprint (default: "Token Bar Dev"; "-" for ad-hoc)
 #   TOKENBAR_TEAM_ID         the identity's Team ID; read from its certificate when unset, and must agree with it
 #   TOKENBAR_TIMESTAMP       1 (default) requests a secure timestamp (network) when a Team ID signs; 0 skips it
-#   TOKENBAR_NOTARIZE        1 notarizes and staples before publishing, and writes dist/TokenBar-<version>.zip;
+#   TOKENBAR_NOTARIZE        1 notarizes and staples before publishing, and writes dist/BestDockEnergy-<version>.zip;
 #                            0 (default). Developer ID only; see below
 #   TOKENBAR_NOTARY_PROFILE  notarytool keychain profile for TOKENBAR_NOTARIZE=1 (from `notarytool store-credentials`)
-#   TOKENBAR_DMG             1 also writes dist/TokenBar-<version>.dmg, signed, notarized and stapled; 0 (default).
+#   TOKENBAR_DMG             1 also writes dist/BestDockEnergy-<version>.dmg, signed, notarized and stapled; 0 (default).
 #                            Needs TOKENBAR_NOTARIZE=1
-#   TOKENBAR_BUNDLE_ID       bundle identifier (default: dev.tokenbar.TokenBar); not under com.steipete,
+#   TOKENBAR_BUNDLE_ID       bundle identifier (default: io.github.meerkatmonster.BestDockEnergy); not under com.steipete,
 #                            and one containing ".debug" gets the debug app group, as AppGroupSupport does
 #   TOKENBAR_GROUP_PREFIX    app-group fallback prefix for teamless signatures (default: TOKENBAR01)
 #   TOKENBAR_VERSION         marketing version shown in the app (default: DEFAULT_VERSION below)
@@ -46,12 +46,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 (( $# <= 1 )) || die "Expected at most one argument: debug or release."
 CONF="${1:-release}"
 # The app's name and the marketing version are set here and nowhere else in this script.
-APP_NAME="Token Bar"
+APP_NAME="Best Dock Energy"
 DEFAULT_VERSION="1.0.0"
 FILE_NAME="${APP_NAME// /}"
 [[ "$CONF" == debug || "$CONF" == release ]] || die "Invalid configuration '$CONF' (expected debug or release)."
 IDENTITY="${TOKENBAR_IDENTITY-Token Bar Dev}"
-BUNDLE_ID="${TOKENBAR_BUNDLE_ID-dev.tokenbar.TokenBar}"
+BUNDLE_ID="${TOKENBAR_BUNDLE_ID-io.github.meerkatmonster.BestDockEnergy}"
 GROUP_PREFIX="${TOKENBAR_GROUP_PREFIX-TOKENBAR01}"
 VERSION="${TOKENBAR_VERSION-$DEFAULT_VERSION}"
 BUILD="${TOKENBAR_BUILD-}"
@@ -103,7 +103,7 @@ fi
 [[ "$DMG" == 0 || "$DMG" == 1 ]] || die "Invalid TOKENBAR_DMG (expected 0 or 1)."
 [[ "$DMG" == 0 || "$NOTARIZE" == 1 ]] || die "TOKENBAR_DMG=1 needs TOKENBAR_NOTARIZE=1."
 [[ -f "$ICON_SOURCE" && ! -L "$ICON_SOURCE" ]] ||
-  die "Missing Token Bar's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
+  die "Missing Best Dock Energy's icon at $ICON_SOURCE (regenerate it with Scripts/tokenbar_icon.sh)."
 [[ -f "$ROOT/LICENSE" && ! -L "$ROOT/LICENSE" ]] || die "Missing repository LICENSE."
 [[ -f "$NOTICES_SOURCE" && ! -L "$NOTICES_SOURCE" ]] ||
   die "Missing the notices at $NOTICES_SOURCE (regenerate them with Scripts/tokenbar_notices.py)."
@@ -371,7 +371,7 @@ chmod -R -P u+w "$APP"
 xattr -crs "$APP"
 find "$APP" -name '._*' -delete
 
-# The crash helper Token Bar starts in its own session when it pauses agents.
+# The crash helper Best Dock Energy starts in its own session when it pauses agents.
 PAUSE_HELPER_APP="$APP/Contents/Helpers/TokenBarPauseHelper"
 PAUSE_HELPER_ID="$BUNDLE_ID.pause-helper"
 rm -f "$PAUSE_HELPER_APP"
@@ -410,7 +410,7 @@ for path in contents.rglob("*"):
         sys.exit(f"ERROR: Chatbox artwork remains in {path}")
 PY
 
-# Token Bar's own icon replaces upstream's, in both files the app uses.
+# Best Dock Energy's own icon replaces upstream's, in both files the app uses.
 for icon in Icon.icns Icon-classic.icns; do
   rm -f "$APP/Contents/Resources/$icon"
   cp "$ICON_SOURCE" "$APP/Contents/Resources/$icon"
@@ -480,10 +480,19 @@ def replace_plist(path, value, fmt):
 name = re.compile(r"(?<![A-Za-z0-9_/.\\-])CodexBar(?=s(?![A-Za-z0-9_])|(?![A-Za-z0-9_/]|\.app))")
 
 
-def rename(value):
+# Turkish case suffixes follow the name's last sound. CodexBar's ("…bar") take back vowels; "Best Dock Energy"
+# ends in a front vowel ("enerji"), so its suffixes take front vowels and, after a vowel, a buffer consonant.
+turkish_suffix = re.compile(r"(?<=Best Dock Energy)(['’])(ın|ı|a|da|dan)(?![a-zçğıöşü])")
+turkish_forms = {"ın": "nin", "ı": "yi", "a": "ye", "da": "de", "dan": "den"}
+
+
+def rename(value, turkish=False):
     if isinstance(value, str):
-        return name.sub(app_name, value)
-    return {key: rename(item) for key, item in value.items()}
+        renamed = name.sub(app_name, value)
+        if turkish:
+            renamed = turkish_suffix.sub(lambda match: match[1] + turkish_forms[match[2]], renamed)
+        return renamed
+    return {key: rename(item, turkish) for key, item in value.items()}
 
 
 # What macOS calls the app's own pasteboard types. Their identifiers stay: they are never shown, and the code
@@ -544,7 +553,7 @@ if mode == "rewrite":
                 converted = subprocess.check_output(["plutil", "-convert", "xml1", "-o", "-", str(path)])
                 table = plistlib.loads(converted)
                 validate_table(table, path)
-                renamed = rename(table)
+                renamed = rename(table, turkish=directory.name == "tr.lproj")
                 if renamed != table:
                     replace_plist(path, renamed, plistlib.FMT_BINARY)
                     changed += 1
@@ -569,7 +578,7 @@ if leftovers:
     sys.exit(f"ERROR: Test or widget resources are still in the staged app: {', '.join(leftovers)}")
 if mode == "verify":
     print(f"Verified Info.plist for {bundle_id} version {version} (build {build}): "
-          "defaults domain, Calendar purpose, Token Bar features on, no update feed or key, "
+          "defaults domain, Calendar purpose, Best Dock Energy features on, no update feed or key, "
           "automatic updates off, and no test or widget resources.")
 PY
 }
@@ -749,9 +758,9 @@ for icon in Icon.icns Icon-classic.icns; do
   [[ -f "$APP/Contents/Resources/$icon" && ! -L "$APP/Contents/Resources/$icon" ]] ||
     die "Missing Contents/Resources/$icon in the staged app."
   [[ "$(shasum -a 256 < "$APP/Contents/Resources/$icon" | cut -d' ' -f1)" == "$icon_hash" ]] ||
-    die "Contents/Resources/$icon is not Token Bar's icon."
+    die "Contents/Resources/$icon is not Best Dock Energy's icon."
 done
-printf "Verified Token Bar's icon in Icon.icns and Icon-classic.icns (sha256 %s).\n" "${icon_hash:0:12}"
+printf "Verified Best Dock Energy's icon in Icon.icns and Icon-classic.icns (sha256 %s).\n" "${icon_hash:0:12}"
 
 # The licence notices a shared build must carry, as sealed in the signature. Upstream's resources copy puts them
 # there; an input bundle built before they last changed has to be rebuilt.

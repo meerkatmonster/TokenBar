@@ -2875,13 +2875,13 @@
 "MiMo request failed. Try refreshing later." = "คำขอ MiMo ล้มเหลว ลองรีเฟรชอีกครั้งในภายหลัง";
 "Skip cost refresh" = "ข้ามการรีเฟรชค่าใช้จ่าย";
 
-/* Token Bar: Dock settings pane */
+/* Best Dock Energy: Dock settings pane */
 "dock_show_widgets_title" = "แสดงวิดเจ็ตข้าง Dock";
 "dock_show_widgets_subtitle" = "แถบค่าระบบที่ปลาย Dock ฝั่งตรงข้ามกับแผงการใช้งาน";
 "dock_section_widgets" = "วิดเจ็ต";
 "dock_widgets_footer" = "วิดเจ็ตจะแสดงตามลำดับนี้ เมื่อเปิดแอปมากขึ้นและ Dock เริ่มแน่น วิดเจ็ตที่อยู่ท้ายรายการจะถูกซ่อนก่อนและกลับมาเมื่อมีพื้นที่ ลากแถวหรือใช้ลูกศรเพื่อเปลี่ยนลำดับความสำคัญ";
 "dock_section_capacity" = "Mac เครื่องนี้เพียงพอไหม";
-"dock_capacity_footer" = "Token Bar บันทึกการใช้หน่วยความจำ แรงกดดันหน่วยความจำ swap และพื้นที่ดิสก์ขณะทำงาน แล้วประเมินจาก 30 วันล่าสุด และจะแนะนำให้เพิ่มหน่วยความจำก็ต่อเมื่อ Mac ขาดหน่วยความจำอย่างสม่ำเสมอ ไม่ใช่หลังจากใช้งานหนักเพียงวันเดียว";
+"dock_capacity_footer" = "Best Dock Energy บันทึกการใช้หน่วยความจำ แรงกดดันหน่วยความจำ swap และพื้นที่ดิสก์ขณะทำงาน แล้วประเมินจาก 30 วันล่าสุด และจะแนะนำให้เพิ่มหน่วยความจำก็ต่อเมื่อ Mac ขาดหน่วยความจำอย่างสม่ำเสมอ ไม่ใช่หลังจากใช้งานหนักเพียงวันเดียว";
 "dock_capacity_memory" = "หน่วยความจำ";
 "dock_capacity_disk" = "ดิสก์";
 "dock_capacity_verdict_learning" = "กำลังเรียนรู้";
@@ -2898,13 +2898,13 @@
 "dock_capacity_clear_button" = "ล้างประวัติ…";
 "dock_capacity_clear_confirm_title" = "ล้างประวัติหน่วยความจำและดิสก์หรือไม่";
 "dock_capacity_clear_confirm_button" = "ล้างประวัติ";
-"dock_capacity_clear_confirm_message" = "การดำเนินการนี้จะลบค่าที่วัดได้ของหน่วยความจำและดิสก์ทั้งหมดที่ Token Bar เก็บไว้บน Mac เครื่องนี้ และคำแนะนำจะเริ่มต้นใหม่ ไม่สามารถเลิกทำได้";
-"dock_capacity_clear_failed" = "ไม่สามารถลบประวัติบางส่วนได้ จึงเก็บไว้ทั้งหมด ตรวจสอบสิทธิ์ของโฟลเดอร์ Token Bar แล้วลองอีกครั้ง";
+"dock_capacity_clear_confirm_message" = "การดำเนินการนี้จะลบค่าที่วัดได้ของหน่วยความจำและดิสก์ทั้งหมดที่ Best Dock Energy เก็บไว้บน Mac เครื่องนี้ และคำแนะนำจะเริ่มต้นใหม่ ไม่สามารถเลิกทำได้";
+"dock_capacity_clear_failed" = "ไม่สามารถลบประวัติบางส่วนได้ จึงเก็บไว้ทั้งหมด ตรวจสอบสิทธิ์ของโฟลเดอร์ Best Dock Energy แล้วลองอีกครั้ง";
 "dock_temp_history_title" = "ประวัติอุณหภูมิ";
 "dock_temp_record_title" = "บันทึกประวัติอุณหภูมิ";
 "dock_temp_record_subtitle" = "เก็บอุณหภูมิชิปสูงสุดของแต่ละวันและระยะเวลาที่ร้อนไว้ใน Mac เครื่องนี้นานสูงสุด 90 วัน การปิดจะยังคงข้อมูลที่เก็บไว้แล้ว";
 "dock_temp_clear_confirm_title" = "ล้างประวัติอุณหภูมิหรือไม่";
-"dock_temp_clear_confirm_message" = "บันทึกอุณหภูมิรายวันทั้งหมดที่ Token Bar เก็บไว้ใน Mac เครื่องนี้จะถูกลบ และไม่สามารถเลิกทำได้";
+"dock_temp_clear_confirm_message" = "บันทึกอุณหภูมิรายวันทั้งหมดที่ Best Dock Energy เก็บไว้ใน Mac เครื่องนี้จะถูกลบ และไม่สามารถเลิกทำได้";
 "dock_temp_throttle_note" = "MacBook Air ที่ไม่มีพัดลมจะทำงานช้าลงเมื่อร้อน";
 "dock_temp_visible_note" = "บันทึกเฉพาะขณะที่วิดเจ็ตอุณหภูมิแสดงบนหน้าจอ";
 "dock_temp_off_note" = "ประวัติอุณหภูมิปิดอยู่";
@@ -2945,7 +2945,7 @@
 "dock_widget_strip_on_battery" = "ใช้แบตเตอรี่";
 "dock_widget_strip_time_left" = "เหลือ %@";
 "dock_widget_strip_time_to_full" = "อีก %@ จะเต็ม";
-"dock_widget_strip_name" = "วิดเจ็ต Token Bar";
+"dock_widget_strip_name" = "วิดเจ็ต Best Dock Energy";
 "dock_widget_strip_measuring" = "กำลังวัด";
 "dock_widget_strip_unavailable" = "ไม่พร้อมใช้งาน";
 "dock_widget_strip_cpu_line" = "CPU: %@";
@@ -3050,7 +3050,7 @@
 "dock_menu_reorder_widgets" = "จัดลำดับใหม่ในการตั้งค่า…";
 "dock_menu_hide_widgets" = "ซ่อนวิดเจ็ต";
 "dock_menu_settings" = "การตั้งค่า Dock…";
-"dock_menu_quit" = "ออกจาก Token Bar";
+"dock_menu_quit" = "ออกจาก Best Dock Energy";
 "dock_widget_hidden_no_room" = "ซ่อนไว้ชั่วคราว — Dock ไม่มีพื้นที่";
 "dock_widget_higher_priority" = "ความสำคัญสูงขึ้น";
 "dock_widget_lower_priority" = "ความสำคัญต่ำลง";
@@ -3095,9 +3095,9 @@
 "dock_orca_highlight_title" = "ไฮไลต์แผงเมื่อเอเจนต์ต้องการคุณ";
 "dock_orca_highlight_subtitle" = "แผงการใช้งานจะเปลี่ยนเป็นสีอำพันขณะที่เอเจนต์รอคุณ หรือเป็นสีชมพูเมื่อเอเจนต์ล้มเหลวหรือหยุดทำงาน การเปลี่ยนสีจะค่อยๆ ปรากฏครั้งเดียวและไม่กะพริบ";
 "dock_orca_not_installed" = "ไม่ได้ติดตั้ง Orca บน Mac เครื่องนี้";
-"dock_orca_agents_footer" = "Token Bar อ่านสถานะเอเจนต์จาก Orca บน Mac เครื่องนี้ ไม่อ่านพรอมต์หรือคำตอบ และไม่ส่งข้อมูลใดไปที่ใด หยุดเอเจนต์ทั้งหมดชั่วคราวจะคืน CPU ทันที และคืนหน่วยความจำเมื่อ macOS ต้องการ";
+"dock_orca_agents_footer" = "Best Dock Energy อ่านสถานะเอเจนต์จาก Orca บน Mac เครื่องนี้ ไม่อ่านพรอมต์หรือคำตอบ และไม่ส่งข้อมูลใดไปที่ใด หยุดเอเจนต์ทั้งหมดชั่วคราวจะคืน CPU ทันที และคืนหน่วยความจำเมื่อ macOS ต้องการ";
 "dock_agents_quit_title" = "กลับมาทำงานเอเจนต์ Orca ต่อก่อนออกหรือไม่";
-"dock_agents_quit_message" = "เอเจนต์ Orca บางตัวหยุดชั่วคราวอยู่ หากคงไว้ เอเจนต์จะหยุดอยู่จนกว่าคุณจะเปิด Token Bar อีกครั้งและสั่งให้ทำงานต่อ";
+"dock_agents_quit_message" = "เอเจนต์ Orca บางตัวหยุดชั่วคราวอยู่ หากคงไว้ เอเจนต์จะหยุดอยู่จนกว่าคุณจะเปิด Best Dock Energy อีกครั้งและสั่งให้ทำงานต่อ";
 "dock_agents_quit_resume" = "ทำงานต่อและออก";
 "dock_agents_quit_keep" = "คงการหยุดและออก";
 "dock_agents_quit_cancel" = "ยกเลิก";
@@ -3120,7 +3120,7 @@
 "dock_agents_state_working" = "กำลังทำงาน";
 "dock_agents_state_monitoring" = "กำลังติดตามงาน";
 "dock_agents_state_finished" = "เสร็จแล้ว";
-"dock_agents_state_unknown" = "อยู่ในสถานะที่ Token Bar ไม่รู้จัก";
+"dock_agents_state_unknown" = "อยู่ในสถานะที่ Best Dock Energy ไม่รู้จัก";
 "dock_agents_menu_state_working" = "กำลังทำงาน";
 "dock_agents_menu_state_monitoring" = "รองาน";
 "dock_agents_menu_state_unknown" = "อยู่ในสถานะที่ไม่รู้จัก";
@@ -3162,8 +3162,8 @@
 "dock_agents_row_need_attention" = "ต้องดูแล";
 "dock_agents_row_orca_closed" = "Orca ปิดอยู่";
 "dock_agents_resume_button" = "ทำต่อ";
-"dock_agents_label_usage" = "การใช้งาน Token Bar";
-"dock_agents_label_usage_and_agents" = "การใช้งาน Token Bar และเอเจนต์ Orca";
+"dock_agents_label_usage" = "การใช้งาน Best Dock Energy";
+"dock_agents_label_usage_and_agents" = "การใช้งาน Best Dock Energy และเอเจนต์ Orca";
 "dock_agents_opens_workspace_in_orca" = "เปิดพื้นที่ทำงานใน Orca";
 "dock_agents_attention_in" = "%1$@ ใน %2$@";
 "dock_agents_and_more" = "และอีก %d";
@@ -3193,7 +3193,7 @@
 "dock_agents_action_pause" = "หยุดเอเจนต์…";
 "dock_agents_action_pause_options" = "ตัวเลือกการหยุด";
 "dock_agents_menu_title" = "เอเจนต์ Orca";
-"dock_agents_menu_footer" = "นับค่าสูงสุดเฉพาะขณะที่ Token Bar ทำงานเท่านั้น";
+"dock_agents_menu_footer" = "นับค่าสูงสุดเฉพาะขณะที่ Best Dock Energy ทำงานเท่านั้น";
 "dock_agents_menu_opens_workspace" = "เปิดพื้นที่ทำงาน";
 "dock_agents_menu_needs_you" = "รอคุณ (%d)";
 "dock_agents_menu_ended" = "ล้มเหลวหรือหยุด (%d)";
@@ -3208,7 +3208,7 @@
 "dock_agents_menu_last_reading" = "อ่านล่าสุด %1$@: ทำงาน %2$d · %3$@";
 "dock_agents_menu_not_running" = "Orca ไม่ได้ทำงานอยู่";
 "dock_agents_menu_format_changed" = "Orca เปลี่ยนวิธีรายงานเอเจนต์";
-"dock_agents_menu_format_changed_detail" = "Token Bar อ่านไม่ได้จนกว่าจะอัปเดต";
+"dock_agents_menu_format_changed_detail" = "Best Dock Energy อ่านไม่ได้จนกว่าจะอัปเดต";
 "dock_agents_menu_not_installed" = "ไม่ได้ติดตั้ง Orca";
 "dock_agents_menu_peak" = "สูงสุดวันนี้ %d";
 "dock_agents_menu_peak_at" = "สูงสุดวันนี้ %1$d เวลา %2$@";
@@ -3244,25 +3244,25 @@
 "dock_agents_engine_none_paused" = "หยุดเอเจนต์ไม่ได้เลย";
 "dock_agents_engine_partial_pause" = "หยุดเอเจนต์บางตัวไม่ได้ ทำต่อจะเริ่มตัวที่หยุดไว้อีกครั้ง";
 "dock_agents_engine_partial_resume" = "ให้เอเจนต์บางตัวทำต่อไม่ได้ เลือกทำต่อเพื่อลองอีกครั้ง";
-"dock_agents_engine_busy_resume" = "Token Bar ยังหยุดไม่เสร็จ เลือกทำต่ออีกครั้งในอีกสักครู่";
-"dock_agents_engine_unreadable" = "Token Bar อ่านรายการเอเจนต์ที่หยุดไว้ไม่ได้ จึงไม่รู้ว่าต้องให้ตัวไหนทำต่อ การรีสตาร์ท Mac จะให้ทำต่อ";
-"dock_agents_engine_unsafe" = "Token Bar ใช้รายการเอเจนต์ที่หยุดไว้อย่างปลอดภัยไม่ได้";
+"dock_agents_engine_busy_resume" = "Best Dock Energy ยังหยุดไม่เสร็จ เลือกทำต่ออีกครั้งในอีกสักครู่";
+"dock_agents_engine_unreadable" = "Best Dock Energy อ่านรายการเอเจนต์ที่หยุดไว้ไม่ได้ จึงไม่รู้ว่าต้องให้ตัวไหนทำต่อ การรีสตาร์ท Mac จะให้ทำต่อ";
+"dock_agents_engine_unsafe" = "Best Dock Energy ใช้รายการเอเจนต์ที่หยุดไว้อย่างปลอดภัยไม่ได้";
 "dock_agents_error_already_paused" = "เอเจนต์หยุดอยู่แล้ว ให้ทำต่อก่อน";
 "dock_agents_error_nothing" = "ไม่พบเอเจนต์ที่กำลังทำงานให้หยุด";
-"dock_agents_error_journal" = "Token Bar บันทึกรายการเอเจนต์ที่หยุดไม่ได้ จึงไม่ได้หยุดอะไร";
-"dock_agents_error_recovery" = "Token Bar เริ่มตัวช่วยความปลอดภัยไม่ได้ จึงไม่ได้หยุดอะไร การติดตั้ง Token Bar ใหม่อาจช่วยได้";
-"dock_agents_error_busy" = "Token Bar ยังหยุดหรือทำต่อครั้งก่อนไม่เสร็จ ลองอีกครั้งในอีกสักครู่";
+"dock_agents_error_journal" = "Best Dock Energy บันทึกรายการเอเจนต์ที่หยุดไม่ได้ จึงไม่ได้หยุดอะไร";
+"dock_agents_error_recovery" = "Best Dock Energy เริ่มตัวช่วยความปลอดภัยไม่ได้ จึงไม่ได้หยุดอะไร การติดตั้ง Best Dock Energy ใหม่อาจช่วยได้";
+"dock_agents_error_busy" = "Best Dock Energy ยังหยุดหรือทำต่อครั้งก่อนไม่เสร็จ ลองอีกครั้งในอีกสักครู่";
 "dock_agents_pause_error_title" = "ไม่ได้หยุดเอเจนต์";
-"dock_agents_pause_no_helper" = "บิลด์นี้ไม่มีตัวช่วยความปลอดภัย จึงหยุดเอเจนต์ไม่ได้ แพ็กเกจ Token Bar เพื่อใช้หยุดเอเจนต์ทั้งหมด";
+"dock_agents_pause_no_helper" = "บิลด์นี้ไม่มีตัวช่วยความปลอดภัย จึงหยุดเอเจนต์ไม่ได้ แพ็กเกจ Best Dock Energy เพื่อใช้หยุดเอเจนต์ทั้งหมด";
 "dock_agents_quit_resume_failed_title" = "เอเจนต์บางตัวไม่ได้ทำต่อ";
-"dock_agents_quit_resume_failed_message" = "ตอนนี้ยังหยุดอยู่ หากคุณออก ตัวช่วยของ Token Bar จะให้ทำต่อในราวหนึ่งนาที";
-"dock_agents_quit_keep_failed_title" = "Token Bar คงสถานะหยุดของเอเจนต์ไว้ไม่ได้";
-"dock_agents_quit_keep_failed_message" = "บันทึกตัวเลือกนั้นไม่ได้ หากคุณออก ตัวช่วยของ Token Bar จะให้เอเจนต์ทำต่อในราวหนึ่งนาที";
+"dock_agents_quit_resume_failed_message" = "ตอนนี้ยังหยุดอยู่ หากคุณออก ตัวช่วยของ Best Dock Energy จะให้ทำต่อในราวหนึ่งนาที";
+"dock_agents_quit_keep_failed_title" = "Best Dock Energy คงสถานะหยุดของเอเจนต์ไว้ไม่ได้";
+"dock_agents_quit_keep_failed_message" = "บันทึกตัวเลือกนั้นไม่ได้ หากคุณออก ตัวช่วยของ Best Dock Energy จะให้เอเจนต์ทำต่อในราวหนึ่งนาที";
 "dock_agents_quit_anyway" = "ออกต่อไป";
 "dock_agents_quit_dont" = "ไม่ออก";
-"dock_accessibility_needed" = "Token Bar ต้องได้รับสิทธิ์การช่วยการเข้าถึงจึงจะติดตาม Dock ได้";
+"dock_accessibility_needed" = "Best Dock Energy ต้องได้รับสิทธิ์การช่วยการเข้าถึงจึงจะติดตาม Dock ได้";
 "dock_accessibility_allow" = "อนุญาตการช่วยการเข้าถึง…";
-"dock_accessibility_how" = "จนกว่าจะอนุญาต แผงจะอยู่ที่มุมหน้าจอ ให้เปิด Token Bar ในรายการ หากไม่มีในรายการ ให้เพิ่มด้วย + หากดูเหมือนเปิดอยู่แล้ว ให้ลบด้วย − แล้วเพิ่มใหม่อีกครั้ง";
+"dock_accessibility_how" = "จนกว่าจะอนุญาต แผงจะอยู่ที่มุมหน้าจอ ให้เปิด Best Dock Energy ในรายการ หากไม่มีในรายการ ให้เพิ่มด้วย + หากดูเหมือนเปิดอยู่แล้ว ให้ลบด้วย − แล้วเพิ่มใหม่อีกครั้ง";
 
 /* Dock usage panel */
 "dock_usage_no_limit" = "ไม่มีขีดจำกัด";
@@ -3291,7 +3291,7 @@
 "dock_usage_refresh_failed" = "รีเฟรชไม่ได้ กำลังแสดงตัวเลขจาก %@";
 "dock_usage_refresh_failed_unknown" = "รีเฟรชไม่ได้ ตัวเลขอาจล้าสมัย";
 
-/* Token Bar: About */
+/* Best Dock Energy: About */
 "tokenbar_about_issues" = "รายงานปัญหา";
 "tokenbar_about_based_on" = "พัฒนาต่อจาก %1$@ โดย %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "ส่วนที่แก้ไขใน %1$@ © 2026 ผู้ร่วมพัฒนา %1$@";

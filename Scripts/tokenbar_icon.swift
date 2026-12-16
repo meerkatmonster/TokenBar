@@ -1,4 +1,4 @@
-// Renders Token Bar's app icon ("The Regular") and the repository's social-preview banner from the SVG source.
+// Renders Best Dock Energy's app icon ("The Regular") and the repository's social-preview banner from the SVG source.
 // Run through Scripts/tokenbar_icon.sh, which regenerates every derived file; AppKit only, no dependencies.
 //
 //   swift Scripts/tokenbar_icon.swift png <svg> <out.png> <pixels>
@@ -73,11 +73,16 @@ func renderBanner(svg: String, out: String) {
 
         let textX: CGFloat = 540
         let textWidth = CGFloat(width) - textX - 72
-        let title = NSAttributedString(string: "Token Bar", attributes: [
-            .font: NSFont.systemFont(ofSize: 112, weight: .bold),
-            .foregroundColor: color(0xFFF6EC),
-            .kern: -2.0,
-        ])
+        var titleFontSize: CGFloat = 112
+        var title: NSAttributedString
+        repeat {
+            title = NSAttributedString(string: "Best Dock Energy", attributes: [
+                .font: NSFont.systemFont(ofSize: titleFontSize, weight: .bold),
+                .foregroundColor: color(0xFFF6EC),
+                .kern: -2.0,
+            ])
+            titleFontSize -= 2
+        } while title.size().width > textWidth && titleFontSize > 48
         var taglineSize: CGFloat = 36
         var tagline: NSAttributedString
         repeat {

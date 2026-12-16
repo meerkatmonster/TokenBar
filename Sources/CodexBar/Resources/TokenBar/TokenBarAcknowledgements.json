@@ -9,8 +9,8 @@
     "sources": [
       {
         "path": "LICENSE",
-        "sha256": "47fdc140feb5cfa9dfbaf89286f06d7728841c64862264e3012e57b29782ddcd",
-        "text": "MIT License\n\nCopyright (c) 2026 Peter Steinberger\nCopyright (c) 2026 the Token Bar contributors (fork changes)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        "sha256": "d085489115461a413330e8e2abde27339a94849f3c2d636ed6f3d2a93b5be44e",
+        "text": "MIT License\n\nCopyright (c) 2026 Peter Steinberger\nCopyright (c) 2026 the Best Dock Energy contributors (fork changes)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
       }
     ]
   },
@@ -24,8 +24,8 @@
     "sources": [
       {
         "path": "Attribution",
-        "sha256": "cb6040cf5c91f5263c2d53bd44f22f3ed523a3c538bd3e7865e0dfed8c048d3d",
-        "text": "CodexBar's README says it was \"Inspired by ccusage (MIT), specifically the cost usage tracking.\" Token Bar's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, so ccusage's licence is reproduced here."
+        "sha256": "4de34be1862160233aef3f4ff1be12c0c84d9da6a135d74a1a86e8a665a21131",
+        "text": "CodexBar's README says it was \"Inspired by ccusage (MIT), specifically the cost usage tracking.\" Best Dock Energy's cost scanner comes from CodexBar and may be derived from or inspired by ccusage, so ccusage's licence is reproduced here."
       },
       {
         "path": "LICENSE",

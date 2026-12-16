@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Token Bar's independent release policy; no Sparkle or Homebrew mutations."""
+"""Best Dock Energy's independent release policy; no Sparkle or Homebrew mutations."""
 
 import hashlib
 import json
@@ -13,7 +13,12 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REPO = "meerkatmonster/TokenBar"
+REPO = "meerkatmonster/best-dock-energy"
+# The app's name, its file-safe form and its bundle identifier, as Scripts/package_tokenbar.sh sets them.
+APP_NAME = "Best Dock Energy"
+FILE_NAME = APP_NAME.replace(" ", "")
+BUNDLE_ID = "io.github.meerkatmonster.BestDockEnergy"
+TAG_PREFIX = "bde-v"
 DIST = ROOT / "dist"
 CREDENTIALS = (
     "TOKENBAR_SIGNING_P12",
@@ -33,13 +38,13 @@ def run(*args):
 def version(value):
     # A distinct tag namespace must never trigger upstream's v* release workflow.
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", value):
-        raise ValueError("Token Bar version must be X.Y.Z without leading zeroes")
+        raise ValueError(f"{APP_NAME} version must be X.Y.Z without leading zeroes")
     return value
 
 
 def assets(value):
     value = version(value)
-    return [f"TokenBar-{value}.dmg", f"TokenBar-{value}.zip",
+    return [f"{FILE_NAME}-{value}.dmg", f"{FILE_NAME}-{value}.zip",
             "THIRD_PARTY_NOTICES.txt", "RELEASE-NOTES.md", "SOURCE.json", "SHA256SUMS.txt"]
 
 
@@ -62,7 +67,7 @@ def credentials(env):
 def source():
     value = version(os.environ["TOKENBAR_VERSION"])
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
-        raise ValueError("Dispatch Token Bar releases from main only")
+        raise ValueError(f"Dispatch {APP_NAME} releases from main only")
     sha = run("git", "rev-parse", "HEAD")
     if sha != os.environ.get("GITHUB_SHA"):
         raise ValueError("Checkout does not match the dispatched commit")
@@ -84,7 +89,7 @@ def require_ci():
 
 def check_metadata(info, value, build):
     expected = {
-        "CFBundleIdentifier": "dev.tokenbar.TokenBar",
+        "CFBundleIdentifier": BUNDLE_ID,
         "CFBundleShortVersionString": value,
         "CFBundleVersion": build,
         "TokenBarFeatures": True,
@@ -92,10 +97,10 @@ def check_metadata(info, value, build):
     }
     for key, wanted in expected.items():
         if info.get(key) != wanted:
-            raise ValueError(f"Token Bar metadata mismatch: {key}")
+            raise ValueError(f"{APP_NAME} metadata mismatch: {key}")
     if (any(key in info for key in ("SUFeedURL", "SUPublicEDKey"))
             or any(info.get(key) is not False for key in ("SUEnableAutomaticChecks", "SUAutomaticallyUpdate"))):
-        raise ValueError("Token Bar must not use upstream's updater")
+        raise ValueError(f"{APP_NAME} must not use upstream's updater")
 
 
 def bundle_manifest(app):
@@ -133,13 +138,13 @@ def payload(output=DIST, notes=None):
     value = version(os.environ["TOKENBAR_VERSION"])
     sha = run("git", "rev-parse", "HEAD")
     build = run("git", "rev-list", "--count", "HEAD")
-    archive = output / f"TokenBar-{value}.zip"
-    image = output / f"TokenBar-{value}.dmg"
+    archive = output / f"{FILE_NAME}-{value}.zip"
+    image = output / f"{FILE_NAME}-{value}.dmg"
     notices = ROOT / "Sources/CodexBar/Resources/TokenBar/THIRD_PARTY_NOTICES.txt"
     with tempfile.TemporaryDirectory() as directory:
         extracted = Path(directory) / "extracted"
         run("ditto", "-x", "-k", str(archive), str(extracted))
-        zip_hash = verify_app(extracted / "Token Bar.app", value, build)
+        zip_hash = verify_app(extracted / f"{APP_NAME}.app", value, build)
         if (extracted / "THIRD_PARTY_NOTICES.txt").read_bytes() != notices.read_bytes():
             raise ValueError("ZIP notices differ from source")
         run("codesign", "--verify", "--strict", str(image))
@@ -148,7 +153,7 @@ def payload(output=DIST, notes=None):
         mount = Path(directory) / "image"
         run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", str(mount), str(image))
         try:
-            if verify_app(mount / "Token Bar.app", value, build) != zip_hash:
+            if verify_app(mount / f"{APP_NAME}.app", value, build) != zip_hash:
                 raise ValueError("ZIP and DMG contain different apps")
             if (mount / "THIRD_PARTY_NOTICES.txt").read_bytes() != notices.read_bytes():
                 raise ValueError("DMG notices differ from source")
@@ -159,17 +164,17 @@ def payload(output=DIST, notes=None):
     shutil.copyfile(notices, output / "THIRD_PARTY_NOTICES.txt")
     (output / "SOURCE.json").write_text(json.dumps({"sha": sha, "version": value, "build": build}, indent=2) + "\n")
     (output / "RELEASE-NOTES.md").write_text(
-        f"# Token Bar {value}\n\n"
-        "Token Bar is a fork of CodexBar with usage panels and optional system widgets beside the macOS Dock.\n\n"
+        f"# {APP_NAME} {value}\n\n"
+        f"{APP_NAME} is a fork of CodexBar with usage panels and optional system widgets beside the macOS Dock.\n\n"
         "## Install\n\n"
         "- Requires macOS 14 or later. Supports Apple silicon and Intel Macs.\n"
-        f"- Download **TokenBar-{value}.dmg**, open it, and drag **Token Bar** into **Applications**.\n"
-        "- Open Token Bar and grant Accessibility so the panels can follow the Dock.\n"
+        f"- Download **{FILE_NAME}-{value}.dmg**, open it, and drag **{APP_NAME}** into **Applications**.\n"
+        f"- Open {APP_NAME} and grant Accessibility so the panels can follow the Dock.\n"
         "- Calendar access is optional. Enable it from the Calendar widget's menu.\n"
         "- Use your own provider accounts. The default Claude/Codex sources require their CLI installed and signed in.\n"
-        "- Token Bar appears in the menu bar and beside the Dock, without its own Dock icon.\n\n"
+        f"- {APP_NAME} appears in the menu bar and beside the Dock, without its own Dock icon.\n\n"
         "## Updates and attribution\n\n"
-        "Updates are manual: quit Token Bar and replace the app in Applications with a newer download.\n"
+        f"Updates are manual: quit {APP_NAME} and replace the app in Applications with a newer download.\n"
         "Developer ID signed and notarized by Apple. See SHA256SUMS.txt to verify the downloads.\n"
         "Based on CodexBar by Peter Steinberger (MIT). See THIRD_PARTY_NOTICES.txt.\n"
         "Not affiliated with or supported by CodexBar or the providers it displays.\n\n"
@@ -186,7 +191,7 @@ def payload(output=DIST, notes=None):
 def verify_inventory(directory, value, sha):
     names = assets(value)
     if {entry.name for entry in directory.iterdir()} != set(names):
-        raise ValueError("Release inventory differs from expected Token Bar assets")
+        raise ValueError(f"Release inventory differs from expected {APP_NAME} assets")
     for name in names:
         if not (directory / name).is_file() or (directory / name).is_symlink():
             raise ValueError("Release assets must be ordinary files")
@@ -238,7 +243,7 @@ def publish_verified(stage, value, sha, local=False):
         raise ValueError("Expected a complete source commit SHA")
     verify_inventory(stage, value, sha)
     repo = REPO
-    tag = f"tokenbar-v{value}"
+    tag = f"{TAG_PREFIX}{value}"
     # Fail closed on API errors and existing releases (including private drafts) or tags.
     releases = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases"))
     if any(release["tag_name"] == tag for page in releases for release in page):
@@ -247,7 +252,7 @@ def publish_verified(stage, value, sha, local=False):
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
         raise ValueError(f"Tag {tag} already exists; inspect it rather than overwriting")
     run("gh", "release", "create", tag, "--repo", repo, "--target", sha, "--draft",
-        "--title", f"Token Bar {value}", "--notes-file", str(stage / "RELEASE-NOTES.md"))
+        "--title", f"{APP_NAME} {value}", "--notes-file", str(stage / "RELEASE-NOTES.md"))
     run("gh", "release", "upload", tag, "--repo", repo, *(str(stage / name) for name in assets(value)))
     with tempfile.TemporaryDirectory() as directory:
         run("gh", "release", "download", tag, "--repo", repo, "--dir", directory)

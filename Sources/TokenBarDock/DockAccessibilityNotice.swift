@@ -6,10 +6,11 @@ import AppKit
 /// app's tables through the lookup ``DockAgentsText`` installs, with the English here otherwise.
 public enum DockAccessibilityNotice {
     public static let catalog: [String: String] = [
-        "dock_accessibility_needed": "Token Bar needs Accessibility permission to follow the Dock",
+        "dock_accessibility_needed": "Best Dock Energy needs Accessibility permission to follow the Dock",
         "dock_accessibility_allow": "Allow Accessibility…",
-        "dock_accessibility_how": "Until then the panels stay in the screen corners. In the list, turn Token Bar on. "
-            + "If it is not listed, add it with +. If it already looks on, remove it with − and add it again.",
+        "dock_accessibility_how": "Until then the panels stay in the screen corners. In the list, "
+            + "turn Best Dock Energy on. If it is not listed, add it with +. "
+            + "If it already looks on, remove it with − and add it again.",
     ]
 
     static func string(_ key: String) -> String {
