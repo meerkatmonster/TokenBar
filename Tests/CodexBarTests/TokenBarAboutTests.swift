@@ -16,6 +16,8 @@ struct TokenBarAboutTests {
         "tokenbar_about_based_on",
         "tokenbar_about_changes_copyright",
         "tokenbar_about_not_affiliated",
+        "tokenbar_about_privacy",
+        "tokenbar_about_license",
     ]
 
     // MARK: - About
@@ -27,11 +29,15 @@ struct TokenBarAboutTests {
             #expect(links.map(\.url) == [
                 "https://github.com/meerkatmonster/TokenBar",
                 "https://github.com/meerkatmonster/TokenBar/issues",
+                "https://github.com/meerkatmonster/TokenBar/blob/main/PRIVACY.md",
+                "https://github.com/meerkatmonster/TokenBar/blob/main/LICENSE",
                 "https://github.com/steipete/CodexBar",
             ])
             #expect(links.map(\.title) == [
                 "GitHub",
                 "Report an issue",
+                "Privacy statement",
+                "License",
                 "Based on CodexBar by Peter Steinberger (MIT)",
             ])
             for link in links {

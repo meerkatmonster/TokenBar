@@ -2,7 +2,8 @@ import CodexBarCore
 import SwiftUI
 
 /// What Settings → About shows in a Token Bar build in place of upstream's contact links: where this build's source
-/// and support are, whose app it is based on, and that nobody listed there endorses it.
+/// and support are, its privacy statement and licence, whose app it is based on, and that nobody listed there
+/// endorses it. The third-party notices are the Acknowledgements row below these links.
 ///
 /// The names are passed into the translated sentences, never written into them: the packaging renames every
 /// "CodexBar" in the string tables, which would otherwise turn the attribution into one to Token Bar itself.
@@ -25,6 +26,14 @@ enum TokenBarAbout {
                 icon: "exclamationmark.bubble",
                 title: L("tokenbar_about_issues"),
                 url: ProjectLinks.tokenBarIssues),
+            Link(
+                icon: "hand.raised",
+                title: L("tokenbar_about_privacy"),
+                url: ProjectLinks.tokenBarPrivacy),
+            Link(
+                icon: "doc.text",
+                title: L("tokenbar_about_license"),
+                url: ProjectLinks.tokenBarLicense),
             Link(
                 icon: "arrow.triangle.branch",
                 title: L("tokenbar_about_based_on", AppBrand.upstreamName, self.upstreamAuthor),

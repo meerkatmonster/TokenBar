@@ -145,7 +145,23 @@ What this does not change: with the CLI source Token Bar still reads local, non-
 Claude's config file, the modification time of its credentials file, Codex's account email and plan from
 `~/.codex/auth.json`) and local session logs for cost estimates. Adding a Codex account in Token Bar still asks
 ChatGPT for that account's workspaces. Token accounts, claude-swap and other providers behave as upstream; they are
-set up by hand. The hidden Debug pane's Claude probe also behaves as upstream.
+set up by hand. The Codex OAuth source, when chosen, still renews Codex's token at `auth.openai.com`; the public
+README and `PRIVACY.md` say so.
+
+**First-launch detection.** Upstream turns on Codex, Claude, Gemini and Antigravity when it finds their tools
+(`ProviderDetectionPolicy`). In Token Bar builds `TokenBarCredentialPolicy.enablementAfterDetection` decides what it
+writes:
+
+- **Gemini and Antigravity are never turned on by it** (`providersNotEnabledByDetection`): every source they have
+  reads another app's sign-in (the Gemini CLI's `oauth_creds.json`, renewed with that CLI's client ID, or Google
+  cookies; Antigravity's local session and Google sign-in). Their entries are left as they are, so one already enabled
+  stays enabled. Their usage source row in Settings → Providers carries a warning (`tokenbar_gemini_sign_in_warning`,
+  `tokenbar_antigravity_sign_in_warning`).
+- **Claude and Codex are turned on** only when their entry's source is CLI (a fresh install's) or a key you entered;
+  with Auto, OAuth or Web they are turned on only if the entry was already enabled. A tool that is not found turns
+  its provider off, as upstream.
+- No other provider is turned on by detection. Alibaba's own auto-enable uses only an API key you entered or set in
+  the environment, and the rest are enabled by a user action (a login flow, the Gemini migration button). The hidden Debug pane's Claude probe also behaves as upstream.
 
 **CPU temperature.** The reading comes from private IOKit sensor calls (see "Things that will surprise you"). A
 fresh install starts with it off; **Settings → Dock → Temperature → Show CPU temperature (uses an undocumented
@@ -257,6 +273,10 @@ Hooks in upstream files, to re-check after every upstream merge:
   - `ClaudeOAuthCredentials.swift`: no token-endpoint call, at the expired `.codexbar` credential and again in
     `refreshAccessTokenCore`.
   - `UsageStore+CodexResetCredits.swift`: no saved-token fetch of reset credits with the CLI source.
+  - `SettingsStore+ProviderDetection.swift`: first-launch detection writes `enablementAfterDetection` (one loop in
+    place of the four writes).
+  - `GeminiProviderImplementation.swift` and `AntigravityProviderImplementation.swift`: the warning on the usage
+    source row.
   - `SettingsStore.swift`: an existing config is not consent for OpenAI cookies, and is not rewritten.
   - `ClaudeProviderImplementation.swift` and `CodexProviderImplementation.swift`: the warnings on the source and
     cookie rows.
@@ -267,7 +287,10 @@ Hooks in upstream files, to re-check after every upstream merge:
 - `Sources/CodexBar/Resources/*.lproj/Localizable.strings` also hold the `tokenbar_about_*` keys. Their values must
   never contain "CodexBar": the packaging would rename it, so the sentences take the upstream name as an argument.
 - `README.md`: the fork notice at the very top, with the icon (`docs/token-bar-icon.png`). Everything below it is
-  upstream's README, unchanged.
+  upstream's README, unchanged. GitHub shows `.github/README.md` (the fork's public README) in preference to it.
+- Fork-only public files, no upstream counterpart: `.github/README.md`, `PRIVACY.md`, `SECURITY.md`,
+  `docs/release-notes/`. Keep `PRIVACY.md` accurate when a change adds a host, a file read or a permission; the
+  in-app About links to it (`ProjectLinks.tokenBarPrivacy`).
 - `.gitignore`: `Token Bar.app/` and exported signing identities (`*.p12`, `*.pfx`).
 - `Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthKeychainPromptMode.swift` and
   `ClaudeOAuthCredentials.swift`: a rebranded build declares its defaults domain in Info.plist
@@ -298,7 +321,8 @@ against the fork's code.
 ## About, notices and upstream pointers
 
 **Settings → About** in a Token Bar build links to [the repository](https://github.com/meerkatmonster/TokenBar) and
-[its issues](https://github.com/meerkatmonster/TokenBar/issues), says "Based on CodexBar by Peter Steinberger (MIT)"
+[its issues](https://github.com/meerkatmonster/TokenBar/issues), the [privacy statement](https://github.com/meerkatmonster/TokenBar/blob/main/PRIVACY.md) and the
+[licence](../LICENSE) on GitHub, says "Based on CodexBar by Peter Steinberger (MIT)"
 with a link to upstream, and ends with the two copyright lines and a not-affiliated statement. Upstream's website,
 Twitter and email links are not shown. The icon opens the repository. Other builds keep upstream's About pane.
 
@@ -560,7 +584,10 @@ the bundle path, so keep it in `/Applications`.
 
 ### First launch
 
-A fresh install asks for one thing as soon as it starts, before you click anything, and offers a second:
+A fresh install asks for two things as soon as it starts, before you click anything, and offers a third:
+
+- **Notifications**, from upstream's startup request (`AppNotifications.requestAuthorizationOnStartup`), for quota
+  warnings and resets. Declining changes nothing else.
 
 - **Accessibility**, once, so the panels can follow the Dock's ends as it grows and shrinks. Without it the
   panels park in the screen corners and say why. Token Bar does not ask again if you decline (unless a later build

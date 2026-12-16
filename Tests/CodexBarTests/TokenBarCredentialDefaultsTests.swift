@@ -314,6 +314,113 @@ struct TokenBarCredentialDefaultsTests {
         }
     }
 
+    // MARK: - First-launch detection
+
+    private static func entry(
+        _ provider: UsageProvider,
+        enabled: Bool? = nil,
+        source: ProviderSourceMode? = nil) -> ProviderConfig
+    {
+        ProviderConfig(id: provider.instanceID, enabled: enabled, source: source)
+    }
+
+    @Test
+    func `detection does not turn on providers that read another app's sign-in`() {
+        TokenBarBuild.withOverrideForTesting(true) {
+            for provider in [UsageProvider.gemini, .antigravity] {
+                for current in [nil, Self.entry(provider), Self.entry(provider, enabled: false)] {
+                    let enabled = TokenBarCredentialPolicy.enablementAfterDetection(
+                        provider, detected: true, current: current)
+                    #expect(enabled == nil, "\(provider) is left as it is")
+                }
+            }
+            // A fresh install's entries (enabled from the descriptor, source from the policy) stay off.
+            let settings = Self.settings()
+            for provider in [UsageProvider.gemini, .antigravity] {
+                let current = settings.configSnapshot.providerConfig(for: provider.instanceID)
+                #expect(TokenBarCredentialPolicy.enablementAfterDetection(
+                    provider, detected: true, current: current) == nil)
+                #expect(current?.enabled != true, "\(provider)")
+            }
+        }
+    }
+
+    @Test
+    func `detection turns on Claude and Codex only with a source that does not read a sign-in`() {
+        TokenBarBuild.withOverrideForTesting(true) {
+            for provider in [UsageProvider.claude, .codex] {
+                func after(_ current: ProviderConfig?, detected: Bool = true) -> Bool? {
+                    TokenBarCredentialPolicy.enablementAfterDetection(provider, detected: detected, current: current)
+                }
+                #expect(after(Self.entry(provider, source: .cli)) == true)
+                #expect(after(Self.entry(provider, source: .api)) == true)
+                for source in [nil, ProviderSourceMode.auto, .oauth, .web] {
+                    let label = "\(provider) \(String(describing: source))"
+                    #expect(after(Self.entry(provider, source: source)) == false, "\(label)")
+                    #expect(after(Self.entry(provider, enabled: false, source: source)) == false)
+                }
+                #expect(after(nil) == false)
+                // Not found: as upstream.
+                #expect(after(Self.entry(provider, source: .cli), detected: false) == false)
+            }
+            // A fresh install's entries carry the command line source, so a found tool is turned on.
+            let settings = Self.settings()
+            for provider in [UsageProvider.claude, .codex] {
+                let current = settings.configSnapshot.providerConfig(for: provider.instanceID)
+                #expect(TokenBarCredentialPolicy.enablementAfterDetection(
+                    provider, detected: true, current: current) == true)
+            }
+        }
+    }
+
+    @Test
+    func `a provider already enabled stays enabled`() {
+        TokenBarBuild.withOverrideForTesting(true) {
+            for provider in [UsageProvider.gemini, .antigravity] {
+                for detected in [true, false] {
+                    #expect(TokenBarCredentialPolicy.enablementAfterDetection(
+                        provider, detected: detected, current: Self.entry(provider, enabled: true)) == nil)
+                }
+            }
+            for provider in [UsageProvider.claude, .codex] {
+                for source in [nil, ProviderSourceMode.auto, .oauth, .web] {
+                    #expect(TokenBarCredentialPolicy.enablementAfterDetection(
+                        provider,
+                        detected: true,
+                        current: Self.entry(provider, enabled: true, source: source)) == nil)
+                }
+            }
+        }
+    }
+
+    @Test
+    func `upstream detection is unchanged`() {
+        TokenBarBuild.withOverrideForTesting(false) {
+            for provider in [UsageProvider.codex, .claude, .gemini, .antigravity] {
+                for detected in [true, false] {
+                    for current in [nil, Self.entry(provider), Self.entry(provider, enabled: true, source: .auto)] {
+                        #expect(TokenBarCredentialPolicy.enablementAfterDetection(
+                            provider, detected: detected, current: current) == detected)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    func `Gemini and Antigravity carry a warning, in Token Bar only`() {
+        TokenBarBuild.withOverrideForTesting(true) {
+            for provider in [UsageProvider.gemini, .antigravity] {
+                let text = TokenBarCredentialNotices.addingSignInWarning(for: provider, to: "Source.")
+                #expect(text.hasPrefix("Source. ") && text.count > "Source. ".count, "\(provider)")
+            }
+            #expect(TokenBarCredentialNotices.addingSignInWarning(for: .cursor, to: "Source.") == "Source.")
+        }
+        TokenBarBuild.withOverrideForTesting(false) {
+            #expect(TokenBarCredentialNotices.addingSignInWarning(for: .gemini, to: "Source.") == "Source.")
+        }
+    }
+
     /// Runs the CLI source's real pipeline with no `claude` to find, off the main actor.
     private nonisolated static func fetchWithoutClaude() async -> ProviderFetchOutcome {
         let browserDetection = BrowserDetection(cacheTTL: 0)

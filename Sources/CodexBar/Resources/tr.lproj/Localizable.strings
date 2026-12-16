@@ -3297,8 +3297,12 @@
 "tokenbar_about_based_on" = "%2$@ tarafından geliştirilen %1$@ tabanlıdır (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ değişiklikleri © 2026 %1$@ katkıda bulunanları";
 "tokenbar_about_not_affiliated" = "%@, Anthropic, OpenAI, Stably AI veya gösterilen herhangi bir sağlayıcıyla bağlantısı yoktur. Ürün adları ve logoları sahiplerine aittir ve kullanımı gösterilen hizmetleri belirtir.";
+"tokenbar_about_license" = "Lisans";
+"tokenbar_about_privacy" = "Gizlilik bildirimi";
 "tokenbar_claude_sign_in_warning" = "Bu kaynak Claude oturum bilgisini doğrudan okuyabilir; Anthropic'in koşulları bunu kısıtlar. CLI ise kendi claude komutunuzu çalıştırır.";
 "tokenbar_codex_sign_in_warning" = "Bu kaynak ChatGPT'ye doğrudan sorgu göndermek için kayıtlı Codex oturumunu yeniden kullanır; OpenAI'ın koşulları bunu kısıtlayabilir. CLI ise kendi codex komutunuzu çalıştırır.";
+"tokenbar_gemini_sign_in_warning" = "Bu sağlayıcı Gemini CLI'nin kayıtlı oturumunu veya tarayıcınızdaki Google çerezlerini okur ve Google'a doğrudan sormak için bu oturumu yenileyebilir; Google'ın koşulları bunu kısıtlayabilir. Siz açana kadar kapalı kalır.";
+"tokenbar_antigravity_sign_in_warning" = "Bu sağlayıcı Google'a doğrudan sormak için Antigravity uygulamasının yerel oturumunu ve kayıtlı Google oturumunu okur; Google'ın koşulları bunu kısıtlayabilir. Siz açana kadar kapalı kalır.";
 "tokenbar_openai_cookie_warning" = "Bu işlem ChatGPT oturum bilginizi tarayıcı çerezlerinden okur; OpenAI'ın koşulları bunu kısıtlayabilir.";
 "tokenbar_claude_sign_in_expired" = "Claude oturumunun süresi doldu. Yenilemek için claude komutunu bir kez çalıştırın, sonra yenileyin.";
 "tokenbar_claude_install_title" = "Kullanımı görmek için Claude Code'u yükleyin";

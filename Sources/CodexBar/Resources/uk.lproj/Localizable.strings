@@ -3295,8 +3295,12 @@
 "tokenbar_about_based_on" = "Створено на основі %1$@, автор %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Зміни %1$@ © 2026 учасники проєкту %1$@";
 "tokenbar_about_not_affiliated" = "Не пов’язано з %@, Anthropic, OpenAI, Stably AI та жодним із показаних постачальників. Назви та логотипи продуктів належать їхнім власникам і позначають сервіси, використання яких показано.";
+"tokenbar_about_license" = "Ліцензія";
+"tokenbar_about_privacy" = "Заява про конфіденційність";
 "tokenbar_claude_sign_in_warning" = "Це джерело може напряму читати дані входу Claude, що обмежено умовами Anthropic. Натомість CLI запускає вашу власну команду claude.";
 "tokenbar_codex_sign_in_warning" = "Це джерело повторно використовує збережений вхід Codex для прямих запитів до ChatGPT, що можуть обмежувати умови OpenAI. Натомість CLI запускає вашу власну команду codex.";
+"tokenbar_gemini_sign_in_warning" = "Цей постачальник читає збережений вхід Gemini CLI або cookie Google із браузера й може поновлювати цей вхід, щоб звертатися до Google напряму, що можуть обмежувати умови Google. Він лишається вимкненим, доки ви його не ввімкнете.";
+"tokenbar_antigravity_sign_in_warning" = "Цей постачальник читає локальний сеанс застосунку Antigravity і збережений вхід Google, щоб звертатися до Google напряму, що можуть обмежувати умови Google. Він лишається вимкненим, доки ви його не ввімкнете.";
 "tokenbar_openai_cookie_warning" = "Це читає ваші дані входу в ChatGPT із файлів cookie браузера, що можуть обмежувати умови OpenAI.";
 "tokenbar_claude_sign_in_expired" = "Термін дії входу Claude минув. Запустіть claude один раз, щоб поновити його, а потім оновіть.";
 "tokenbar_claude_install_title" = "Установіть Claude Code, щоб бачити використання";

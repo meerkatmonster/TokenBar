@@ -3299,8 +3299,12 @@
 "tokenbar_about_based_on" = "Based on %1$@ by %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "%1$@ changes © 2026 the %1$@ contributors";
 "tokenbar_about_not_affiliated" = "Not affiliated with %@, Anthropic, OpenAI, Stably AI or any provider shown. Product names and logos belong to their owners and identify the services whose usage is shown.";
+"tokenbar_about_license" = "License";
+"tokenbar_about_privacy" = "Privacy statement";
 "tokenbar_claude_sign_in_warning" = "This source can read Claude's sign-in directly, which Anthropic's terms restrict. CLI runs your own claude command instead.";
 "tokenbar_codex_sign_in_warning" = "This source reuses Codex's saved sign-in to ask ChatGPT directly, which OpenAI's terms may restrict. CLI runs your own codex command instead.";
+"tokenbar_gemini_sign_in_warning" = "This provider reads the Gemini CLI's saved sign-in, or your browser's Google cookies, and can renew that sign-in to ask Google directly, which Google's terms may restrict. It stays off until you turn it on.";
+"tokenbar_antigravity_sign_in_warning" = "This provider reads the Antigravity app's local session and saved Google sign-in to ask Google directly, which Google's terms may restrict. It stays off until you turn it on.";
 "tokenbar_openai_cookie_warning" = "This reads your ChatGPT sign-in from browser cookies, which OpenAI's terms may restrict.";
 "tokenbar_claude_sign_in_expired" = "Claude's sign-in has expired. Run claude once to renew it, then refresh.";
 "tokenbar_claude_install_title" = "Install Claude Code to see usage";

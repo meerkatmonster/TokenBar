@@ -29,6 +29,20 @@ enum TokenBarCredentialNotices {
         return "\(subtitle) \(L("tokenbar_openai_cookie_warning"))"
     }
 
+    /// `subtitle`, followed by the warning for a provider every source of which reads another app's sign-in or a
+    /// browser cookie (`TokenBarCredentialPolicy.providersNotEnabledByDetection`), shown on its usage source row.
+    static func addingSignInWarning(for provider: UsageProvider, to subtitle: String) -> String {
+        guard TokenBarCredentialPolicy.isActive else { return subtitle }
+        // Provider-specific by design: each warning names whose sign-in is read.
+        let warning: String? = switch provider {
+        case .gemini: L("tokenbar_gemini_sign_in_warning")
+        case .antigravity: L("tokenbar_antigravity_sign_in_warning")
+        default: nil
+        }
+        guard let warning else { return subtitle }
+        return "\(subtitle) \(warning)"
+    }
+
     /// Claude Code's token has expired and Token Bar left it to Claude Code to renew.
     static func claudeExpiredSignIn(error: String) -> String? {
         guard !TokenBarCredentialPolicy.allowsClaudeTokenRenewal,

@@ -90,17 +90,16 @@ extension SettingsStore {
                 "antigravity": enabledProviders.contains(.antigravity) ? "1" : "0",
             ])
 
-        self.updateProviderConfig(provider: .codex) { entry in
-            entry.enabled = enabledProviders.contains(.codex)
-        }
-        self.updateProviderConfig(provider: .claude) { entry in
-            entry.enabled = enabledProviders.contains(.claude)
-        }
-        self.updateProviderConfig(provider: .gemini) { entry in
-            entry.enabled = enabledProviders.contains(.gemini)
-        }
-        self.updateProviderConfig(provider: .antigravity) { entry in
-            entry.enabled = enabledProviders.contains(.antigravity)
+        // Token Bar: `enablementAfterDetection` returns `contains` unchanged in upstream builds; in Token Bar builds it
+        // never turns on a provider that would read another app's sign-in (nil leaves the entry as it is).
+        for provider in [UsageProvider.codex, .claude, .gemini, .antigravity] {
+            self.updateProviderConfig(provider: provider) { entry in
+                if let enabled = TokenBarCredentialPolicy.enablementAfterDetection(
+                    provider, detected: enabledProviders.contains(provider), current: entry)
+                {
+                    entry.enabled = enabled
+                }
+            }
         }
         self.providerDetectionCompleted = true
         logger.info("Provider detection completed")

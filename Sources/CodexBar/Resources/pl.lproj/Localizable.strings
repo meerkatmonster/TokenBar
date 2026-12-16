@@ -3298,8 +3298,12 @@
 "tokenbar_about_based_on" = "Na podstawie %1$@, autor: %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Zmiany w %1$@ © 2026 współtwórcy %1$@";
 "tokenbar_about_not_affiliated" = "Brak powiązań z %@, Anthropic, OpenAI, Stably AI i żadnym z pokazanych dostawców. Nazwy i logo produktów należą do ich właścicieli i oznaczają usługi, których wykorzystanie jest pokazywane.";
+"tokenbar_about_license" = "Licencja";
+"tokenbar_about_privacy" = "Oświadczenie o prywatności";
 "tokenbar_claude_sign_in_warning" = "To źródło może bezpośrednio odczytywać logowanie Claude, co ograniczają warunki Anthropic. CLI uruchamia zamiast tego Twoje własne polecenie claude.";
 "tokenbar_codex_sign_in_warning" = "To źródło ponownie używa zapisanego logowania Codex, aby bezpośrednio odpytywać ChatGPT, co mogą ograniczać warunki OpenAI. CLI uruchamia zamiast tego Twoje własne polecenie codex.";
+"tokenbar_gemini_sign_in_warning" = "Ten dostawca odczytuje zapisane logowanie Gemini CLI lub pliki cookie Google z przeglądarki i może je odnawiać, aby pytać Google bezpośrednio, co warunki Google mogą ograniczać. Pozostaje wyłączony, dopóki go nie włączysz.";
+"tokenbar_antigravity_sign_in_warning" = "Ten dostawca odczytuje lokalną sesję aplikacji Antigravity i zapisane logowanie Google, aby pytać Google bezpośrednio, co warunki Google mogą ograniczać. Pozostaje wyłączony, dopóki go nie włączysz.";
 "tokenbar_openai_cookie_warning" = "Odczytuje to Twoje logowanie do ChatGPT z plików cookie przeglądarki, co mogą ograniczać warunki OpenAI.";
 "tokenbar_claude_sign_in_expired" = "Logowanie Claude wygasło. Uruchom raz claude, aby je odnowić, a potem odśwież.";
 "tokenbar_claude_install_title" = "Zainstaluj Claude Code, aby zobaczyć użycie";

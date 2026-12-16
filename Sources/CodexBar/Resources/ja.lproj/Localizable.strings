@@ -3294,8 +3294,12 @@
 "tokenbar_about_based_on" = "%2$@ 氏の %1$@ がベースです（MIT）";
 "tokenbar_about_changes_copyright" = "%1$@ の変更部分 © 2026 %1$@ コントリビューター";
 "tokenbar_about_not_affiliated" = "%@、Anthropic、OpenAI、Stably AI、および表示されているどのプロバイダとも提携関係はありません。製品名とロゴは各所有者に帰属し、使用状況を表示するサービスを示すために使われています。";
+"tokenbar_about_license" = "ライセンス";
+"tokenbar_about_privacy" = "プライバシーに関する声明";
 "tokenbar_claude_sign_in_warning" = "このソースは Claude のサインイン情報を直接読み取ることがあり、Anthropic の規約で制限されています。CLI は代わりにご自身の claude コマンドを実行します。";
 "tokenbar_codex_sign_in_warning" = "このソースは保存された Codex のサインイン情報を再利用して ChatGPT に直接問い合わせます。OpenAI の規約で制限される場合があります。CLI は代わりにご自身の codex コマンドを実行します。";
+"tokenbar_gemini_sign_in_warning" = "このプロバイダは Gemini CLI の保存済みサインイン、またはブラウザの Google Cookie を読み取り、そのサインインを更新して Google に直接問い合わせることがあります。これは Google の規約で制限される可能性があります。オンにするまでオフのままです。";
+"tokenbar_antigravity_sign_in_warning" = "このプロバイダは Antigravity アプリのローカルセッションと保存済みの Google サインインを読み取り、Google に直接問い合わせます。これは Google の規約で制限される可能性があります。オンにするまでオフのままです。";
 "tokenbar_openai_cookie_warning" = "ブラウザの Cookie から ChatGPT のサインイン情報を読み取ります。OpenAI の規約で制限される場合があります。";
 "tokenbar_claude_sign_in_expired" = "Claude のサインインの有効期限が切れました。claude を一度実行して更新してから、再読み込みしてください。";
 "tokenbar_claude_install_title" = "使用量を表示するには Claude Code をインストールしてください";
