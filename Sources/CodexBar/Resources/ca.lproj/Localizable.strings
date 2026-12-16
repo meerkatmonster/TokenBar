@@ -3296,6 +3296,8 @@
 "tokenbar_about_based_on" = "Basat en %1$@ de %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Canvis de %1$@ © 2026 els col·laboradors de %1$@";
 "tokenbar_about_not_affiliated" = "Sense cap afiliació amb %@, Anthropic, OpenAI, Stably AI ni cap proveïdor que es mostri. Els noms i logotips dels productes pertanyen als seus propietaris i identifiquen els serveis dels quals es mostra l’ús.";
+"tokenbar_about_license" = "Llicència";
+"tokenbar_about_privacy" = "Declaració de privadesa";
 "tokenbar_claude_sign_in_warning" = "Aquesta font pot llegir directament l'inici de sessió de Claude, cosa que les condicions d'Anthropic restringeixen. La CLI executa en canvi la vostra ordre claude.";
 "tokenbar_codex_sign_in_warning" = "Aquesta font reutilitza l'inici de sessió desat de Codex per consultar ChatGPT directament, cosa que les condicions d'OpenAI poden restringir. La CLI executa en canvi la vostra ordre codex.";
 "tokenbar_openai_cookie_warning" = "Això llegeix el vostre inici de sessió de ChatGPT de les galetes del navegador, cosa que les condicions d'OpenAI poden restringir.";

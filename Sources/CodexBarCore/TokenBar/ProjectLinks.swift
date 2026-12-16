@@ -6,6 +6,9 @@ public enum ProjectLinks {
     public static let upstreamRepository = "https://github.com/steipete/CodexBar"
     public static let tokenBarRepository = "https://github.com/meerkatmonster/TokenBar"
     public static let tokenBarIssues = tokenBarRepository + "/issues"
+    /// The MIT licence and the privacy statement, as published on the fork's `main`.
+    public static let tokenBarLicense = tokenBarRepository + "/blob/main/LICENSE"
+    public static let tokenBarPrivacy = tokenBarRepository + "/blob/main/PRIVACY.md"
 
     public static func repository(isTokenBar: Bool = TokenBarBuild.isTokenBar) -> String {
         isTokenBar ? self.tokenBarRepository : self.upstreamRepository

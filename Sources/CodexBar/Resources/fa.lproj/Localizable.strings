@@ -3298,6 +3298,8 @@
 "tokenbar_about_based_on" = "بر پایهٔ %1$@ اثر %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "تغییرات %1$@ © 2026 مشارکت‌کنندگان %1$@";
 "tokenbar_about_not_affiliated" = "هیچ وابستگی‌ای به %@، Anthropic، OpenAI، Stably AI یا هیچ‌یک از ارائه‌دهندگان نمایش‌داده‌شده ندارد. نام‌ها و نشان‌های محصولات متعلق به مالکان آن‌هاست و برای شناسایی سرویس‌هایی است که مصرفشان نمایش داده می‌شود.";
+"tokenbar_about_license" = "مجوز";
+"tokenbar_about_privacy" = "بیانیه حریم خصوصی";
 "tokenbar_claude_sign_in_warning" = "این منبع می‌تواند ورود Claude را مستقیماً بخواند که شرایط Anthropic آن را محدود می‌کند. در مقابل، CLI فرمان claude خودتان را اجرا می‌کند.";
 "tokenbar_codex_sign_in_warning" = "این منبع از ورود ذخیره‌شدهٔ Codex برای پرسش مستقیم از ChatGPT دوباره استفاده می‌کند که ممکن است شرایط OpenAI آن را محدود کند. در مقابل، CLI فرمان codex خودتان را اجرا می‌کند.";
 "tokenbar_openai_cookie_warning" = "این گزینه ورود شما به ChatGPT را از کوکی‌های مرورگر می‌خواند که ممکن است شرایط OpenAI آن را محدود کند.";

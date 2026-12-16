@@ -3294,6 +3294,8 @@
 "tokenbar_about_based_on" = "Baseado no %1$@, de %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Alterações do %1$@ © 2026 os colaboradores do %1$@";
 "tokenbar_about_not_affiliated" = "Sem afiliação com %@, Anthropic, OpenAI, Stably AI ou qualquer provedor exibido. Os nomes e logotipos dos produtos pertencem aos seus proprietários e identificam os serviços cujo uso é exibido.";
+"tokenbar_about_license" = "Licença";
+"tokenbar_about_privacy" = "Declaração de privacidade";
 "tokenbar_claude_sign_in_warning" = "Esta fonte pode ler diretamente o login do Claude, o que os termos da Anthropic restringem. A CLI executa o seu próprio comando claude.";
 "tokenbar_codex_sign_in_warning" = "Esta fonte reutiliza o login salvo do Codex para consultar o ChatGPT diretamente, o que os termos da OpenAI podem restringir. A CLI executa o seu próprio comando codex.";
 "tokenbar_openai_cookie_warning" = "Isto lê o seu login do ChatGPT nos cookies do navegador, o que os termos da OpenAI podem restringir.";

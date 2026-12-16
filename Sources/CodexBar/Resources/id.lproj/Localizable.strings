@@ -3296,6 +3296,8 @@
 "tokenbar_about_based_on" = "Berbasis %1$@ karya %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "Perubahan %1$@ © 2026 para kontributor %1$@";
 "tokenbar_about_not_affiliated" = "Tidak berafiliasi dengan %@, Anthropic, OpenAI, Stably AI, atau penyedia mana pun yang ditampilkan. Nama dan logo produk adalah milik pemiliknya masing-masing dan menandai layanan yang penggunaannya ditampilkan.";
+"tokenbar_about_license" = "Lisensi";
+"tokenbar_about_privacy" = "Pernyataan privasi";
 "tokenbar_claude_sign_in_warning" = "Sumber ini dapat membaca info masuk Claude secara langsung, yang dibatasi oleh ketentuan Anthropic. CLI menjalankan perintah claude milik Anda sendiri.";
 "tokenbar_codex_sign_in_warning" = "Sumber ini memakai ulang info masuk Codex yang tersimpan untuk bertanya langsung ke ChatGPT, yang mungkin dibatasi oleh ketentuan OpenAI. CLI menjalankan perintah codex milik Anda sendiri.";
 "tokenbar_openai_cookie_warning" = "Ini membaca info masuk ChatGPT Anda dari cookie peramban, yang mungkin dibatasi oleh ketentuan OpenAI.";

@@ -3296,6 +3296,8 @@
 "tokenbar_about_based_on" = "พัฒนาต่อจาก %1$@ โดย %2$@ (MIT)";
 "tokenbar_about_changes_copyright" = "ส่วนที่แก้ไขใน %1$@ © 2026 ผู้ร่วมพัฒนา %1$@";
 "tokenbar_about_not_affiliated" = "ไม่มีความเกี่ยวข้องกับ %@, Anthropic, OpenAI, Stably AI หรือผู้ให้บริการรายใดที่แสดง ชื่อและโลโก้ผลิตภัณฑ์เป็นของเจ้าของแต่ละราย และใช้เพื่อระบุบริการที่แสดงการใช้งาน";
+"tokenbar_about_license" = "สัญญาอนุญาต";
+"tokenbar_about_privacy" = "คำชี้แจงเรื่องความเป็นส่วนตัว";
 "tokenbar_claude_sign_in_warning" = "แหล่งข้อมูลนี้อาจอ่านข้อมูลลงชื่อเข้าใช้ Claude โดยตรง ซึ่งข้อกำหนดของ Anthropic จำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง claude ของคุณเองแทน";
 "tokenbar_codex_sign_in_warning" = "แหล่งข้อมูลนี้นำข้อมูลลงชื่อเข้าใช้ Codex ที่บันทึกไว้มาใช้ซ้ำเพื่อสอบถาม ChatGPT โดยตรง ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้ ส่วน CLI จะเรียกใช้คำสั่ง codex ของคุณเองแทน";
 "tokenbar_openai_cookie_warning" = "การทำเช่นนี้จะอ่านข้อมูลลงชื่อเข้าใช้ ChatGPT จากคุกกี้ของเบราว์เซอร์ ซึ่งข้อกำหนดของ OpenAI อาจจำกัดไว้";
